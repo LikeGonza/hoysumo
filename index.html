@@ -248,7 +248,7 @@ V.datos=()=>{
   <label>Modelo con visión</label><input data-act-change="ai" data-k="model" value="${esc(S.ai.model)}">
   <button class="full" data-act="aitest">Probar conexión</button>
   <details><summary>Guía de configuración (PC + iPhone)</summary><ol>
-  <li>En el PC instala Ollama (ollama.com) y descarga un modelo con visión: <code>ollama pull qwen2.5vl:7b</code> (unos 6 GB; si tu PC va justo, prueba uno más pequeño).</li>
+  <li>En el PC instala Ollama (ollama.com) y descarga un modelo con visión: <code>ollama pull qwen2.5vl:3b</code> (unos 3 GB, pensado para PCs con poca RAM).</li>
   <li>Variables de entorno de Windows (Configuración → buscar «variables de entorno»): <code>OLLAMA_ORIGINS</code> = <code>https://likegonza.github.io</code> y <code>OLLAMA_HOST</code> = <code>0.0.0.0</code>. Reinicia Ollama.</li>
   <li>Instala Tailscale (gratis) en el PC y en el iPhone con la misma cuenta, y activa HTTPS en su panel de administración.</li>
   <li>En PowerShell del PC: <code>tailscale serve --bg 11434</code>. Te dará una dirección https://…ts.net: pégala arriba y pulsa Probar conexión.</li>
@@ -261,7 +261,7 @@ V.datos=()=>{
   <div class="card"><h2>Zona peligrosa</h2><button class="full dng" data-act="wipe">Borrar todos los datos</button></div>`};
 
 /* ============ comida ============ */
-S.food=S.food||[];S.goals=S.goals||{kcal:2500,protein:150};S.ai=S.ai||{url:'',model:'qwen2.5vl:7b'};
+S.food=S.food||[];S.goals=S.goals||{kcal:2500,protein:150};S.ai=S.ai||{url:'',model:'qwen2.5vl:3b'};
 const MEALS=[['desayuno','Desayuno'],['comida','Comida'],['merienda','Merienda'],['cena','Cena']];
 const guessMeal=()=>{const h=new Date().getHours();return h<11?'desayuno':h<16?'comida':h<19?'merienda':'cena'};
 const newFD=()=>({meal:guessMeal(),items:[],photo:null,src:'manual'});
