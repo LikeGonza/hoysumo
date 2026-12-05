@@ -96,6 +96,8 @@ const applyTheme=()=>{const t=localStorage.getItem('vitalis_theme')||'auto';if(t
 const toast=m=>{clearTimeout(toastT);document.querySelectorAll('.toast').forEach(e=>e.remove());const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);toastT=setTimeout(()=>d.remove(),1800)};
 
 /* ============ cálculos ============ */
+const REM_DEF={manana:'08:00',tarde:'15:00',noche:'22:00'};
+const remTimes=()=>({...REM_DEF,...(S.remind||{})});
 const sleepMins=s=>{let d=toMin(s.wake)-toMin(s.bed);if(d<=0)d+=1440;return d};
 const bedNorm=s=>{let b=toMin(s.bed);return b<720?b+1440:b}; // minutos tras mediodía, para variabilidad
 const setsOf=w=>(w.exercises||[]).flatMap(e=>e.sets);
@@ -218,6 +220,11 @@ V.salud=()=>{
   <button class="pri full" data-act="savesleep">Guardar sueño</button></div>
   <div class="card"><h2>Últimas 2 semanas</h2>${sleepChart()}
   <div class="stats" style="margin-top:10px"><div class="stat"><b>${m?hm(m):'–'}</b><small>media 7d</small></div><div class="stat"><b>${v!=null?'±'+Math.round(v):'–'}</b><small>var. acostarse (min)</small></div><div class="stat"><b>${l7.length}/7</b><small>noches registradas</small></div></div></div>
+  <div class="card"><h2>Recordatorios de suplementos</h2>
+  <div class="sub" style="margin-bottom:6px">Elige las horas y añade los avisos al Calendario del iPhone: suenan solos, aunque la app esté cerrada.</div>
+  ${SLOTS.map(([k,n])=>`<div class="item"><div class="t">${n}<br><small>${S.supps.filter(x=>x.slot===k).map(x=>esc(x.name)).join(', ')||'Sin suplementos'}</small></div><input type="time" style="width:120px;flex:none" data-act-change="rtime" data-k="${k}" value="${remTimes()[k]}"></div>`).join('')}
+  <button class="pri full" data-act="exics">Añadir avisos al Calendario</button>
+  <div class="sub" style="margin-top:8px;font-size:13px">Si cambias horas o suplementos, vuelve a pulsar: se actualizan los mismos avisos, no se duplican.</div></div>
   <div class="card"><h2>Suplementos</h2>${sup}
   <label>Nuevo suplemento</label><input id="sn" placeholder="Nombre (ej. Creatina)"><div class="row"><input id="sdo" placeholder="Dosis (ej. 5 g)"><select id="ss">${SLOTS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></div>
   <button class="full" data-act="addsup">+ Añadir</button></div>`};
@@ -267,6 +274,13 @@ const A={
  addsup:()=>{const n=val('sn').trim();if(!n)return toast('Pon un nombre');S.supps.push({id:uid(),name:n,dose:val('sdo').trim(),slot:val('ss')});save();render()},
  delsup:e=>{if(confirm('¿Quitar este suplemento? (el historial se conserva)')){S.supps=S.supps.filter(x=>x.id!==e.dataset.id);save();render()}},
  theme:e=>{localStorage.setItem('vitalis_theme',e.dataset.v);applyTheme();render()},
+ exics:()=>{const T=remTimes(),CRLF=String.fromCharCode(13,10),st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',dd=dstr(new Date()).replace(/-/g,''),url=location.protocol.startsWith('http')?location.href.split('#')[0]:'';
+   const ics=t=>String(t).replace(/[\\;,]/g,'\\$&');
+   const ev=[];SLOTS.forEach(([k,n])=>{const l=S.supps.filter(x=>x.slot===k);if(!l.length)return;const [h,m]=T[k].split(':');
+     ev.push(['BEGIN:VEVENT',`UID:vitalis-${k}@vitalis-app`,`DTSTAMP:${st}`,`DTSTART:${dd}T${h}${m}00`,'DURATION:PT15M','RRULE:FREQ=DAILY',`SUMMARY:${ics('💊 Suplementos · '+n)}`,`DESCRIPTION:${ics(l.map(x=>x.name+(x.dose?' '+x.dose:'')).join(', '))}`,url?`URL:${url}`:'','BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${ics('Toca tomar: '+l.map(x=>x.name).join(', '))}`,'TRIGGER:PT0S','END:VALARM','END:VEVENT'].filter(Boolean).join(CRLF))});
+   if(!ev.length)return toast('Añade suplementos primero');
+   const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Vitalis//ES','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].join(CRLF)+CRLF;
+   const u=URL.createObjectURL(new Blob([txt],{type:'text/calendar'}));location.href=u},
  exjson:()=>download(`vitalis-${today()}.json`,JSON.stringify(S,null,1)),
  imjson:()=>$('#imf').click(),
  excsv:e=>{const k=e.dataset.v;let rows;
@@ -280,7 +294,8 @@ const A={
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el&&A[el.dataset.act])A[el.dataset.act](el)});
 document.addEventListener('input',e=>{const p=e.target.dataset?.p;if(p)setPath(draft,p,e.target.value)});
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset?.p){setPath(draft,t.dataset.p,t.value);if(t.dataset.rr)render()}
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset?.actChange==='rtime'&&t.value){S.remind={...remTimes(),[t.dataset.k]:t.value};save();toast('Hora guardada');return}
+  if(t.dataset?.p){setPath(draft,t.dataset.p,t.value);if(t.dataset.rr)render()}
   if(t.id==='imf'&&t.files[0]){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.weights||!d.workouts)throw 0;if(confirm('Esto reemplazará tus datos actuales. ¿Continuar?')){S=Object.assign(blank(),d);save();toast('Restaurado ✓');render()}}catch(_){toast('Archivo no válido')}};r.readAsText(t.files[0])}});
 render();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
