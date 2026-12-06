@@ -279,10 +279,10 @@ function shrink(im,max,q){const k=Math.min(1,max/Math.max(im.width,im.height)),c
 
 async function aiAnalyze(b64){
   const num_={type:'number'},str={type:'string'};
-  const schema={type:'object',properties:{items:{type:'array',items:{type:'object',properties:{name:str,grams:num_,kcal:num_,protein:num_,carbs:num_,fat:num_},required:['name','grams','kcal','protein','carbs','fat']}}},required:['items']};
-  const prompt='Eres un nutricionista. Analiza la foto de comida. Identifica cada alimento visible, estima su peso en gramos según el tamaño de la porción y calcula las calorías (kcal) y macros (proteína, carbohidratos y grasa en gramos) de ESA porción, no por 100 g. Nombres en español. Responde solo con JSON con la lista items. Si no hay comida, items vacío.';
+  const schema={type:'object',properties:{items:{type:'array',maxItems:8,items:{type:'object',properties:{name:str,grams:num_,kcal:num_,protein:num_,carbs:num_,fat:num_},required:['name','grams','kcal','protein','carbs','fat']}}},required:['items']};
+  const prompt='Eres un nutricionista. Analiza la foto de comida. Identifica cada alimento visible (máximo 6), estima su peso en gramos según el tamaño de la porción y calcula las calorías (kcal) y macros (proteína, carbohidratos y grasa en gramos) de ESA porción, no por 100 g. Nombres en español. Responde solo con JSON con la lista items. Si no hay comida, items vacío.';
   const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),240000);
-  try{const r=await fetch(aiBase()+'/api/chat',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({model:S.ai.model,stream:false,format:schema,options:{temperature:.2},messages:[{role:'user',content:prompt,images:[b64]}]})});
+  try{const r=await fetch(aiBase()+'/api/chat',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({model:S.ai.model,stream:false,format:schema,options:{temperature:.1,num_predict:450,repeat_penalty:1.15},messages:[{role:'user',content:prompt,images:[b64]}]})});
     if(!r.ok)throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,140));
     const j=await r.json(),o=JSON.parse(j.message.content);
     return(o.items||[]).map(i=>({name:String(i.name||'?'),g:r0(i.grams),kcal:r0(i.kcal),p:round1(i.protein),c:round1(i.carbs),f:round1(i.fat)}))
@@ -404,7 +404,7 @@ document.addEventListener('change',async e=>{const t=e.target,p=t.dataset?.fp;
   if(t.dataset?.actChange==='ai'){S.ai[t.dataset.k]=t.value.trim();save();return}
   if(p){if(t.dataset.sc){const i=+p.split('.')[1],it=fd.items[i],ng=num(t.value)||0,og=+it.g||0;if(og>0&&ng>0){const k=ng/og;['kcal','p','c','f'].forEach(x=>it[x]=round1((+it[x]||0)*k))}it.g=ng;render()}else{setPath(fd,p,t.value)}return}
   if(t.id==='ffile'&&t.files[0]){const f=t.files[0];t.value='';
-    try{const im=await loadImg(f);fd.photo=shrink(im,140,.6);const big=shrink(im,896,.85).split(',')[1];
+    try{const im=await loadImg(f);fd.photo=shrink(im,140,.6);const big=shrink(im,640,.8).split(',')[1];
       if(!aiBase()){aiState='⚠ Falta configurar la IA (Datos → IA con Ollama). Mientras, añade los alimentos buscándolos o a mano.';render();return}
       aiState='⏳ Analizando la foto con tu IA… puede tardar 20-60 s';render();
       const items=await aiAnalyze(big);fd.items.push(...items);fd.src='ia';
