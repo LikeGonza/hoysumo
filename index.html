@@ -262,6 +262,7 @@ V.datos=()=>{
 
 /* ============ comida ============ */
 S.food=S.food||[];S.goals=S.goals||{kcal:2500,protein:150};S.ai=S.ai||{url:'',model:'qwen2.5vl:3b'};
+if(/^#ai=/.test(location.hash)){S.ai.url=decodeURIComponent(location.hash.slice(4));save();history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>toast('IA conectada ✓'),400)}
 const MEALS=[['desayuno','Desayuno'],['comida','Comida'],['merienda','Merienda'],['cena','Cena']];
 const guessMeal=()=>{const h=new Date().getHours();return h<11?'desayuno':h<16?'comida':h<19?'merienda':'cena'};
 const newFD=()=>({meal:guessMeal(),items:[],photo:null,src:'manual'});
