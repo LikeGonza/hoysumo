@@ -286,7 +286,7 @@ V.entreno=()=>{
   <label>Esfuerzo percibido (RPE 1-10)</label><input inputmode="numeric" data-p="rpe" value="${esc(d.rpe)}">
   <label>Notas</label><textarea rows="2" data-p="notes">${esc(d.notes)}</textarea>
   <button class="pri full" data-act="savew">Guardar entreno</button></div>
-  ${recordsCard()}
+  ${recordsCard()}${progCard()}
   <div class="card"><h2>Historial</h2>${hist}</div>`};
 
 function weightVerdict(){
@@ -787,6 +787,12 @@ function needCard(){const G=S.goals,T=dayTot(foodDate),rk=G.kcal-T.kcal,rp=G.pro
   if(rp<=5)return`<div class="card"><h2>${foodDate===today()?'Te falta hoy':'Te faltó ese día'}</h2><div class="sub" style="margin:0">¡Proteína del día cubierta! ${rk>150?`Te quedan ~${r0(rk)} kcal: prioriza verdura, fruta o hidratos según lo que entrenes.`:'Ya has cubierto también las calorías.'}</div></div>`;
   const opts=IDEAS.map(([n,k,p])=>{let g=rp/p*100;if(rk>0)g=Math.min(g,rk/k*100);g=Math.min(250,Math.round(g/10)*10);return{n,g,k:g*k/100,p:g*p/100}}).filter(o=>o.g>=30&&o.p>=Math.min(rp,10)*.6).sort((a,b)=>b.p/Math.max(b.k,1)-a.p/Math.max(a.k,1)).slice(0,4);
   return`<div class="card"><h2>${foodDate===today()?'Te falta hoy':'Te faltó ese día'}</h2><div class="sub" style="margin:0 0 6px">${r0(rp)} g de proteína${rk>0?` y ~${r0(rk)} kcal`:' (ya has llegado a tus calorías)'}. Ideas ligeras, puedes repartirlas en varias comidas:</div>${opts.map(o=>`<div class="item"><div class="t"><b>${o.n}</b><br><small>${o.g} g · ${r0(o.k)} kcal · ${r0(o.p)} g proteína</small></div></div>`).join('')||'<div class="sub">Con las calorías que te quedan, mejor un batido de proteína o un lácteo muy magro.</div>'}<div class="sub" style="font-size:11px;margin:6px 0 0">Valores medios por 100 g. Orientativo.</div></div>`}
+let progEx='';
+function exSeries(name){const k=name.trim().toLowerCase();return sortD(S.workouts).map(w=>{let best=0;(w.exercises||[]).forEach(e=>{if(String(e.name||'').trim().toLowerCase()!==k)return;(e.sets||[]).forEach(t=>{const kg=+t.kg,r=+t.reps;if(kg>0&&r>0&&r<=12){const v=r===1?kg:kg*(1+r/30);if(v>best)best=v}})});return best>0?{date:w.date,kg:Math.round(best*10)/10,ma:Math.round(best*10)/10}:null}).filter(Boolean)}
+function progCard(){const ex=exNames().filter(n=>exSeries(n).length>=2);if(!ex.length)return'';if(!ex.includes(progEx))progEx=ex[0];
+  const pts=exSeries(progEx),a=pts[0],b=pts.at(-1),d=Math.round((b.kg-a.kg)*10)/10;
+  return`<div class="card"><h2>Progreso por ejercicio</h2><select id="pex" aria-label="Ejercicio" data-act-change="pex">${ex.map(n=>`<option ${n===progEx?'selected':''}>${esc(n)}</option>`).join('')}</select>
+  <div class="sub" style="margin:8px 0">Fuerza máxima estimada (1RM) en cada sesión. De ${r1(a.kg)} a ${r1(b.kg)} kg: <b style="color:var(--${d>=0?'ok':'warn'})">${d>0?'+':''}${r1(d)} kg</b>.</div>${lineChart(pts,{color:'var(--ac)'})}</div>`}
 const TABS=[['hoy','🏠','Hoy'],['entreno','🏋️','Entreno'],['cuerpo','⚖️','Peso'],['comida','🍽️','Comida'],['coach','💬','Coach'],['salud','🌙','Sueño']];
 let lastTab=tab;const noKeep=new Set();
 function render(){const same=lastTab===tab;lastTab=tab;const keep={};if(same)document.querySelectorAll('#app [id]').forEach(e=>{if(e.matches('input,select,textarea')&&e.type!=='file')keep[e.id]=e.value});const aid=document.activeElement?.id;
@@ -925,6 +931,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='shn')
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el&&A[el.dataset.act])A[el.dataset.act](el)});
 document.addEventListener('input',e=>{const p=e.target.dataset?.p;if(p)setPath(draft,p,e.target.value)});
 document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset?.actChange==='pex'){progEx=t.value;noKeep.add('pex');render();return}
+  
   if(t.dataset?.actChange==='shprice'){const i=S.shop.items.find(x=>x.id===t.dataset.id);if(i){if(t.value.trim()&&num(t.value)==null){toast('Precio no válido');render();return}setPrice(i,num(t.value)||0);setTimeout(()=>{const a=document.activeElement;if(!a||!/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))render()},350)}return}
   if(t.dataset?.actChange==='shstore'){S.shop.store=t.value;save();render();return}
   if(t.dataset?.actChange==='rtime'&&t.value){S.remind={...remTimes(),[t.dataset.k]:t.value};save();toast('Hora guardada');return}
