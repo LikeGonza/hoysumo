@@ -247,7 +247,7 @@ V.hoy=()=>{
     return`<div class="slot ${k===curSlot()?'now':''}">${n}${k===curSlot()?' · ahora':''}</div>`+l.map(s=>`<div class="chk ${log[s.id]?'done':''}" data-act="tog" data-id="${s.id}" role="checkbox" tabindex="0" aria-checked="${!!log[s.id]}"><div class="box">${log[s.id]?'✓':''}</div><div class="t nm" style="flex:1">${esc(s.name)}<small style="color:var(--mut)"> ${esc(s.dose||'')}</small></div></div>`).join('')}).join('')
     :'<div class="sub">Aún no has añadido suplementos. Ve a <b>Sueño</b> → Suplementos.</div>';
   const sc=(k)=>`<div class="scale">${[1,2,3,4,5].map(v=>`<button class="${ck[k]===v?'on':''}" data-act="ci" data-k="${k}" data-v="${v}">${v}</button>`).join('')}</div>`;
-  return`<h1>Hoy</h1><div class="hello">${greet()} · ${fmtDate(t)}</div>${ringsCard()}${profileCta()}${backupCta()}
+  return`<h1>Hoy</h1><div class="hello">${greet()} · ${fmtDate(t)}</div>${ringsCard()}${profileCta()}
   <div class="card"><h2>Suplementos</h2>${supHtml}</div>
   ${foodCard()}
   ${waterCard()}
@@ -257,6 +257,7 @@ V.hoy=()=>{
    <div class="item"><div class="t">${sl?`Anoche: <b>${hm(sleepMins(sl))}</b> <small>(${sl.bed} → ${sl.wake})</small>`:'<small>Sin registro de sueño hoy.</small>'}</div><button class="sm" data-act="go" data-t="salud">${sl?'Editar':'Registrar'}</button></div>
    <div class="item"><div class="t">${wk.length?wk.map(x=>`<b>${esc(x.name||x.type)}</b>`).join(', ')+' hecho ✓':'<small>Sin entreno hoy.</small>'}</div><button class="sm" data-act="go" data-t="entreno">Registrar</button></div></div>
   ${weekCard()}
+  ${backupCta()}
   <div class="card"><h2>Lectura rápida</h2>${insights()}</div>`};
 
 V.entreno=()=>{
