@@ -506,6 +506,7 @@ function coachContext(){
   const t=today(),L=[],P7=periodStats(7),P30=periodStats(30),P90=periodStats(90),w=x=>x==null?'–':(x>0?'+':'')+r1(x);
   L.push(`Hoy es ${t} (${new Date().toLocaleDateString('es-ES',{weekday:'long'})}).`,`Objetivos diarios: ${S.goals.kcal} kcal y ${S.goals.protein} g de proteína.`);
   profileLine(L);
+  {const wd=Array.from({length:7},(_,i)=>S.water[addDays(today(),-i)]||0).filter(x=>x>0);if(wd.length)L.push(`Agua: media ${r1(avg(wd)/1000)} L/día en ${wd.length} de los últimos 7 días (recomendado ${r1(waterGoal()/1000)} L).`)}
   const ws=sortD(S.weights);
   if(ws.length){const ma=movAvg(S.weights).at(-1);L.push(`Peso: último ${r1(ws.at(-1).kg)} kg (${ws.at(-1).date}); media 7 días ${r1(ma.ma)} kg; tendencia kg/semana: 7d ${w(P7.wkg)}, 30d ${w(P30.wkg)}, 90d ${w(P90.wkg)}.`);
     L.push('Últimos pesajes: '+ws.slice(-10).map(x=>`${x.date.slice(5)}:${r1(x.kg)}`).join(', '))}else L.push('Peso: sin registros.');
