@@ -259,6 +259,7 @@ V.hoy=()=>{
    <div class="item"><div class="t">${sl?`Anoche: <b>${hm(sleepMins(sl))}</b> <small>(${sl.bed} → ${sl.wake})</small>`:'<small>Sin registro de sueño hoy.</small>'}</div><button class="sm" data-act="go" data-t="salud">${sl?'Editar':'Registrar'}</button></div>
    <div class="item"><div class="t">${wk.length?wk.map(x=>`<b>${esc(x.name||x.type)}</b>`).join(', ')+' hecho ✓':'<small>Sin entreno hoy.</small>'}</div><button class="sm" data-act="go" data-t="entreno">Registrar</button></div></div>
   ${weekCard()}
+  ${badgeCard()}
   ${backupCta()}
   <div class="card"><h2>Lectura rápida</h2>${insights()}</div>`};
 
@@ -822,6 +823,16 @@ const planActs={
  plangen:()=>{S.plan={at:today(),seed:1+Math.floor(Math.random()*997)};save();render()},
  planshop:()=>{const set=new Map();planDays().forEach(d=>d.meals.forEach(m=>m.ing.forEach(x=>set.set(pKey(x),x))));let n=0;set.forEach(x=>{if(shopAdd(x))n++});toast(`${n} ingredientes añadidos a la compra`);fTab='compra';render()},
  planlog:e=>{const d=planDays()[+e.dataset.d],m=d&&d.meals[+e.dataset.j];if(!m)return;const n=new Date();S.food.push({id:uid(),date:today(),time:pad(n.getHours())+':'+pad(n.getMinutes()),meal:m.k,items:[{name:m.n,g:100,kcal:m.kcal,p:m.p,c:0,f:0}],photo:null,src:'manual'});save();toast('Registrado en tu comida de hoy ✓');render()}};
+function badges(){const nw=S.workouts.length,st=streak(),wts=sortD(S.weights),days=new Set([...S.weights,...S.workouts,...S.food,...S.sleep].map(x=>x.date)).size;
+  const tg=S.profile&&S.profile.targetKg,w0=S.profile&&S.profile.weight,wl=wts.length?wts.at(-1).kg:null;
+  const sl7=within(S.sleep,7),sOk=sl7.length>=5&&S.profile&&S.profile.sleepGoal&&avg(sl7.map(sleepMins))/60>=S.profile.sleepGoal-.5;
+  const rec=records?records().length:0;
+  return[['🥇','Primer entreno',nw>=1,'Registra tu primer entreno'],['💪','10 entrenos',nw>=10,`${nw}/10 entrenos`],['🏆','50 entrenos',nw>=50,`${nw}/50 entrenos`],
+   ['🔥','3 días seguidos',st>=3,`Racha actual: ${st}`],['⚡','7 días seguidos',st>=7,`Racha actual: ${st}`],['🌟','30 días seguidos',st>=30,`Racha actual: ${st}`],
+   ['📅','30 días con datos',days>=30,`${days}/30 días con registros`],['🌙','Semana de buen sueño',!!sOk,'Duerme tu objetivo 5 noches de 7'],
+   ['🎯','Peso objetivo conseguido',!!(tg&&w0&&wl&&((tg<w0&&wl<=tg)||(tg>w0&&wl>=tg))),'Llega a tu peso objetivo'],['📈','Récords en 3 ejercicios',rec>=3,`${rec}/3 ejercicios con récord`]]}
+function badgeCard(){const b=badges(),n=b.filter(x=>x[2]).length;
+  return`<div class="card"><h2>Logros · ${n}/${b.length}</h2><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;text-align:center">${b.map(x=>`<div style="opacity:${x[2]?1:.35}" title="${esc(x[1])}"><div style="font-size:26px">${x[0]}</div><div style="font-size:10px;line-height:1.2;color:var(--mut)">${esc(x[1])}</div></div>`).join('')}</div>${b.find(x=>!x[2])?`<div class="sub" style="margin:10px 0 0">Siguiente: <b>${esc(b.find(x=>!x[2])[1])}</b> · ${esc(b.find(x=>!x[2])[3])}</div>`:''}</div>`}
 const TABS=[['hoy','🏠','Hoy'],['entreno','🏋️','Entreno'],['cuerpo','⚖️','Peso'],['comida','🍽️','Comida'],['coach','💬','Coach'],['salud','🌙','Sueño']];
 let lastTab=tab;const noKeep=new Set();
 function render(){const same=lastTab===tab;lastTab=tab;const keep={};if(same)document.querySelectorAll('#app [id]').forEach(e=>{if(e.matches('input,select,textarea')&&e.type!=='file')keep[e.id]=e.value});const aid=document.activeElement?.id;
