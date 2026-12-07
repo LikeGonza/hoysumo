@@ -377,6 +377,7 @@ V.datos=()=>{
   <button class="full" data-act="gtest">Probar clave</button>
   <div class="sub" style="font-size:13px;margin-top:8px">Consigue una clave gratis en aistudio.google.com/apikey (con tu cuenta de Google). Se guarda solo en este dispositivo y no entra en las copias de seguridad. El plan gratuito tiene límites de uso que pueden cambiar.</div></div>
   <div class="card"><h2>Copia de seguridad</h2><button class="pri full" data-act="exjson">Guardar copia (Archivos / iCloud)</button>
+  <button class="full" style="margin-top:8px" data-act="exenc">🔒 Guardar copia cifrada (con contraseña)</button>
   <button class="full" data-act="imjson">Restaurar copia…</button><input type="file" id="imf" accept="application/json,.json" hidden>
   <button class="full" data-act="imcsv" style="margin-top:8px">Importar entrenos (Hevy / Strong, CSV)</button><input type="file" id="imc" accept=".csv,text/csv" hidden>
   <div class="sub" style="margin-top:8px">Haz una copia de vez en cuando y guárdala en Archivos o iCloud: si cambias de móvil o borras los datos de Safari, la restauras aquí con «Restaurar copia». La copia es de la persona que estás usando ahora.</div></div>
@@ -868,6 +869,10 @@ function importWorkoutsCSV(txt){const rows=parseCSV(txt);if(rows.length<2)throw 
     let e=w.exercises.find(x=>x.name===ex);if(!e){e={name:ex,sets:[]};w.exercises.push(e)}e.sets.push({kg,reps});map.set(k,w)}
   let add=0,dup=0;for(const w of map.values()){if(S.workouts.some(x=>x.date===w.date&&String(x.name||'')===w.name&&(x.exercises||[]).length===w.exercises.length)){dup++;continue}S.workouts.push(w);add++}
   save();return{add,dup,skipped}}
+const b64e=u=>{let s='';u.forEach(b=>s+=String.fromCharCode(b));return btoa(s)},b64d=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function encKey(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function encryptText(txt,pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),key=await encKey(pw,salt),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(txt)));return JSON.stringify({vitalisEnc:1,salt:b64e(salt),iv:b64e(iv),data:b64e(ct)})}
+async function decryptObj(o,pw){const key=await encKey(pw,b64d(o.salt));return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(o.iv)},key,b64d(o.data)))}
 const TABS=[['hoy','🏠','Hoy'],['entreno','🏋️','Entreno'],['cuerpo','⚖️','Peso'],['comida','🍽️','Comida'],['coach','💬','Coach'],['salud','🌙','Sueño']];
 let lastTab=tab;const noKeep=new Set();
 function render(){const same=lastTab===tab;lastTab=tab;const keep={};if(same)document.querySelectorAll('#app [id]').forEach(e=>{if(e.matches('input,select,textarea')&&e.type!=='file')keep[e.id]=e.value});const aid=document.activeElement?.id;
@@ -929,6 +934,10 @@ const A={
    const ev=H.map(([k,t,hm])=>['BEGIN:VEVENT',`UID:vitalis-h-${k}@vitalis-app`,'SEQUENCE:'+Math.floor(Date.now()/1000),`DTSTAMP:${st}`,`DTSTART:${dd}T${hm}00`,'DURATION:PT10M','RRULE:FREQ=DAILY',`SUMMARY:${t}`,url?`URL:${url}`:'','BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${t}`,'TRIGGER:PT0S','END:VALARM','END:VEVENT'].filter(Boolean).join(CRLF));
    const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Vitalis//ES','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].join(CRLF)+CRLF,file=new File([txt],'vitalis-habitos.ics',{type:'text/calendar'});
    if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:'Hábitos Vitalis'}).catch(()=>{});else download('vitalis-habitos.ics',txt,'text/calendar')},
+ exenc:async()=>{if(!(crypto&&crypto.subtle))return toast('Tu navegador no permite cifrar');const pw=prompt('Elige una contraseña para cifrar la copia. Si la olvidas, NO se puede recuperar.');if(!pw)return;if(pw.length<6)return toast('Mínimo 6 caracteres');const pw2=prompt('Repite la contraseña');if(pw!==pw2)return toast('Las contraseñas no coinciden');
+   const {ai,...rest}=S;let txt;try{txt=await encryptText(JSON.stringify(rest),pw)}catch(_){return toast('No se pudo cifrar')}const name=`vitalis-cifrada-${today()}.json`;let ok=false;
+   try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Copia cifrada de Vitalis'});ok=true}}catch(e){if(e&&e.name==='AbortError')return}
+   if(!ok)download(name,txt);try{localStorage.setItem('vitalis_bk',today())}catch(_){}toast('Copia cifrada lista ✓');render()},
  exjson:async()=>{const {ai,...rest}=S,txt=JSON.stringify(rest,null,1),name=`vitalis-${today()}.json`;let ok=false;
    try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Copia de Vitalis'});ok=true}}catch(e){if(e&&e.name==='AbortError')return}
    if(!ok)download(name,txt);try{localStorage.setItem('vitalis_bk',today())}catch(_){}toast(ok?'Copia lista: elige «Guardar en Archivos»':'Copia descargada');render()},
@@ -1028,7 +1037,8 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset?.actChange==='shstore'){S.shop.store=t.value;save();render();return}
   if(t.dataset?.actChange==='rtime'&&t.value){S.remind={...remTimes(),[t.dataset.k]:t.value};save();toast('Hora guardada');return}
   if(t.dataset?.p){setPath(draft,t.dataset.p,t.value);if(t.dataset.rr)render()}
-  if(t.id==='imf'&&t.files[0]){const f=t.files[0];t.value='';const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.weights)||!Array.isArray(d.workouts))throw 0;if(confirm('Esto reemplazará tus datos actuales. ¿Continuar?')){try{localStorage.setItem('vitalis_prev',JSON.stringify(S))}catch(_){}const a=S.ai;S=norm(d);S.ai=a;save();toast('Restaurado ✓');render()}}catch(_){toast('Archivo no válido')}};r.readAsText(f)}});
+  if(t.id==='imf'&&t.files[0]){const f=t.files[0];t.value='';const r=new FileReader();r.onload=async()=>{try{let d=JSON.parse(r.result);if(d&&d.vitalisEnc){const pw=prompt('Esta copia está cifrada. Escribe su contraseña:');if(!pw)return;try{d=JSON.parse(await decryptObj(d,pw))}catch(_){return toast('Contraseña incorrecta o archivo dañado')}}
+      if(!Array.isArray(d.weights)||!Array.isArray(d.workouts))throw 0;if(confirm('Esto reemplazará tus datos actuales. ¿Continuar?')){try{localStorage.setItem('vitalis_prev',JSON.stringify(S))}catch(_){}const a=S.ai;S=norm(d);S.ai=a;save();toast('Restaurado ✓');render()}}catch(_){toast('Archivo no válido')}};r.readAsText(f)}});
 if(!S.profile&&!S.weights.length&&!S.workouts.length&&!S.food.length&&!S.sleep.length&&!S.supps.length)obStart();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
 let lastDay=today();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&today()!==lastDay){if(foodDate===lastDay)foodDate=today();if(draft.date===lastDay)draft.date=today();lastDay=today();render()}});
