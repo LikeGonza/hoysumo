@@ -117,7 +117,7 @@ nav[hidden],#gear[hidden]{display:none}
 .chip.on{background:var(--ac);color:#fff;font-weight:600}.onb h1{margin-bottom:4px}
 .ass{border-radius:12px;padding:12px 14px;margin-top:10px;background:var(--card);border-left:4px solid var(--mut)}.ass.g{border-color:var(--ok)}.ass.y{border-color:var(--warn)}.ass.r{border-color:var(--bad)}
 .ass ul{list-style:none;margin:8px 0 0;padding:0;font-size:14px}.ass li{padding:2px 0}
-.shl{display:flex;align-items:center;gap:8px}.shl input{width:22px;height:22px;flex:none}.shi.dn .t b{text-decoration:line-through;color:var(--mut)}
+.shl{display:flex;align-items:center;gap:8px}.shl input[type=checkbox]{-webkit-appearance:checkbox;appearance:checkbox;width:24px;height:24px;min-width:24px;padding:0;margin:0;flex:none;accent-color:var(--ac)}.shi.dn .t b{text-decoration:line-through;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -398,7 +398,7 @@ const foodCard=()=>{const T=dayTot(today()),G=S.goals,pct=Math.min(100,G.kcal?T.
   return`<div class="card"><h2>Comida de hoy</h2><div class="row" style="align-items:flex-end"><div><b style="font-size:28px">${r0(T.kcal)}</b> <small style="color:var(--mut)">/ ${G.kcal} kcal</small></div><div style="text-align:right;color:var(--mut);font-size:14px">${r0(T.p)} / ${G.protein} g prot.</div></div>
   <div class="bar"><i style="width:${pct}%"></i></div><button class="full" data-act="go" data-t="comida">Registrar comida</button></div>`};
 
-V.comida=()=>`<div class="seg" style="margin-bottom:12px"><button class="${fTab==='registro'?'on':''}" data-act="ftab" data-v="registro">🍽️ Registro</button><button class="${fTab==='compra'?'on':''}" data-act="ftab" data-v="compra">🛒 Lista de la compra</button></div>`+(fTab==='compra'?shopHtml():V.comida0());
+V.comida=()=>`<div class="seg" style="margin:0 52px 12px 0"><button class="${fTab==='registro'?'on':''}" data-act="ftab" data-v="registro">🍽️ Registro</button><button class="${fTab==='compra'?'on':''}" data-act="ftab" data-v="compra">🛒 Compra</button></div>`+(fTab==='compra'?shopHtml():V.comida0());
 V.comida0=()=>{
   const T=dayTot(foodDate),G=S.goals,pct=Math.min(100,G.kcal?T.kcal/G.kcal*100:0),left=G.kcal-T.kcal,dt=tot(fd.items);
   const cnt={};S.food.filter(m=>m.date>=addDays(today(),-60)).forEach(m=>m.items.forEach(i=>{const k=i.name.toLowerCase();cnt[k]=cnt[k]||{n:0,i};cnt[k].n++;cnt[k].i=i}));
@@ -720,7 +720,7 @@ function shopHtml(){
     const dot=i.n100?DOT[assess(i.n100).level]+' ':'';
     return`<div class="item shi${i.done?' dn':''}"><div class="t"><label class="shl"><input type="checkbox" ${i.done?'checked':''} data-act="shdone" data-id="${i.id}"> <b>${dot}${esc(i.name)}</b></label>
      <div class="row" style="margin-top:6px;gap:6px;align-items:center"><button class="sm ghost" data-act="shqty" data-id="${i.id}" data-d="-1" aria-label="Menos">−</button><b>${i.qty||1}</b><button class="sm ghost" data-act="shqty" data-id="${i.id}" data-d="1" aria-label="Más">+</button>
-     <input style="width:96px;flex:none" inputmode="decimal" placeholder="€ ud. en ${esc(st)}" aria-label="Precio por unidad en ${esc(st)}" data-act-change="shprice" data-id="${i.id}" value="${p!=null?String(p).replace('.',','):''}">${p!=null?`<small>${eur(p*(i.qty||1))}</small>`:''}</div>
+     <input style="width:104px;flex:none" inputmode="decimal" placeholder="€ por ud." aria-label="Precio por unidad en ${esc(st)}" data-act-change="shprice" data-id="${i.id}" value="${p!=null?String(p).replace('.',','):''}">${p!=null?`<small style="white-space:nowrap">${eur(p*(i.qty||1))}</small>`:''}</div>
      ${i.code?`<button class="sm ghost" style="margin-top:6px" data-act="shop" data-id="${i.id}">Ver precios de otros usuarios</button>`:''}
      ${op?`<div class="sub" style="font-size:12px;margin-top:6px">${op==='load'?'Buscando…':op.length?op.map((o,k)=>`<div>${esc(o.txt)} <button class="sm ghost" data-act="shuse" data-id="${i.id}" data-k="${k}">Usar</button></div>`).join('')+'<div>Precios aportados por la comunidad (Open Prices): pueden estar desactualizados.</div>':'No hay precios de la comunidad para este producto.'}</div>`:''}</div>
      <button class="sm ghost dng" data-act="shdel" data-id="${i.id}" aria-label="Quitar">✕</button></div>`};
