@@ -124,3 +124,17 @@ S = {
 - **Pestañas** renombradas: Cuerpo→Peso (con tarjeta «¿Cómo voy?», `weightVerdict`), Salud→Sueño. Los ids internos (`cuerpo`, `salud`) no cambian.
 - **Copia de seguridad**: hoja de compartir (Archivos/iCloud), aviso si pasan 14 días (`vitalis_bk`), `navigator.storage.persist()`.
 - Pendiente (ver backlog): sincronización cifrada/cuentas, Apple Health, plantillas de entreno.
+
+## Backlog de ideas (priorizado)
+1. Cuentas + sincronización cifrada de extremo a extremo (backend gratis, p. ej. Cloudflare Workers + KV/D1; la clave nunca sale del dispositivo).
+2. Migrar `localStorage` → IndexedDB (límite ~5 MB con fotos).
+3. Plantillas de entreno y progresión (sobrecarga progresiva sugerida, récords por ejercicio, gráfica por ejercicio).
+4. Recetas/plan de comidas semanal según objetivo y lista de la compra generada desde el plan.
+5. Medidas corporales y fotos de progreso (comparador antes/después).
+6. Importar Apple Health (export.xml: pasos, FC reposo, sueño) y Hevy/Strong (CSV).
+7. Avisos push reales (Web Push o ntfy.sh) además del Calendario.
+8. Informe semanal automático con el Coach (resumen guardado en el historial).
+9. Modo familia: varios perfiles locales en el mismo móvil.
+10. Tests automáticos de `calcPlan`, `assess`, `norm`, `weightVerdict`.
+11. Rachas y logros (suplementos, entrenos, sueño regular).
+12. Código de barras sin conexión (caché de productos frecuentes) y precios de la comunidad guardados.
