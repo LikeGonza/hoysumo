@@ -251,7 +251,7 @@ V.hoy=()=>{
   <div class="card"><h2>Suplementos</h2>${supHtml}</div>
   ${foodCard()}
   ${waterCard()}
-  <div class="card"><h2>Peso de hoy</h2><div class="row"><input id="qw" inputmode="decimal" placeholder="kg" value="${w?w.kg:''}"><button class="pri" data-act="qweight" style="flex:none">Guardar</button></div></div>
+  <div class="card"><h2>Peso de hoy</h2><div class="row"><input id="qw" inputmode="decimal" placeholder="kg" aria-label="Peso de hoy en kg" value="${w?w.kg:''}"><button class="pri" data-act="qweight" style="flex:none">Guardar</button></div></div>
   <div class="card"><h2>¿Cómo estás hoy?</h2><div class="lab">Energía</div>${sc('energy')}<div class="lab">Ánimo</div>${sc('mood')}<div class="lab">Estrés (5 = mucho)</div>${sc('stress')}<div class="lab">Dolor/fatiga muscular (5 = mucho)</div>${sc('soreness')}</div>
   <div class="card"><h2>Sueño y entreno</h2>
    <div class="item"><div class="t">${sl?`Anoche: <b>${hm(sleepMins(sl))}</b> <small>(${sl.bed} → ${sl.wake})</small>`:'<small>Sin registro de sueño hoy.</small>'}</div><button class="sm" data-act="go" data-t="salud">${sl?'Editar':'Registrar'}</button></div>
@@ -266,9 +266,9 @@ V.entreno=()=>{
   const lastS=sortD(S.workouts).reverse().find(w=>wSport(w).k==='strength'&&Array.isArray(w.exercises)&&w.exercises.length);
   const rep0=lastS&&!d.exercises.some(e=>e.name)?`<button class="full" style="margin-bottom:10px" data-act="repeatw">↻ Repetir el último: ${esc(lastS.name||wSport(lastS).n)} (${fmtDate(lastS.date)})</button>`:'';
   if(kind==='strength'){body=rep0+d.exercises.map((e,i)=>{const lx=lastEx(e.name);
-    return`<div class="card" style="background:var(--card2)"><div class="row"><input list="exl" placeholder="Ejercicio (ej. Press banca)" data-p="exercises.${i}.name" data-rr="1" value="${esc(e.name)}"><button class="sm dng" data-act="delex" data-i="${i}" style="flex:none">✕</button></div>
+    return`<div class="card" style="background:var(--card2)"><div class="row"><input list="exl" aria-label="Nombre del ejercicio" placeholder="Ejercicio (ej. Press banca)" data-p="exercises.${i}.name" data-rr="1" value="${esc(e.name)}"><button class="sm dng" data-act="delex" data-i="${i}" style="flex:none">✕</button></div>
     ${lx?`<div class="hint">Última vez (${fmtDate(lx.date)}): ${lx.sets.map(s=>`${s.kg}×${s.reps}`).join(' · ')}</div>`:''}
-    ${e.sets.map((s,j)=>`<div class="setr"><span>${j+1}</span><input inputmode="decimal" placeholder="kg" data-p="exercises.${i}.sets.${j}.kg" value="${esc(s.kg)}"><input inputmode="numeric" placeholder="reps" data-p="exercises.${i}.sets.${j}.reps" value="${esc(s.reps)}"><button class="sm ghost" data-act="delset" data-i="${i}" data-j="${j}">✕</button></div>`).join('')}
+    ${e.sets.map((s,j)=>`<div class="setr"><span>${j+1}</span><input inputmode="decimal" placeholder="kg" aria-label="Kilos serie ${j+1}" data-p="exercises.${i}.sets.${j}.kg" value="${esc(s.kg)}"><input inputmode="numeric" placeholder="reps" aria-label="Repeticiones serie ${j+1}" data-p="exercises.${i}.sets.${j}.reps" value="${esc(s.reps)}"><button class="sm ghost" data-act="delset" data-i="${i}" data-j="${j}">✕</button></div>`).join('')}
     <button class="sm" style="margin-top:8px" data-act="addset" data-i="${i}">+ Serie</button></div>`}).join('')
     +`<button class="full" data-act="addex">+ Añadir ejercicio</button><datalist id="exl">${exNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`}
   else if(kind==='combat'){body=`<label>Enfoque</label><select data-p="mma.focus"><option value="tecnica">Técnica</option><option value="striking">Striking</option><option value="grappling">Grappling / BJJ</option><option value="sparring">Sparring</option><option value="fisico">Físico / condición</option></select>
@@ -394,7 +394,7 @@ async function aiAnalyze(b64){
   }finally{clearTimeout(to)}}
 
 async function offSearch(q){q=q.trim();if(!q)return[];
-  const mk=p=>{const n=p.nutriments||{};return{name:[p.product_name,p.brands].filter(Boolean).join(' · ')||'Producto',kcal:n['energy-kcal_100g'],p:n.proteins_100g,c:n.carbohydrates_100g,f:n.fat_100g,sugar:n.sugars_100g,satf:n['saturated-fat_100g'],fiber:n.fiber_100g,salt:n.salt_100g!=null?n.salt_100g:(n.sodium_100g!=null?n.sodium_100g*2.5:null),nutri:/^[a-e]$/.test(p.nutriscore_grade||'')?p.nutriscore_grade:null,nova:+p.nova_group||null,serv:+p.serving_quantity||null}};
+  const mk=p=>{const n=p.nutriments||{};return{name:[p.product_name,p.brands].filter(Boolean).join(' · ')||'Producto',kcal:n['energy-kcal_100g']!=null?n['energy-kcal_100g']:(n['energy-kcal']!=null?n['energy-kcal']:(n.energy_100g!=null?Math.round(n.energy_100g/4.184):undefined)),p:n.proteins_100g,c:n.carbohydrates_100g,f:n.fat_100g,sugar:n.sugars_100g,satf:n['saturated-fat_100g'],fiber:n.fiber_100g,salt:n.salt_100g!=null?n.salt_100g:(n.sodium_100g!=null?n.sodium_100g*2.5:null),nutri:/^[a-e]$/.test(p.nutriscore_grade||'')?p.nutriscore_grade:null,nova:+p.nova_group||null,serv:+p.serving_quantity||null}};
   if(/^\d{6,14}$/.test(q)){const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+q+'.json?fields=product_name,brands,nutriments,nutriscore_grade,nova_group,serving_quantity',{signal:tmo(15000)}),j=await r.json();return j.status===1?[mk(j.product)].filter(x=>x.kcal!=null):[]}
   const r=await fetch('https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=10&fields=product_name,brands,nutriments,nutriscore_grade,nova_group,serving_quantity&search_terms='+encodeURIComponent(q),{signal:tmo(15000)}),j=await r.json();
   return(j.products||[]).map(mk).filter(x=>x.kcal!=null)}
@@ -437,7 +437,7 @@ function slope(pts){if(pts.length<2)return null;const mx=avg(pts.map(p=>p.x)),my
 function periodStats(days){
   const lo=addDays(today(),-days+1),inR=a=>a.filter(x=>x.date>=lo);
   const w=inR(S.weights),wk=inR(S.workouts),sl=inR(S.sleep),ck=inR(S.checkins);
-  const ft=[...new Set(inR(S.food).map(x=>x.date))].map(dayTot);
+  const ft=[...new Set(inR(S.food).map(x=>x.date))].map(dayTot).filter(t=>t.kcal>=800);
   const sp=w.length>=3&&new Set(w.map(x=>x.date)).size>=3?slope(w.map(x=>({x:dayNum(x.date),y:x.kg}))):null;
   const en=ck.map(c=>c.energy).filter(Boolean);
   return{days,sessions:wk.length,gym:wk.filter(x=>x.type==='gym').length,mma:wk.filter(x=>x.type==='mma').length,
@@ -823,7 +823,7 @@ const A={
  excsv:e=>{const k=e.dataset.v;let rows;
    if(k==='weights')rows=[['fecha','kg','cintura_cm','grasa_pct'],...sortD(S.weights).map(w=>[w.date,w.kg,w.waist,w.bf])];
    if(k==='sleep')rows=[['fecha','acostarse','levantarse','horas','calidad'],...sortD(S.sleep).map(s=>[s.date,s.bed,s.wake,(sleepMins(s)/60).toFixed(2),s.q])];
-   if(k==='workouts'){rows=[['fecha','tipo','nombre','duracion_min','rpe','ejercicio','serie','kg','reps']];sortD(S.workouts).forEach(w=>{if(w.type==='gym')(w.exercises||[]).forEach(e=>e.sets.forEach((s,i)=>rows.push([w.date,w.type,w.name,w.dur,w.rpe,e.name,i+1,s.kg,s.reps])));else rows.push([w.date,w.type,w.name,w.dur,w.rpe,w.mma?.focus||'','','',w.mma?.rounds||''])})}
+   if(k==='workouts'){rows=[['fecha','deporte','nombre','duracion_min','rpe','ejercicio','serie','kg','reps','distancia_km','pulsaciones']];sortD(S.workouts).forEach(w=>{if(w.type==='gym')(w.exercises||[]).forEach(e=>e.sets.forEach((s,i)=>rows.push([w.date,wSport(w).n,w.name,w.dur,w.rpe,e.name,i+1,s.kg,s.reps,'',''])));else rows.push([w.date,wSport(w).n,w.name,w.dur,w.rpe,w.mma?.focus||'','','',w.mma?.rounds||'',w.dist||'',w.hr||''])})}
    download(`vitalis-${k}-${today()}.csv`,csv(rows),'text/csv')},
  exai:async()=>{const lim=addDays(today(),-89);const out={generado:today(),peso:S.weights.filter(x=>x.date>=lim),sueno:S.sleep.filter(x=>x.date>=lim).map(s=>({...s,horas:+(sleepMins(s)/60).toFixed(2)})),entrenos:S.workouts.filter(x=>x.date>=lim),checkins:S.checkins.filter(x=>x.date>=lim),suplementos:S.supps,cumplimiento_suplementos:Object.fromEntries(Object.entries(S.suppLog).filter(([d])=>d>=lim))};
    const t=JSON.stringify(out,null,1);try{await navigator.clipboard.writeText(t);toast('Resumen copiado ✓')}catch(e){download('vitalis-resumen.json',t)}},
