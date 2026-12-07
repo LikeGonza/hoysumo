@@ -256,6 +256,7 @@ V.hoy=()=>{
   <div class="card"><h2>Sueño y entreno</h2>
    <div class="item"><div class="t">${sl?`Anoche: <b>${hm(sleepMins(sl))}</b> <small>(${sl.bed} → ${sl.wake})</small>`:'<small>Sin registro de sueño hoy.</small>'}</div><button class="sm" data-act="go" data-t="salud">${sl?'Editar':'Registrar'}</button></div>
    <div class="item"><div class="t">${wk.length?wk.map(x=>`<b>${esc(x.name||x.type)}</b>`).join(', ')+' hecho ✓':'<small>Sin entreno hoy.</small>'}</div><button class="sm" data-act="go" data-t="entreno">Registrar</button></div></div>
+  ${weekCard()}
   <div class="card"><h2>Lectura rápida</h2>${insights()}</div>`};
 
 V.entreno=()=>{
@@ -403,7 +404,7 @@ const foodCard=()=>{const T=dayTot(today()),G=S.goals,pct=Math.min(100,G.kcal?T.
   return`<div class="card"><h2>Comida de hoy</h2><div class="row" style="align-items:flex-end"><div><b style="font-size:28px">${r0(T.kcal)}</b> <small style="color:var(--mut)">/ ${G.kcal} kcal</small></div><div style="text-align:right;color:var(--mut);font-size:14px">${r0(T.p)} / ${G.protein} g prot.</div></div>
   <div class="bar"><i style="width:${pct}%"></i></div><button class="full" data-act="go" data-t="comida">Registrar comida</button></div>`};
 
-V.comida=()=>`<div class="seg" style="margin:0 52px 12px 0"><button class="${fTab==='registro'?'on':''}" data-act="ftab" data-v="registro">🍽️ Registro</button><button class="${fTab==='compra'?'on':''}" data-act="ftab" data-v="compra">🛒 Compra</button></div>`+(fTab==='compra'?shopHtml():V.comida0());
+V.comida=()=>`<div class="seg" style="margin:0 52px 12px 0"><button class="${fTab==='registro'?'on':''}" data-act="ftab" data-v="registro">🍽️ Registro</button><button class="${fTab==='compra'?'on':''}" data-act="ftab" data-v="compra">🛒 Compra</button></div>`+(fTab==='compra'?shopHtml():V.comida0()+needCard());
 V.comida0=()=>{
   const T=dayTot(foodDate),G=S.goals,pct=Math.min(100,G.kcal?T.kcal/G.kcal*100:0),left=G.kcal-T.kcal,dt=tot(fd.items);
   const cnt={};S.food.filter(m=>m.date>=addDays(today(),-60)).forEach(m=>m.items.forEach(i=>{const k=i.name.toLowerCase();cnt[k]=cnt[k]||{n:0,i};cnt[k].n++;cnt[k].i=i}));
@@ -760,6 +761,28 @@ const waterCard=()=>{const t=today(),ml=S.water[t]||0,g=waterGoal(),pc=Math.min(
   return`<div class="card"><h2>Agua</h2><div class="row" style="align-items:baseline"><b style="font-size:24px">${r1(ml/1000)} L</b><small style="color:var(--mut)">de ${r1(g/1000)} L recomendados</small></div>
   <div style="height:8px;border-radius:4px;background:var(--card2);margin:8px 0 10px"><i style="display:block;height:100%;width:${pc}%;border-radius:4px;background:var(--ac)"></i></div>
   <div class="row"><button class="sm" data-act="water" data-d="250">+ Vaso (250 ml)</button><button class="sm" data-act="water" data-d="500">+ Botella (500 ml)</button><button class="sm ghost" data-act="water" data-d="-250" aria-label="Quitar un vaso">−</button></div></div>`};
+function weekCard(){
+  const P=periodStats(7),lo=addDays(today(),-6),days=Array.from({length:7},(_,i)=>addDays(today(),-i));
+  const n=S.workouts.filter(w=>w.date>=lo).length+S.food.filter(m=>m.date>=lo).length+S.sleep.filter(x=>x.date>=lo).length;if(n<3)return'';
+  const goalD=S.profile&&S.profile.daysWeek!=null?S.profile.daysWeek:4;
+  const ss=S.supps.length?(()=>{let tot=0,done=0;days.forEach(d=>{const l=S.suppLog[d]||{};S.supps.forEach(x=>{tot++;if(l[x.id])done++})});return tot?Math.round(done/tot*100):null})():null;
+  const sl=within(S.sleep,7),sm=sl.length?avg(sl.map(sleepMins)):null;
+  const wd=days.filter(d=>(S.water[d]||0)>0).map(d=>S.water[d]);
+  const row=(e,t,v,tone)=>`<div class="item"><div class="t">${e} ${t}</div><b${tone?` style="color:var(--${tone})"`:''}>${v}</b></div>`;
+  return`<div class="card"><h2>Tu semana</h2>
+  ${row('🏋️','Entrenos',`${P.sessions}${goalD?' de '+goalD:''}`,goalD&&P.sessions>=goalD?'ok':'')}
+  ${sm!=null?row('🌙','Sueño medio',hm(sm),S.profile&&S.profile.sleepGoal&&sm/60>=S.profile.sleepGoal-.5?'ok':sm/60<6.5?'warn':''):''}
+  ${P.kcal?row('🍽️','Calorías medias al día',`${r0(P.kcal)} kcal`):''}
+  ${P.wkg!=null?row('⚖️','Peso',`${P.wkg>0?'+':''}${r1(P.wkg)} kg/sem`):''}
+  ${ss!=null?row('💊','Suplementos tomados',ss+' %',ss>=80?'ok':ss<50?'warn':''):''}
+  ${wd.length?row('💧','Agua media',r1(avg(wd)/1000)+' L'):''}
+  <button class="full" style="margin-top:10px" data-act="askweek">Pedir al Coach un análisis de mi semana</button></div>`}
+const IDEAS=[['Pechuga de pollo',110,23],['Atún al natural',116,26],['Claras de huevo',52,11],['Yogur griego 0 %',57,10],['Queso fresco batido 0 %',46,8],['Huevos',143,12.6],['Merluza',80,17],['Pavo en lonchas',105,18],['Lentejas cocidas',116,9],['Garbanzos cocidos',139,8.5]];
+function needCard(){const G=S.goals,T=dayTot(foodDate),rk=G.kcal-T.kcal,rp=G.protein-T.p;
+  if(!(G.kcal>0)||!(G.protein>0))return'';
+  if(rp<=5)return`<div class="card"><h2>Te falta hoy</h2><div class="sub" style="margin:0">¡Proteína del día cubierta! ${rk>150?`Te quedan ~${r0(rk)} kcal: prioriza verdura, fruta o hidratos según lo que entrenes.`:'Ya has cubierto también las calorías.'}</div></div>`;
+  const opts=IDEAS.map(([n,k,p])=>{let g=rp/p*100;if(rk>0)g=Math.min(g,rk/k*100);g=Math.min(250,Math.round(g/10)*10);return{n,g,k:g*k/100,p:g*p/100}}).filter(o=>o.g>=30&&o.p>=Math.min(rp,10)*.6).sort((a,b)=>b.p/Math.max(b.k,1)-a.p/Math.max(a.k,1)).slice(0,4);
+  return`<div class="card"><h2>Te falta hoy</h2><div class="sub" style="margin:0 0 6px">${r0(rp)} g de proteína${rk>0?` y ~${r0(rk)} kcal`:' (ya has llegado a tus calorías)'}. Ideas ligeras, puedes repartirlas en varias comidas:</div>${opts.map(o=>`<div class="item"><div class="t"><b>${o.n}</b><br><small>${o.g} g · ${r0(o.k)} kcal · ${r0(o.p)} g proteína</small></div></div>`).join('')||'<div class="sub">Con las calorías que te quedan, mejor un batido de proteína o un lácteo muy magro.</div>'}<div class="sub" style="font-size:11px;margin:6px 0 0">Valores medios por 100 g. Orientativo.</div></div>`}
 const TABS=[['hoy','🏠','Hoy'],['entreno','🏋️','Entreno'],['cuerpo','⚖️','Peso'],['comida','🍽️','Comida'],['coach','💬','Coach'],['salud','🌙','Sueño']];
 let lastTab=tab;const noKeep=new Set();
 function render(){const same=lastTab===tab;lastTab=tab;const keep={};if(same)document.querySelectorAll('#app [id]').forEach(e=>{if(e.matches('input,select,textarea')&&e.type!=='file')keep[e.id]=e.value});const aid=document.activeElement?.id;
@@ -845,6 +868,7 @@ Object.assign(A,{
    save();ob=null;tab='hoy';toast('Plan guardado ✓');render();window.scrollTo(0,0)},
  tgsport:e=>{const id=e.dataset.id;S.profile=S.profile||{};const cur=[...mySports()],i=cur.indexOf(id);if(i>=0){if(cur.length===1)return toast('Deja al menos un deporte');cur.splice(i,1)}else cur.push(id);S.profile.sports=cur;if(!cur.includes(draft.sport))draft.sport=cur[0];save();render()},
  repeatw:()=>{const w=sortD(S.workouts).reverse().find(x=>wSport(x).k==='strength'&&Array.isArray(x.exercises)&&x.exercises.length);if(!w)return;draft.sport=wSport(w).id;draft.name=w.name||'';draft.exercises=w.exercises.map(e=>({name:e.name||'',sets:(e.sets&&e.sets.length?e.sets:[{}]).map(x=>({kg:x.kg==null?'':String(x.kg),reps:x.reps==null?'':String(x.reps)}))}));render();toast('Cargado: ajusta pesos y repeticiones')},
+ askweek:()=>{if(!aiReady('c')){toast('Configura el Coach en Ajustes → IA');return}tab='coach';render();chatAsk('Analiza mi última semana con mis datos: qué voy bien, qué debo mejorar y 3 acciones concretas para la próxima semana. Sé breve y claro.')},
  water:e=>{const t=today();S.water[t]=Math.max(0,Math.min(10000,(S.water[t]||0)+(+e.dataset.d)));save();render()},
  ftab:e=>{fTab=e.dataset.v;render()},
  ...shopActs,
