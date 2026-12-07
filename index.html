@@ -162,6 +162,7 @@ function norm(d){d=(d&&typeof d==='object'&&!Array.isArray(d))?d:{};
     suppLog:obj('suppLog'),remind:obj('remind'),goals:{kcal:2500,protein:150,...Object.fromEntries(Object.entries(obj('goals')).filter(([k,v])=>isFinite(+v)&&+v>=0).map(([k,v])=>[k,+v]).filter(([k,v])=>k!=='kcal'||(v>=800&&v<=6000)).filter(([k,v])=>k!=='protein'||(v>=30&&v<=400)))},ai:{vp:'ollama',cp:'ollama',url:'',model:'qwen2.5vl:3b',chatModel:'qwen2.5:3b',gKey:'',gModel:'gemini-2.5-flash',...obj('ai')},
     profile:ok(d.profile)?{...d.profile,...Object.fromEntries(['height','weight','birthYear','daysWeek','sleepGoal','targetKg'].filter(k=>d.profile[k]!=null).map(k=>[k,d.profile[k]===''||!isFinite(+d.profile[k])?null:+d.profile[k]]))}:null,
     chat:arr('chat').filter(m=>ok(m)&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string').slice(-40),prod:obj('prod'),
+    plan:d.plan&&typeof d.plan==='object'&&DATE_RE.test(d.plan.at)&&isFinite(+d.plan.seed)?{at:d.plan.at,seed:Math.max(1,Math.min(100000,Math.round(+d.plan.seed)))}:null,
     tpl:(Array.isArray(d.tpl)?d.tpl:[]).filter(t=>t&&typeof t==='object'&&typeof t.name==='string'&&Array.isArray(t.exercises)).slice(0,30).map(t=>({id:cid(t.id),name:t.name.slice(0,40),sport:typeof t.sport==='string'?t.sport:'gym',exercises:t.exercises.filter(e=>e&&typeof e==='object').slice(0,30).map(e=>({name:String(e.name||'').slice(0,60),sets:Array.isArray(e.sets)?e.sets.filter(x=>x&&typeof x==='object').slice(0,15).map(x=>({kg:isFinite(+x.kg)?+x.kg:0,reps:isFinite(+x.reps)?+x.reps:0})):[]}))})),
     water:Object.fromEntries(Object.entries(obj('water')).filter(([k,v])=>DATE_RE.test(k)&&isFinite(+v)&&+v>=0).map(([k,v])=>[k,Math.min(10000,Math.round(+v))])),
     shop:normShop(d.shop)}}
@@ -408,7 +409,7 @@ const foodCard=()=>{const T=dayTot(today()),G=S.goals,pct=Math.min(100,G.kcal?T.
   return`<div class="card"><h2>Comida de hoy</h2><div class="row" style="align-items:flex-end"><div><b style="font-size:28px">${r0(T.kcal)}</b> <small style="color:var(--mut)">/ ${G.kcal} kcal</small></div><div style="text-align:right;color:var(--mut);font-size:14px">${r0(T.p)} / ${G.protein} g prot.</div></div>
   <div class="bar"><i style="width:${pct}%"></i></div><button class="full" data-act="go" data-t="comida">Registrar comida</button></div>`};
 
-V.comida=()=>`<div class="seg" style="margin:0 52px 12px 0"><button class="${fTab==='registro'?'on':''}" data-act="ftab" data-v="registro">🍽️ Registro</button><button class="${fTab==='compra'?'on':''}" data-act="ftab" data-v="compra">🛒 Compra</button></div>`+(fTab==='compra'?shopHtml():V.comida0()+needCard());
+V.comida=()=>`<div class="seg" style="margin:0 52px 12px 0"><button class="${fTab==='registro'?'on':''}" data-act="ftab" data-v="registro">🍽️ Registro</button><button class="${fTab==='compra'?'on':''}" data-act="ftab" data-v="compra">🛒 Compra</button><button class="${fTab==='plan'?'on':''}" data-act="ftab" data-v="plan">📅 Plan</button></div>`+(fTab==='compra'?shopHtml():fTab==='plan'?planHtml():V.comida0()+needCard());
 V.comida0=()=>{
   const T=dayTot(foodDate),G=S.goals,pct=Math.min(100,G.kcal?T.kcal/G.kcal*100:0),left=G.kcal-T.kcal,dt=tot(fd.items);
   const cnt={};S.food.filter(m=>m.date>=addDays(today(),-60)).forEach(m=>m.items.forEach(i=>{const k=i.name.toLowerCase();cnt[k]=cnt[k]||{n:0,i};cnt[k].n++;cnt[k].i=i}));
@@ -800,6 +801,27 @@ function bedTip(){const g=S.profile&&S.profile.sleepGoal;const l=sortD(S.sleep).
   const mins=t=>{const[h,m]=t.split(':').map(Number);return h*60+m},wk=Math.round(avg(l.map(x=>mins(x.wake))));
   let b=((wk-g*60-15)%1440+1440)%1440;const f=m=>`${pad(Math.floor(m/60))}:${pad(Math.round(m%60))}`;
   return`<div class="card"><h2>Tu hora ideal para acostarte</h2><div style="font-size:24px;font-weight:700">${f(b)}</div><div class="sub" style="margin-top:4px">Calculada con tu hora media de levantarte (${f(wk)}), tus ${g} h de sueño objetivo y unos 15 min para dormirte.</div></div>`}
+/* ============ plan de comidas semanal ============ */
+const RECIPES={
+ b:[['Avena con leche y plátano',420,16,['Avena','Leche','Plátanos']],['Tostadas con huevo y aguacate',450,20,['Pan integral','Huevos','Aguacate']],['Yogur griego con frutos secos y fruta',350,22,['Yogur griego','Nueces','Fruta']],['Tortilla de claras con pan y tomate',380,30,['Claras de huevo','Pan integral','Tomate']]],
+ m:[['Pollo con arroz y verduras',650,45,['Pechuga de pollo','Arroz','Verduras']],['Pasta integral con atún y tomate',620,38,['Pasta integral','Atún al natural','Tomate triturado']],['Lentejas con verduras y huevo',560,32,['Lentejas','Verduras','Huevos']],['Salmón con patata y brócoli',640,40,['Salmón','Patatas','Brócoli']],['Ensalada de garbanzos con pavo',520,35,['Garbanzos cocidos','Pavo en lonchas','Lechuga','Tomate']],['Merluza al horno con arroz y ensalada',540,38,['Merluza','Arroz','Ensalada']],['Ternera magra con boniato',620,42,['Ternera magra','Boniato','Pimiento']],['Wrap de pollo y verduras',560,36,['Tortillas integrales','Pechuga de pollo','Verduras']]],
+ s:[['Queso fresco batido con fruta',180,15,['Queso fresco batido 0 %','Fruta']],['Batido de proteína con plátano',250,28,['Proteína en polvo','Plátanos','Leche']],['Puñado de frutos secos y fruta',260,7,['Frutos secos','Fruta']]]};
+function planDays(){const sd=(S.plan&&S.plan.seed)||1,G=S.goals.kcal||2000;
+  return Array.from({length:7},(_,i)=>{const b=RECIPES.b[(sd+i)%4],l=RECIPES.m[(sd*3+i*2)%8],d=RECIPES.m[(sd*5+i*2+3)%8===(sd*3+i*2)%8?(sd*5+i*2+4)%8:(sd*5+i*2+3)%8];let sn=RECIPES.s[(sd+i)%3];
+    {const bs=b[1]+l[1]+d[1]+sn[1],ps=b[2]+l[2]+d[2]+sn[2],ff=Math.max(.6,Math.min(1.7,G/bs));if(S.goals.protein&&ps*ff<.92*S.goals.protein)sn=RECIPES.s[1]}
+    const list=[['desayuno',b],['comida',l],['merienda',sn],['cena',d]],base=list.reduce((a,x)=>a+x[1][1],0),f=Math.max(.6,Math.min(1.7,G/base));
+    return{day:i,f,meals:list.map(([k,r])=>({k,n:r[0],kcal:Math.round(r[1]*f),p:Math.round(r[2]*f),ing:r[3]}))}})}
+function planHtml(){const days=planDays(),wd=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],t0=new Date(today()+'T12:00:00');
+  const hasPlan=!!(S.plan&&S.plan.at);
+  if(!hasPlan)return`<h1>Plan de comidas</h1><div class="sub">Te preparo una semana de comidas sencillas adaptada a tus <b>${S.goals.kcal} kcal</b> al día. Puedes cambiarlo cuando quieras, registrar cada comida con un toque y mandar los ingredientes a la lista de la compra.</div><div class="card"><button class="pri full" data-act="plangen">Crear mi plan semanal</button></div>`;
+  return`<h1>Plan de comidas</h1><div class="sub">Semana de ejemplo para unas ${S.goals.kcal} kcal y ${S.goals.protein} g de proteína al día. Las raciones ya están ajustadas a tu objetivo. Es una guía orientativa.</div>
+  <div class="card"><div class="row wrap"><button class="sm" data-act="plangen">🔄 Otra semana</button><button class="sm" data-act="planshop">🛒 Ingredientes a la compra</button></div></div>
+  ${days.map(d=>{const dt=addDays(today(),d.day),dn=new Date(dt+'T12:00:00'),tot=d.meals.reduce((a,m)=>({k:a.k+m.kcal,p:a.p+m.p}),{k:0,p:0});
+   return`<div class="card"><h2>${fmtDate(dt)}${d.day===0?' · hoy':''}</h2>${d.meals.map((m,j)=>`<div class="item"><div class="t"><b>${esc(m.n)}</b><br><small>${(MEALS.find(x=>x[0]===m.k)||[0,m.k])[1]} · ${m.kcal} kcal · ${m.p} g prot. · ración ×${r1(d.f)}</small></div>${d.day===0?`<button class="sm" data-act="planlog" data-d="${d.day}" data-j="${j}">＋ Registrar</button>`:''}</div>`).join('')}<div class="sub" style="margin:6px 0 0">Total: ${tot.k} kcal · ${tot.p} g de proteína</div></div>`}).join('')}`}
+const planActs={
+ plangen:()=>{S.plan={at:today(),seed:1+Math.floor(Math.random()*997)};save();render()},
+ planshop:()=>{const set=new Map();planDays().forEach(d=>d.meals.forEach(m=>m.ing.forEach(x=>set.set(pKey(x),x))));let n=0;set.forEach(x=>{if(shopAdd(x))n++});toast(`${n} ingredientes añadidos a la compra`);fTab='compra';render()},
+ planlog:e=>{const d=planDays()[+e.dataset.d],m=d&&d.meals[+e.dataset.j];if(!m)return;const n=new Date();S.food.push({id:uid(),date:today(),time:pad(n.getHours())+':'+pad(n.getMinutes()),meal:m.k,items:[{name:m.n,g:100,kcal:m.kcal,p:m.p,c:0,f:0}],photo:null,src:'manual'});save();toast('Registrado en tu comida de hoy ✓');render()}};
 const TABS=[['hoy','🏠','Hoy'],['entreno','🏋️','Entreno'],['cuerpo','⚖️','Peso'],['comida','🍽️','Comida'],['coach','💬','Coach'],['salud','🌙','Sueño']];
 let lastTab=tab;const noKeep=new Set();
 function render(){const same=lastTab===tab;lastTab=tab;const keep={};if(same)document.querySelectorAll('#app [id]').forEach(e=>{if(e.matches('input,select,textarea')&&e.type!=='file')keep[e.id]=e.value});const aid=document.activeElement?.id;
@@ -892,7 +914,7 @@ Object.assign(A,{
  tpldel:e=>{S.tpl=S.tpl.filter(x=>x.id!==e.dataset.id);save();render()},
  water:e=>{const t=today();S.water[t]=Math.max(0,Math.min(10000,(S.water[t]||0)+(+e.dataset.d)));save();render()},
  ftab:e=>{fTab=e.dataset.v;render()},
- ...shopActs,
+ ...shopActs,...planActs,
  fscan:()=>scanBarcode(),
  csend:()=>{if(chatBusy){chatCtl&&chatCtl.abort();return}const i=$('#cin');if(!i)return;const t=i.value;i.value='';chatAsk(t)},
  cchip:e=>chatAsk(CHIPS[+e.dataset.i]),
