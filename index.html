@@ -65,6 +65,7 @@ svg{width:100%;height:auto;display:block}.gt{fill:var(--mut)}.gl{stroke:var(--li
 .bar{height:8px;background:var(--card2);border-radius:4px;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:var(--ok);border-radius:4px}
 .ig{display:grid;grid-template-columns:1.1fr 1.1fr 1fr 1fr 1fr;gap:6px}.ig input{padding:9px 6px;text-align:center}.ig label{text-align:center;margin-left:0}
 .card .card.sub-card{background:var(--card2);padding:10px}.card .card.sub-card input{background:var(--card)}
+.tb{width:100%;border-collapse:collapse;font-size:14px}.tb th{color:var(--mut);font-weight:500;text-align:right;padding-bottom:6px}.tb td{padding:8px 0;border-bottom:.5px solid var(--line);text-align:right}.tb td:first-child,.tb th:first-child{text-align:left}.tb tr:last-child td{border:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chip{padding:6px 12px;font-size:14px;border-radius:16px}
 .ph{width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-top:12px}.th{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none}
 details{margin-top:10px}details summary{color:var(--ac);cursor:pointer}details ol{padding-left:20px;margin:8px 0;font-size:14px}details code{background:var(--card2);padding:1px 5px;border-radius:5px;font-size:12px;word-break:break-all}
@@ -94,7 +95,7 @@ const toMin=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};
 
 /* ============ datos ============ */
 const KEY='vitalis_v1';
-const blank=()=>({v:1,weights:[],workouts:[],sleep:[],checkins:[],supps:[],suppLog:{},created:new Date().toISOString()});
+const blank=()=>({v:1,weights:[],workouts:[],sleep:[],checkins:[],supps:[],suppLog:{},food:[],goals:{kcal:2500,protein:150},ai:{url:'',model:'qwen2.5vl:3b'},remind:{},created:new Date().toISOString()});
 let S;
 try{S=Object.assign(blank(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=blank()}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('⚠ No se pudo guardar')}};
@@ -156,6 +157,9 @@ function insights(){
   const c=within(S.checkins,7);if(c.length>=3){const e=avg(c.map(x=>x.energy).filter(Boolean));if(e!=null)add(`Energía media 7d: <b>${r1(e)}/5</b>.`,e<2.5?'w':'')}
   const fl=[];for(let i=0;i<7;i++){const d=addDays(today(),-i);if(dayFood(d).length)fl.push(dayTot(d))}
   if(fl.length>=2){const k=avg(fl.map(x=>x.kcal)),pr=avg(fl.map(x=>x.p));add(`Comida (${fl.length} días registrados): <b>${Math.round(k)} kcal</b> y <b>${Math.round(pr)} g</b> de proteína de media.`,pr<S.goals.protein*.8?'w':'')}
+  const pr=S.checkins.filter(c=>c.energy).map(c=>{const sl2=S.sleep.find(x=>x.date===c.date);return sl2?{h:sleepMins(sl2)/60,e:c.energy}:null}).filter(Boolean);
+  const lo2=pr.filter(x=>x.h<6.5),hi2=pr.filter(x=>x.h>=7);
+  if(lo2.length>=3&&hi2.length>=3)add(`Con menos de 6h30 de sueño tu energía media es <b>${r1(avg(lo2.map(x=>x.e)))}</b>, frente a <b>${r1(avg(hi2.map(x=>x.e)))}</b> cuando duermes 7h o más.`)
   if(!out.length)add('Empieza registrando peso, sueño y entrenos. Con unos días de datos aparecerán aquí los primeros análisis.');
   return out.join('')}
 
@@ -204,6 +208,7 @@ V.entreno=()=>{
   <label>Esfuerzo percibido (RPE 1-10)</label><input inputmode="numeric" data-p="rpe" value="${esc(d.rpe)}">
   <label>Notas</label><textarea rows="2" data-p="notes">${esc(d.notes)}</textarea>
   <button class="pri full" data-act="savew">Guardar entreno</button></div>
+  ${recordsCard()}
   <div class="card"><h2>Historial</h2>${hist}</div>`};
 
 V.cuerpo=()=>{
@@ -216,6 +221,7 @@ V.cuerpo=()=>{
   <div class="row"><div><label>Cintura (cm) opc.</label><input id="ww" inputmode="decimal"></div><div><label>% grasa opc.</label><input id="wb" inputmode="decimal"></div></div>
   <button class="pri full" data-act="savewt">Guardar</button></div>
   <div class="card"><h2>Tendencia</h2>${st}<div style="margin-top:10px">${lineChart(ws)}</div></div>
+  ${analysisCard()}
   <div class="card"><h2>Registros</h2>${list}</div>`};
 
 V.salud=()=>{
@@ -326,6 +332,44 @@ V.comida=()=>{
   <div class="card"><h2>Registro del día</h2>${log}</div>
   <div class="card"><h2>Objetivos diarios</h2><div class="row"><div><label>Calorías</label><input inputmode="numeric" data-act-change="goal" data-k="kcal" value="${G.kcal}"></div><div><label>Proteína (g)</label><input inputmode="numeric" data-act-change="goal" data-k="protein" value="${G.protein}"></div></div></div>`};
 
+/* ============ análisis por periodos ============ */
+function slope(pts){if(pts.length<2)return null;const mx=avg(pts.map(p=>p.x)),my=avg(pts.map(p=>p.y));let n=0,d=0;pts.forEach(p=>{n+=(p.x-mx)*(p.y-my);d+=(p.x-mx)**2});return d?n/d:null}
+function periodStats(days){
+  const lo=addDays(today(),-days+1),inR=a=>a.filter(x=>x.date>=lo);
+  const w=inR(S.weights),wk=inR(S.workouts),sl=inR(S.sleep),ck=inR(S.checkins);
+  const ft=[...new Set(inR(S.food).map(x=>x.date))].map(dayTot);
+  const sp=w.length>=3&&new Set(w.map(x=>x.date)).size>=3?slope(w.map(x=>({x:dayNum(x.date),y:x.kg}))):null;
+  const en=ck.map(c=>c.energy).filter(Boolean);
+  return{days,sessions:wk.length,gym:wk.filter(x=>x.type==='gym').length,mma:wk.filter(x=>x.type==='mma').length,
+    vol:wk.reduce((a,x)=>a+volume(x),0),sleepH:sl.length?avg(sl.map(sleepMins))/60:null,sleepN:sl.length,
+    kcal:ft.length?avg(ft.map(t=>t.kcal)):null,prot:ft.length?avg(ft.map(t=>t.p)):null,foodDays:ft.length,
+    wkg:sp==null?null:sp*7,wN:w.length,adh:suppAdherence(days),energy:en.length?avg(en):null}}
+function tdeeEstimate(){
+  const p=periodStats(28);
+  if(p.foodDays<10||p.wN<5||p.wkg==null)return{ok:false,foodDays:p.foodDays,wN:p.wN};
+  return{ok:true,tdee:p.kcal-(p.wkg/7)*7700,kcal:p.kcal,wkg:p.wkg,foodDays:p.foodDays,wN:p.wN}}
+function analysisCard(){
+  const P=[7,30,90].map(periodStats),f=(v,fn)=>v==null?'–':fn(v);
+  const rows=[
+    ['Sesiones',p=>p.sessions],
+    ['Volumen gym (t)',p=>p.vol?r1(p.vol/1000):'–'],
+    ['Sueño medio (h)',p=>f(p.sleepH,r1)],
+    ['Calorías/día',p=>f(p.kcal,r0)],
+    ['Proteína/día (g)',p=>f(p.prot,r0)],
+    ['Peso (kg/semana)',p=>p.wkg==null?'–':(p.wkg>0?'+':'')+r1(p.wkg)],
+    ['Suplementos',p=>f(p.adh,v=>Math.round(v*100)+'%')],
+    ['Energía (1-5)',p=>f(p.energy,r1)]];
+  const t=tdeeEstimate();
+  const tdee=t.ok?`<div class="ins">Gasto diario estimado: <b>~${Math.round(t.tdee/10)*10} kcal</b>. Sale de tu ingesta media (${r0(t.kcal)} kcal) y de cómo ha cambiado tu peso (${t.wkg>0?'+':''}${r1(t.wkg)} kg/semana) en ${t.foodDays} días con comida registrada. Es orientativo.</div>`
+    :`<div class="ins w">Para estimar tu gasto diario necesito unos 10 días con comida registrada y 5 pesajes en las últimas 4 semanas (ahora: ${t.foodDays} días de comida, ${t.wN} pesajes).</div>`;
+  return`<div class="card"><h2>Resumen por periodos</h2><table class="tb"><tr><th></th><th>7 días</th><th>30 días</th><th>90 días</th></tr>${rows.map(([n,fn])=>`<tr><td>${n}</td>${P.map(p=>`<td>${fn(p)}</td>`).join('')}</tr>`).join('')}</table>
+  <div style="margin-top:12px">${tdee}</div></div>`}
+
+/* ============ récords de fuerza ============ */
+function records(){const m={};S.workouts.forEach(w=>(w.exercises||[]).forEach(e=>e.sets.forEach(s=>{if(!s.kg||!s.reps||s.reps>12)return;const k=e.name.trim().toLowerCase(),v=s.kg*(1+s.reps/30);if(!m[k]||v>m[k].e1)m[k]={name:e.name.trim(),e1:v,kg:s.kg,reps:s.reps,date:w.date}})));return Object.values(m)}
+const recordsCard=()=>{const r=records().sort((a,b)=>a.date<b.date?1:-1).slice(0,8);
+  return r.length?`<div class="card"><h2>Récords · 1RM estimado</h2>${r.map(x=>`<div class="item"><div class="t"><b>${esc(x.name)}</b><br><small>${x.kg} kg × ${x.reps} · ${fmtDate(x.date)}</small></div><div><b>${r0(x.e1)}</b> <small>kg</small></div></div>`).join('')}<div class="sub" style="margin:8px 0 0;font-size:13px">Fórmula de Epley, solo series de hasta 12 repeticiones.</div></div>`:''};
+
 const TABS=[['hoy','🏠','Hoy'],['entreno','🏋️','Entreno'],['cuerpo','⚖️','Cuerpo'],['comida','🍽️','Comida'],['salud','🌙','Salud'],['datos','💾','Datos']];
 function render(){$('#nav').innerHTML=TABS.map(([k,i,n])=>`<button class="${tab===k?'on':''}" data-act="go" data-t="${k}"><span>${i}</span>${n}</button>`).join('');
   $('#app').innerHTML=V[tab]();
@@ -352,7 +396,9 @@ const A={
    if(d.type==='gym'){w.exercises=d.exercises.map(e=>({name:e.name.trim(),sets:e.sets.map(s=>({kg:num(s.kg)||0,reps:num(s.reps)||0})).filter(s=>s.reps>0)})).filter(e=>e.name&&e.sets.length);
      if(!w.exercises.length)return toast('Añade al menos un ejercicio con series')}
    if(d.type==='mma')w.mma={focus:d.mma.focus,rounds:num(d.mma.rounds)};
-   S.workouts.push(w);save();draft=newDraft();toast('Entreno guardado ✓');render()},
+   const rb=Object.fromEntries(records().map(r=>[r.name.toLowerCase(),r.e1]));S.workouts.push(w);save();draft=newDraft();
+   const nr=records().filter(r=>rb[r.name.toLowerCase()]!=null&&r.e1>rb[r.name.toLowerCase()]+.01);
+   toast(nr.length?'🏆 Nuevo récord: '+nr[0].name:'Entreno guardado ✓');render()},
  delw:e=>{if(confirm('¿Borrar este entreno?')){S.workouts=S.workouts.filter(x=>x.id!==e.dataset.id);save();render()}},
  savewt:()=>{const k=num(val('wk'));if(!k||k<20||k>400)return toast('Peso no válido');upsert(S.weights,{id:uid(),date:val('wd'),kg:k,waist:num(val('ww')),bf:num(val('wb'))});save();toast('Guardado ✓');render()},
  delwt:e=>{S.weights=S.weights.filter(x=>x.id!==e.dataset.id);save();render()},
