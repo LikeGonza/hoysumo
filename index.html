@@ -144,7 +144,9 @@ const hm=m=>{m=Math.round(m);return`${Math.floor(m/60)}h ${pad(m%60)}m`};
 const toMin=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};
 
 /* ============ datos ============ */
-const KEY='vitalis_v1';
+const PROF=(()=>{try{const a=JSON.parse(localStorage.getItem('vitalis_profiles')||'[]');return Array.isArray(a)?a.filter(p=>p&&/^[a-z0-9]{1,12}$/.test(p.id)&&typeof p.name==='string').slice(0,8):[]}catch(_){return[]}})();
+const ACT=(()=>{try{const a=localStorage.getItem('vitalis_active')||'';return PROF.some(p=>p.id===a)?a:''}catch(_){return''}})();
+const KEY=ACT?'vitalis_p_'+ACT:'vitalis_v1';
 const DATE_RE=/^\d{4}-\d\d-\d\d$/,TIME_RE=/^\d\d:\d\d$/;
 function normShop(x){const o=x&&typeof x==='object'&&!Array.isArray(x)?x:{};const st=Array.isArray(o.stores)?o.stores.filter(s=>typeof s==='string'&&s.trim()).map(s=>s.slice(0,30)).slice(0,20):[];const stores=st.length?[...new Set(st)]:['Mercadona','Carrefour','Lidl','Dia','Alcampo','Otro'];
   const pr={};if(o.prices&&typeof o.prices==='object')for(const [k,v] of Object.entries(o.prices)){if(!v||typeof v!=='object')continue;const m={};for(const [s,e] of Object.entries(v))if(e&&+e.p>0)m[s]={p:+e.p,d:typeof e.d==='string'?e.d:''};pr[k]=m}
@@ -351,6 +353,7 @@ V.datos=()=>{
   const n=S.weights.length+S.workouts.length+S.sleep.length+S.checkins.length;
   return`<h1>Datos</h1><div class="sub">Todo se guarda solo en este dispositivo. ${n} registros.</div>
   <div class="card"><h2>Apariencia</h2><div class="seg">${[['auto','Automático'],['light','Claro'],['dark','Noche']].map(([k,n])=>`<button class="${(localStorage.getItem('vitalis_theme')||'auto')===k?'on':''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div></div>
+  ${profCard()}
   ${profileCard()}
   <div class="card"><h2>Inteligencia artificial</h2><div class="sub" style="margin:0 0 10px">Aquí eliges qué IA calcula las calorías de tus fotos y cuál responde a tus preguntas en el Coach. Lo más fácil: <b>Gemini</b> con una clave gratuita. Si no quieres usar IA, pon «Desactivado»: el resto de la app funciona igual.</div>
   <label>Calcular calorías con foto</label><select data-act-change="ai" data-k="vp">${[['ollama','Ollama (tu PC, privado)'],['gemini','Gemini (nube de Google)'],['none','Desactivado']].map(([v,n])=>`<option value="${v}" ${S.ai.vp===v?'selected':''}>${n}</option>`).join('')}</select>
@@ -374,7 +377,7 @@ V.datos=()=>{
   <div class="sub" style="font-size:13px;margin-top:8px">Consigue una clave gratis en aistudio.google.com/apikey (con tu cuenta de Google). Se guarda solo en este dispositivo y no entra en las copias de seguridad. El plan gratuito tiene límites de uso que pueden cambiar.</div></div>
   <div class="card"><h2>Copia de seguridad</h2><button class="pri full" data-act="exjson">Guardar copia (Archivos / iCloud)</button>
   <button class="full" data-act="imjson">Restaurar copia…</button><input type="file" id="imf" accept="application/json,.json" hidden>
-  <div class="sub" style="margin-top:8px">Haz una copia de vez en cuando y guárdala en Archivos o iCloud: si cambias de móvil o borras los datos de Safari, la restauras aquí con «Restaurar copia».</div></div>
+  <div class="sub" style="margin-top:8px">Haz una copia de vez en cuando y guárdala en Archivos o iCloud: si cambias de móvil o borras los datos de Safari, la restauras aquí con «Restaurar copia». La copia es de la persona que estás usando ahora.</div></div>
   <div class="card"><h2>Exportar a hoja de cálculo (CSV)</h2><div class="row wrap"><button data-act="excsv" data-v="weights">Peso</button><button data-act="excsv" data-v="workouts">Entrenos</button><button data-act="excsv" data-v="sleep">Sueño</button></div></div>
   <div class="card"><h2>Resumen para otras IAs</h2><div class="sub">Copia un resumen de tus últimos 90 días para pegarlo en ChatGPT, Gemini u otra IA y preguntarle lo que quieras.</div><button class="full" data-act="exai">Copiar resumen</button></div>
   <div class="card"><h2>Zona peligrosa</h2><button class="full dng" data-act="wipe">Borrar todos los datos</button></div>`};
@@ -843,6 +846,10 @@ function badges(){const nw=S.workouts.length,st=streak(),wts=sortD(S.weights),da
    ['🎯','Peso objetivo conseguido',!!(tg&&w0&&wl&&((tg<w0&&wl<=tg)||(tg>w0&&wl>=tg))),'Llega a tu peso objetivo'],['📈','Récords en 3 ejercicios',rec>=3,`${rec}/3 ejercicios con récord`]]}
 function badgeCard(){const b=badges(),n=b.filter(x=>x[2]).length;
   return`<div class="card"><h2>Logros · ${n}/${b.length}</h2><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;text-align:center">${b.map(x=>`<div style="opacity:${x[2]?1:.35}" title="${esc(x[1])}"><div style="font-size:26px">${x[0]}</div><div style="font-size:10px;line-height:1.2;color:var(--mut)">${esc(x[1])}</div></div>`).join('')}</div>${b.find(x=>!x[2])?`<div class="sub" style="margin:10px 0 0">Siguiente: <b>${esc(b.find(x=>!x[2])[1])}</b> · ${esc(b.find(x=>!x[2])[3])}</div>`:''}</div>`}
+function profCard(){const cur=ACT?PROF.find(p=>p.id===ACT).name:'Principal';
+  const row=(id,n)=>`<div class="item"><div class="t"><b>${esc(n)}</b>${id===ACT?' <small>(en uso)</small>':''}</div>${id!==ACT?`<button class="sm" data-act="profsw" data-id="${id}">Usar</button>${id?`<button class="sm ghost dng" data-act="profdel" data-id="${id}" aria-label="Borrar perfil ${esc(n)}">✕</button>`:''}`:''}</div>`;
+  return`<div class="card"><h2>Personas en este móvil</h2><div class="sub" style="margin:0 0 8px">Si compartes móvil con tu pareja o familia, cada persona tiene sus propios datos separados. Ahora usas el perfil de <b>${esc(cur)}</b>.</div>${row('','Principal')}${PROF.map(p=>row(p.id,p.name)).join('')}
+  ${PROF.length<7?`<div class="row" style="margin-top:8px"><input id="pfn" placeholder="Nombre de la persona" aria-label="Nombre de la nueva persona"><button class="sm" style="flex:none" data-act="profadd">Añadir</button></div>`:''}</div>`}
 const TABS=[['hoy','🏠','Hoy'],['entreno','🏋️','Entreno'],['cuerpo','⚖️','Peso'],['comida','🍽️','Comida'],['coach','💬','Coach'],['salud','🌙','Sueño']];
 let lastTab=tab;const noKeep=new Set();
 function render(){const same=lastTab===tab;lastTab=tab;const keep={};if(same)document.querySelectorAll('#app [id]').forEach(e=>{if(e.matches('input,select,textarea')&&e.type!=='file')keep[e.id]=e.value});const aid=document.activeElement?.id;
@@ -933,6 +940,9 @@ Object.assign(A,{
    const old=S.tpl.find(t=>t.name.toLowerCase()===n.toLowerCase());if(old){old.exercises=ex;old.sport=draft.sport}else{if(S.tpl.length>=30)return toast('Máximo 30 rutinas');S.tpl.push({id:uid(),name:n,sport:draft.sport,exercises:ex})}save();toast('Rutina guardada ✓');render()},
  tplload:e=>{const t=S.tpl.find(x=>x.id===e.dataset.id);if(!t)return;draft.sport=t.sport;draft.name=t.name;draft.exercises=t.exercises.map(x=>({name:x.name,sets:(x.sets.length?x.sets:[{kg:0,reps:0}]).map(y=>({kg:y.kg?String(y.kg):'',reps:y.reps?String(y.reps):''}))}));render();toast('Rutina cargada: ajusta y guarda')},
  tpldel:e=>{S.tpl=S.tpl.filter(x=>x.id!==e.dataset.id);save();render()},
+ profadd:()=>{const n=($('#pfn').value||'').trim().slice(0,24);if(!n)return toast('Pon un nombre');const id=Math.random().toString(36).slice(2,10);try{localStorage.setItem('vitalis_profiles',JSON.stringify([...PROF,{id,name:n}]));localStorage.setItem('vitalis_active',id)}catch(_){return toast('No se pudo crear')}location.reload()},
+ profsw:e=>{try{localStorage.setItem('vitalis_active',e.dataset.id||'')}catch(_){return}location.reload()},
+ profdel:e=>{const id=e.dataset.id,p=PROF.find(x=>x.id===id);if(!p||id===ACT)return;if(!confirm(`¿Borrar el perfil de ${p.name} y todos sus datos? No se puede deshacer.`))return;try{localStorage.removeItem('vitalis_p_'+id);localStorage.setItem('vitalis_profiles',JSON.stringify(PROF.filter(x=>x.id!==id)))}catch(_){}location.reload()},
  water:e=>{const t=today();S.water[t]=Math.max(0,Math.min(10000,(S.water[t]||0)+(+e.dataset.d)));save();render()},
  ftab:e=>{fTab=e.dataset.v;render()},
  ...shopActs,...planActs,
