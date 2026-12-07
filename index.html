@@ -382,6 +382,8 @@ V.datos=()=>{
   <button class="full" data-act="imcsv" style="margin-top:8px">Importar entrenos (Hevy / Strong, CSV)</button><input type="file" id="imc" accept=".csv,text/csv" hidden>
   <div class="sub" style="margin-top:8px">Haz una copia de vez en cuando y guárdala en Archivos o iCloud: si cambias de móvil o borras los datos de Safari, la restauras aquí con «Restaurar copia». La copia es de la persona que estás usando ahora.</div></div>
   <div class="card"><h2>Exportar a hoja de cálculo (CSV)</h2><div class="row wrap"><button data-act="excsv" data-v="weights">Peso</button><button data-act="excsv" data-v="workouts">Entrenos</button><button data-act="excsv" data-v="sleep">Sueño</button></div></div>
+  <div class="card"><h2>Compartir Vitalis</h2><div class="sub" style="margin:0 0 8px">Envía la app a amigos o familia. Cada persona la abre en su móvil y tiene sus propios datos: nadie ve los tuyos.</div><button class="full" data-act="shareapp">Compartir enlace</button></div>
+  <div class="card"><h2>Privacidad</h2><div class="sub" style="margin:0">Tus datos se guardan solo en este dispositivo. No hay cuentas ni servidor. Solo salen de aquí si tú activas Gemini (la foto o un resumen del Coach va a Google), buscas un producto (Open Food Facts) o consultas precios de la comunidad (Open Prices).</div></div>
   <div class="card"><h2>Resumen para otras IAs</h2><div class="sub">Copia un resumen de tus últimos 90 días para pegarlo en ChatGPT, Gemini u otra IA y preguntarle lo que quieras.</div><button class="full" data-act="exai">Copiar resumen</button></div>
   <div class="card"><h2>Zona peligrosa</h2><button class="full dng" data-act="wipe">Borrar todos los datos</button></div>`};
 
@@ -977,6 +979,7 @@ Object.assign(A,{
  profsw:e=>{try{localStorage.setItem('vitalis_active',e.dataset.id||'')}catch(_){return}location.reload()},
  profdel:e=>{const id=e.dataset.id,p=PROF.find(x=>x.id===id);if(!p||id===ACT)return;if(!confirm(`¿Borrar el perfil de ${p.name} y todos sus datos? No se puede deshacer.`))return;try{localStorage.removeItem('vitalis_p_'+id);localStorage.setItem('vitalis_profiles',JSON.stringify(PROF.filter(x=>x.id!==id)))}catch(_){}location.reload()},
  noinst:()=>{try{localStorage.setItem('vitalis_noinst','1')}catch(_){}render()},
+ shareapp:async()=>{const url=location.href.split('#')[0],text='Vitalis: entrenos, peso, sueño, comida y coach de salud, gratis y privado.';try{if(navigator.share){await navigator.share({title:'Vitalis',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(url);toast('Enlace copiado ✓')}catch(_){prompt('Copia este enlace:',url)}},
  water:e=>{const t=today();S.water[t]=Math.max(0,Math.min(10000,(S.water[t]||0)+(+e.dataset.d)));save();render()},
  ftab:e=>{fTab=e.dataset.v;render()},
  ...shopActs,...planActs,
