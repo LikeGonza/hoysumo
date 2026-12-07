@@ -293,6 +293,15 @@ V.entreno=()=>{
   ${recordsCard()}${progCard()}
   <div class="card"><h2>Historial</h2>${hist}</div>`};
 
+function bodyCard(){const h=S.profile&&S.profile.height,ws=sortD(S.weights),last=ws.at(-1);if(!last)return'';
+  const parts=[];
+  if(h>=120){const m=h/100,imc=last.kg/(m*m),cat=imc<18.5?'bajo peso':imc<25?'peso saludable':imc<30?'sobrepeso':'obesidad';
+    parts.push(`<div class="item"><div class="t"><b>IMC ${r1(imc)}</b><br><small>${cat}. Es solo una referencia: no distingue músculo de grasa.</small></div></div>`);
+    parts.push(`<div class="item"><div class="t"><b>Rango de peso saludable</b><br><small>${r1(18.5*m*m)} – ${r1(24.9*m*m)} kg para tu altura</small></div></div>`)}
+  const wl=ws.filter(x=>x.waist>0);
+  if(wl.length){const c=wl.at(-1).waist;if(h>=120){const r=c/h;parts.push(`<div class="item"><div class="t"><b>Cintura / altura ${r.toFixed(2).replace('.',',')}</b><br><small>${r<=.5?'0,5 o menos: buena señal para la salud.':'Por encima de 0,5: conviene reducir la cintura.'}</small></div></div>`)}
+    if(wl.length>=2)parts.push(`<div style="margin-top:8px"><small style="color:var(--mut)">Cintura (cm)</small>${lineChart(wl.map(x=>({date:x.date,kg:x.waist,ma:x.waist})),{color:'var(--pur)'})}</div>`)}
+  if(!parts.length)return'';return`<div class="card"><h2>Tu cuerpo</h2>${parts.join('')}</div>`}
 function weightVerdict(){
   const m=movAvg(S.weights).filter(x=>x.date>=addDays(today(),-30));
   if(m.length<3||(new Date(m.at(-1).date)-new Date(m[0].date))/864e5<7)return`<div class="card"><h2>¿Cómo voy?</h2><div class="sub">Anota tu peso al menos 3 veces en una semana o más y aquí te diré en palabras sencillas si vas bien.</div></div>`;
@@ -312,6 +321,7 @@ V.cuerpo=()=>{
   <div class="row"><div><label>Cintura (cm) opc.</label><input id="ww" inputmode="decimal"></div><div><label>% grasa opc.</label><input id="wb" inputmode="decimal"></div></div>
   <button class="pri full" data-act="savewt">Guardar</button></div>
   <div class="card"><h2>Evolución del peso</h2>${st}<div style="margin-top:10px">${lineChart(ws)}</div></div>
+  ${bodyCard()}
   ${analysisCard()}
   <div class="card"><h2>Pesos anotados</h2>${list}</div>`};
 
