@@ -161,6 +161,7 @@ function norm(d){d=(d&&typeof d==='object'&&!Array.isArray(d))?d:{};
     suppLog:obj('suppLog'),remind:obj('remind'),goals:{kcal:2500,protein:150,...obj('goals')},ai:{vp:'ollama',cp:'ollama',url:'',model:'qwen2.5vl:3b',chatModel:'qwen2.5:3b',gKey:'',gModel:'gemini-2.5-flash',...obj('ai')},
     profile:ok(d.profile)?d.profile:null,
     chat:arr('chat').filter(m=>ok(m)&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string').slice(-40),prod:obj('prod'),
+    water:Object.fromEntries(Object.entries(obj('water')).filter(([k,v])=>DATE_RE.test(k)&&isFinite(+v)&&+v>=0).map(([k,v])=>[k,Math.min(10000,Math.round(+v))])),
     shop:normShop(d.shop)}}
 const blank=()=>norm({created:new Date().toISOString()});
 let S;
@@ -243,11 +244,12 @@ V.hoy=()=>{
   const w=S.weights.find(x=>x.date===t),sl=S.sleep.find(x=>x.date===t),wk=S.workouts.filter(x=>x.date===t);
   const supHtml=S.supps.length?SLOTS.map(([k,n])=>{const l=S.supps.filter(s=>s.slot===k);if(!l.length)return'';
     return`<div class="slot ${k===curSlot()?'now':''}">${n}${k===curSlot()?' · ahora':''}</div>`+l.map(s=>`<div class="chk ${log[s.id]?'done':''}" data-act="tog" data-id="${s.id}" role="checkbox" tabindex="0" aria-checked="${!!log[s.id]}"><div class="box">${log[s.id]?'✓':''}</div><div class="t nm" style="flex:1">${esc(s.name)}<small style="color:var(--mut)"> ${esc(s.dose||'')}</small></div></div>`).join('')}).join('')
-    :'<div class="sub">Aún no has añadido suplementos. Ve a <b>Salud</b> → Suplementos.</div>';
+    :'<div class="sub">Aún no has añadido suplementos. Ve a <b>Sueño</b> → Suplementos.</div>';
   const sc=(k)=>`<div class="scale">${[1,2,3,4,5].map(v=>`<button class="${ck[k]===v?'on':''}" data-act="ci" data-k="${k}" data-v="${v}">${v}</button>`).join('')}</div>`;
   return`<h1>Hoy</h1><div class="hello">${greet()} · ${fmtDate(t)}</div>${ringsCard()}${profileCta()}${backupCta()}
   <div class="card"><h2>Suplementos</h2>${supHtml}</div>
   ${foodCard()}
+  ${waterCard()}
   <div class="card"><h2>Peso de hoy</h2><div class="row"><input id="qw" inputmode="decimal" placeholder="kg" value="${w?w.kg:''}"><button class="pri" data-act="qweight" style="flex:none">Guardar</button></div></div>
   <div class="card"><h2>¿Cómo estás hoy?</h2><div class="lab">Energía</div>${sc('energy')}<div class="lab">Ánimo</div>${sc('mood')}<div class="lab">Estrés (5 = mucho)</div>${sc('stress')}<div class="lab">Dolor/fatiga muscular (5 = mucho)</div>${sc('soreness')}</div>
   <div class="card"><h2>Sueño y entreno</h2>
@@ -749,6 +751,11 @@ const shopActs={
  shuse:e=>{const i=S.shop.items.find(x=>x.id===e.dataset.id),o=(opRes[e.dataset.id]||[])[+e.dataset.k];if(i&&o)setPrice(i,o.p);render()}
 };
 function setPrice(i,p){const k=pKey(i.name),sh=S.shop;sh.prices[k]=sh.prices[k]||{};if(p>0)sh.prices[k][sh.store]={p:Math.round(p*100)/100,d:today()};else delete sh.prices[k][sh.store];save()}
+const waterGoal=()=>{const w=S.weights.length?sortD(S.weights).at(-1).kg:null;return w?Math.round(Math.min(4000,Math.max(1800,w*35))/100)*100:2500};
+const waterCard=()=>{const t=today(),ml=S.water[t]||0,g=waterGoal(),pc=Math.min(100,ml/g*100);
+  return`<div class="card"><h2>Agua</h2><div class="row" style="align-items:baseline"><b style="font-size:24px">${r1(ml/1000)} L</b><small style="color:var(--mut)">de ${r1(g/1000)} L recomendados</small></div>
+  <div style="height:8px;border-radius:4px;background:var(--card2);margin:8px 0 10px"><i style="display:block;height:100%;width:${pc}%;border-radius:4px;background:var(--ac)"></i></div>
+  <div class="row"><button class="sm" data-act="water" data-d="250">+ Vaso (250 ml)</button><button class="sm" data-act="water" data-d="500">+ Botella (500 ml)</button><button class="sm ghost" data-act="water" data-d="-250" aria-label="Quitar un vaso">−</button></div></div>`};
 const TABS=[['hoy','🏠','Hoy'],['entreno','🏋️','Entreno'],['cuerpo','⚖️','Peso'],['comida','🍽️','Comida'],['coach','💬','Coach'],['salud','🌙','Sueño']];
 let lastTab=tab;const noKeep=new Set();
 function render(){const same=lastTab===tab;lastTab=tab;const keep={};if(same)document.querySelectorAll('#app [id]').forEach(e=>{if(e.matches('input,select,textarea')&&e.type!=='file')keep[e.id]=e.value});const aid=document.activeElement?.id;
@@ -833,6 +840,7 @@ Object.assign(A,{
    if(!mySports().includes(draft.sport))draft.sport=mySports()[0];
    save();ob=null;tab='hoy';toast('Plan guardado ✓');render();window.scrollTo(0,0)},
  tgsport:e=>{const id=e.dataset.id;S.profile=S.profile||{};const cur=[...mySports()],i=cur.indexOf(id);if(i>=0){if(cur.length===1)return toast('Deja al menos un deporte');cur.splice(i,1)}else cur.push(id);S.profile.sports=cur;if(!cur.includes(draft.sport))draft.sport=cur[0];save();render()},
+ water:e=>{const t=today();S.water[t]=Math.max(0,Math.min(10000,(S.water[t]||0)+(+e.dataset.d)));save();render()},
  ftab:e=>{fTab=e.dataset.v;render()},
  ...shopActs,
  fscan:()=>scanBarcode(),
