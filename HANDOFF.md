@@ -34,6 +34,14 @@ Una app personal de salud y rendimiento: entreno (gimnasio + MMA), peso, sueño,
 - **Datos:** copia JSON, restaurar, CSV (peso, entrenos, sueño), "resumen para IA" (últimos 90 días), apariencia, configuración de la IA.
 - **PWA:** manifest + service worker (red primero, caché de respaldo).
 
+### Añadido después de este documento
+- **Motores de IA separados** (`S.ai.vp` para fotos, `S.ai.cp` para el Coach): `ollama` (PC del usuario), `gemini` (clave gratuita del propio usuario, guardada solo en su dispositivo y excluida de la copia JSON) o `none`.
+- **Coach** (pestaña nueva): chat con streaming que recibe un resumen compacto de los datos del usuario (`coachContext()`). Historial en `S.chat` (máx. 40). Con Gemini, ese resumen sale a Google: hay confirmación explícita al activarlo.
+- **Escáner de códigos de barras** con `html5-qrcode.min.js` (librería de terceros incluida en el repo, Apache-2.0) + Open Food Facts; caché de productos en `S.prod`.
+- **Datos** pasó a un botón de engranaje (arriba a la derecha) para hacer sitio al Coach.
+- Revisión de código ya aplicada (normalización de datos con `norm()`, validaciones, service worker solo con recursos propios). Detalles en el historial de commits.
+- Sin probar aún en iPhone real: cámara/escáner, Gemini (la API se probó solo con respuestas simuladas), importación del `.ics`.
+
 ## 5. Arquitectura
 - **Repositorio:** `LikeGonza/vitalis` (público). Publicado con **GitHub Pages** desde la rama `main`, carpeta raíz: https://likegonza.github.io/vitalis/
 - **Archivos:** `index.html` (toda la app: HTML + CSS + JS, sin build ni dependencias), `manifest.webmanifest`, `sw.js`, `icon-180/192/512.png`.

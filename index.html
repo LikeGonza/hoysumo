@@ -97,11 +97,24 @@ nav button{gap:3px}
 .card>h2{display:flex;align-items:center;gap:6px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 button.sm.ghost{min-width:44px;min-height:40px}.scale button{min-height:44px}.chk:focus-visible,button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+#gear{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:14px;z-index:9;width:38px;height:38px;border-radius:50%;padding:0;background:var(--navbg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--ac);display:flex;align-items:center;justify-content:center;box-shadow:var(--sh)}
+#gear svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.msgs{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.msg{max-width:88%;padding:10px 14px;border-radius:18px;font-size:16px;line-height:1.38;word-wrap:break-word}
+.msg.u{align-self:flex-end;background:var(--ac);color:#fff;border-bottom-right-radius:6px}
+.msg.a{align-self:flex-start;background:var(--card);border-bottom-left-radius:6px;box-shadow:var(--sh)}
+#chatbar{position:fixed;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom));padding:8px 12px;background:var(--navbg);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line);z-index:9;display:flex;gap:8px;max-width:720px;margin:0 auto}
+#chatbar[hidden]{display:none}#chatbar input{flex:1;border-radius:20px;padding:11px 16px}#chatbar button{border-radius:50%;width:44px;height:44px;padding:0;font-size:20px;flex:none}
+#scanov{position:fixed;inset:0;background:#000;z-index:50;display:flex;flex-direction:column}
+.scbar{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;color:#fff}
+#qr-reader{flex:1;width:100%;overflow:hidden}.sch{color:#fff;text-align:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <nav id="nav"></nav>
+<div id="chatbar" hidden></div>
+<button id="gear" data-act="go" data-t="datos" aria-label="Ajustes y datos"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
 <script>
 /* ============ utilidades ============ */
 const $=s=>document.querySelector(s);
@@ -132,7 +145,8 @@ function norm(d){d=(d&&typeof d==='object'&&!Array.isArray(d))?d:{};
     checkins:arr('checkins').filter(x=>ok(x)&&DATE_RE.test(x.date)),
     supps:arr('supps').filter(x=>ok(x)&&x.id&&['manana','tarde','noche'].includes(x.slot)),
     food:arr('food').filter(m=>ok(m)&&DATE_RE.test(m.date)&&Array.isArray(m.items)).map(m=>({...m,items:m.items.filter(ok),photo:typeof m.photo==='string'&&m.photo.startsWith('data:image/')?m.photo:null})),
-    suppLog:obj('suppLog'),remind:obj('remind'),goals:{kcal:2500,protein:150,...obj('goals')},ai:{url:'',model:'qwen2.5vl:3b',...obj('ai')}}}
+    suppLog:obj('suppLog'),remind:obj('remind'),goals:{kcal:2500,protein:150,...obj('goals')},ai:{vp:'ollama',cp:'ollama',url:'',model:'qwen2.5vl:3b',chatModel:'qwen2.5:3b',gKey:'',gModel:'gemini-2.5-flash',...obj('ai')},
+    chat:arr('chat').filter(m=>ok(m)&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string').slice(-40),prod:obj('prod')}}
 const blank=()=>norm({created:new Date().toISOString()});
 let S;
 {const raw=localStorage.getItem(KEY);try{S=norm(JSON.parse(raw||'{}'))}catch(e){try{localStorage.setItem('vitalis_corrupt_'+Date.now(),raw)}catch(_){}S=blank();setTimeout(()=>alert('⚠ No he podido leer tus datos guardados. Conservo una copia del contenido dañado y la app empieza en blanco.'),500)}}
@@ -288,16 +302,26 @@ V.datos=()=>{
   const n=S.weights.length+S.workouts.length+S.sleep.length+S.checkins.length;
   return`<h1>Datos</h1><div class="sub">Todo se guarda solo en este dispositivo. ${n} registros.</div>
   <div class="card"><h2>Apariencia</h2><div class="seg">${[['auto','Automático'],['light','Claro'],['dark','Noche']].map(([k,n])=>`<button class="${(localStorage.getItem('vitalis_theme')||'auto')===k?'on':''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div></div>
-  <div class="card"><h2>IA con Ollama (foto de comida)</h2>
-  <label>Dirección de Ollama (https)</label><input data-act-change="ai" data-k="url" placeholder="https://mi-pc.tu-red.ts.net" value="${esc(S.ai.url)}">
-  <label>Modelo con visión</label><input data-act-change="ai" data-k="model" value="${esc(S.ai.model)}">
+  <div class="card"><h2>IA</h2>
+  <label>Calcular calorías con foto</label><select data-act-change="ai" data-k="vp">${[['ollama','Ollama (tu PC, privado)'],['gemini','Gemini (nube de Google)'],['none','Desactivado']].map(([v,n])=>`<option value="${v}" ${S.ai.vp===v?'selected':''}>${n}</option>`).join('')}</select>
+  <label>Coach (preguntas sobre tu progreso)</label><select data-act-change="ai" data-k="cp">${[['ollama','Ollama (tu PC, privado)'],['gemini','Gemini (nube de Google)'],['none','Desactivado']].map(([v,n])=>`<option value="${v}" ${S.ai.cp===v?'selected':''}>${n}</option>`).join('')}</select>
+  <div class="sub" style="font-size:13px;margin:8px 0 0">Ollama funciona en tu PC y no envía nada a internet. Gemini usa la nube de Google con tu propia clave gratuita: la foto, o un resumen de tus datos en el caso del Coach, se envían a Google.</div></div>
+  <div class="card"><h2>Ollama (tu PC)</h2>
+  <label>Dirección (https)</label><input data-act-change="ai" data-k="url" placeholder="https://mi-pc.tu-red.ts.net" value="${esc(S.ai.url)}">
+  <label>Modelo con visión (fotos)</label><input data-act-change="ai" data-k="model" value="${esc(S.ai.model)}">
+  <label>Modelo de chat (Coach)</label><input data-act-change="ai" data-k="chatModel" value="${esc(S.ai.chatModel)}">
   <button class="full" data-act="aitest">Probar conexión</button>
   <details><summary>Guía de configuración (PC + iPhone)</summary><ol>
-  <li>En el PC instala Ollama (ollama.com) y descarga un modelo con visión: <code>ollama pull qwen2.5vl:3b</code> (unos 3 GB, pensado para PCs con poca RAM).</li>
-  <li>Variables de entorno de Windows (Configuración → buscar «variables de entorno»): <code>OLLAMA_ORIGINS</code> = <code>https://likegonza.github.io</code> y <code>OLLAMA_HOST</code> = <code>0.0.0.0</code>. Reinicia Ollama.</li>
-  <li>Instala Tailscale (gratis) en el PC y en el iPhone con la misma cuenta, y activa HTTPS en su panel de administración.</li>
-  <li>En PowerShell del PC: <code>tailscale serve --bg 11434</code>. Te dará una dirección https://…ts.net: pégala arriba y pulsa Probar conexión.</li>
-  </ol><div class="sub" style="font-size:13px">El PC debe estar encendido y con Ollama abierto. Con <code>OLLAMA_HOST=0.0.0.0</code> Ollama también acepta conexiones de tu red local: úsalo solo en una red de confianza.</div></details></div>
+  <li>Instala Ollama (ollama.com) y descarga los modelos: <code>ollama pull qwen2.5vl:3b</code> (fotos) y <code>ollama pull qwen2.5:3b</code> (chat).</li>
+  <li>Variables de entorno de Windows: <code>OLLAMA_ORIGINS</code> = <code>https://likegonza.github.io</code> y <code>OLLAMA_HOST</code> = <code>0.0.0.0</code>. Reinicia Ollama.</li>
+  <li>Instala Tailscale (gratis) en el PC y en el iPhone con la misma cuenta y activa HTTPS en su panel.</li>
+  <li>En PowerShell del PC: <code>tailscale serve --bg 11434</code>. Pega aquí la dirección https que te dé.</li>
+  </ol><div class="sub" style="font-size:13px">El PC debe estar encendido con Ollama abierto. Con <code>OLLAMA_HOST=0.0.0.0</code>, Ollama acepta conexiones de tu red local: úsalo solo en redes de confianza.</div></details></div>
+  <div class="card"><h2>Gemini (nube de Google)</h2>
+  <label>Clave de API</label><input type="password" autocomplete="off" data-act-change="ai" data-k="gKey" placeholder="Pega tu clave" value="${esc(S.ai.gKey)}">
+  <label>Modelo</label><input data-act-change="ai" data-k="gModel" value="${esc(S.ai.gModel)}">
+  <button class="full" data-act="gtest">Probar clave</button>
+  <div class="sub" style="font-size:13px;margin-top:8px">Consigue una clave gratis en aistudio.google.com/apikey (con tu cuenta de Google). Se guarda solo en este dispositivo y no entra en las copias de seguridad. El plan gratuito tiene límites de uso que pueden cambiar.</div></div>
   <div class="card"><h2>Copia de seguridad</h2><button class="pri full" data-act="exjson">Descargar copia (JSON)</button>
   <button class="full" data-act="imjson">Restaurar copia…</button><input type="file" id="imf" accept="application/json,.json" hidden>
   <div class="sub" style="margin-top:8px">Haz una copia de vez en cuando: si borras los datos de Safari, se pierden.</div></div>
@@ -350,10 +374,10 @@ V.comida=()=>{
   const T=dayTot(foodDate),G=S.goals,pct=Math.min(100,G.kcal?T.kcal/G.kcal*100:0),left=G.kcal-T.kcal,dt=tot(fd.items);
   const cnt={};S.food.filter(m=>m.date>=addDays(today(),-60)).forEach(m=>m.items.forEach(i=>{const k=i.name.toLowerCase();cnt[k]=cnt[k]||{n:0,i};cnt[k].n++;cnt[k].i=i}));
   recents=Object.values(cnt).sort((a,b)=>b.n-a.n).slice(0,8).map(x=>x.i);
-  const modes=[['foto','📷 Foto'],['buscar','🔎 Buscar'],['manual','✏️ Manual']].map(([k,n])=>`<button class="${fMode===k?'on':''}" data-act="fmode" data-v="${k}">${n}</button>`).join('');
+  const modes=[['foto','📷 Foto'],['buscar','🔎 Buscar / Escanear'],['manual','✏️ Manual']].map(([k,n])=>`<button class="${fMode===k?'on':''}" data-act="fmode" data-v="${k}">${n}</button>`).join('');
   let area='';
   if(fMode==='foto')area=`<button class="pri full" data-act="fpick">📷 Hacer o elegir foto</button><input type="file" id="ffile" accept="image/*" hidden>${fd.photo?`<img class="ph" src="${fd.photo}">`:''}${aiState?`<div class="ins ${aiState.startsWith('⚠')?'w':''}" style="margin-top:10px">${esc(aiState)}</div>`:'<div class="sub" style="margin:10px 0 0;font-size:13px">La IA estima alimentos, gramos y macros. Es una aproximación: revísala antes de guardar.</div>'}`;
-  if(fMode==='buscar')area=`<div class="row"><input id="fq" placeholder="Nombre o código de barras" value="${esc(lastQ)}"><button class="pri" data-act="fsearch" style="flex:none">${offBusy?'…':'Buscar'}</button></div>
+  if(fMode==='buscar')area=`<button class="pri full" style="margin:0 0 12px" data-act="fscan">📷 Escanear código de barras</button><div class="row"><input id="fq" placeholder="Nombre o código de barras" value="${esc(lastQ)}"><button class="pri" data-act="fsearch" style="flex:none">${offBusy?'…':'Buscar'}</button></div>
     ${offRes.map((r,i)=>`<div class="item"><div class="t">${esc(r.name)}<br><small>${r0(r.kcal)} kcal · P${r0(r.p)} C${r0(r.c)} G${r0(r.f)} <i>por 100 g</i></small></div><button class="sm" data-act="offadd" data-i="${i}">Añadir</button></div>`).join('')}<div class="sub" style="margin:8px 0 0;font-size:13px">Base de datos Open Food Facts (gratis). Tras añadir, ajusta los gramos.</div>`;
   if(fMode==='manual')area=`<button class="full" data-act="fadd">+ Añadir alimento a mano</button>`;
   const rec=recents.length?`<div class="lab">Frecuentes</div><div class="chips">${recents.map((r,i)=>`<button class="chip" data-act="recent" data-i="${i}">${esc(r.name)}</button>`).join('')}</div>`:'';
@@ -424,7 +448,95 @@ function ringsCard(){const t=today(),log=S.suppLog[t]||{},n=S.supps.length,done=
   kc=dayTot(t).kcal,G=S.goals.kcal||1,sl=S.sleep.find(x=>x.date===t),sh=sl?sleepMins(sl)/60:0,ss=within(S.workouts,7).length;
   return`<div class="card"><div class="rings">${ring(n?done/n:0,'var(--ok)',n?done+'/'+n:'–','Suplementos')}${ring(kc/G,'var(--warn)',kc?r0(kc):'–','Calorías')}${ring(sh/8,'var(--ac)',sl?r1(sh):'–','Sueño (h)')}${ring(ss/4,'var(--pur)',ss+'/4','Entreno 7d')}</div></div>`}
 const greet=()=>{const h=new Date().getHours();return h<6?'Buenas noches':h<13?'Buenos días':h<20?'Buenas tardes':'Buenas noches'};
-const TABS=[['hoy','🏠','Hoy'],['entreno','🏋️','Entreno'],['cuerpo','⚖️','Cuerpo'],['comida','🍽️','Comida'],['salud','🌙','Salud'],['datos','💾','Datos']];
+/* ============ IA: motores, visión (Gemini), coach y escáner ============ */
+ICON.coach='<svg viewBox="0 0 24 24"><path d="M4.5 5.5h15v11H10l-4.5 3.5v-3.5h-1z"/></svg>';
+const GBASE='https://generativelanguage.googleapis.com/v1beta/models/';
+const aiReady=k=>{const p=S.ai[k+'p'];return p==='gemini'?!!S.ai.gKey:p==='ollama'?!!aiBase():false};
+const VPROMPT='Eres un nutricionista. Analiza la foto de comida. Identifica cada alimento visible (máximo 6), estima su peso en gramos según el tamaño de la porción y calcula las calorías (kcal) y macros (proteína, carbohidratos y grasa en gramos) de ESA porción, no por 100 g. Nombres en español. Si no hay comida, devuelve items vacío.';
+const mapItems=o=>(o.items||[]).map(i=>({name:String(i.name||'?'),g:r0(i.grams),kcal:r0(i.kcal),p:round1(i.protein),c:round1(i.carbs),f:round1(i.fat)}));
+async function geminiVision(b64){
+  const sch={type:'OBJECT',properties:{items:{type:'ARRAY',items:{type:'OBJECT',properties:{name:{type:'STRING'},grams:{type:'NUMBER'},kcal:{type:'NUMBER'},protein:{type:'NUMBER'},carbs:{type:'NUMBER'},fat:{type:'NUMBER'}},required:['name','grams','kcal','protein','carbs','fat']}}},required:['items']};
+  aiCtl&&aiCtl.abort();const ctl=aiCtl=new AbortController(),to=setTimeout(()=>ctl.abort(),60000);
+  try{const r=await fetch(GBASE+encodeURIComponent(S.ai.gModel)+':generateContent?key='+encodeURIComponent(S.ai.gKey),{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({contents:[{role:'user',parts:[{text:VPROMPT},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{temperature:.2,responseMimeType:'application/json',responseSchema:sch}})});
+    const j=await r.json();if(!r.ok)throw new Error(j.error?.message||('HTTP '+r.status));
+    const txt=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');if(!txt)throw new Error('Respuesta vacía de Gemini');
+    return mapItems(JSON.parse(txt))
+  }finally{clearTimeout(to)}}
+const visionAnalyze=b64=>S.ai.vp==='gemini'?geminiVision(b64):aiAnalyze(b64);
+
+async function streamLines(resp,onLine){const rd=resp.body.getReader(),dec=new TextDecoder();let buf='';
+  for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){onLine(buf.slice(0,i));buf=buf.slice(i+1)}}if(buf)onLine(buf)}
+
+/* ---- Coach ---- */
+function coachContext(){
+  const t=today(),L=[],P7=periodStats(7),P30=periodStats(30),P90=periodStats(90),w=x=>x==null?'–':(x>0?'+':'')+r1(x);
+  L.push(`Hoy es ${t} (${new Date().toLocaleDateString('es-ES',{weekday:'long'})}).`,`Objetivos diarios: ${S.goals.kcal} kcal y ${S.goals.protein} g de proteína.`);
+  const ws=sortD(S.weights);
+  if(ws.length){const ma=movAvg(S.weights).at(-1);L.push(`Peso: último ${r1(ws.at(-1).kg)} kg (${ws.at(-1).date}); media 7 días ${r1(ma.ma)} kg; tendencia kg/semana: 7d ${w(P7.wkg)}, 30d ${w(P30.wkg)}, 90d ${w(P90.wkg)}.`);
+    L.push('Últimos pesajes: '+ws.slice(-10).map(x=>`${x.date.slice(5)}:${r1(x.kg)}`).join(', '))}else L.push('Peso: sin registros.');
+  const sl=sortD(S.sleep).slice(-7);
+  L.push(sl.length?`Sueño: media 7d ${r1(P7.sleepH)} h, 30d ${r1(P30.sleepH)} h. Últimas noches: `+sl.map(s=>`${s.date.slice(5)} ${s.bed}→${s.wake} (${r1(sleepMins(s)/60)}h)`).join('; '):'Sueño: sin registros.');
+  L.push(P7.foodDays?`Comida: media 7d ${r0(P7.kcal)} kcal/día y ${r0(P7.prot)} g de proteína (${P7.foodDays} días registrados); hoy ${r0(dayTot(t).kcal)} kcal.`:'Comida: sin registros esta semana.');
+  const wk=sortD(S.workouts).slice(-6).map(x=>`${x.date.slice(5)} ${x.type}${x.name?' '+x.name:''}${x.dur?' '+x.dur+'min':''}${x.rpe?' RPE'+x.rpe:''}${x.exercises&&x.exercises.length?' ['+x.exercises.slice(0,4).map(e=>e.name).join(', ')+']':''}`);
+  L.push(`Entrenos: últimos 7d ${P7.sessions} (gym ${P7.gym}, MMA ${P7.mma}); 30d ${P30.sessions}.`+(wk.length?' Recientes: '+wk.join('; '):''));
+  const rc=records().sort((a,b)=>b.e1-a.e1).slice(0,5);if(rc.length)L.push('Mejores marcas (1RM est.): '+rc.map(x=>`${x.name} ${r0(x.e1)} kg`).join(', '));
+  if(S.supps.length)L.push('Suplementos: '+S.supps.map(x=>`${x.name}${x.dose?' '+x.dose:''} (${x.slot})`).join(', ')+`. Cumplimiento 7d: ${P7.adh==null?'–':Math.round(P7.adh*100)+'%'}.`);
+  const ck=within(S.checkins,7),av=k=>{const v=ck.map(c=>c[k]).filter(Boolean);return v.length?r1(avg(v)):'–'};
+  if(ck.length)L.push(`Chequeos 7d (1-5): energía ${av('energy')}, ánimo ${av('mood')}, estrés ${av('stress')}, fatiga muscular ${av('soreness')}.`);
+  const td=tdeeEstimate();if(td.ok)L.push(`Gasto diario estimado: ~${Math.round(td.tdee/10)*10} kcal.`);
+  return L.join('\n')}
+const coachSystem=()=>'Eres Vitalis Coach, un asistente de salud y rendimiento personal que habla en español. Usa SOLO los datos del usuario que aparecen abajo; si faltan datos, dilo y pregunta. Respuestas breves y concretas (unas 150 palabras como máximo salvo que pidan más), con pasos accionables. No inventes cifras. No diagnosticas ni recetas medicación; ante síntomas preocupantes recomienda consultar a un profesional sanitario.\n\nDATOS DEL USUARIO:\n'+coachContext();
+let chatBusy=false,chatCtl=null,chatScroll=false;
+const CHIPS=['¿Cómo voy esta semana?','¿Por qué no avanzo con el peso?','Revisa mi sueño','¿Qué debería comer hoy para llegar a mis objetivos?','Dame un plan de entreno para esta semana'];
+const fmtMsg=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
+async function chatStream(hist,onTok){const sys=coachSystem();
+  if(S.ai.cp==='gemini'){
+    const r=await fetch(GBASE+encodeURIComponent(S.ai.gModel)+':streamGenerateContent?alt=sse&key='+encodeURIComponent(S.ai.gKey),{method:'POST',signal:chatCtl.signal,headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:hist.map(m=>({role:m.role==='user'?'user':'model',parts:[{text:m.content}]})),generationConfig:{temperature:.4,maxOutputTokens:1500}})});
+    if(!r.ok){let m='HTTP '+r.status;try{m=(await r.json()).error?.message||m}catch(_){}throw new Error(m)}
+    await streamLines(r,l=>{if(!l.startsWith('data:'))return;try{const o=JSON.parse(l.slice(5));const tx=(o.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');if(tx)onTok(tx)}catch(_){}})
+  }else{
+    const r=await fetch(aiBase()+'/api/chat',{method:'POST',signal:chatCtl.signal,headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:S.ai.chatModel,stream:true,options:{temperature:.4,num_ctx:4096,num_predict:700,repeat_penalty:1.1},messages:[{role:'system',content:sys},...hist]})});
+    if(!r.ok)throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,120));
+    await streamLines(r,l=>{l=l.trim();if(!l)return;try{const o=JSON.parse(l);if(o.message?.content)onTok(o.message.content)}catch(_){}})}}
+async function chatAsk(text){
+  text=(text||'').trim();if(chatBusy||!text)return;
+  if(!aiReady('c')){toast('Configura el Coach en Datos → IA');return}
+  S.chat.push({role:'user',content:text});const a={role:'assistant',content:''};S.chat.push(a);if(S.chat.length>40)S.chat=S.chat.slice(-40);
+  const hist=S.chat.slice(0,-1).slice(-8).map(m=>({role:m.role,content:m.content}));
+  chatBusy=true;chatScroll=true;chatCtl=new AbortController();render();
+  try{await chatStream(hist,tk=>{a.content+=tk;const el=$('#lastmsg');if(el){el.innerHTML=fmtMsg(a.content);window.scrollTo(0,document.body.scrollHeight)}})}
+  catch(e){const m=e.name==='AbortError'?'(detenido)':(e.message==='Load failed'||e.message==='Failed to fetch'?'No se pudo conectar con la IA.':e.message);a.content+=(a.content?'\n\n':'')+'⚠ '+m+(S.ai.cp==='ollama'&&e.name!=='AbortError'?' ¿PC encendido, Ollama abierto y Tailscale conectado?':'')}
+  chatBusy=false;if(!a.content.trim())a.content='⚠ Sin respuesta.';save();chatScroll=true;render()}
+const setChatBusy=b=>{const s=$('#csend');if(s)s.textContent=b?'■':'↑'};
+V.coach=()=>{
+  const ready=aiReady('c'),msgs=S.chat.map((m,i)=>`<div class="msg ${m.role==='user'?'u':'a'}"${i===S.chat.length-1&&m.role==='assistant'?' id="lastmsg"':''}>${fmtMsg(m.content)||'…'}</div>`).join('');
+  const chips=!S.chat.length?`<div class="chips" style="margin-top:8px">${CHIPS.map((c,i)=>`<button class="chip" data-act="cchip" data-i="${i}">${esc(c)}</button>`).join('')}</div>`:'';
+  const note=!ready?`<div class="card"><h2>Configura el Coach</h2><div class="sub" style="margin:0 0 8px">Elige un motor de IA para el Coach (Ollama en tu PC o Gemini con tu clave gratuita).</div><button class="pri full" data-act="go" data-t="datos" style="margin-top:0">Ir a Ajustes de IA</button></div>`:(S.ai.cp==='gemini'?'<div class="sub" style="font-size:13px">Con Gemini, cada pregunta envía a Google un resumen de tus datos de salud.</div>':'');
+  return`<h1>Coach</h1><div class="sub">Pregúntale por tu progreso. Usa tus datos de Vitalis. Orienta, no diagnostica.</div>${note}<div class="msgs">${msgs}</div>${chips}${S.chat.length?'<button class="sm ghost" data-act="cclear" style="margin-top:12px">Borrar conversación</button>':''}<div style="height:90px"></div>`};
+
+/* ---- Escáner de códigos de barras ---- */
+const loadScript=src=>new Promise((res,rej)=>{if(window.Html5Qrcode)return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('lector'));document.head.appendChild(s)});
+let scanner=null;
+async function handleCode(code){fMode='buscar';lastQ=code;offBusy=true;offRes=[];render();
+  try{const r=S.prod[code]?[S.prod[code]]:await offSearch(code);
+    if(r.length){const p=r[0];S.prod[code]={name:p.name,kcal:p.kcal,p:p.p,c:p.c,f:p.f};const ks=Object.keys(S.prod);if(ks.length>200)delete S.prod[ks[0]];save();
+      fd.items.push({name:p.name,g:100,kcal:r0(p.kcal),p:round1(p.p),c:round1(p.c),f:round1(p.f)});if(fd.src==='manual')fd.src='off';toast('Producto añadido · ajusta los gramos')}
+    else toast('Producto no encontrado. Añádelo a mano')
+  }catch(e){toast('No se pudo consultar el producto')}
+  offBusy=false;render()}
+async function scanBarcode(){
+  try{await loadScript('html5-qrcode.min.js')}catch(e){return toast('No se pudo cargar el lector (¿sin conexión?)')}
+  const ov=document.createElement('div');ov.id='scanov';ov.innerHTML='<div class="scbar"><b>Escanea el código de barras</b><button id="scx">Cerrar</button></div><div id="qr-reader"></div><div class="sch">Apunta al código dentro del recuadro</div>';document.body.appendChild(ov);
+  const close=async()=>{try{if(scanner){await scanner.stop();scanner.clear()}}catch(_){}scanner=null;ov.remove()};
+  $('#scx').onclick=close;
+  try{const F=Html5QrcodeSupportedFormats;scanner=new Html5Qrcode('qr-reader',{formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.CODE_128],verbose:false,experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
+    let done=false;await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:280,height:140}},async code=>{if(done)return;done=true;await close();handleCode(code)},()=>{})
+  }catch(e){await close();alert('No se pudo abrir la cámara. Permite el acceso a la cámara para esta app en Ajustes de iOS, o escribe el número del código a mano.')}}
+
+const TABS=[['hoy','🏠','Hoy'],['entreno','🏋️','Entreno'],['cuerpo','⚖️','Cuerpo'],['comida','🍽️','Comida'],['coach','💬','Coach'],['salud','🌙','Salud']];
 let lastTab=tab;const noKeep=new Set();
 function render(){const same=lastTab===tab;lastTab=tab;const keep={};if(same)document.querySelectorAll('#app [id]').forEach(e=>{if(e.matches('input,select,textarea')&&e.type!=='file')keep[e.id]=e.value});const aid=document.activeElement?.id;
   $('#nav').innerHTML=TABS.map(([k,i,n])=>`<button class="${tab===k?'on':''}" data-act="go" data-t="${k}"${tab===k?' aria-current="page"':''}><span>${ICON[k]||i}</span>${n}</button>`).join('');
@@ -433,6 +545,10 @@ function render(){const same=lastTab===tab;lastTab=tab;const keep={};if(same)doc
   for(const id in keep){const e=document.getElementById(id);if(e&&!noKeep.has(id)&&e.value!==keep[id])e.value=keep[id]}noKeep.clear();
   if(aid){const e=document.getElementById(aid);if(e&&e.focus)try{e.focus({preventScroll:true})}catch(_){}}}
 
+function afterRender(){const cb=$('#chatbar'),g=$('#gear');g.hidden=(tab==='datos');
+  if(tab==='coach'){cb.hidden=false;if(!cb.firstChild)cb.innerHTML='<input id="cin" placeholder="Pregunta lo que quieras…" autocomplete="off" enterkeyhint="send"><button id="csend" class="pri" data-act="csend" aria-label="Enviar">↑</button>';setChatBusy(chatBusy);if(chatScroll){chatScroll=false;window.scrollTo(0,document.body.scrollHeight)}}
+  else{cb.hidden=true;cb.innerHTML=''}}
+{const _r=render;render=function(){_r();afterRender()}}
 /* ============ acciones ============ */
 function setPath(o,p,v){const k=p.split('.');let t=o;for(let i=0;i<k.length-1;i++)t=t[k[i]];t[k.at(-1)]=v}
 function download(name,text,type='application/json'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
@@ -486,6 +602,15 @@ const A={
  wipe:()=>{if(confirm('¿Borrar TODOS los datos? No se puede deshacer.')&&confirm('Seguro del todo. Última confirmación.')){const a=S.ai;S=blank();S.ai=a;save();render()}}
 };
 Object.assign(A,{
+ fscan:()=>scanBarcode(),
+ csend:()=>{if(chatBusy){chatCtl&&chatCtl.abort();return}const i=$('#cin');if(!i)return;const t=i.value;i.value='';chatAsk(t)},
+ cchip:e=>chatAsk(CHIPS[+e.dataset.i]),
+ cclear:()=>{if(confirm('¿Borrar la conversación con el Coach?')){S.chat=[];save();render()}},
+ gtest:async()=>{if(!S.ai.gKey)return toast('Pega primero tu clave de Gemini');
+   try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key='+encodeURIComponent(S.ai.gKey),{signal:tmo(15000)}),j=await r.json();if(!r.ok)throw new Error(j.error?.message||'HTTP '+r.status);
+     const ms=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/','')),ok=ms.includes(S.ai.gModel);
+     alert(ok?'✓ Clave válida. Modelo disponible: '+S.ai.gModel:'Clave válida, pero el modelo "'+S.ai.gModel+'" no está disponible.\nModelos que puedes usar: '+ms.filter(m=>/flash/.test(m)).slice(0,8).join(', '))}
+   catch(e){alert('No se pudo validar la clave.\n'+e.message)}},
  fmode:e=>{fMode=e.dataset.v;render()},
  fday:e=>{foodDate=addDays(foodDate,+e.dataset.v);render()},
  fpick:()=>$('#ffile').click(),
@@ -502,26 +627,26 @@ Object.assign(A,{
  aitest:async()=>{const b=aiBase();if(!b)return toast('Pon primero la dirección');
    if(location.protocol==='https:'&&b.startsWith('http://')&&!/localhost|127\.0\.0\.1/.test(b))return alert('Esta app va por https y el navegador bloquea direcciones http://. Usa una dirección https (Tailscale Serve, paso 4 de la guía).');
    try{const r=await fetch(b+'/api/tags',{signal:tmo(15000)}),j=await r.json(),names=(j.models||[]).map(m=>m.name);
-     alert(names.some(n=>n===S.ai.model||n.split(':')[0]===S.ai.model)?'✓ Conectado. Modelo disponible: '+S.ai.model:'Conectado, pero no encuentro "'+S.ai.model+'".\nModelos instalados: '+(names.join(', ')||'ninguno'))
+     {const has=m=>names.some(n=>n===m||n.split(':')[0]===m);alert('✓ Conectado.\nVisión ('+S.ai.model+'): '+(has(S.ai.model)?'disponible':'NO instalado')+'\nChat ('+S.ai.chatModel+'): '+(has(S.ai.chatModel)?'disponible':'NO instalado')+'\nInstalados: '+(names.join(', ')||'ninguno'))}
    }catch(e){alert('No se pudo conectar.\nRevisa: dirección correcta, Ollama abierto, Tailscale activo en el iPhone y OLLAMA_ORIGINS.\n\n'+e.message)}}
 });
 document.addEventListener('input',e=>{const t=e.target,p=t.dataset?.fp;if(p&&!t.dataset.sc){setPath(fd,p,t.value);const m=p.match(/^items\.(\d+)\.(kcal|p|c|f)$/);if(m&&fd.items[+m[1]])delete fd.items[+m[1]].base}});
 document.addEventListener('change',async e=>{const t=e.target,p=t.dataset?.fp;
   if(t.dataset?.actChange==='goal'){const v=num(t.value);if(v>0){S.goals[t.dataset.k]=v;save();render()}return}
-  if(t.dataset?.actChange==='ai'){S.ai[t.dataset.k]=t.value.trim();save();return}
+  if(t.dataset?.actChange==='ai'){const k=t.dataset.k,v=t.value.trim();if(k==='cp'&&v==='gemini'&&!confirm('Con Gemini, cada pregunta al Coach enviará a Google un resumen de tus datos de salud (peso, sueño, comida, entrenos). ¿Continuar?')){t.value=S.ai.cp;return}S.ai[k]=v;save();return}
   if(p){if(t.dataset.sc){const i=+p.split('.')[1],it=fd.items[i],ng=num(t.value)||0;
     if(!it.base){const og=num(it.g)||0;if(og>0)it.base={g:og,kcal:num(it.kcal)||0,p:num(it.p)||0,c:num(it.c)||0,f:num(it.f)||0}}
     if(it.base&&ng>0){const k=ng/it.base.g;['kcal','p','c','f'].forEach(x=>it[x]=round1(it.base[x]*k))}
     it.g=ng;render()}else{setPath(fd,p,t.value)}return}
   if(t.id==='ffile'&&t.files[0]){const f=t.files[0];t.value='';const tok=++aiTok,mine=fd;
-    try{const im=await loadImg(f);if(tok!==aiTok)return;fd.photo=shrink(im,140,.6);const big=shrink(im,640,.8).split(',')[1];
-      if(!aiBase()){aiState='⚠ Falta configurar la IA (Datos → IA con Ollama). Mientras, añade los alimentos buscándolos o a mano.';render();return}
-      aiState='⏳ Analizando la foto con tu IA… puede tardar 20-60 s';render();
-      const items=await aiAnalyze(big);if(tok!==aiTok||fd!==mine)return;fd.items.push(...items);fd.src='ia';
+    try{const im=await loadImg(f);if(tok!==aiTok)return;fd.photo=shrink(im,140,.6);const big=shrink(im,S.ai.vp==='gemini'?1024:640,.8).split(',')[1];
+      if(!aiReady('v')){aiState='⚠ Falta configurar la IA para fotos (engranaje → IA). Mientras, añade los alimentos buscándolos, escaneándolos o a mano.';render();return}
+      aiState=S.ai.vp==='gemini'?'⏳ Analizando la foto…':'⏳ Analizando la foto con tu IA… puede tardar 20-60 s';render();
+      const items=await visionAnalyze(big);if(tok!==aiTok||fd!==mine)return;fd.items.push(...items);fd.src='ia';
       aiState=items.length?'✓ Estimación lista. Es aproximada: corrige los gramos si hace falta.':'No he reconocido comida en la foto.';render()
-    }catch(err){if(tok!==aiTok)return;aiState='⚠ '+(err.name==='AbortError'?'Tiempo agotado.':(err.message==='Load failed'||err.message==='Failed to fetch'?'No se pudo conectar con la IA.':err.message))+' · ¿PC encendido, Ollama abierto y Tailscale conectado?';render()}}
+    }catch(err){if(tok!==aiTok)return;aiState='⚠ '+(err.name==='AbortError'?'Tiempo agotado.':(err.message==='Load failed'||err.message==='Failed to fetch'?'No se pudo conectar con la IA.':err.message))+(S.ai.vp==='ollama'?' · ¿PC encendido, Ollama abierto y Tailscale conectado?':'');render()}}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fq'){e.preventDefault();A.fsearch()}if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('[role=checkbox]')){e.preventDefault();e.target.click()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cin'){e.preventDefault();A.csend();return}if(e.key==='Enter'&&e.target.id==='fq'){e.preventDefault();A.fsearch()}if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('[role=checkbox]')){e.preventDefault();e.target.click()}});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el&&A[el.dataset.act])A[el.dataset.act](el)});
 document.addEventListener('input',e=>{const p=e.target.dataset?.p;if(p)setPath(draft,p,e.target.value)});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset?.actChange==='rtime'&&t.value){S.remind={...remTimes(),[t.dataset.k]:t.value};save();toast('Hora guardada');return}
