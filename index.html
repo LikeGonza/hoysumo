@@ -762,6 +762,8 @@ const waterCard=()=>{const t=today(),ml=S.water[t]||0,g=waterGoal(),pc=Math.min(
   return`<div class="card"><h2>Agua</h2><div class="row" style="align-items:baseline"><b style="font-size:24px">${r1(ml/1000)} L</b><small style="color:var(--mut)">de ${r1(g/1000)} L recomendados</small></div>
   <div style="height:8px;border-radius:4px;background:var(--card2);margin:8px 0 10px"><i style="display:block;height:100%;width:${pc}%;border-radius:4px;background:var(--ac)"></i></div>
   <div class="row"><button class="sm" data-act="water" data-d="250">+ Vaso (250 ml)</button><button class="sm" data-act="water" data-d="500">+ Botella (500 ml)</button><button class="sm ghost" data-act="water" data-d="-250" aria-label="Quitar un vaso">−</button></div></div>`};
+function streak(){const has=d=>S.weights.some(x=>x.date===d)||S.workouts.some(x=>x.date===d)||S.food.some(x=>x.date===d)||S.sleep.some(x=>x.date===d)||Object.values(S.suppLog[d]||{}).some(Boolean)||(S.water[d]||0)>0;
+  let d=today(),n=0;if(!has(d))d=addDays(d,-1);while(n<400&&has(d)){n++;d=addDays(d,-1)}return n}
 function weekCard(){
   const P=periodStats(7),lo=addDays(today(),-6),days=Array.from({length:7},(_,i)=>addDays(today(),-i));
   const n=S.workouts.filter(w=>w.date>=lo).length+S.food.filter(m=>m.date>=lo).length+S.sleep.filter(x=>x.date>=lo).length;if(n<3)return'';
@@ -771,6 +773,7 @@ function weekCard(){
   const wd=days.filter(d=>(S.water[d]||0)>0).map(d=>S.water[d]);
   const row=(e,t,v,tone)=>`<div class="item"><div class="t">${e} ${t}</div><b${tone?` style="color:var(--${tone})"`:''}>${v}</b></div>`;
   return`<div class="card"><h2>Tu semana</h2>
+  ${streak()>=2?row('🔥','Racha de días registrando',streak()+' días','ok'):''}
   ${row('🏋️','Entrenos',`${P.sessions}${goalD?' de '+goalD:''}`,goalD&&P.sessions>=goalD?'ok':'')}
   ${sm!=null?row('🌙','Sueño medio',hm(sm),S.profile&&S.profile.sleepGoal&&sm/60>=S.profile.sleepGoal-.5?'ok':sm/60<6.5?'warn':''):''}
   ${P.kcal?row('🍽️','Calorías medias al día',`${r0(P.kcal)} kcal`):''}
