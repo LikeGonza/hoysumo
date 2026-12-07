@@ -262,7 +262,9 @@ V.entreno=()=>{
   const spl=[...new Set([...mySports(),d.sport])],kind=sportOf(d.sport).k;
   const seg=`<div class="sports">${spl.map(id=>{const x=sportOf(id);return`<button class="${d.sport===id?'on':''}" data-act="dsport" data-v="${id}">${x.e} ${x.n}</button>`}).join('')}<button data-act="go" data-t="datos" aria-label="Editar mis deportes">＋</button></div>`;
   let body='';
-  if(kind==='strength'){body=d.exercises.map((e,i)=>{const lx=lastEx(e.name);
+  const lastS=sortD(S.workouts).reverse().find(w=>wSport(w).k==='strength'&&Array.isArray(w.exercises)&&w.exercises.length);
+  const rep0=lastS&&!d.exercises.some(e=>e.name)?`<button class="full" style="margin-bottom:10px" data-act="repeatw">↻ Repetir el último: ${esc(lastS.name||wSport(lastS).n)} (${fmtDate(lastS.date)})</button>`:'';
+  if(kind==='strength'){body=rep0+d.exercises.map((e,i)=>{const lx=lastEx(e.name);
     return`<div class="card" style="background:var(--card2)"><div class="row"><input list="exl" placeholder="Ejercicio (ej. Press banca)" data-p="exercises.${i}.name" data-rr="1" value="${esc(e.name)}"><button class="sm dng" data-act="delex" data-i="${i}" style="flex:none">✕</button></div>
     ${lx?`<div class="hint">Última vez (${fmtDate(lx.date)}): ${lx.sets.map(s=>`${s.kg}×${s.reps}`).join(' · ')}</div>`:''}
     ${e.sets.map((s,j)=>`<div class="setr"><span>${j+1}</span><input inputmode="decimal" placeholder="kg" data-p="exercises.${i}.sets.${j}.kg" value="${esc(s.kg)}"><input inputmode="numeric" placeholder="reps" data-p="exercises.${i}.sets.${j}.reps" value="${esc(s.reps)}"><button class="sm ghost" data-act="delset" data-i="${i}" data-j="${j}">✕</button></div>`).join('')}
@@ -840,6 +842,7 @@ Object.assign(A,{
    if(!mySports().includes(draft.sport))draft.sport=mySports()[0];
    save();ob=null;tab='hoy';toast('Plan guardado ✓');render();window.scrollTo(0,0)},
  tgsport:e=>{const id=e.dataset.id;S.profile=S.profile||{};const cur=[...mySports()],i=cur.indexOf(id);if(i>=0){if(cur.length===1)return toast('Deja al menos un deporte');cur.splice(i,1)}else cur.push(id);S.profile.sports=cur;if(!cur.includes(draft.sport))draft.sport=cur[0];save();render()},
+ repeatw:()=>{const w=sortD(S.workouts).reverse().find(x=>wSport(x).k==='strength'&&Array.isArray(x.exercises)&&x.exercises.length);if(!w)return;draft.sport=wSport(w).id;draft.name=w.name||'';draft.exercises=w.exercises.map(e=>({name:e.name||'',sets:(e.sets&&e.sets.length?e.sets:[{}]).map(x=>({kg:x.kg==null?'':String(x.kg),reps:x.reps==null?'':String(x.reps)}))}));render();toast('Cargado: ajusta pesos y repeticiones')},
  water:e=>{const t=today();S.water[t]=Math.max(0,Math.min(10000,(S.water[t]||0)+(+e.dataset.d)));save();render()},
  ftab:e=>{fTab=e.dataset.v;render()},
  ...shopActs,
