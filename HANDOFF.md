@@ -138,3 +138,12 @@ S = {
 10. Tests automáticos de `calcPlan`, `assess`, `norm`, `weightVerdict`.
 11. Rachas y logros (suplementos, entrenos, sueño regular).
 12. Código de barras sin conexión (caché de productos frecuentes) y precios de la comunidad guardados.
+
+## Añadido (3.ª tanda)
+- Agua (`S.water`), resumen semanal (`weekCard`), racha (`streak`), logros derivados (`badges`, sin guardar nada), «Te falta hoy» (`needCard`).
+- Rutinas de entreno (`S.tpl`), repetir último entreno, progreso por ejercicio (`exSeries`).
+- Plan de comidas semanal (`RECIPES`, `planDays`; solo se guarda `S.plan={at,seed}`; las raciones se escalan a las kcal objetivo).
+- «Tu cuerpo» (`bodyCard`: IMC, rango saludable, cintura/altura), hora ideal de dormir (`bedTip`).
+- Varias personas en el mismo móvil: claves `vitalis_profiles`, `vitalis_active`, datos en `vitalis_p_<id>` (`PROF`, `ACT`, `KEY`); cambiar recarga la página.
+- Avisos de hábitos en .ics (`exhabits`), guía de instalación en iPhone (`installCta`).
+- Seguridad: `norm()` coacciona tipos y `cid()` limpia ids (las copias importadas no pueden inyectar HTML).
