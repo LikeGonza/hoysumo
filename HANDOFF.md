@@ -115,3 +115,12 @@ S = {
 
 ## 10. Prompt de arranque (para el usuario)
 > Eres el desarrollador de Vitalis. Lee `HANDOFF.md` del repositorio `LikeGonza/vitalis` completo. Claude es el jefe de proyecto y revisa tus entregas. Confirma que lo has entendido resumiéndome en 10 líneas las restricciones y el flujo de trabajo, y propón un plan para la tarea 1 del backlog antes de escribir código.
+
+## Añadido después (2.ª tanda)
+- **Cuestionario inicial** (`V.onb`, `calcPlan`): perfil → kcal/proteína objetivo (Mifflin-St Jeor, menores sin déficit). Se guarda en `S.profile`.
+- **Deportes** (`SPORTS`, `mySports`, campo `sport` en entrenos; `type` legacy se mantiene).
+- **Análisis de producto** (`assess`, `assessHtml`): semáforo, encaje con el objetivo y gramos recomendados. Es una regla orientativa, no consejo médico.
+- **Lista de la compra** (`S.shop`, `normShop`, `shopHtml`): precios anotados por el usuario por supermercado + comparador; Open Prices (comunidad) solo como referencia. No existe API gratuita oficial de precios de supermercados.
+- **Pestañas** renombradas: Cuerpo→Peso (con tarjeta «¿Cómo voy?», `weightVerdict`), Salud→Sueño. Los ids internos (`cuerpo`, `salud`) no cambian.
+- **Copia de seguridad**: hoja de compartir (Archivos/iCloud), aviso si pasan 14 días (`vitalis_bk`), `navigator.storage.persist()`.
+- Pendiente (ver backlog): sincronización cifrada/cuentas, Apple Health, plantillas de entreno.
