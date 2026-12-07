@@ -277,31 +277,40 @@ V.entreno=()=>{
   ${recordsCard()}
   <div class="card"><h2>Historial</h2>${hist}</div>`};
 
+function weightVerdict(){
+  const m=movAvg(S.weights).filter(x=>x.date>=addDays(today(),-30));
+  if(m.length<2)return`<div class="card"><h2>¿Cómo voy?</h2><div class="sub">Anota tu peso al menos 2 veces (en días distintos) y aquí te diré en palabras sencillas si vas bien.</div></div>`;
+  const a=m[0],b=m.at(-1),days=Math.max(1,(new Date(b.date)-new Date(a.date))/864e5),wk=(b.ma-a.ma)/days*7,g=S.profile&&S.profile.goal||'maintain',fm=x=>(x>0?'+':'')+r1(x).toString().replace('.',',');
+  const t=g==='lose'?(wk<=-.25&&wk>=-1?['🟢','Vas bien: bajas a buen ritmo y sin perder músculo.']:wk>-.25?['🟡','Bajas muy poco o nada. Revisa las calorías de la comida.']:['🟠','Bajas muy rápido. Come un poco más para no perder músculo.'])
+    :g==='gain'?(wk>=.1&&wk<=.6?['🟢','Vas bien: subes de forma gradual.']:wk<.1?['🟡','Casi no subes. Necesitas comer algo más.']:['🟠','Subes muy rápido: parte será grasa. Baja un poco las calorías.'])
+    :(Math.abs(wk)<=.3?['🟢','Vas bien: tu peso está estable.']:['🟡','Tu peso se está moviendo más de lo normal.']);
+  return`<div class="card"><h2>¿Cómo voy?</h2><div style="font-size:17px;font-weight:600">${t[0]} ${t[1]}</div><div class="sub" style="margin-top:6px">En el último mes tu peso medio ha pasado de ${r1(a.ma)} a ${r1(b.ma)} kg (${fm(wk)} kg por semana).</div></div>`}
 V.cuerpo=()=>{
   const ws=movAvg(S.weights).slice(-60);
   const list=sortD(S.weights).reverse().slice(0,12).map(w=>`<div class="item"><div class="t"><b>${r1(w.kg)} kg</b> <small>${fmtDate(w.date)}${w.waist?` · cintura ${r1(w.waist)} cm`:''}${w.bf?` · ${r1(w.bf)}% grasa`:''}</small></div><button class="sm ghost" data-act="delwt" data-id="${w.id}">✕</button></div>`).join('')||'<div class="sub">Sin registros.</div>';
   const last=ws.at(-1);
-  const st=last?`<div class="stats"><div class="stat"><b>${r1(last.kg)}</b><small>último kg</small></div><div class="stat"><b>${r1(last.ma)}</b><small>media 7d</small></div><div class="stat"><b>${r1(ws[0].ma-last.ma>0?-(ws[0].ma-last.ma):last.ma-ws[0].ma)}</b><small>cambio periodo</small></div></div>`:'';
-  return`<h1>Cuerpo</h1><div class="sub">El peso diario fluctúa; mira la media.</div>
+  const st=last?`<div class="stats"><div class="stat"><b>${r1(last.kg)}</b><small>último peso (kg)</small></div><div class="stat"><b>${r1(last.ma)}</b><small>media 7 días (kg)</small></div><div class="stat"><b>${r1(ws[0].ma-last.ma>0?-(ws[0].ma-last.ma):last.ma-ws[0].ma)}</b><small>cambio (kg, últimos 60 días)</small></div></div>`:'';
+  return`<h1>Mi peso</h1><div class="sub">Apunta tu peso cuando quieras (mejor por la mañana). El peso sube y baja cada día, por eso miro la media de los últimos 7 días.</div>
+  ${weightVerdict()}
   <div class="card"><h2>Nuevo registro</h2><div class="row"><div><label>Fecha</label><input type="date" id="wd" value="${today()}"></div><div><label>Peso (kg)</label><input id="wk" inputmode="decimal"></div></div>
   <div class="row"><div><label>Cintura (cm) opc.</label><input id="ww" inputmode="decimal"></div><div><label>% grasa opc.</label><input id="wb" inputmode="decimal"></div></div>
   <button class="pri full" data-act="savewt">Guardar</button></div>
-  <div class="card"><h2>Tendencia</h2>${st}<div style="margin-top:10px">${lineChart(ws)}</div></div>
+  <div class="card"><h2>Evolución del peso</h2>${st}<div style="margin-top:10px">${lineChart(ws)}</div></div>
   ${analysisCard()}
-  <div class="card"><h2>Registros</h2>${list}</div>`};
+  <div class="card"><h2>Pesos anotados</h2>${list}</div>`};
 
 V.salud=()=>{
   const sl=sortD(S.sleep).reverse().slice(0,8);const l7=within(S.sleep,7);
   const m=l7.length?avg(l7.map(sleepMins)):null,v=l7.length>2?sd(l7.map(bedNorm)):null;
   const ex=S.sleep.find(x=>x.date===today());
   const sup=S.supps.map(s=>`<div class="item"><div class="t"><b>${esc(s.name)}</b> <small>${esc(s.dose||'')} · ${SLOTS.find(x=>x[0]===s.slot)[1]}</small></div><button class="sm ghost dng" data-act="delsup" data-id="${s.id}">✕</button></div>`).join('')||'<div class="sub">Sin suplementos todavía.</div>';
-  return`<h1>Salud</h1><div class="sub">Sueño y suplementos.</div>
+  return`<h1>Sueño y suplementos</h1><div class="sub">Anota a qué hora te acuestas y te levantas, y programa los avisos de lo que tomas.</div>
   <div class="card"><h2>Sueño</h2><div class="row"><div><label>Despertar (fecha)</label><input type="date" id="sd" value="${today()}"></div></div>
   <div class="row"><div><label>Me acosté</label><input type="time" id="sb" value="${ex?.bed||'23:30'}"></div><div><label>Me levanté</label><input type="time" id="sw" value="${ex?.wake||'07:30'}"></div></div>
   <label>Calidad (1-5)</label><select id="sq">${[5,4,3,2,1].map(n=>`<option ${ex?.q===n?'selected':''}>${n}</option>`).join('')}</select>
   <button class="pri full" data-act="savesleep">Guardar sueño</button></div>
   <div class="card"><h2>Últimas 2 semanas</h2>${sleepChart()}
-  <div class="stats" style="margin-top:10px"><div class="stat"><b>${m?hm(m):'–'}</b><small>media 7d</small></div><div class="stat"><b>${v!=null?'±'+Math.round(v):'–'}</b><small>var. acostarse (min)</small></div><div class="stat"><b>${l7.length}/7</b><small>noches registradas</small></div></div></div>
+  <div class="stats" style="margin-top:10px"><div class="stat"><b>${m?hm(m):'–'}</b><small>sueño medio (7 días)</small></div><div class="stat"><b>${v!=null?'±'+Math.round(v):'–'}</b><small>cuánto varía tu hora de acostarte (min)</small></div><div class="stat"><b>${l7.length}/7</b><small>noches anotadas esta semana</small></div></div></div>
   <div class="card"><h2>Recordatorios de suplementos</h2>
   <div class="sub" style="margin-bottom:6px">Elige las horas y añade los avisos al Calendario del iPhone: suenan solos, aunque la app esté cerrada.</div>
   ${SLOTS.map(([k,n])=>`<div class="item"><div class="t">${n}<br><small>${S.supps.filter(x=>x.slot===k).map(x=>esc(x.name)).join(', ')||'Sin suplementos'}</small></div><input type="time" style="width:120px;flex:none" data-act-change="rtime" data-k="${k}" value="${remTimes()[k]}"></div>`).join('')}
@@ -686,7 +695,7 @@ function coachProductPrompt(it){const n=itemN(it),T=dayTot(foodDate),G=S.goals,f
   const facts=[f('kcal',n.kcal),f('proteína g',n.p),f('hidratos g',n.c),f('grasa g',n.f),f('azúcares g',n.sugar),f('saturadas g',n.satf),f('fibra g',n.fiber),f('sal g',n.salt),n.nutri?'Nutri-Score '+n.nutri.toUpperCase():'',n.nova?'NOVA '+n.nova:''].filter(Boolean).join(', ');
   return`Estoy pensando en comer «${it.name}». Por 100 g tiene: ${facts}. Hoy llevo ${r0(T.kcal)} de ${G.kcal} kcal y ${r0(T.p)} de ${G.protein} g de proteína. ¿Me conviene según mi objetivo y en qué cantidad? Respóndeme en pocas frases.`}
 
-const TABS=[['hoy','🏠','Hoy'],['entreno','🏋️','Entreno'],['cuerpo','⚖️','Cuerpo'],['comida','🍽️','Comida'],['coach','💬','Coach'],['salud','🌙','Salud']];
+const TABS=[['hoy','🏠','Hoy'],['entreno','🏋️','Entreno'],['cuerpo','⚖️','Peso'],['comida','🍽️','Comida'],['coach','💬','Coach'],['salud','🌙','Sueño']];
 let lastTab=tab;const noKeep=new Set();
 function render(){const same=lastTab===tab;lastTab=tab;const keep={};if(same)document.querySelectorAll('#app [id]').forEach(e=>{if(e.matches('input,select,textarea')&&e.type!=='file')keep[e.id]=e.value});const aid=document.activeElement?.id;
   $('#nav').innerHTML=TABS.map(([k,i,n])=>`<button class="${tab===k?'on':''}" data-act="go" data-t="${k}"${tab===k?' aria-current="page"':''}><span>${ICON[k]||i}</span>${n}</button>`).join('');
