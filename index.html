@@ -245,7 +245,7 @@ V.hoy=()=>{
     return`<div class="slot ${k===curSlot()?'now':''}">${n}${k===curSlot()?' · ahora':''}</div>`+l.map(s=>`<div class="chk ${log[s.id]?'done':''}" data-act="tog" data-id="${s.id}" role="checkbox" tabindex="0" aria-checked="${!!log[s.id]}"><div class="box">${log[s.id]?'✓':''}</div><div class="t nm" style="flex:1">${esc(s.name)}<small style="color:var(--mut)"> ${esc(s.dose||'')}</small></div></div>`).join('')}).join('')
     :'<div class="sub">Aún no has añadido suplementos. Ve a <b>Salud</b> → Suplementos.</div>';
   const sc=(k)=>`<div class="scale">${[1,2,3,4,5].map(v=>`<button class="${ck[k]===v?'on':''}" data-act="ci" data-k="${k}" data-v="${v}">${v}</button>`).join('')}</div>`;
-  return`<h1>Hoy</h1><div class="hello">${greet()} · ${fmtDate(t)}</div>${ringsCard()}${profileCta()}
+  return`<h1>Hoy</h1><div class="hello">${greet()} · ${fmtDate(t)}</div>${ringsCard()}${profileCta()}${backupCta()}
   <div class="card"><h2>Suplementos</h2>${supHtml}</div>
   ${foodCard()}
   <div class="card"><h2>Peso de hoy</h2><div class="row"><input id="qw" inputmode="decimal" placeholder="kg" value="${w?w.kg:''}"><button class="pri" data-act="qweight" style="flex:none">Guardar</button></div></div>
@@ -350,9 +350,9 @@ V.datos=()=>{
   <label>Modelo</label><input data-act-change="ai" data-k="gModel" value="${esc(S.ai.gModel)}">
   <button class="full" data-act="gtest">Probar clave</button>
   <div class="sub" style="font-size:13px;margin-top:8px">Consigue una clave gratis en aistudio.google.com/apikey (con tu cuenta de Google). Se guarda solo en este dispositivo y no entra en las copias de seguridad. El plan gratuito tiene límites de uso que pueden cambiar.</div></div>
-  <div class="card"><h2>Copia de seguridad</h2><button class="pri full" data-act="exjson">Descargar copia (JSON)</button>
+  <div class="card"><h2>Copia de seguridad</h2><button class="pri full" data-act="exjson">Guardar copia (Archivos / iCloud)</button>
   <button class="full" data-act="imjson">Restaurar copia…</button><input type="file" id="imf" accept="application/json,.json" hidden>
-  <div class="sub" style="margin-top:8px">Haz una copia de vez en cuando: si borras los datos de Safari, se pierden.</div></div>
+  <div class="sub" style="margin-top:8px">Haz una copia de vez en cuando y guárdala en Archivos o iCloud: si cambias de móvil o borras los datos de Safari, la restauras aquí con «Restaurar copia».</div></div>
   <div class="card"><h2>Exportar a hoja de cálculo (CSV)</h2><div class="row wrap"><button data-act="excsv" data-v="weights">Peso</button><button data-act="excsv" data-v="workouts">Entrenos</button><button data-act="excsv" data-v="sleep">Sueño</button></div></div>
   <div class="card"><h2>Para la IA (fase 4)</h2><div class="sub">Copia un resumen estructurado de tus últimos 90 días, listo para pegarlo en cualquier IA.</div><button class="full" data-act="exai">Copiar resumen</button></div>
   <div class="card"><h2>Zona peligrosa</h2><button class="full dng" data-act="wipe">Borrar todos los datos</button></div>`};
@@ -647,6 +647,10 @@ V.onb=()=>{const d=ob.d,s=ob.step,pr=Math.round(s/5*100);
 
 function profileLine(L){const p=S.profile;if(!p||!p.height)return;
   L.push(`Perfil: ${p.name?p.name+', ':''}${new Date().getFullYear()-p.birthYear} años, ${p.sex==='m'?'hombre':p.sex==='f'?'mujer':'sexo no indicado'}, ${p.height} cm; objetivo: ${GOAL_TXT[p.goal]||'sin definir'}${p.targetKg?' (peso objetivo '+p.targetKg+' kg)':''}; deportes: ${mySports().map(i=>sportOf(i).n).join(', ')}; entrena ${p.daysWeek??'?'} días/semana; objetivo de sueño ${p.sleepGoal||8} h.`)}
+const backupCta=()=>{let last=null;try{last=localStorage.getItem('vitalis_bk')}catch(_){}
+  const n=S.weights.length+S.workouts.length+S.food.length+S.sleep.length;if(n<5)return'';
+  const days=last?Math.round((new Date(today()+'T12:00:00')-new Date(last+'T12:00:00'))/864e5):null;if(days!=null&&days<14)return'';
+  return`<div class="card"><h2>Guarda una copia de tus datos</h2><div class="sub" style="margin:0 0 8px">${last?`Hace ${days} días de tu última copia.`:'Todavía no tienes ninguna copia.'} Si cambias de móvil o se borran los datos de Safari, con la copia lo recuperas todo.</div><button class="pri full" data-act="exjson">Guardar copia ahora</button></div>`};
 const profileCta=()=>S.profile&&S.profile.done?'':'<div class="card"><h2>Personaliza Vitalis</h2><div class="sub" style="margin:0 0 8px">Responde unas preguntas y calculo tus objetivos de calorías, proteína y entreno.</div><button class="pri full" data-act="obstart" style="margin-top:0">Hacer el cuestionario</button></div>';
 const profileCard=()=>{const p=S.profile,G=S.goals;
   return`<div class="card"><h2>Perfil y objetivos</h2>${p&&p.done?`<div class="item"><div class="t"><b>${p.name?esc(p.name):'Tu perfil'}</b><br><small>${new Date().getFullYear()-p.birthYear} años · ${p.height} cm · ${GOAL_TXT[p.goal]||''}</small></div></div>
@@ -801,7 +805,9 @@ const A={
    const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Vitalis//ES','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].join(CRLF)+CRLF;
    const file=new File([txt],'vitalis-recordatorios.ics',{type:'text/calendar'});
    if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:'Recordatorios Vitalis'}).catch(()=>{});else download('vitalis-recordatorios.ics',txt,'text/calendar')},
- exjson:()=>{const {ai,...rest}=S;download(`vitalis-${today()}.json`,JSON.stringify(rest,null,1))},
+ exjson:async()=>{const {ai,...rest}=S,txt=JSON.stringify(rest,null,1),name=`vitalis-${today()}.json`;let ok=false;
+   try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Copia de Vitalis'});ok=true}}catch(e){if(e&&e.name==='AbortError')return}
+   if(!ok)download(name,txt);try{localStorage.setItem('vitalis_bk',today())}catch(_){}toast(ok?'Copia lista: elige «Guardar en Archivos»':'Copia descargada');render()},
  imjson:()=>$('#imf').click(),
  excsv:e=>{const k=e.dataset.v;let rows;
    if(k==='weights')rows=[['fecha','kg','cintura_cm','grasa_pct'],...sortD(S.weights).map(w=>[w.date,w.kg,w.waist,w.bf])];
@@ -884,6 +890,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset?.p){setPath(draft,t.dataset.p,t.value);if(t.dataset.rr)render()}
   if(t.id==='imf'&&t.files[0]){const f=t.files[0];t.value='';const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.weights)||!Array.isArray(d.workouts))throw 0;if(confirm('Esto reemplazará tus datos actuales. ¿Continuar?')){try{localStorage.setItem('vitalis_prev',JSON.stringify(S))}catch(_){}const a=S.ai;S=norm(d);S.ai=a;save();toast('Restaurado ✓');render()}}catch(_){toast('Archivo no válido')}};r.readAsText(f)}});
 if(!S.profile&&!S.weights.length&&!S.workouts.length&&!S.food.length&&!S.sleep.length&&!S.supps.length)obStart();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
 let lastDay=today();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&today()!==lastDay){if(foodDate===lastDay)foodDate=today();if(draft.date===lastDay)draft.date=today();lastDay=today();render()}});
 render();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
