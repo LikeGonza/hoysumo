@@ -1,0 +1,42 @@
+<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vitalis · tests</title>
+<body style="font:15px system-ui;padding:16px;max-width:720px;margin:auto">
+<h1>Tests de Vitalis</h1>
+<p>Solo ejecutan funciones puras (no guardan nada). Abre esta página y mira si todo sale en verde.</p>
+<pre id="out">Cargando…</pre>
+<iframe id="f" src="index.html" style="display:none"></iframe>
+<script>
+const out=document.getElementById('out'),f=document.getElementById('f');
+f.onload=async()=>{const W=f.contentWindow,E=s=>W.eval(s);let ok=0,bad=0;const L=[];
+ const t=(n,c)=>{if(c){ok++;L.push('✅ '+n)}else{bad++;L.push('❌ '+n)}};
+ // norm
+ const n=E(`norm({weights:[{date:'2026-01-01',kg:'75'},{date:'2026-01-02',kg:null},{date:'x',kg:5}],goals:{kcal:'2.5',protein:150},food:[{date:'2026-01-01',meal:'merienda',items:[{name:5,kcal:'a'}],photo:'data:image/png;base64,"><x>'}],profile:{birthYear:''}})`);
+ t('norm: quita pesos inválidos',n.weights.length===1&&n.weights[0].kg===75);
+ t('norm: kcal fuera de rango vuelve al valor por defecto',n.goals.kcal===2500);
+ t('norm: conserva merienda',n.food[0].meal==='merienda');
+ t('norm: descarta foto sospechosa',n.food[0].photo===null);
+ t('norm: perfil con año vacío → null',n.profile.birthYear===null);
+ t('norm: id limpio',E(`norm({supps:[{id:'a"b',slot:'noche',name:'x'}]}).supps[0].id`)==='ab');
+ // plan
+ const p=E(`calcPlan({sex:'m',birthYear:1995,height:178,weight:82,goal:'lose',pace:'normal',activity:'light',daysWeek:4})`);
+ t('plan: BMR ≈ 1783',Math.abs(p.bmr-1783)<3);
+ t('plan: kcal en déficit y > suelo',p.kcal<p.tdee&&p.kcal>=1500);
+ t('plan: proteína 1,6–2,2 g/kg',p.protein>=82*1.6-1&&p.protein<=82*2.2);
+ const minor=E(`calcPlan({sex:'m',birthYear:${new Date().getFullYear()-15},height:170,weight:60,goal:'lose',pace:'normal',activity:'light',daysWeek:3})`);
+ t('plan: menores sin déficit',minor.kcal>=minor.tdee-1);
+ // assess
+ E(`S=norm({});S.goals={kcal:2100,protein:165}`);
+ t('assess: galleta ultraprocesada = rojo',E(`assess({kcal:480,p:6,c:65,f:22,sugar:30,satf:11,fiber:2,salt:.6,nutri:'e',nova:4}).level`)==='r');
+ t('assess: pechuga = verde',E(`assess({kcal:110,p:23,c:0,f:2,sugar:0,satf:.6,fiber:0,salt:.2,nutri:'a',nova:1}).level`)==='g');
+ t('assess: gramos ≤ 500',E(`assess({kcal:110,p:23,c:0,f:2}).grams`)<=500);
+ // csv
+ const r=E(`parseCSV(['a;b','"x;y";2'].join(String.fromCharCode(13,10)))`);
+ t('csv: separador ; y comillas',r.length===2&&r[1][0]==='x;y'&&r[1][1]==='2');
+ // cifrado
+ const o=JSON.parse(await E(`encryptText('hola','clave123')`));
+ t('cifrado: ida y vuelta',await E(`decryptObj(${JSON.stringify(o)},'clave123')`)==='hola');
+ let fail=false;try{await E(`decryptObj(${JSON.stringify(o)},'mal')`)}catch(_){fail=true}
+ t('cifrado: contraseña mala falla',fail);
+ // hm
+ t('hm: 419,6 min = 7h 00m',E(`hm(419.6)`)==='7h 00m');
+ out.textContent=L.join('\n')+`\n\n${ok} correctos · ${bad} fallos`;out.style.color=bad?'#c00':'#080'};
+</script></body></html>

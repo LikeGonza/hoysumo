@@ -147,3 +147,5 @@ S = {
 - Varias personas en el mismo móvil: claves `vitalis_profiles`, `vitalis_active`, datos en `vitalis_p_<id>` (`PROF`, `ACT`, `KEY`); cambiar recarga la página.
 - Avisos de hábitos en .ics (`exhabits`), guía de instalación en iPhone (`installCta`).
 - Seguridad: `norm()` coacciona tipos y `cid()` limpia ids (las copias importadas no pueden inyectar HTML).
+- Tests: abre `tests.html` (solo funciones puras; no guarda nada). Ejecútalo antes de cada PR. Añade casos ahí cuando toques `norm`, `calcPlan`, `assess`.
+- Copia cifrada con contraseña (`exenc`, AES-GCM + PBKDF2 250k) e importación CSV de Hevy/Strong (`importWorkoutsCSV`).
