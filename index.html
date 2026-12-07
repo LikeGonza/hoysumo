@@ -337,7 +337,7 @@ V.datos=()=>{
   return`<h1>Datos</h1><div class="sub">Todo se guarda solo en este dispositivo. ${n} registros.</div>
   <div class="card"><h2>Apariencia</h2><div class="seg">${[['auto','Automático'],['light','Claro'],['dark','Noche']].map(([k,n])=>`<button class="${(localStorage.getItem('vitalis_theme')||'auto')===k?'on':''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div></div>
   ${profileCard()}
-  <div class="card"><h2>IA</h2>
+  <div class="card"><h2>Inteligencia artificial</h2><div class="sub" style="margin:0 0 10px">Aquí eliges qué IA calcula las calorías de tus fotos y cuál responde a tus preguntas en el Coach. Lo más fácil: <b>Gemini</b> con una clave gratuita. Si no quieres usar IA, pon «Desactivado»: el resto de la app funciona igual.</div>
   <label>Calcular calorías con foto</label><select data-act-change="ai" data-k="vp">${[['ollama','Ollama (tu PC, privado)'],['gemini','Gemini (nube de Google)'],['none','Desactivado']].map(([v,n])=>`<option value="${v}" ${S.ai.vp===v?'selected':''}>${n}</option>`).join('')}</select>
   <label>Coach (preguntas sobre tu progreso)</label><select data-act-change="ai" data-k="cp">${[['ollama','Ollama (tu PC, privado)'],['gemini','Gemini (nube de Google)'],['none','Desactivado']].map(([v,n])=>`<option value="${v}" ${S.ai.cp===v?'selected':''}>${n}</option>`).join('')}</select>
   <div class="sub" style="font-size:13px;margin:8px 0 0">Ollama funciona en tu PC y no envía nada a internet. Gemini usa la nube de Google con tu propia clave gratuita: la foto, o un resumen de tus datos en el caso del Coach, se envían a Google.</div></div>
@@ -361,7 +361,7 @@ V.datos=()=>{
   <button class="full" data-act="imjson">Restaurar copia…</button><input type="file" id="imf" accept="application/json,.json" hidden>
   <div class="sub" style="margin-top:8px">Haz una copia de vez en cuando y guárdala en Archivos o iCloud: si cambias de móvil o borras los datos de Safari, la restauras aquí con «Restaurar copia».</div></div>
   <div class="card"><h2>Exportar a hoja de cálculo (CSV)</h2><div class="row wrap"><button data-act="excsv" data-v="weights">Peso</button><button data-act="excsv" data-v="workouts">Entrenos</button><button data-act="excsv" data-v="sleep">Sueño</button></div></div>
-  <div class="card"><h2>Para la IA (fase 4)</h2><div class="sub">Copia un resumen estructurado de tus últimos 90 días, listo para pegarlo en cualquier IA.</div><button class="full" data-act="exai">Copiar resumen</button></div>
+  <div class="card"><h2>Resumen para otras IAs</h2><div class="sub">Copia un resumen de tus últimos 90 días para pegarlo en ChatGPT, Gemini u otra IA y preguntarle lo que quieras.</div><button class="full" data-act="exai">Copiar resumen</button></div>
   <div class="card"><h2>Zona peligrosa</h2><button class="full dng" data-act="wipe">Borrar todos los datos</button></div>`};
 
 /* ============ comida ============ */
