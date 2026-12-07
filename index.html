@@ -526,7 +526,7 @@ function coachContext(){
   return L.join('\n')}
 const coachSystem=()=>'Eres Vitalis Coach, un asistente de salud y rendimiento personal que habla en español. Usa SOLO los datos del usuario que aparecen abajo; si faltan datos, dilo y pregunta. Respuestas breves y concretas (unas 150 palabras como máximo salvo que pidan más), con pasos accionables. No inventes cifras. No diagnosticas ni recetas medicación; ante síntomas preocupantes recomienda consultar a un profesional sanitario.\n\nDATOS DEL USUARIO:\n'+coachContext();
 let chatBusy=false,chatCtl=null,chatScroll=false;
-const CHIPS=['¿Cómo voy esta semana?','¿Por qué no avanzo con el peso?','Revisa mi sueño','¿Qué debería comer hoy para llegar a mis objetivos?','Dame un plan de entreno para esta semana'];
+const CHIPS=['¿Cómo voy esta semana?','¿Por qué no avanzo con el peso?','Revisa mi sueño','¿Qué debería comer hoy para llegar a mis objetivos?','Dame un plan de entreno para esta semana','¿Qué ceno hoy según lo que me falta?','Hazme una lista de la compra saludable para mi objetivo','¿Qué suplementos tienen sentido para mí?'];
 const fmtMsg=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
 async function chatStream(hist,onTok){const sys=coachSystem();
   if(S.ai.cp==='gemini'){
