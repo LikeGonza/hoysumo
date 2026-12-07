@@ -378,6 +378,7 @@ V.datos=()=>{
   <div class="sub" style="font-size:13px;margin-top:8px">Consigue una clave gratis en aistudio.google.com/apikey (con tu cuenta de Google). Se guarda solo en este dispositivo y no entra en las copias de seguridad. El plan gratuito tiene límites de uso que pueden cambiar.</div></div>
   <div class="card"><h2>Copia de seguridad</h2><button class="pri full" data-act="exjson">Guardar copia (Archivos / iCloud)</button>
   <button class="full" data-act="imjson">Restaurar copia…</button><input type="file" id="imf" accept="application/json,.json" hidden>
+  <button class="full" data-act="imcsv" style="margin-top:8px">Importar entrenos (Hevy / Strong, CSV)</button><input type="file" id="imc" accept=".csv,text/csv" hidden>
   <div class="sub" style="margin-top:8px">Haz una copia de vez en cuando y guárdala en Archivos o iCloud: si cambias de móvil o borras los datos de Safari, la restauras aquí con «Restaurar copia». La copia es de la persona que estás usando ahora.</div></div>
   <div class="card"><h2>Exportar a hoja de cálculo (CSV)</h2><div class="row wrap"><button data-act="excsv" data-v="weights">Peso</button><button data-act="excsv" data-v="workouts">Entrenos</button><button data-act="excsv" data-v="sleep">Sueño</button></div></div>
   <div class="card"><h2>Resumen para otras IAs</h2><div class="sub">Copia un resumen de tus últimos 90 días para pegarlo en ChatGPT, Gemini u otra IA y preguntarle lo que quieras.</div><button class="full" data-act="exai">Copiar resumen</button></div>
@@ -853,6 +854,20 @@ function profCard(){const cur=ACT?PROF.find(p=>p.id===ACT).name:'Principal';
   ${PROF.length<7?`<div class="row" style="margin-top:8px"><input id="pfn" placeholder="Nombre de la persona" aria-label="Nombre de la nueva persona"><button class="sm" style="flex:none" data-act="profadd">Añadir</button></div>`:''}</div>`}
 const installCta=()=>{try{const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),st=navigator.standalone||matchMedia('(display-mode: standalone)').matches;if(!ios||st||localStorage.getItem('vitalis_noinst'))return''}catch(_){return''}
   return`<div class="card"><h2>Instálala en tu iPhone</h2><div class="sub" style="margin:0 0 8px">Para que se abra como una app, funcione sin conexión y no pierdas tus datos: pulsa el botón <b>Compartir</b> (el cuadrado con la flecha) de Safari y elige <b>«Añadir a pantalla de inicio»</b>. Usa siempre ese icono.</div><button class="full" data-act="noinst">Entendido</button></div>`};
+function parseCSV(t){t=t.replace(/^\uFEFF/,'');const first=t.split(/\r?\n/)[0]||'',sep=(first.match(/;/g)||[]).length>(first.match(/,/g)||[]).length?';':',';const rows=[];let r=[],c='',q=false;
+  for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===sep){r.push(c);c=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(c);c='';if(r.some(x=>x!==''))rows.push(r);r=[]}else c+=ch}
+  if(c!==''||r.length){r.push(c);rows.push(r)}return rows}
+function importWorkoutsCSV(txt){const rows=parseCSV(txt);if(rows.length<2)throw new Error('vacío');const H=rows[0].map(h=>h.trim().toLowerCase());
+  const col=(...n)=>{for(const x of n){const i=H.indexOf(x);if(i>=0)return i}return-1};
+  const cD=col('start_time','date','fecha'),cT=col('title','workout name','workout_name','nombre'),cE=col('exercise_title','exercise name','exercise','ejercicio'),cW=col('weight_kg','weight','kg','peso'),cR=col('reps','repeticiones');
+  if(cD<0||cE<0||cR<0)throw new Error('formato');const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12,ene:1,abr:4,ago:8,dic:12};
+  const dt=v=>{let m=String(v).match(/(\d{4})-(\d\d)-(\d\d)/);if(m)return m[0];m=String(v).match(/(\d{1,2})\s+([A-Za-z]{3})\w*\.?,?\s+(\d{4})/);if(m&&MON[m[2].toLowerCase()])return`${m[3]}-${pad(MON[m[2].toLowerCase()])}-${pad(+m[1])}`;return null};
+  const map=new Map();let skipped=0;
+  for(const r of rows.slice(1)){const d=dt(r[cD]),ex=(r[cE]||'').trim().slice(0,60),kg=num(cW>=0?r[cW]:0)||0,reps=num(r[cR])||0;if(!d||!ex||(!kg&&!reps)){skipped++;continue}
+    const nm=((cT>=0?r[cT]:'')||'Entreno').trim().slice(0,40),k=d+'|'+nm+'|'+(cD>=0?r[cD]:''),w=map.get(k)||{id:uid(),date:d,type:'gym',sport:'gym',name:nm,exercises:[]};
+    let e=w.exercises.find(x=>x.name===ex);if(!e){e={name:ex,sets:[]};w.exercises.push(e)}e.sets.push({kg,reps});map.set(k,w)}
+  let add=0,dup=0;for(const w of map.values()){if(S.workouts.some(x=>x.date===w.date&&String(x.name||'')===w.name&&(x.exercises||[]).length===w.exercises.length)){dup++;continue}S.workouts.push(w);add++}
+  save();return{add,dup,skipped}}
 const TABS=[['hoy','🏠','Hoy'],['entreno','🏋️','Entreno'],['cuerpo','⚖️','Peso'],['comida','🍽️','Comida'],['coach','💬','Coach'],['salud','🌙','Sueño']];
 let lastTab=tab;const noKeep=new Set();
 function render(){const same=lastTab===tab;lastTab=tab;const keep={};if(same)document.querySelectorAll('#app [id]').forEach(e=>{if(e.matches('input,select,textarea')&&e.type!=='file')keep[e.id]=e.value});const aid=document.activeElement?.id;
@@ -918,6 +933,7 @@ const A={
    try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Copia de Vitalis'});ok=true}}catch(e){if(e&&e.name==='AbortError')return}
    if(!ok)download(name,txt);try{localStorage.setItem('vitalis_bk',today())}catch(_){}toast(ok?'Copia lista: elige «Guardar en Archivos»':'Copia descargada');render()},
  imjson:()=>$('#imf').click(),
+ imcsv:()=>$('#imc').click(),
  excsv:e=>{const k=e.dataset.v;let rows;
    if(k==='weights')rows=[['fecha','kg','cintura_cm','grasa_pct'],...sortD(S.weights).map(w=>[w.date,w.kg,w.waist,w.bf])];
    if(k==='sleep')rows=[['fecha','acostarse','levantarse','horas','calidad'],...sortD(S.sleep).map(s=>[s.date,s.bed,s.wake,(sleepMins(s)/60).toFixed(2),s.q])];
@@ -1004,6 +1020,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='shn')
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el&&A[el.dataset.act])A[el.dataset.act](el)});
 document.addEventListener('input',e=>{const p=e.target.dataset?.p;if(p)setPath(draft,p,e.target.value)});
 document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='imc'&&t.files&&t.files[0]){const f=t.files[0];t.value='';const r=new FileReader();r.onload=()=>{try{const x=importWorkoutsCSV(String(r.result));toast(`Importados ${x.add} entrenos${x.dup?` · ${x.dup} ya estaban`:''}`);render()}catch(_){alert('No he reconocido el archivo. Exporta tus entrenos desde Hevy o Strong en formato CSV (necesita columnas de fecha, ejercicio y repeticiones).')}};r.readAsText(f);return}
+  
   if(t.dataset?.actChange==='pex'){progEx=t.value;noKeep.add('pex');render();return}
   
   if(t.dataset?.actChange==='shprice'){const i=S.shop.items.find(x=>x.id===t.dataset.id);if(i){if(t.value.trim()&&num(t.value)==null){toast('Precio no válido');render();return}setPrice(i,num(t.value)||0);setTimeout(()=>{const a=document.activeElement;if(!a||!/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))render()},350)}return}
