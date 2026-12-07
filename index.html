@@ -70,6 +70,32 @@ svg{width:100%;height:auto;display:block}.gt{fill:var(--mut)}.gl{stroke:var(--li
 .ph{width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-top:12px}.th{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none}
 details{margin-top:10px}details summary{color:var(--ac);cursor:pointer}details ol{padding-left:20px;margin:8px 0;font-size:14px}details code{background:var(--card2);padding:1px 5px;border-radius:5px;font-size:12px;word-break:break-all}
 nav button{font-size:9.5px}
+
+:root{--pur:#af52de;--r:14px}
+:root[data-theme=dark]{--pur:#bf5af2}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--pur:#bf5af2}}
+.card{border-radius:var(--r)}
+button{transition:transform .12s ease,opacity .12s ease}button:active{transform:scale(.97);opacity:.7}
+nav button span{filter:none;opacity:1;display:block;line-height:0;font-size:0}
+nav button span svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav button.on span svg{stroke-width:2.1}
+nav button{gap:3px}
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pop{50%{transform:scale(1.3)}}
+@keyframes ringin{from{stroke-dasharray:0 200}}
+#app>*{animation:up .38s cubic-bezier(.2,.8,.2,1) both}
+#app>*:nth-child(2){animation-delay:.04s}#app>*:nth-child(3){animation-delay:.08s}#app>*:nth-child(4){animation-delay:.12s}#app>*:nth-child(5){animation-delay:.16s}#app>*:nth-child(n+6){animation-delay:.2s}
+.chk.done .box{animation:pop .3s ease}
+.chk{cursor:pointer;min-height:52px}
+.hero{display:flex;align-items:baseline;justify-content:space-between}
+.hello{color:var(--mut);font-size:15px;margin:2px 0 16px}
+.rings{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center}
+.rw{position:relative;width:64px;height:64px;margin:0 auto}.rw svg{width:64px;height:64px}
+.rt{fill:none;stroke:var(--card2);stroke-width:5}.rp{fill:none;stroke-width:5;stroke-linecap:round;animation:ringin 1s cubic-bezier(.2,.8,.2,1)}
+.rw b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.rg small{display:block;color:var(--mut);font-size:11px;margin-top:6px}
+.card>h2{display:flex;align-items:center;gap:6px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -177,7 +203,7 @@ V.hoy=()=>{
     return`<div class="slot ${k===curSlot()?'now':''}">${n}${k===curSlot()?' · ahora':''}</div>`+l.map(s=>`<div class="chk ${log[s.id]?'done':''}" data-act="tog" data-id="${s.id}"><div class="box">${log[s.id]?'✓':''}</div><div class="t nm" style="flex:1">${esc(s.name)}<small style="color:var(--mut)"> ${esc(s.dose||'')}</small></div></div>`).join('')}).join('')
     :'<div class="sub">Aún no has añadido suplementos. Ve a <b>Salud</b> → Suplementos.</div>';
   const sc=(k)=>`<div class="scale">${[1,2,3,4,5].map(v=>`<button class="${ck[k]===v?'on':''}" data-act="ci" data-k="${k}" data-v="${v}">${v}</button>`).join('')}</div>`;
-  return`<h1>Hoy</h1><div class="sub">${fmtDate(t)}</div>
+  return`<h1>Hoy</h1><div class="hello">${greet()} · ${fmtDate(t)}</div>${ringsCard()}
   <div class="card"><h2>Suplementos</h2>${supHtml}</div>
   ${foodCard()}
   <div class="card"><h2>Peso de hoy</h2><div class="row"><input id="qw" inputmode="decimal" placeholder="kg" value="${w?w.kg:''}"><button class="pri" data-act="qweight" style="flex:none">Guardar</button></div></div>
@@ -370,8 +396,20 @@ function records(){const m={};S.workouts.forEach(w=>(w.exercises||[]).forEach(e=
 const recordsCard=()=>{const r=records().sort((a,b)=>a.date<b.date?1:-1).slice(0,8);
   return r.length?`<div class="card"><h2>Récords · 1RM estimado</h2>${r.map(x=>`<div class="item"><div class="t"><b>${esc(x.name)}</b><br><small>${x.kg} kg × ${x.reps} · ${fmtDate(x.date)}</small></div><div><b>${r0(x.e1)}</b> <small>kg</small></div></div>`).join('')}<div class="sub" style="margin:8px 0 0;font-size:13px">Fórmula de Epley, solo series de hasta 12 repeticiones.</div></div>`:''};
 
+const ICON={
+hoy:'<svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5h4v5"/></svg>',
+entreno:'<svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg>',
+cuerpo:'<svg viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg>',
+comida:'<svg viewBox="0 0 24 24"><path d="M7 3v7.5M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17.5 21V3c-2.5 1.5-3.5 4.5-3.5 8H17.5"/></svg>',
+salud:'<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg>',
+datos:'<svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>'};
+function ring(p,col,val,lab){const C=2*Math.PI*18,d=Math.min(1,Math.max(0,p||0))*C;return`<div class="rg"><div class="rw"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="rt"/><circle cx="22" cy="22" r="18" class="rp" style="stroke:${col};stroke-dasharray:${d.toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 22 22)"/></svg><b>${val}</b></div><small>${lab}</small></div>`}
+function ringsCard(){const t=today(),log=S.suppLog[t]||{},n=S.supps.length,done=S.supps.filter(x=>log[x.id]).length,
+  kc=dayTot(t).kcal,G=S.goals.kcal||1,sl=S.sleep.find(x=>x.date===t),sh=sl?sleepMins(sl)/60:0,ss=within(S.workouts,7).length;
+  return`<div class="card"><div class="rings">${ring(n?done/n:0,'var(--ok)',n?done+'/'+n:'–','Suplementos')}${ring(kc/G,'var(--warn)',kc?r0(kc):'–','Calorías')}${ring(sh/8,'var(--ac)',sl?r1(sh):'–','Sueño (h)')}${ring(ss/4,'var(--pur)',ss+'/4','Entreno 7d')}</div></div>`}
+const greet=()=>{const h=new Date().getHours();return h<6?'Buenas noches':h<13?'Buenos días':h<20?'Buenas tardes':'Buenas noches'};
 const TABS=[['hoy','🏠','Hoy'],['entreno','🏋️','Entreno'],['cuerpo','⚖️','Cuerpo'],['comida','🍽️','Comida'],['salud','🌙','Salud'],['datos','💾','Datos']];
-function render(){$('#nav').innerHTML=TABS.map(([k,i,n])=>`<button class="${tab===k?'on':''}" data-act="go" data-t="${k}"><span>${i}</span>${n}</button>`).join('');
+function render(){$('#nav').innerHTML=TABS.map(([k,i,n])=>`<button class="${tab===k?'on':''}" data-act="go" data-t="${k}"><span>${ICON[k]||i}</span>${n}</button>`).join('');
   $('#app').innerHTML=V[tab]();
   if(tab==='entreno'){const f=document.querySelector('[data-p="mma.focus"]');if(f)f.value=draft.mma.focus}}
 
