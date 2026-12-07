@@ -321,6 +321,7 @@ V.salud=()=>{
   <div class="row"><div><label>Me acosté</label><input type="time" id="sb" value="${ex?.bed||'23:30'}"></div><div><label>Me levanté</label><input type="time" id="sw" value="${ex?.wake||'07:30'}"></div></div>
   <label>Calidad (1-5)</label><select id="sq">${[5,4,3,2,1].map(n=>`<option ${ex?.q===n?'selected':''}>${n}</option>`).join('')}</select>
   <button class="pri full" data-act="savesleep">Guardar sueño</button></div>
+  ${bedTip()}
   <div class="card"><h2>Últimas 2 semanas</h2>${sleepChart()}
   <div class="stats" style="margin-top:10px"><div class="stat"><b>${m?hm(m):'–'}</b><small>sueño medio (7 días)</small></div><div class="stat"><b>${v!=null?'±'+Math.round(v):'–'}</b><small>cuánto varía tu hora de acostarte (min)</small></div><div class="stat"><b>${l7.length}/7</b><small>noches anotadas esta semana</small></div></div></div>
   <div class="card"><h2>Recordatorios de suplementos</h2>
@@ -793,6 +794,10 @@ function progCard(){const ex=exNames().filter(n=>exSeries(n).length>=2);if(!ex.l
   const pts=exSeries(progEx),a=pts[0],b=pts.at(-1),d=Math.round((b.kg-a.kg)*10)/10;
   return`<div class="card"><h2>Progreso por ejercicio</h2><select id="pex" aria-label="Ejercicio" data-act-change="pex">${ex.map(n=>`<option ${n===progEx?'selected':''}>${esc(n)}</option>`).join('')}</select>
   <div class="sub" style="margin:8px 0">Fuerza máxima estimada (1RM) en cada sesión. De ${r1(a.kg)} a ${r1(b.kg)} kg: <b style="color:var(--${d>=0?'ok':'warn'})">${d>0?'+':''}${r1(d)} kg</b>.</div>${lineChart(pts,{color:'var(--ac)'})}</div>`}
+function bedTip(){const g=S.profile&&S.profile.sleepGoal;const l=sortD(S.sleep).slice(-7);if(!g||l.length<3)return'';
+  const mins=t=>{const[h,m]=t.split(':').map(Number);return h*60+m},wk=Math.round(avg(l.map(x=>mins(x.wake))));
+  let b=((wk-g*60-15)%1440+1440)%1440;const f=m=>`${pad(Math.floor(m/60))}:${pad(Math.round(m%60))}`;
+  return`<div class="card"><h2>Tu hora ideal para acostarte</h2><div style="font-size:24px;font-weight:700">${f(b)}</div><div class="sub" style="margin-top:4px">Calculada con tu hora media de levantarte (${f(wk)}), tus ${g} h de sueño objetivo y unos 15 min para dormirte.</div></div>`}
 const TABS=[['hoy','🏠','Hoy'],['entreno','🏋️','Entreno'],['cuerpo','⚖️','Peso'],['comida','🍽️','Comida'],['coach','💬','Coach'],['salud','🌙','Sueño']];
 let lastTab=tab;const noKeep=new Set();
 function render(){const same=lastTab===tab;lastTab=tab;const keep={};if(same)document.querySelectorAll('#app [id]').forEach(e=>{if(e.matches('input,select,textarea')&&e.type!=='file')keep[e.id]=e.value});const aid=document.activeElement?.id;
