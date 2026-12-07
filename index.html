@@ -345,6 +345,7 @@ V.salud=()=>{
   ${SLOTS.map(([k,n])=>`<div class="item"><div class="t">${n}<br><small>${S.supps.filter(x=>x.slot===k).map(x=>esc(x.name)).join(', ')||'Sin suplementos'}</small></div><input type="time" style="width:120px;flex:none" data-act-change="rtime" data-k="${k}" value="${remTimes()[k]}"></div>`).join('')}
   <button class="pri full" data-act="exics">Añadir avisos al Calendario</button>
   <div class="sub" style="margin-top:8px;font-size:13px">Si cambias horas o suplementos, vuelve a pulsar: se actualizan los mismos avisos, no se duplican.</div></div>
+  <div class="card"><h2>Avisos de hábitos</h2><div class="sub" style="margin:0 0 8px">Avisos diarios en el Calendario: pesarte (7:30), anotar el sueño (7:45), beber agua (11:00, 16:00 y 20:00) y registrar la comida (21:30). Después puedes cambiar las horas o borrar los que no quieras desde el Calendario.</div><button class="full" data-act="exhabits">Añadir avisos de hábitos</button></div>
   <div class="card"><h2>Suplementos</h2>${sup}
   <label>Nuevo suplemento</label><input id="sn" placeholder="Nombre (ej. Creatina)"><div class="row"><input id="sdo" placeholder="Dosis (ej. 5 g)"><select id="ss">${SLOTS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></div>
   <button class="full" data-act="addsup">+ Añadir</button></div>`};
@@ -906,6 +907,11 @@ const A={
    const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Vitalis//ES','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].join(CRLF)+CRLF;
    const file=new File([txt],'vitalis-recordatorios.ics',{type:'text/calendar'});
    if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:'Recordatorios Vitalis'}).catch(()=>{});else download('vitalis-recordatorios.ics',txt,'text/calendar')},
+ exhabits:()=>{const CRLF=String.fromCharCode(13,10),st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',dd=dstr(new Date()).replace(/-/g,''),url=location.protocol.startsWith('http')?location.href.split('#')[0]:'';
+   const H=[['peso','⚖️ Pésate en ayunas','0730'],['sueno','🌙 Anota cómo has dormido','0745'],['agua1','💧 Bebe agua','1100'],['agua2','💧 Bebe agua','1600'],['agua3','💧 Bebe agua','2000'],['comida','🍽️ Registra tu comida en Vitalis','2130']];
+   const ev=H.map(([k,t,hm])=>['BEGIN:VEVENT',`UID:vitalis-h-${k}@vitalis-app`,'SEQUENCE:'+Math.floor(Date.now()/1000),`DTSTAMP:${st}`,`DTSTART:${dd}T${hm}00`,'DURATION:PT10M','RRULE:FREQ=DAILY',`SUMMARY:${t}`,url?`URL:${url}`:'','BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${t}`,'TRIGGER:PT0S','END:VALARM','END:VEVENT'].filter(Boolean).join(CRLF));
+   const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Vitalis//ES','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].join(CRLF)+CRLF,file=new File([txt],'vitalis-habitos.ics',{type:'text/calendar'});
+   if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:'Hábitos Vitalis'}).catch(()=>{});else download('vitalis-habitos.ics',txt,'text/calendar')},
  exjson:async()=>{const {ai,...rest}=S,txt=JSON.stringify(rest,null,1),name=`vitalis-${today()}.json`;let ok=false;
    try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Copia de Vitalis'});ok=true}}catch(e){if(e&&e.name==='AbortError')return}
    if(!ok)download(name,txt);try{localStorage.setItem('vitalis_bk',today())}catch(_){}toast(ok?'Copia lista: elige «Guardar en Archivos»':'Copia descargada');render()},
