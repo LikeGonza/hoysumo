@@ -117,6 +117,7 @@ nav[hidden],#gear[hidden]{display:none}
 .chip.on{background:var(--ac);color:#fff;font-weight:600}.onb h1{margin-bottom:4px}
 .ass{border-radius:12px;padding:12px 14px;margin-top:10px;background:var(--card);border-left:4px solid var(--mut)}.ass.g{border-color:var(--ok)}.ass.y{border-color:var(--warn)}.ass.r{border-color:var(--bad)}
 .ass ul{list-style:none;margin:8px 0 0;padding:0;font-size:14px}.ass li{padding:2px 0}
+.shl{display:flex;align-items:center;gap:8px}.shl input{width:22px;height:22px;flex:none}.shi.dn .t b{text-decoration:line-through;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -145,6 +146,9 @@ const toMin=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};
 /* ============ datos ============ */
 const KEY='vitalis_v1';
 const DATE_RE=/^\d{4}-\d\d-\d\d$/,TIME_RE=/^\d\d:\d\d$/;
+function normShop(x){const o=x&&typeof x==='object'&&!Array.isArray(x)?x:{};const st=Array.isArray(o.stores)?o.stores.filter(s=>typeof s==='string'&&s.trim()).map(s=>s.slice(0,30)).slice(0,20):[];const stores=st.length?st:['Mercadona','Carrefour','Lidl','Dia','Alcampo','Otro'];
+  const pr={};if(o.prices&&typeof o.prices==='object')for(const [k,v] of Object.entries(o.prices)){if(!v||typeof v!=='object')continue;const m={};for(const [s,e] of Object.entries(v))if(e&&+e.p>0)m[s]={p:+e.p,d:typeof e.d==='string'?e.d:''};pr[k]=m}
+  return{items:(Array.isArray(o.items)?o.items:[]).filter(i=>i&&typeof i==='object'&&typeof i.name==='string'&&i.name.trim()).slice(0,300).map(i=>({id:String(i.id||Math.random().toString(36).slice(2)),name:i.name.slice(0,80),qty:Math.max(1,Math.min(99,Math.round(+i.qty)||1)),done:!!i.done,code:typeof i.code==='string'?i.code:null,n100:i.n100&&typeof i.n100==='object'?i.n100:null})),store:stores.includes(o.store)?o.store:stores[0],stores,prices:pr}}
 function norm(d){d=(d&&typeof d==='object'&&!Array.isArray(d))?d:{};
   const ok=x=>x&&typeof x==='object',arr=k=>Array.isArray(d[k])?d[k]:[],obj=k=>ok(d[k])&&!Array.isArray(d[k])?d[k]:{};
   return{...d,v:1,created:typeof d.created==='string'?d.created:new Date().toISOString(),
@@ -156,7 +160,8 @@ function norm(d){d=(d&&typeof d==='object'&&!Array.isArray(d))?d:{};
     food:arr('food').filter(m=>ok(m)&&DATE_RE.test(m.date)&&Array.isArray(m.items)).map(m=>({...m,items:m.items.filter(ok),photo:typeof m.photo==='string'&&m.photo.startsWith('data:image/')?m.photo:null})),
     suppLog:obj('suppLog'),remind:obj('remind'),goals:{kcal:2500,protein:150,...obj('goals')},ai:{vp:'ollama',cp:'ollama',url:'',model:'qwen2.5vl:3b',chatModel:'qwen2.5:3b',gKey:'',gModel:'gemini-2.5-flash',...obj('ai')},
     profile:ok(d.profile)?d.profile:null,
-    chat:arr('chat').filter(m=>ok(m)&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string').slice(-40),prod:obj('prod')}}
+    chat:arr('chat').filter(m=>ok(m)&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string').slice(-40),prod:obj('prod'),
+    shop:normShop(d.shop)}}
 const blank=()=>norm({created:new Date().toISOString()});
 let S;
 {const raw=localStorage.getItem(KEY);try{S=norm(JSON.parse(raw||'{}'))}catch(e){try{localStorage.setItem('vitalis_corrupt_'+Date.now(),raw)}catch(_){}S=blank();setTimeout(()=>alert('⚠ No he podido leer tus datos guardados. Conservo una copia del contenido dañado y la app empieza en blanco.'),500)}}
@@ -393,7 +398,8 @@ const foodCard=()=>{const T=dayTot(today()),G=S.goals,pct=Math.min(100,G.kcal?T.
   return`<div class="card"><h2>Comida de hoy</h2><div class="row" style="align-items:flex-end"><div><b style="font-size:28px">${r0(T.kcal)}</b> <small style="color:var(--mut)">/ ${G.kcal} kcal</small></div><div style="text-align:right;color:var(--mut);font-size:14px">${r0(T.p)} / ${G.protein} g prot.</div></div>
   <div class="bar"><i style="width:${pct}%"></i></div><button class="full" data-act="go" data-t="comida">Registrar comida</button></div>`};
 
-V.comida=()=>{
+V.comida=()=>`<div class="seg" style="margin-bottom:12px"><button class="${fTab==='registro'?'on':''}" data-act="ftab" data-v="registro">🍽️ Registro</button><button class="${fTab==='compra'?'on':''}" data-act="ftab" data-v="compra">🛒 Lista de la compra</button></div>`+(fTab==='compra'?shopHtml():V.comida0());
+V.comida0=()=>{
   const T=dayTot(foodDate),G=S.goals,pct=Math.min(100,G.kcal?T.kcal/G.kcal*100:0),left=G.kcal-T.kcal,dt=tot(fd.items);
   const cnt={};S.food.filter(m=>m.date>=addDays(today(),-60)).forEach(m=>m.items.forEach(i=>{const k=i.name.toLowerCase();cnt[k]=cnt[k]||{n:0,i};cnt[k].n++;cnt[k].i=i}));
   recents=Object.values(cnt).sort((a,b)=>b.n-a.n).slice(0,8).map(x=>x.i);
@@ -551,13 +557,13 @@ async function handleCode(code){fMode='buscar';lastQ=code;offBusy=true;offRes=[]
     else toast('Producto no encontrado. Añádelo a mano')
   }catch(e){toast('No se pudo consultar el producto')}
   offBusy=false;render()}
-async function scanBarcode(){
+async function scanBarcode(cb){
   try{await loadScript('html5-qrcode.min.js')}catch(e){return toast('No se pudo cargar el lector (¿sin conexión?)')}
   const ov=document.createElement('div');ov.id='scanov';ov.innerHTML='<div class="scbar"><b>Escanea el código de barras</b><button id="scx">Cerrar</button></div><div id="qr-reader"></div><div class="sch">Apunta al código dentro del recuadro</div>';document.body.appendChild(ov);
   const close=async()=>{try{if(scanner){await scanner.stop();scanner.clear()}}catch(_){}scanner=null;ov.remove()};
   $('#scx').onclick=close;
   try{const F=Html5QrcodeSupportedFormats;scanner=new Html5Qrcode('qr-reader',{formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.CODE_128],verbose:false,experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
-    let done=false;await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:280,height:140}},async code=>{if(done)return;done=true;await close();handleCode(code)},()=>{})
+    let done=false;await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:280,height:140}},async code=>{if(done)return;done=true;await close();cb?cb(code):handleCode(code)},()=>{})
   }catch(e){await close();alert('No se pudo abrir la cámara. Permite el acceso a la cámara para esta app en Ajustes de iOS, o escribe el número del código a mano.')}}
 
 /* ============ deportes, perfil y cuestionario inicial ============ */
@@ -695,6 +701,50 @@ function coachProductPrompt(it){const n=itemN(it),T=dayTot(foodDate),G=S.goals,f
   const facts=[f('kcal',n.kcal),f('proteína g',n.p),f('hidratos g',n.c),f('grasa g',n.f),f('azúcares g',n.sugar),f('saturadas g',n.satf),f('fibra g',n.fiber),f('sal g',n.salt),n.nutri?'Nutri-Score '+n.nutri.toUpperCase():'',n.nova?'NOVA '+n.nova:''].filter(Boolean).join(', ');
   return`Estoy pensando en comer «${it.name}». Por 100 g tiene: ${facts}. Hoy llevo ${r0(T.kcal)} de ${G.kcal} kcal y ${r0(T.p)} de ${G.protein} g de proteína. ¿Me conviene según mi objetivo y en qué cantidad? Respóndeme en pocas frases.`}
 
+/* ============ lista de la compra ============ */
+const STORES0=['Mercadona','Carrefour','Lidl','Dia','Alcampo','Otro'];
+let fTab='registro',opRes={},shopBusy=false;
+const pKey=n=>String(n||'').toLowerCase().trim().replace(/\s+/g,' ').slice(0,80);
+const eur=n=>(Math.round(n*100)/100).toFixed(2).replace('.',',')+' €';
+const priceOf=(it,st)=>{const x=S.shop.prices[pKey(it.name)];const p=x&&x[st];return p&&p.p>0?p.p:null};
+function shopTotals(){const out={};S.shop.stores.forEach(st=>{let t=0,miss=0;S.shop.items.filter(i=>!i.done||true).forEach(i=>{const p=priceOf(i,st);if(p==null)miss++;else t+=p*(i.qty||1)});out[st]={t,miss}});return out}
+function shopAdd(name,code,n100){name=String(name||'').trim().slice(0,80);if(!name)return false;
+  const ex=S.shop.items.find(i=>pKey(i.name)===pKey(name));if(ex){ex.qty=Math.min(99,(ex.qty||1)+1);ex.done=false}else S.shop.items.push({id:uid(),name,qty:1,done:false,code:code||null,n100:n100||null});save();return true}
+function shopHtml(){
+  const sh=S.shop,st=sh.store,tot=shopTotals(),open=sh.items.filter(i=>!i.done),done=sh.items.filter(i=>i.done);
+  const row=i=>{const p=priceOf(i,st),op=opRes[i.id];
+    const dot=i.n100?DOT[assess(i.n100).level]+' ':'';
+    return`<div class="item shi${i.done?' dn':''}"><div class="t"><label class="shl"><input type="checkbox" ${i.done?'checked':''} data-act="shdone" data-id="${i.id}"> <b>${dot}${esc(i.name)}</b></label>
+     <div class="row" style="margin-top:6px;gap:6px;align-items:center"><button class="sm ghost" data-act="shqty" data-id="${i.id}" data-d="-1" aria-label="Menos">−</button><b>${i.qty||1}</b><button class="sm ghost" data-act="shqty" data-id="${i.id}" data-d="1" aria-label="Más">+</button>
+     <input style="width:96px;flex:none" inputmode="decimal" placeholder="€ ud. en ${esc(st)}" aria-label="Precio por unidad en ${esc(st)}" data-act-change="shprice" data-id="${i.id}" value="${p!=null?String(p).replace('.',','):''}">${p!=null?`<small>${eur(p*(i.qty||1))}</small>`:''}</div>
+     ${i.code?`<button class="sm ghost" style="margin-top:6px" data-act="shop" data-id="${i.id}">Ver precios de otros usuarios</button>`:''}
+     ${op?`<div class="sub" style="font-size:12px;margin-top:6px">${op==='load'?'Buscando…':op.length?op.map((o,k)=>`<div>${esc(o.txt)} <button class="sm ghost" data-act="shuse" data-id="${i.id}" data-k="${k}">Usar</button></div>`).join('')+'<div>Precios aportados por la comunidad (Open Prices): pueden estar desactualizados.</div>':'No hay precios de la comunidad para este producto.'}</div>`:''}</div>
+     <button class="sm ghost dng" data-act="shdel" data-id="${i.id}" aria-label="Quitar">✕</button></div>`};
+  const cmp=sh.items.length?Object.entries(tot).filter(([,v])=>v.t>0).sort((a,b)=>a[1].miss-b[1].miss||a[1].t-b[1].t):[];
+  const full=cmp.filter(([,v])=>v.miss===0);const best=full.length?full.reduce((a,b)=>a[1].t<=b[1].t?a:b):null;
+  return`<h1>Lista de la compra</h1><div class="sub">Apunta lo que necesitas y los precios que veas: la app los recuerda por supermercado y te dice dónde te sale más barato.</div>
+  <div class="card"><div class="row"><input id="shn" placeholder="Añadir (ej. Leche, huevos…)" aria-label="Producto a añadir"><button class="pri" style="flex:none" data-act="shadd">Añadir</button></div>
+   <button class="full" style="margin-top:8px" data-act="shscan">📷 Escanear código de barras</button></div>
+  <div class="card"><label for="shst">Supermercado donde estoy</label><select id="shst" data-act-change="shstore">${sh.stores.map(s=>`<option ${s===st?'selected':''}>${esc(s)}</option>`).join('')}</select>
+   <div class="row" style="margin-top:8px"><input id="shns" placeholder="Añadir otro supermercado" aria-label="Nuevo supermercado"><button class="sm" style="flex:none" data-act="shaddst">+</button></div></div>
+  <div class="card"><h2>Por comprar (${open.length})</h2>${open.map(row).join('')||'<div class="sub">Nada pendiente.</div>'}
+   ${done.length?`<h2 style="margin-top:14px">En el carro (${done.length})</h2>${done.map(row).join('')}<button class="full ghost" data-act="shclear">Quitar lo marcado</button>`:''}</div>
+  <div class="card"><h2>¿Dónde sale más barato?</h2>${cmp.length?cmp.map(([s,v])=>`<div class="item"><div class="t"><b>${esc(s)}</b>${best&&best[0]===s?' 🏆':''}<br><small>${v.miss?`falta${v.miss>1?'n':''} ${v.miss} precio${v.miss>1?'s':''}`:'todos los precios puestos'}</small></div><b>${eur(v.t)}</b></div>`).join('')+(best?`<div class="sub" style="margin-top:8px">Con los precios que has anotado, <b>${esc(best[0])}</b> es la opción más barata (${eur(best[1].t)}).</div>`:'<div class="sub" style="margin-top:8px">Apunta el precio de todos los productos en un supermercado para poder compararlo con justicia.</div>'):'<div class="sub">Escribe el precio de cada producto en cada supermercado que visites y aquí verás el total de cada uno. Los supermercados no ofrecen precios actualizados gratis, así que los precios son los que tú apuntas.</div>'}</div>`}
+const shopActs={
+ shadd:()=>{const el=$('#shn');if(shopAdd(el.value)){render();setTimeout(()=>$('#shn')&&$('#shn').focus(),0)}},
+ shdone:e=>{const i=S.shop.items.find(x=>x.id===e.dataset.id);if(i){i.done=!i.done;save();render()}},
+ shqty:e=>{const i=S.shop.items.find(x=>x.id===e.dataset.id);if(i){i.qty=Math.max(1,Math.min(99,(i.qty||1)+(+e.dataset.d)));save();render()}},
+ shdel:e=>{S.shop.items=S.shop.items.filter(x=>x.id!==e.dataset.id);save();render()},
+ shclear:()=>{S.shop.items=S.shop.items.filter(x=>!x.done);save();render()},
+ shaddst:()=>{const v=$('#shns').value.trim().slice(0,30);if(!v)return;if(!S.shop.stores.includes(v))S.shop.stores.push(v);S.shop.store=v;save();render()},
+ shscan:()=>scanBarcode(async code=>{shopBusy=true;toast('Buscando producto…');try{const c=S.prod[code]||(await offSearch(code))[0];if(c){S.prod[code]={name:c.name,...nutOf(c)};shopAdd(c.name,code,nutOf(c))}else toast('No encontrado. Escríbelo a mano')}catch(_){toast('No se pudo consultar el producto')}shopBusy=false;render()}),
+ shop:async e=>{const i=S.shop.items.find(x=>x.id===e.dataset.id);if(!i||!i.code)return;opRes[i.id]='load';render();
+   try{const r=await fetch('https://prices.openfoodfacts.org/api/v1/prices?product_code='+encodeURIComponent(i.code)+'&order_by=-date&size=8',{signal:tmo(12000)});const j=await r.json();
+     opRes[i.id]=(j.items||[]).filter(o=>o&&o.price>0&&(!o.currency||o.currency==='EUR')).slice(0,5).map(o=>({p:+o.price,txt:`${eur(+o.price)} · ${(o.date||'').slice(0,10)}${o.location&&(o.location.osm_name||o.location.osm_address_city)?' · '+[o.location.osm_name,o.location.osm_address_city].filter(Boolean).join(', '):''}`}))}
+   catch(_){opRes[i.id]=[];toast('No se pudieron consultar los precios')}render()},
+ shuse:e=>{const i=S.shop.items.find(x=>x.id===e.dataset.id),o=(opRes[e.dataset.id]||[])[+e.dataset.k];if(i&&o)setPrice(i,o.p);render()}
+};
+function setPrice(i,p){const k=pKey(i.name),sh=S.shop;sh.prices[k]=sh.prices[k]||{};if(p>0)sh.prices[k][sh.store]={p:Math.round(p*100)/100,d:today()};else delete sh.prices[k][sh.store];save()}
 const TABS=[['hoy','🏠','Hoy'],['entreno','🏋️','Entreno'],['cuerpo','⚖️','Peso'],['comida','🍽️','Comida'],['coach','💬','Coach'],['salud','🌙','Sueño']];
 let lastTab=tab;const noKeep=new Set();
 function render(){const same=lastTab===tab;lastTab=tab;const keep={};if(same)document.querySelectorAll('#app [id]').forEach(e=>{if(e.matches('input,select,textarea')&&e.type!=='file')keep[e.id]=e.value});const aid=document.activeElement?.id;
@@ -777,6 +827,8 @@ Object.assign(A,{
    if(!mySports().includes(draft.sport))draft.sport=mySports()[0];
    save();ob=null;tab='hoy';toast('Plan guardado ✓');render();window.scrollTo(0,0)},
  tgsport:e=>{const id=e.dataset.id;S.profile=S.profile||{};const cur=[...mySports()],i=cur.indexOf(id);if(i>=0){if(cur.length===1)return toast('Deja al menos un deporte');cur.splice(i,1)}else cur.push(id);S.profile.sports=cur;if(!cur.includes(draft.sport))draft.sport=cur[0];save();render()},
+ ftab:e=>{fTab=e.dataset.v;render()},
+ ...shopActs,
  fscan:()=>scanBarcode(),
  csend:()=>{if(chatBusy){chatCtl&&chatCtl.abort();return}const i=$('#cin');if(!i)return;const t=i.value;i.value='';chatAsk(t)},
  cchip:e=>chatAsk(CHIPS[+e.dataset.i]),
@@ -822,10 +874,13 @@ document.addEventListener('change',async e=>{const t=e.target,p=t.dataset?.fp;
     }catch(err){if(tok!==aiTok)return;aiState='⚠ '+(err.name==='AbortError'?'Tiempo agotado.':(err.message==='Load failed'||err.message==='Failed to fetch'?'No se pudo conectar con la IA.':err.message))+(S.ai.vp==='ollama'?' · ¿PC encendido, Ollama abierto y Tailscale conectado?':'');render()}}
 });
 document.addEventListener('input',e=>{const k=e.target.dataset?.ob;if(k&&ob)ob.d[k]=e.target.value});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cin'){e.preventDefault();A.csend();return}if(e.key==='Enter'&&e.target.id==='fq'){e.preventDefault();A.fsearch()}if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('[role=checkbox]')){e.preventDefault();e.target.click()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='shn'){e.preventDefault();A.shadd();return}if(e.key==='Enter'&&e.target.id==='shns'){e.preventDefault();A.shaddst();return}if(e.key==='Enter'&&e.target.id==='cin'){e.preventDefault();A.csend();return}if(e.key==='Enter'&&e.target.id==='fq'){e.preventDefault();A.fsearch()}if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('[role=checkbox]')){e.preventDefault();e.target.click()}});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el&&A[el.dataset.act])A[el.dataset.act](el)});
 document.addEventListener('input',e=>{const p=e.target.dataset?.p;if(p)setPath(draft,p,e.target.value)});
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset?.actChange==='rtime'&&t.value){S.remind={...remTimes(),[t.dataset.k]:t.value};save();toast('Hora guardada');return}
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset?.actChange==='shprice'){const i=S.shop.items.find(x=>x.id===t.dataset.id);if(i){setPrice(i,num(t.value)||0);render()}return}
+  if(t.dataset?.actChange==='shstore'){S.shop.store=t.value;save();render();return}
+  if(t.dataset?.actChange==='rtime'&&t.value){S.remind={...remTimes(),[t.dataset.k]:t.value};save();toast('Hora guardada');return}
   if(t.dataset?.p){setPath(draft,t.dataset.p,t.value);if(t.dataset.rr)render()}
   if(t.id==='imf'&&t.files[0]){const f=t.files[0];t.value='';const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.weights)||!Array.isArray(d.workouts))throw 0;if(confirm('Esto reemplazará tus datos actuales. ¿Continuar?')){try{localStorage.setItem('vitalis_prev',JSON.stringify(S))}catch(_){}const a=S.ai;S=norm(d);S.ai=a;save();toast('Restaurado ✓');render()}}catch(_){toast('Archivo no válido')}};r.readAsText(f)}});
 if(!S.profile&&!S.weights.length&&!S.workouts.length&&!S.food.length&&!S.sleep.length&&!S.supps.length)obStart();
