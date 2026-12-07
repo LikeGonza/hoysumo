@@ -171,7 +171,7 @@ function norm(d){d=(d&&typeof d==='object'&&!Array.isArray(d))?d:{};
 const blank=()=>norm({created:new Date().toISOString()});
 let S;
 {const raw=localStorage.getItem(KEY);try{S=norm(JSON.parse(raw||'{}'))}catch(e){try{localStorage.setItem('vitalis_corrupt_'+Date.now(),raw)}catch(_){}S=blank();setTimeout(()=>alert('⚠ No he podido leer tus datos guardados. Conservo una copia del contenido dañado y la app empieza en blanco.'),500)}}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));save.ok=true;return true}catch(e){save.ok=false;alert('⚠ No se pudo guardar: almacenamiento lleno. Descarga ahora una copia en Datos → Copia de seguridad.');return false}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));save.ok=true;return true}catch(e){save.ok=false;alert('⚠ No se pudo guardar: no hay espacio para guardar. Descarga ahora una copia en Datos y libera espacio en el iPhone.');return false}};
 let tab='hoy',toastT;
 const applyTheme=()=>{const t=localStorage.getItem('vitalis_theme')||'auto';if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=t};applyTheme();
 const toast=m=>{if(/✓/.test(m)&&save.ok===false)return;clearTimeout(toastT);document.querySelectorAll('.toast').forEach(e=>e.remove());const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);toastT=setTimeout(()=>d.remove(),1800)};
@@ -263,7 +263,7 @@ V.hoy=()=>{
   ${weekCard()}
   ${badgeCard()}
   ${backupCta()}
-  <div class="card"><h2>Lectura rápida</h2>${insights()}</div>`};
+  <div class="card"><h2>Lo más importante ahora</h2>${insights()}</div>`};
 
 V.entreno=()=>{
   const d=draft;
@@ -271,17 +271,17 @@ V.entreno=()=>{
   const seg=`<div class="sports">${spl.map(id=>{const x=sportOf(id);return`<button class="${d.sport===id?'on':''}" data-act="dsport" data-v="${id}">${x.e} ${x.n}</button>`}).join('')}<button data-act="go" data-t="datos" aria-label="Editar mis deportes">＋</button></div>`;
   let body='';
   const lastS=sortD(S.workouts).reverse().find(w=>wSport(w).k==='strength'&&Array.isArray(w.exercises)&&w.exercises.length);
-  const tplH=(S.tpl.length?`<div class="sub" style="margin:0 0 6px">Mis rutinas</div><div class="sports">${S.tpl.map(t=>`<button data-act="tplload" data-id="${t.id}">${esc(t.name)}</button><button data-act="tpldel" data-id="${t.id}" aria-label="Borrar rutina ${esc(t.name)}">✕</button>`).join('')}</div>`:'')+(d.exercises.some(e=>e.name.trim())?`<div class="row" style="margin-bottom:10px"><input id="tpn" placeholder="Nombre de la rutina" aria-label="Nombre de la rutina" value="${esc(d.name)}"><button class="sm" style="flex:none" data-act="tplsave">Guardar como rutina</button></div>`:'');
-  const rep0=tplH+(lastS&&!d.exercises.some(e=>e.name)?`<button class="full" style="margin-bottom:10px" data-act="repeatw">↻ Repetir el último: ${esc(lastS.name||wSport(lastS).n)} (${fmtDate(lastS.date)})</button>`:'');
+  const tplH=(S.tpl.length?`<div class="sub" style="margin:0 0 6px">Mis plantillas</div><div class="sports">${S.tpl.map(t=>`<button data-act="tplload" data-id="${t.id}">${esc(t.name)}</button><button data-act="tpldel" data-id="${t.id}" aria-label="Borrar rutina ${esc(t.name)}">✕</button>`).join('')}</div>`:'')+(d.exercises.some(e=>e.name.trim())?`<div class="row" style="margin-bottom:10px"><input id="tpn" placeholder="Nombre de la plantilla" aria-label="Nombre de la plantilla" value="${esc(d.name)}"><button class="sm" style="flex:none" data-act="tplsave">Guardar como plantilla</button></div>`:'');
+  const rep0=tplH+(lastS&&!d.exercises.some(e=>e.name)?`<button class="full" style="margin-bottom:10px" data-act="repeatw">↻ Repetir mi último entreno: ${esc(lastS.name||wSport(lastS).n)} (${fmtDate(lastS.date)})</button>`:'');
   if(kind==='strength'){body=rep0+d.exercises.map((e,i)=>{const lx=lastEx(e.name);
     return`<div class="card" style="background:var(--card2)"><div class="row"><input list="exl" aria-label="Nombre del ejercicio" placeholder="Ejercicio (ej. Press banca)" data-p="exercises.${i}.name" data-rr="1" value="${esc(e.name)}"><button class="sm dng" data-act="delex" data-i="${i}" style="flex:none">✕</button></div>
     ${lx?`<div class="hint">Última vez (${fmtDate(lx.date)}): ${lx.sets.map(s=>`${s.kg}×${s.reps}`).join(' · ')}</div>`:''}
     ${e.sets.map((s,j)=>`<div class="setr"><span>${j+1}</span><input inputmode="decimal" placeholder="kg" aria-label="Kilos serie ${j+1}" data-p="exercises.${i}.sets.${j}.kg" value="${esc(s.kg)}"><input inputmode="numeric" placeholder="reps" aria-label="Repeticiones serie ${j+1}" data-p="exercises.${i}.sets.${j}.reps" value="${esc(s.reps)}"><button class="sm ghost" data-act="delset" data-i="${i}" data-j="${j}">✕</button></div>`).join('')}
     <button class="sm" style="margin-top:8px" data-act="addset" data-i="${i}">+ Serie</button></div>`}).join('')
     +`<button class="full" data-act="addex">+ Añadir ejercicio</button><datalist id="exl">${exNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`}
-  else if(kind==='combat'){body=`<label>Enfoque</label><select data-p="mma.focus"><option value="tecnica">Técnica</option><option value="striking">Striking</option><option value="grappling">Grappling / BJJ</option><option value="sparring">Sparring</option><option value="fisico">Físico / condición</option></select>
-    <div class="row"><div><label>Rounds</label><input inputmode="numeric" data-p="mma.rounds" value="${esc(d.mma.rounds)}"></div></div>`}
-  else if(kind==='endurance'){body=`<div class="row"><div><label>Distancia (km)</label><input inputmode="decimal" data-p="dist" value="${esc(d.dist)}"></div><div><label>Pulsaciones medias (opc.)</label><input inputmode="numeric" data-p="hr" value="${esc(d.hr)}"></div></div>`}
+  else if(kind==='combat'){body=`<label>Tipo de clase</label><select data-p="mma.focus"><option value="tecnica">Técnica</option><option value="striking">Striking</option><option value="grappling">Grappling / BJJ</option><option value="sparring">Sparring</option><option value="fisico">Físico / condición</option></select>
+    <div class="row"><div><label>Rondas</label><input inputmode="numeric" data-p="mma.rounds" value="${esc(d.mma.rounds)}"></div></div>`}
+  else if(kind==='endurance'){body=`<div class="row"><div><label>Distancia (km)</label><input inputmode="decimal" data-p="dist" value="${esc(d.dist)}"></div><div><label>Pulsaciones por minuto (si lo sabes)</label><input inputmode="numeric" data-p="hr" value="${esc(d.hr)}"></div></div>`}
   const hdet=w=>{const sp=wSport(w),k=sp.k;return k==='strength'?`${(w.exercises||[]).length} ejercicios · ${setsOf(w).length} series · ${Math.round(volume(w))} kg volumen`:k==='combat'?`${w.mma?.focus||''}${w.mma?.rounds?' · '+w.mma.rounds+' rounds':''}`:k==='endurance'&&w.dist?`${r1(w.dist)} km${w.dur?' · '+(sp.id==='cycling'?r1(w.dist/(w.dur/60))+' km/h':fmtPace(w.dur/w.dist)):''}${w.hr?' · '+w.hr+' ppm':''}`:''};
   const hist=sortD(S.workouts).reverse().slice(0,15).map(w=>`<div class="item"><div class="t"><b>${esc(w.name||wSport(w).n)}</b> <small>${wSport(w).e} ${wSport(w).n} · ${fmtDate(w.date)}</small><br><small>${[hdet(w),w.dur?w.dur+' min':'',w.rpe?'RPE '+w.rpe:''].filter(Boolean).join(' · ')}</small></div><button class="sm ghost" data-act="delw" data-id="${w.id}">✕</button></div>`).join('')||'<div class="sub">Todavía no hay entrenos.</div>';
   return`<h1>Entreno</h1><div class="sub">Registra rápido, analiza después.</div>
@@ -289,7 +289,7 @@ V.entreno=()=>{
   <div class="row"><div><label>Fecha</label><input type="date" data-p="date" value="${d.date}"></div><div><label>Duración (min)</label><input inputmode="numeric" data-p="dur" value="${esc(d.dur)}"></div></div>
   <label>Nombre (opcional)</label><input data-p="name" placeholder="Torso, Pierna, Clase de las 20h…" value="${esc(d.name)}">
   <div style="margin-top:6px">${body}</div>
-  <label>Esfuerzo percibido (RPE 1-10)</label><input inputmode="numeric" data-p="rpe" value="${esc(d.rpe)}">
+  <label>Qué tan duro fue (1 = muy suave, 10 = máximo)</label><input inputmode="numeric" data-p="rpe" value="${esc(d.rpe)}">
   <label>Notas</label><textarea rows="2" data-p="notes">${esc(d.notes)}</textarea>
   <button class="pri full" data-act="savew">Guardar entreno</button></div>
   ${recordsCard()}${progCard()}
@@ -298,7 +298,7 @@ V.entreno=()=>{
 function bodyCard(){const h=S.profile&&S.profile.height,ws=sortD(S.weights),last=ws.at(-1);if(!last)return'';const adult=!!(S.profile&&S.profile.birthYear&&new Date().getFullYear()-S.profile.birthYear>=18);
   const parts=[];
   if(h>=120&&adult){const m=h/100,imc=last.kg/(m*m),cat=imc<18.5?'bajo peso':imc<25?'peso saludable':imc<30?'sobrepeso':'obesidad';
-    parts.push(`<div class="item"><div class="t"><b>IMC ${r1(imc)}</b><br><small>${cat}. Es solo una referencia: no distingue músculo de grasa${S.workouts.length>10?' (si entrenas fuerza, puede salir alto)':''}.</small></div></div>`);
+    parts.push(`<div class="item"><div class="t"><b>IMC ${r1(imc)}</b> (peso en relación a tu altura)<br><small>${cat}. Es solo una referencia: no distingue músculo de grasa${S.workouts.length>10?' (si entrenas fuerza, puede salir alto)':''}.</small></div></div>`);
     parts.push(`<div class="item"><div class="t"><b>Rango de peso saludable</b><br><small>${r1(18.5*m*m)} – ${r1(24.9*m*m)} kg para tu altura</small></div></div>`)}
   const wl=ws.filter(x=>x.waist>0);
   if(wl.length){const c=wl.at(-1).waist;if(h>=120&&adult){const r=c/h;parts.push(`<div class="item"><div class="t"><b>Cintura / altura ${r.toFixed(2).replace('.',',')}</b><br><small>${r<=.5?'0,5 o menos: buena señal para la salud.':'Por encima de 0,5: conviene reducir la cintura.'}</small></div></div>`)}
@@ -320,7 +320,7 @@ V.cuerpo=()=>{
   return`<h1>Mi peso</h1><div class="sub">Apunta tu peso cuando quieras (mejor por la mañana). El peso sube y baja cada día, por eso miro la media de los últimos 7 días.</div>
   ${weightVerdict()}
   <div class="card"><h2>Nuevo registro</h2><div class="row"><div><label>Fecha</label><input type="date" id="wd" value="${today()}"></div><div><label>Peso (kg)</label><input id="wk" inputmode="decimal"></div></div>
-  <div class="row"><div><label>Cintura (cm) opc.</label><input id="ww" inputmode="decimal"></div><div><label>% grasa opc.</label><input id="wb" inputmode="decimal"></div></div>
+  <div class="row"><div><label>Cintura en cm (si quieres)</label><input id="ww" inputmode="decimal"></div><div><label>% de grasa (si lo sabes)</label><input id="wb" inputmode="decimal"></div></div>
   <button class="pri full" data-act="savewt">Guardar</button></div>
   <div class="card"><h2>Evolución del peso</h2>${st}<div style="margin-top:10px">${lineChart(ws)}</div></div>
   ${bodyCard()}
@@ -333,19 +333,19 @@ V.salud=()=>{
   const ex=S.sleep.find(x=>x.date===today());
   const sup=S.supps.map(s=>`<div class="item"><div class="t"><b>${esc(s.name)}</b> <small>${esc(s.dose||'')} · ${SLOTS.find(x=>x[0]===s.slot)[1]}</small></div><button class="sm ghost dng" data-act="delsup" data-id="${s.id}">✕</button></div>`).join('')||'<div class="sub">Sin suplementos todavía.</div>';
   return`<h1>Sueño y suplementos</h1><div class="sub">Anota a qué hora te acuestas y te levantas, y programa los avisos de lo que tomas.</div>
-  <div class="card"><h2>Sueño</h2><div class="row"><div><label>Despertar (fecha)</label><input type="date" id="sd" value="${today()}"></div></div>
+  <div class="card"><h2>Sueño</h2><div class="row"><div><label>Día en que te despertaste</label><input type="date" id="sd" value="${today()}"></div></div>
   <div class="row"><div><label>Me acosté</label><input type="time" id="sb" value="${ex?.bed||'23:30'}"></div><div><label>Me levanté</label><input type="time" id="sw" value="${ex?.wake||'07:30'}"></div></div>
-  <label>Calidad (1-5)</label><select id="sq">${[5,4,3,2,1].map(n=>`<option ${ex?.q===n?'selected':''}>${n}</option>`).join('')}</select>
+  <label>Cómo dormiste (1 = mal, 5 = genial)</label><select id="sq">${[5,4,3,2,1].map(n=>`<option ${ex?.q===n?'selected':''}>${n}</option>`).join('')}</select>
   <button class="pri full" data-act="savesleep">Guardar sueño</button></div>
   ${bedTip()}
   <div class="card"><h2>Últimas 2 semanas</h2>${sleepChart()}
-  <div class="stats" style="margin-top:10px"><div class="stat"><b>${m?hm(m):'–'}</b><small>sueño medio (7 días)</small></div><div class="stat"><b>${v!=null?'±'+Math.round(v):'–'}</b><small>cuánto varía tu hora de acostarte (min)</small></div><div class="stat"><b>${l7.length}/7</b><small>noches anotadas esta semana</small></div></div></div>
+  <div class="stats" style="margin-top:10px"><div class="stat"><b>${m?hm(m):'–'}</b><small>sueño medio de la semana</small></div><div class="stat"><b>${v!=null?'±'+Math.round(v):'–'}</b><small>variación al acostarte (min)</small></div><div class="stat"><b>${l7.length}/7</b><small>noches anotadas esta semana</small></div></div></div>
   <div class="card"><h2>Recordatorios de suplementos</h2>
   <div class="sub" style="margin-bottom:6px">Elige las horas y añade los avisos al Calendario del iPhone: suenan solos, aunque la app esté cerrada.</div>
   ${SLOTS.map(([k,n])=>`<div class="item"><div class="t">${n}<br><small>${S.supps.filter(x=>x.slot===k).map(x=>esc(x.name)).join(', ')||'Sin suplementos'}</small></div><input type="time" style="width:120px;flex:none" data-act-change="rtime" data-k="${k}" value="${remTimes()[k]}"></div>`).join('')}
-  <button class="pri full" data-act="exics">Añadir avisos al Calendario</button>
+  <button class="pri full" data-act="exics">Crear recordatorios en el Calendario</button>
   <div class="sub" style="margin-top:8px;font-size:13px">Si cambias horas o suplementos, vuelve a pulsar: se actualizan los mismos avisos, no se duplican.</div></div>
-  <div class="card"><h2>Avisos de hábitos</h2><div class="sub" style="margin:0 0 8px">Avisos diarios en el Calendario: pesarte (7:30), anotar el sueño (7:45), beber agua (11:00, 16:00 y 20:00) y registrar la comida (21:30). Después puedes cambiar las horas o borrar los que no quieras desde el Calendario.</div><button class="full" data-act="exhabits">Añadir avisos de hábitos</button></div>
+  <div class="card"><h2>Avisos de hábitos</h2><div class="sub" style="margin:0 0 8px">Avisos diarios en el Calendario: pesarte (7:30), anotar el sueño (7:45), beber agua (11:00, 16:00 y 20:00) y registrar la comida (21:30). Después puedes cambiar las horas o borrar los que no quieras desde el Calendario.</div><button class="full" data-act="exhabits">Crear recordatorios diarios (pesarme, agua, comida…)</button></div>
   <div class="card"><h2>Suplementos</h2>${sup}
   <label>Nuevo suplemento</label><input id="sn" placeholder="Nombre (ej. Creatina)"><div class="row"><input id="sdo" placeholder="Dosis (ej. 5 g)"><select id="ss">${SLOTS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></div>
   <button class="full" data-act="addsup">+ Añadir</button></div>`};
@@ -361,9 +361,9 @@ V.datos=()=>{
   <label>Coach (preguntas sobre tu progreso)</label><select data-act-change="ai" data-k="cp">${[['ollama','Ollama (tu PC, privado)'],['gemini','Gemini (nube de Google)'],['none','Desactivado']].map(([v,n])=>`<option value="${v}" ${S.ai.cp===v?'selected':''}>${n}</option>`).join('')}</select>
   <div class="sub" style="font-size:13px;margin:8px 0 0">Ollama funciona en tu PC y no envía nada a internet. Gemini usa la nube de Google con tu propia clave gratuita: la foto, o un resumen de tus datos en el caso del Coach, se envían a Google.</div></div>
   <div class="card"><h2>Ollama (tu PC)</h2>
-  <label>Dirección (https)</label><input data-act-change="ai" data-k="url" placeholder="https://mi-pc.tu-red.ts.net" value="${esc(S.ai.url)}">
-  <label>Modelo con visión (fotos)</label><input data-act-change="ai" data-k="model" value="${esc(S.ai.model)}">
-  <label>Modelo de chat (Coach)</label><input data-act-change="ai" data-k="chatModel" value="${esc(S.ai.chatModel)}">
+  <label>Dirección de tu ordenador</label><input data-act-change="ai" data-k="url" placeholder="https://mi-pc.tu-red.ts.net" value="${esc(S.ai.url)}">
+  <label>Modelo para fotos</label><input data-act-change="ai" data-k="model" value="${esc(S.ai.model)}">
+  <label>Modelo para el Coach</label><input data-act-change="ai" data-k="chatModel" value="${esc(S.ai.chatModel)}">
   <button class="full" data-act="aitest">Probar conexión</button>
   <details><summary>Guía de configuración (PC + iPhone)</summary><ol>
   <li>Instala Ollama (ollama.com) y descarga los modelos: <code>ollama pull qwen2.5vl:3b</code> (fotos) y <code>ollama pull qwen2.5:3b</code> (chat).</li>
@@ -372,20 +372,20 @@ V.datos=()=>{
   <li>En PowerShell del PC: <code>tailscale serve --bg 11434</code>. Pega aquí la dirección https que te dé.</li>
   </ol><div class="sub" style="font-size:13px">El PC debe estar encendido con Ollama abierto. Con <code>OLLAMA_HOST=0.0.0.0</code>, Ollama acepta conexiones de tu red local: úsalo solo en redes de confianza.</div></details></div>
   <div class="card"><h2>Gemini (nube de Google)</h2>
-  <label>Clave de API</label><input type="password" autocomplete="off" data-act-change="ai" data-k="gKey" placeholder="Pega tu clave" value="${esc(S.ai.gKey)}">
+  <label>Clave de Google (el código que te da Google)</label><input type="password" autocomplete="off" data-act-change="ai" data-k="gKey" placeholder="Pega tu clave" value="${esc(S.ai.gKey)}">
   <label>Modelo</label><input data-act-change="ai" data-k="gModel" value="${esc(S.ai.gModel)}">
   <button class="full" data-act="gtest">Probar clave</button>
   <div class="sub" style="font-size:13px;margin-top:8px">Consigue una clave gratis en aistudio.google.com/apikey (con tu cuenta de Google). Se guarda solo en este dispositivo y no entra en las copias de seguridad. El plan gratuito tiene límites de uso que pueden cambiar.</div></div>
-  <div class="card"><h2>Copia de seguridad</h2><button class="pri full" data-act="exjson">Guardar copia (Archivos / iCloud)</button>
-  <button class="full" style="margin-top:8px" data-act="exenc">🔒 Guardar copia cifrada (con contraseña)</button>
-  <button class="full" data-act="imjson">Restaurar copia…</button><input type="file" id="imf" accept="application/json,.json" hidden>
-  <button class="full" data-act="imcsv" style="margin-top:8px">Importar entrenos (Hevy / Strong, CSV)</button><input type="file" id="imc" accept=".csv,text/csv" hidden>
+  <div class="card"><h2>Copia de seguridad</h2><button class="pri full" data-act="exjson">Guardar copia de mis datos</button>
+  <button class="full" style="margin-top:8px" data-act="exenc">🔒 Copia protegida con contraseña</button>
+  <button class="full" data-act="imjson">Recuperar mis datos desde una copia…</button><input type="file" id="imf" accept="application/json,.json" hidden>
+  <button class="full" data-act="imcsv" style="margin-top:8px">Traer entrenos de otras apps (Hevy, Strong)</button><input type="file" id="imc" accept=".csv,text/csv" hidden>
   <div class="sub" style="margin-top:8px">Haz una copia de vez en cuando y guárdala en Archivos o iCloud: si cambias de móvil o borras los datos de Safari, la restauras aquí con «Restaurar copia». La copia es de la persona que estás usando ahora.</div></div>
-  <div class="card"><h2>Exportar a hoja de cálculo (CSV)</h2><div class="row wrap"><button data-act="excsv" data-v="weights">Peso</button><button data-act="excsv" data-v="workouts">Entrenos</button><button data-act="excsv" data-v="sleep">Sueño</button></div></div>
+  <div class="card"><h2>Descargar mis datos para Excel</h2><div class="row wrap"><button data-act="excsv" data-v="weights">Peso</button><button data-act="excsv" data-v="workouts">Entrenos</button><button data-act="excsv" data-v="sleep">Sueño</button></div></div>
   <div class="card"><h2>Compartir Vitalis</h2><div class="sub" style="margin:0 0 8px">Envía la app a amigos o familia. Cada persona la abre en su móvil y tiene sus propios datos: nadie ve los tuyos.</div><button class="full" data-act="shareapp">Compartir enlace</button></div>
   <div class="card"><h2>Privacidad</h2><div class="sub" style="margin:0">Tus datos se guardan solo en este dispositivo. No hay cuentas ni servidor. Solo salen de aquí si tú activas Gemini (la foto o un resumen del Coach va a Google), buscas un producto (Open Food Facts) o consultas precios de la comunidad (Open Prices).</div></div>
-  <div class="card"><h2>Resumen para otras IAs</h2><div class="sub">Copia un resumen de tus últimos 90 días para pegarlo en ChatGPT, Gemini u otra IA y preguntarle lo que quieras.</div><button class="full" data-act="exai">Copiar resumen</button></div>
-  <div class="card"><h2>Zona peligrosa</h2><button class="full dng" data-act="wipe">Borrar todos los datos</button></div>`};
+  <div class="card"><h2>Copiar mis datos para ChatGPT u otra IA</h2><div class="sub">Copia un resumen de tus últimos 90 días para pegarlo en ChatGPT, Gemini u otra IA y preguntarle lo que quieras.</div><button class="full" data-act="exai">Copiar resumen</button></div>
+  <div class="card"><h2>Zona peligrosa</h2><button class="full dng" data-act="wipe">Borrar todo (no se puede deshacer)</button></div>`};
 
 /* ============ comida ============ */
 S.food=S.food||[];S.goals=S.goals||{kcal:2500,protein:150};S.ai=S.ai||{url:'',model:'qwen2.5vl:3b'};
@@ -433,7 +433,7 @@ V.comida0=()=>{
   const T=dayTot(foodDate),G=S.goals,pct=Math.min(100,G.kcal?T.kcal/G.kcal*100:0),left=G.kcal-T.kcal,dt=tot(fd.items);
   const cnt={};S.food.filter(m=>m.date>=addDays(today(),-60)).forEach(m=>m.items.forEach(i=>{const k=i.name.toLowerCase();cnt[k]=cnt[k]||{n:0,i};cnt[k].n++;cnt[k].i=i}));
   recents=Object.values(cnt).sort((a,b)=>b.n-a.n).slice(0,8).map(x=>x.i);
-  const modes=[['foto','📷 Foto'],['buscar','🔎 Buscar / Escanear'],['manual','✏️ Manual']].map(([k,n])=>`<button class="${fMode===k?'on':''}" data-act="fmode" data-v="${k}">${n}</button>`).join('');
+  const modes=[['foto','📷 Foto del plato'],['buscar','🔎 Buscar o escanear producto'],['manual','✏️ Escribir yo']].map(([k,n])=>`<button class="${fMode===k?'on':''}" data-act="fmode" data-v="${k}">${n}</button>`).join('');
   let area='';
   if(fMode==='foto')area=`<button class="pri full" data-act="fpick">📷 Hacer o elegir foto</button><input type="file" id="ffile" accept="image/*" hidden>${fd.photo?`<img class="ph" src="${fd.photo}">`:''}${aiState?`<div class="ins ${aiState.startsWith('⚠')?'w':''}" style="margin-top:10px">${esc(aiState)}</div>`:'<div class="sub" style="margin:10px 0 0;font-size:13px">La IA estima alimentos, gramos y macros. Es una aproximación: revísala antes de guardar.</div>'}`;
   if(fMode==='buscar')area=`<button class="pri full" style="margin:0 0 12px" data-act="fscan">📷 Escanear código de barras</button><div class="row"><input id="fq" placeholder="Nombre o código de barras" value="${esc(lastQ)}"><button class="pri" data-act="fsearch" style="flex:none">${offBusy?'…':'Buscar'}</button></div>
@@ -486,14 +486,14 @@ function analysisCard(){
     ['Energía (1-5)',p=>f(p.energy,r1)]];
   const t=tdeeEstimate();
   const tdee=t.ok?`<div class="ins">Gasto diario estimado: <b>~${Math.round(t.tdee/10)*10} kcal</b>. Sale de tu ingesta media (${r0(t.kcal)} kcal) y de cómo ha cambiado tu peso (${t.wkg>0?'+':''}${r1(t.wkg)} kg/semana) en ${t.foodDays} días con comida registrada. Es orientativo.</div>`
-    :`<div class="ins w">Para estimar tu gasto diario necesito unos 10 días con comida registrada y 5 pesajes en las últimas 4 semanas (ahora: ${t.foodDays} días de comida, ${t.wN} pesajes).</div>`;
+    :`<div class="ins w">Para estimar tu calorías que gastas al día necesito unos 10 días con comida registrada y 5 pesajes en las últimas 4 semanas (ahora: ${t.foodDays} días de comida, ${t.wN} pesajes).</div>`;
   return`<div class="card"><h2>Resumen por periodos</h2><table class="tb"><tr><th></th><th>7 días</th><th>30 días</th><th>90 días</th></tr>${rows.map(([n,fn])=>`<tr><td>${n}</td>${P.map(p=>`<td>${fn(p)}</td>`).join('')}</tr>`).join('')}</table>
   <div style="margin-top:12px">${tdee}</div></div>`}
 
 /* ============ récords de fuerza ============ */
 function records(){const m={};S.workouts.forEach(w=>(w.exercises||[]).forEach(e=>e.sets.forEach(s=>{if(!s.kg||!s.reps||s.reps>12)return;const k=e.name.trim().toLowerCase(),v=s.reps===1?s.kg:s.kg*(1+s.reps/30);if(!m[k]||v>m[k].e1)m[k]={name:e.name.trim(),e1:v,kg:s.kg,reps:s.reps,date:w.date}})));return Object.values(m)}
 const recordsCard=()=>{const r=records().sort((a,b)=>a.date<b.date?1:-1).slice(0,8);
-  return r.length?`<div class="card"><h2>Récords · 1RM estimado</h2>${r.map(x=>`<div class="item"><div class="t"><b>${esc(x.name)}</b><br><small>${x.kg} kg × ${x.reps} · ${fmtDate(x.date)}</small></div><div><b>${r0(x.e1)}</b> <small>kg</small></div></div>`).join('')}<div class="sub" style="margin:8px 0 0;font-size:13px">Fórmula de Epley, solo series de hasta 12 repeticiones.</div></div>`:''};
+  return r.length?`<div class="card"><h2>Tus mejores marcas</h2>${r.map(x=>`<div class="item"><div class="t"><b>${esc(x.name)}</b><br><small>${x.kg} kg × ${x.reps} · ${fmtDate(x.date)}</small></div><div><b>${r0(x.e1)}</b> <small>kg</small></div></div>`).join('')}<div class="sub" style="margin:8px 0 0;font-size:13px">Fórmula de Epley, solo series de hasta 12 repeticiones.</div></div>`:''};
 
 const ICON={
 hoy:'<svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5h4v5"/></svg>',
@@ -585,11 +585,11 @@ async function handleCode(code){fMode='buscar';lastQ=code;offBusy=true;offRes=[]
   try{const r=S.prod[code]?[S.prod[code]]:await offSearch(code);
     if(r.length){const p=r[0];S.prod[code]={name:p.name,...nutOf(p)};const ks=Object.keys(S.prod);if(ks.length>200)delete S.prod[ks[0]];save();
       fd.items.push({name:p.name,g:100,kcal:r0(p.kcal),p:round1(p.p),c:round1(p.c),f:round1(p.f),n100:nutOf(p)});if(fd.src==='manual')fd.src='off';toast('Producto añadido · ajusta los gramos')}
-    else toast('Producto no encontrado. Añádelo a mano')
-  }catch(e){toast('No se pudo consultar el producto')}
+    else toast('No lo encuentro. Puedes escribirlo tú')
+  }catch(e){toast('No pude buscar el producto. Prueba más tarde')}
   offBusy=false;render()}
 async function scanBarcode(cb){
-  try{await loadScript('html5-qrcode.min.js')}catch(e){return toast('No se pudo cargar el lector (¿sin conexión?)')}
+  try{await loadScript('html5-qrcode.min.js')}catch(e){return toast('Sin conexión: no puedo abrir el escáner')}
   const ov=document.createElement('div');ov.id='scanov';ov.innerHTML='<div class="scbar"><b>Escanea el código de barras</b><button id="scx">Cerrar</button></div><div id="qr-reader"></div><div class="sch">Apunta al código dentro del recuadro</div>';document.body.appendChild(ov);
   const close=async()=>{try{if(scanner){await scanner.stop();scanner.clear()}}catch(_){}scanner=null;ov.remove()};
   $('#scx').onclick=close;
@@ -611,7 +611,7 @@ draft=newDraft();
 const sportSummary=ws=>{const c={};ws.forEach(w=>{const n=wSport(w).n;c[n]=(c[n]||0)+1});return Object.entries(c).map(([n,v])=>`${v} ${n}`).join(' · ')};
 const fmtPace=m=>{if(!isFinite(m)||m<=0)return'–';let mi=Math.floor(m),s=Math.round((m-mi)*60);if(s===60){mi++;s=0}return`${mi}:${pad(s)} min/km`};
 
-const GOALS=[['lose','Perder grasa','Déficit calórico moderado, sin pasar hambre'],['gain','Ganar músculo','Ligero superávit y proteína alta'],['maintain','Mantenerme','Mantener peso, energía y hábitos'],['perf','Rendir más','Comer para mejorar en mi deporte']];
+const GOALS=[['lose','Perder grasa','Comer un poco menos de lo que gastas, sin pasar hambre'],['gain','Ganar músculo','Comer un poco más de lo que gastas, con mucha proteína'],['maintain','Mantenerme','Mantener peso, energía y hábitos'],['perf','Rendir más','Comer para mejorar en mi deporte']];
 const GOAL_TXT={lose:'perder grasa',gain:'ganar músculo',maintain:'mantener el peso',perf:'rendir más en su deporte'};
 const ACTS=[['sed','Sedentaria','Trabajo sentado / poco movimiento diario'],['light','Ligera','Paso parte del día de pie o caminando'],['mod','Activa','Casi todo el día en movimiento']];
 
@@ -650,10 +650,10 @@ V.onb=()=>{const d=ob.d,s=ob.step,pr=Math.round(s/5*100);
   let body='';
   if(s===0)body=`<div style="font-size:56px;margin:10px 0">💪</div><h1>Bienvenido a Vitalis</h1><div class="sub">Responde unas preguntas rápidas y calcularé tus objetivos de calorías, proteína y entreno. Todo se queda en tu móvil.</div>
     <div class="card"><div class="sub" style="margin:0;font-size:14px">Vitalis es una herramienta orientativa: <b>no sustituye a un médico ni a un dietista</b>. Si tienes alguna condición de salud, estás embarazada o has tenido un trastorno de la conducta alimentaria, consulta a un profesional antes de cambiar tu alimentación.</div></div>
-    <button class="pri full" data-act="obnext">Empezar</button><button class="ghost full" data-act="obskip">Ahora no</button>`;
-  if(s===1)body=`<h1>Sobre ti</h1><div class="sub">Con esto estimo cuánta energía gastas al día.</div><div class="card">
+    <button class="pri full" data-act="obnext">Empezar</button><button class="ghost full" data-act="obskip">Saltar por ahora</button>`;
+  if(s===1)body=`<h1>Sobre ti</h1><div class="sub">Con esto calculo cuántas calorías necesitas al día.</div><div class="card">
     <label>Nombre (opcional)</label><input data-ob="name" value="${esc(d.name)}" placeholder="¿Cómo te llamas?">
-    <label>Sexo (para la fórmula de gasto)</label><div class="seg">${[['m','Hombre'],['f','Mujer'],['x','Prefiero no decirlo']].map(([v,n])=>`<button class="${d.sex===v?'on':''}" data-act="obset" data-k="sex" data-v="${v}">${n}</button>`).join('')}</div>
+    <label>Sexo (influye en el cálculo)</label><div class="seg">${[['m','Hombre'],['f','Mujer'],['x','Prefiero no decirlo']].map(([v,n])=>`<button class="${d.sex===v?'on':''}" data-act="obset" data-k="sex" data-v="${v}">${n}</button>`).join('')}</div>
     <div class="row"><div><label>Año de nacimiento</label><input inputmode="numeric" data-ob="birthYear" value="${esc(d.birthYear)}" placeholder="1995"></div><div><label>Altura (cm)</label><input inputmode="decimal" data-ob="height" value="${esc(d.height)}" placeholder="175"></div></div>
     <label>Peso actual (kg)</label><input inputmode="decimal" data-ob="weight" value="${esc(d.weight)}" placeholder="75"></div>`;
   if(s===2)body=`<h1>Tu objetivo</h1><div class="sub">¿Qué quieres conseguir?</div>${GOALS.map(([k,t,sm])=>chosen(d.goal===k,'goal',k,t,sm)).join('')}
@@ -665,13 +665,13 @@ V.onb=()=>{const d=ob.d,s=ob.step,pr=Math.round(s/5*100);
   if(s===4)body=`<h1>Tus deportes</h1><div class="sub">Elige todos los que practicas. Los verás en Entreno.</div><div class="chips">${SPORTS.map(x=>`<button class="chip ${d.sports.includes(x.id)?'on':''}" data-act="obsport" data-id="${x.id}">${x.e} ${x.n}</button>`).join('')}</div>
     <div class="lab" style="margin-top:18px">Horas de sueño que quieres dormir</div><div class="scale">${[7,7.5,8,8.5,9].map(n=>`<button class="${+d.sleepGoal===n?'on':''}" data-act="obset" data-k="sleepGoal" data-v="${n}">${String(n).replace('.',',')}</button>`).join('')}</div>`;
   if(s===5){const p=obProfile(),r=calcPlan(p),kc=d.kcalO!==''?d.kcalO:r.kcal,pt=d.protO!==''?d.protO:r.protein;
-    body=`<h1>${p.name?esc(p.name)+', tu':'Tu'} plan</h1><div class="sub">Calculado con la fórmula de Mifflin-St Jeor y tu actividad. Es una estimación: ajústala con la experiencia.</div>
-    <div class="card"><div class="stats"><div class="stat"><b>${Math.round(r.bmr)}</b><small>metabolismo basal</small></div><div class="stat"><b>${Math.round(r.tdee/10)*10}</b><small>gasto diario</small></div><div class="stat"><b>${r.kcal}</b><small>objetivo kcal</small></div></div>
+    body=`<h1>${p.name?esc(p.name)+', tu':'Tu'} plan</h1><div class="sub">Calculado con tus datos y tu actividad. Es una estimación: ajústala según cómo evoluciones.</div>
+    <div class="card"><div class="stats"><div class="stat"><b>${Math.round(r.bmr)}</b><small>calorías en reposo</small></div><div class="stat"><b>${Math.round(r.tdee/10)*10}</b><small>calorías que gastas al día</small></div><div class="stat"><b>${r.kcal}</b><small>objetivo (kcal al día)</small></div></div>
     <div class="stats" style="margin-top:8px"><div class="stat"><b>${r.protein} g</b><small>proteína</small></div><div class="stat"><b>${r.carbs} g</b><small>carbohidratos</small></div><div class="stat"><b>${r.fat} g</b><small>grasa</small></div></div>
     ${r.rate>0&&p.goal==='lose'?`<div class="ins" style="margin-top:12px">Ritmo estimado: unos <b>${r1(r.rate)} kg/semana</b>${r.weeks?` · llegarías a tu peso objetivo en unas <b>${r.weeks} semanas</b>`:''}.</div>`:''}
     ${r.rate>0&&p.goal==='gain'?`<div class="ins" style="margin-top:12px">Ritmo estimado: unos <b>${r1(r.rate)} kg/semana</b>${r.weeks?` · unas <b>${r.weeks} semanas</b> hasta tu objetivo`:''}.</div>`:''}
     ${r.notes.map(n=>`<div class="ins w" style="margin-top:8px">${esc(n)}</div>`).join('')}</div>
-    <div class="card"><h2>Ajústalo si quieres</h2><div class="row"><div><label>Calorías/día</label><input inputmode="numeric" data-ob="kcalO" value="${esc(kc)}"></div><div><label>Proteína (g)</label><input inputmode="numeric" data-ob="protO" value="${esc(pt)}"></div></div></div>
+    <div class="card"><h2>Puedes cambiar tus objetivos</h2><div class="row"><div><label>Calorías/día</label><input inputmode="numeric" data-ob="kcalO" value="${esc(kc)}"></div><div><label>Proteína (g)</label><input inputmode="numeric" data-ob="protO" value="${esc(pt)}"></div></div></div>
     <div class="sub" style="font-size:13px">Además: objetivo de ${p.daysWeek} entrenos por semana y ${String(p.sleepGoal).replace('.',',')} h de sueño. Puedes cambiar todo esto cuando quieras en Ajustes.</div>`}
   const nav=s===0?'':`<div class="row" style="margin-top:14px"><button data-act="obback">Atrás</button><button class="pri" data-act="${s===5?'obfinish':'obnext'}">${s===5?'Empezar a usar Vitalis':(s===4?'Calcular mi plan':'Siguiente')}</button></div>`;
   return`<div class="onb">${head}${body}${nav}</div>`};
@@ -703,11 +703,11 @@ function assess(n){
   if(has(n.salt)){if(n.salt>1.5)add(false,`Mucha sal (${r1(n.salt)} g por 100 g)`,2);else if(n.salt<=.3)add(true,'Poca sal',1)}
   if(has(n.fiber)&&n.fiber>=3)add(true,`Buena fuente de fibra (${r1(n.fiber)} g por 100 g)`,1);
   if(n.p>=10)add(true,`Rico en proteína (${r1(n.p)} g por 100 g)`,2);
-  if(n.nova===4)add(false,'Ultraprocesado (NOVA 4)',2);else if(n.nova===1)add(true,'Poco procesado (NOVA 1)',1);
+  if(n.nova===4)add(false,'Muy procesado (ultraprocesado)',2);else if(n.nova===1)add(true,'Poco procesado',1);
   if(n.nutri){const m={a:2,b:1,c:0,d:-1,e:-2}[n.nutri];if(m>0)add(true,`Nutri-Score ${n.nutri.toUpperCase()}`,m);else if(m<0)add(false,`Nutri-Score ${n.nutri.toUpperCase()}`,-m);else info('Nutri-Score C')}
   if(n.kcal>400)add(false,`Muy calórico (${r0(n.kcal)} kcal por 100 g)`,1);else if(n.kcal<=100)add(true,'Poco calórico',1);
   let level=pts>=2?'g':pts<=-2?'r':'y',fit='',fitOk=null;
-  if(goal==='lose'){if(n.kcal>350&&n.p<10){fit='Poco saciante para perder grasa: mucha energía en poco volumen.';fitOk=false}else if(n.p>=10||(has(n.fiber)&&n.fiber>=3)){fit='Te ayuda a saciarte, bien para perder grasa.';fitOk=true}}
+  if(goal==='lose'){if(n.kcal>350&&n.p<10){fit='Te llenará poco y tiene muchas calorías.';fitOk=false}else if(n.p>=10||(has(n.fiber)&&n.fiber>=3)){fit='Te ayuda a saciarte, bien para perder grasa.';fitOk=true}}
   else if(goal==='gain'){if(n.p>=10){fit='Suma proteína, bien para ganar músculo.';fitOk=true}else if(n.kcal<120){fit='Aporta poca energía para tu objetivo de ganar músculo.'}}
   else if(goal==='perf'){if(n.c>=40&&(!has(n.sugar)||n.sugar<=15)){fit='Buena fuente de energía para entrenar.';fitOk=true}}
   if(fitOk===false&&level==='g')level='y';
@@ -727,7 +727,7 @@ function assessHtml(it,i){
    ${a.fit?`<div style="margin-top:6px;font-size:14px">${a.fitOk===false?'⚠️':a.fitOk?'✅':'ℹ️'} ${esc(a.fit)}</div>`:''}
    <div style="margin-top:6px;font-size:14px">${qty} ${esc(a.freq)}</div>
    <ul>${a.R.map(r=>`<li>${r.ok===true?'✅':r.ok===false?'⚠️':'•'} ${esc(r.t)}</li>`).join('')}</ul>
-   ${partial?'<div class="sub" style="font-size:12px;margin:6px 0 0">Análisis aproximado: faltan datos de azúcar, sal y grasas saturadas.</div>':''}
+   ${partial?'<div class="sub" style="font-size:12px;margin:6px 0 0">Análisis incompleto: el producto no indica azúcar, sal o grasas.</div>':''}
    <div class="row" style="margin-top:8px;gap:6px">${a.grams&&a.grams!==cur&&a.rem>0?`<button class="sm" data-act="useg" data-i="${i}" data-g="${a.grams}">Usar ${a.grams} g</button>`:''}<button class="sm" data-act="askcoach" data-i="${i}">Preguntar al Coach</button></div>
    <div class="sub" style="font-size:11px;margin:8px 0 0">Orientación general según los datos del envase y tus objetivos. No es consejo médico.</div></div>`}
 function setItemGrams(it,ng){if(!it.base){const og=num(it.g)||0;if(og>0)it.base={g:og,kcal:num(it.kcal)||0,p:num(it.p)||0,c:num(it.c)||0,f:num(it.f)||0}}
@@ -772,7 +772,7 @@ const shopActs={
  shdel:e=>{S.shop.items=S.shop.items.filter(x=>x.id!==e.dataset.id);save();render()},
  shclear:()=>{S.shop.items=S.shop.items.filter(x=>!x.done);save();render()},
  shaddst:()=>{const v=$('#shns').value.trim().slice(0,30);if(!v)return;if(!S.shop.stores.includes(v)&&S.shop.stores.length>=20)return toast('Máximo 20 supermercados');if(!S.shop.stores.includes(v))S.shop.stores.push(v);S.shop.store=v;save();noKeep.add('shst');noKeep.add('shns');render()},
- shscan:()=>scanBarcode(async code=>{shopBusy=true;toast('Buscando producto…');try{const c=S.prod[code]||(await offSearch(code))[0];if(c){S.prod[code]={name:c.name,...nutOf(c)};shopAdd(c.name,code,nutOf(c))}else toast('No encontrado. Escríbelo a mano')}catch(_){toast('No se pudo consultar el producto')}shopBusy=false;render()}),
+ shscan:()=>scanBarcode(async code=>{shopBusy=true;toast('Buscando producto…');try{const c=S.prod[code]||(await offSearch(code))[0];if(c){S.prod[code]={name:c.name,...nutOf(c)};shopAdd(c.name,code,nutOf(c))}else toast('No encontrado. Escríbelo a mano')}catch(_){toast('No pude buscar el producto. Prueba más tarde')}shopBusy=false;render()}),
  shop:async e=>{const i=S.shop.items.find(x=>x.id===e.dataset.id);if(!i||!i.code)return;opRes[i.id]='load';render();
    try{const r=await fetch('https://prices.openfoodfacts.org/api/v1/prices?product_code='+encodeURIComponent(i.code)+'&order_by=-date&size=8',{signal:tmo(12000)});const j=await r.json();
      opRes[i.id]=(j.items||[]).filter(o=>o&&o.price>0&&(!o.currency||o.currency==='EUR')).slice(0,5).map(o=>({p:+o.price,txt:`${eur(+o.price)} · ${(o.date||'').slice(0,10)}${o.location&&(o.location.osm_name||o.location.osm_address_city)?' · '+[o.location.osm_name,o.location.osm_address_city].filter(Boolean).join(', '):''}`}))}
@@ -815,7 +815,7 @@ function exSeries(name){const k=name.trim().toLowerCase();return sortD(S.workout
 function progCard(){const ex=exNames().filter(n=>exSeries(n).length>=2);if(!ex.length)return'';if(!ex.includes(progEx))progEx=ex[0];
   const pts=exSeries(progEx),a=pts[0],b=pts.at(-1),d=Math.round((b.kg-a.kg)*10)/10;
   return`<div class="card"><h2>Progreso por ejercicio</h2><select id="pex" aria-label="Ejercicio" data-act-change="pex">${ex.map(n=>`<option ${n===progEx?'selected':''}>${esc(n)}</option>`).join('')}</select>
-  <div class="sub" style="margin:8px 0">Fuerza máxima estimada (1RM) en cada sesión. De ${r1(a.kg)} a ${r1(b.kg)} kg: <b style="color:var(--${d>=0?'ok':'warn'})">${d>0?'+':''}${r1(d)} kg</b>.</div>${lineChart(pts,{color:'var(--ac)'})}</div>`}
+  <div class="sub" style="margin:8px 0">Fuerza máxima estimada en cada sesión. De ${r1(a.kg)} a ${r1(b.kg)} kg: <b style="color:var(--${d>=0?'ok':'warn'})">${d>0?'+':''}${r1(d)} kg</b>.</div>${lineChart(pts,{color:'var(--ac)'})}</div>`}
 function bedTip(){const g=S.profile&&S.profile.sleepGoal;const l=sortD(S.sleep).slice(-7);if(!(g>=4&&g<=12)||l.length<3)return'';
   const mins=t=>{const[h,m]=t.split(':').map(Number);return h*60+m},wk=Math.round(avg(l.map(x=>mins(x.wake))));
   let b=((wk-g*60-15)%1440+1440)%1440;const f=m=>{m=Math.round(m)%1440;return`${pad(Math.floor(m/60))}:${pad(m%60)}`};
@@ -833,7 +833,7 @@ function planDays(){const sd=(S.plan&&S.plan.seed)||1,G=S.goals.kcal||2000,off=S
 function planHtml(){const days=planDays(),wd=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],t0=new Date(today()+'T12:00:00');
   const hasPlan=!!(S.plan&&S.plan.at);
   if(!hasPlan)return`<h1>Plan de comidas</h1><div class="sub">Te preparo una semana de comidas sencillas adaptada a tus <b>${S.goals.kcal} kcal</b> al día. Puedes cambiarlo cuando quieras, registrar cada comida con un toque y mandar los ingredientes a la lista de la compra.</div><div class="card"><button class="pri full" data-act="plangen">Crear mi plan semanal</button></div>`;
-  return`<h1>Plan de comidas</h1><div class="sub">Semana de ejemplo para unas ${S.goals.kcal} kcal y ${S.goals.protein} g de proteína al día. Las raciones ya están ajustadas a tu objetivo. Es una guía orientativa.</div>
+  return`<h1>Plan de comidas</h1><div class="sub">Menú de ejemplo para unas ${S.goals.kcal} kcal y ${S.goals.protein} g de proteína al día. Las raciones ya están ajustadas a tu objetivo. Es una guía orientativa.</div>
   <div class="card"><div class="row wrap"><button class="sm" data-act="plangen">🔄 Otra semana</button><button class="sm" data-act="planshop">🛒 Ingredientes a la compra</button></div></div>
   ${days.map(d=>{const dt=addDays(today(),d.day),dn=new Date(dt+'T12:00:00'),tot=d.meals.reduce((a,m)=>({k:a.k+m.kcal,p:a.p+m.p}),{k:0,p:0});
    return`<div class="card"><h2>${fmtDate(dt)}${d.day===0?' · hoy':''}</h2>${d.meals.map((m,j)=>`<div class="item"><div class="t"><b>${esc(m.n)}</b><br><small>${(MEALS.find(x=>x[0]===m.k)||[0,m.k])[1]} · ${m.kcal} kcal · ${m.p} g prot. · ración ×${r1(d.f)}</small></div>${d.day===0?`<button class="sm" data-act="planlog" data-d="${d.day}" data-j="${j}">＋ Registrar</button>`:''}</div>`).join('')}<div class="sub" style="margin:6px 0 0">Total: ${tot.k} kcal · ${tot.p} g de proteína${d.off?' · tu objetivo queda fuera del rango del plan: es solo orientativo':''}</div></div>`}).join('')}`}
@@ -899,7 +899,7 @@ const A={
  go:e=>{tab=e.dataset.t;render();window.scrollTo(0,0)},
  tog:e=>{const t=today();S.suppLog[t]=S.suppLog[t]||{};S.suppLog[t][e.dataset.id]=!S.suppLog[t][e.dataset.id];save();render()},
  ci:e=>{const t=today();let c=S.checkins.find(x=>x.date===t);if(!c){c={id:uid(),date:t};S.checkins.push(c)}c[e.dataset.k]=+e.dataset.v;save();render()},
- qweight:()=>{const k=num(val('qw'));if(!k||k<20||k>400)return toast('Peso no válido');upsert(S.weights,{id:uid(),date:today(),kg:k});save();toast('Peso guardado');render()},
+ qweight:()=>{const k=num(val('qw'));if(!k||k<20||k>400)return toast('Escribe un peso en kg (ej. 72,5)');upsert(S.weights,{id:uid(),date:today(),kg:k});save();toast('Peso guardado');render()},
  dsport:e=>{draft.sport=e.dataset.v;render()},
  addex:()=>{draft.exercises.push({name:'',sets:[{kg:'',reps:''}]});render()},
  delex:e=>{draft.exercises.splice(+e.dataset.i,1);if(!draft.exercises.length)draft.exercises.push({name:'',sets:[{kg:'',reps:''}]});render()},
@@ -915,12 +915,12 @@ const A={
    const nr=records().filter(r=>rb[r.name.toLowerCase()]!=null&&r.e1>rb[r.name.toLowerCase()]+.01);
    toast(nr.length?'🏆 Nuevo récord: '+nr[0].name:'Entreno guardado ✓');render()},
  delw:e=>{if(confirm('¿Borrar este entreno?')){S.workouts=S.workouts.filter(x=>x.id!==e.dataset.id);save();render()}},
- savewt:()=>{const k=num(val('wk'));if(!k||k<20||k>400)return toast('Peso no válido');const dt=val('wd');if(!DATE_RE.test(dt))return toast('Fecha no válida');
+ savewt:()=>{const k=num(val('wk'));if(!k||k<20||k>400)return toast('Escribe un peso en kg (ej. 72,5)');const dt=val('wd');if(!DATE_RE.test(dt))return toast('Fecha no válida');
    const it={id:uid(),date:dt,kg:k},wc=num(val('ww')),bf=num(val('wb'));if(wc!=null&&wc>=30&&wc<=250)it.waist=wc;if(bf!=null)it.bf=bf;upsert(S.weights,it);save();noKeep.add('wk');noKeep.add('ww');noKeep.add('wb');toast('Guardado ✓');render()},
  delwt:e=>{if(!confirm('¿Borrar este registro de peso?'))return;S.weights=S.weights.filter(x=>x.id!==e.dataset.id);save();render()},
  savesleep:()=>{const b=val('sb'),w=val('sw'),dt=val('sd');if(!TIME_RE.test(b||'')||!TIME_RE.test(w||''))return toast('Pon las dos horas');if(!DATE_RE.test(dt||''))return toast('Fecha no válida');
    if(b===w||sleepMins({bed:b,wake:w})>16*60)return toast('Revisa las horas: duración no válida');upsert(S.sleep,{id:uid(),date:dt,bed:b,wake:w,q:+val('sq')});save();toast('Sueño guardado ✓');render()},
- addsup:()=>{const n=val('sn').trim();if(!n)return toast('Pon un nombre');S.supps.push({id:uid(),name:n,dose:val('sdo').trim(),slot:val('ss'),added:today()});save();noKeep.add('sn');noKeep.add('sdo');render()},
+ addsup:()=>{const n=val('sn').trim();if(!n)return toast('Escribe un nombre');S.supps.push({id:uid(),name:n,dose:val('sdo').trim(),slot:val('ss'),added:today()});save();noKeep.add('sn');noKeep.add('sdo');render()},
  delsup:e=>{if(confirm('¿Quitar este suplemento? (el historial se conserva)')){S.supps=S.supps.filter(x=>x.id!==e.dataset.id);save();render()}},
  theme:e=>{localStorage.setItem('vitalis_theme',e.dataset.v);applyTheme();render()},
  exics:()=>{const T=remTimes(),CRLF=String.fromCharCode(13,10),st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',dd=dstr(new Date()).replace(/-/g,''),url=location.protocol.startsWith('http')?location.href.split('#')[0]:'';
@@ -971,11 +971,11 @@ Object.assign(A,{
  tgsport:e=>{const id=e.dataset.id;S.profile=S.profile||{};const cur=[...mySports()],i=cur.indexOf(id);if(i>=0){if(cur.length===1)return toast('Deja al menos un deporte');cur.splice(i,1)}else cur.push(id);S.profile.sports=cur;if(!cur.includes(draft.sport))draft.sport=cur[0];save();render()},
  repeatw:()=>{const w=sortD(S.workouts).reverse().find(x=>wSport(x).k==='strength'&&Array.isArray(x.exercises)&&x.exercises.length);if(!w)return;draft.sport=wSport(w).id;draft.name=w.name||'';draft.exercises=w.exercises.map(e=>({name:e.name||'',sets:(e.sets&&e.sets.length?e.sets:[{}]).map(x=>({kg:x.kg==null?'':String(x.kg),reps:x.reps==null?'':String(x.reps)}))}));render();toast('Cargado: ajusta pesos y repeticiones')},
  askweek:()=>{if(!aiReady('c')){toast('Configura el Coach en Ajustes → IA');return}tab='coach';render();chatAsk('Analiza mi última semana con mis datos: qué voy bien, qué debo mejorar y 3 acciones concretas para la próxima semana. Sé breve y claro.')},
- tplsave:()=>{const n=($('#tpn').value||draft.name||'').trim().slice(0,40);if(!n)return toast('Ponle un nombre a la rutina');const ex=draft.exercises.filter(e=>e.name.trim()).map(e=>({name:e.name.trim(),sets:e.sets.map(x=>({kg:num(x.kg)||0,reps:num(x.reps)||0}))}));if(!ex.length)return;
-   const old=S.tpl.find(t=>t.name.toLowerCase()===n.toLowerCase());if(old){old.exercises=ex;old.sport=draft.sport}else{if(S.tpl.length>=30)return toast('Máximo 30 rutinas');S.tpl.push({id:uid(),name:n,sport:draft.sport,exercises:ex})}save();toast('Rutina guardada ✓');render()},
+ tplsave:()=>{const n=($('#tpn').value||draft.name||'').trim().slice(0,40);if(!n)return toast('Ponle un nombre a la plantilla');const ex=draft.exercises.filter(e=>e.name.trim()).map(e=>({name:e.name.trim(),sets:e.sets.map(x=>({kg:num(x.kg)||0,reps:num(x.reps)||0}))}));if(!ex.length)return;
+   const old=S.tpl.find(t=>t.name.toLowerCase()===n.toLowerCase());if(old){old.exercises=ex;old.sport=draft.sport}else{if(S.tpl.length>=30)return toast('Máximo 30 rutinas');S.tpl.push({id:uid(),name:n,sport:draft.sport,exercises:ex})}save();toast('Plantilla guardada ✓');render()},
  tplload:e=>{const t=S.tpl.find(x=>x.id===e.dataset.id);if(!t||!t.exercises.length)return;if(draft.exercises.some(x=>x.name||x.sets.some(y=>y.kg||y.reps))&&!confirm('Se reemplazará el entreno que estás preparando. ¿Continuar?'))return;draft.sport=t.sport;draft.name=t.name;draft.exercises=t.exercises.map(x=>({name:x.name,sets:(x.sets.length?x.sets:[{kg:0,reps:0}]).map(y=>({kg:y.kg?String(y.kg):'',reps:y.reps?String(y.reps):''}))}));render();toast('Rutina cargada: ajusta y guarda')},
  tpldel:e=>{if(!confirm('¿Borrar esta rutina?'))return;S.tpl=S.tpl.filter(x=>x.id!==e.dataset.id);save();render()},
- profadd:()=>{const n=($('#pfn').value||'').trim().slice(0,24);if(!n)return toast('Pon un nombre');const id=Math.random().toString(36).slice(2,10);try{localStorage.setItem('vitalis_profiles',JSON.stringify([...PROF,{id,name:n}]));localStorage.setItem('vitalis_active',id)}catch(_){return toast('No se pudo crear')}location.reload()},
+ profadd:()=>{const n=($('#pfn').value||'').trim().slice(0,24);if(!n)return toast('Escribe un nombre');const id=Math.random().toString(36).slice(2,10);try{localStorage.setItem('vitalis_profiles',JSON.stringify([...PROF,{id,name:n}]));localStorage.setItem('vitalis_active',id)}catch(_){return toast('No se pudo crear')}location.reload()},
  profsw:e=>{try{localStorage.setItem('vitalis_active',e.dataset.id||'')}catch(_){return}location.reload()},
  profdel:e=>{const id=e.dataset.id,p=PROF.find(x=>x.id===id);if(!p||id===ACT)return;if(!confirm(`¿Borrar el perfil de ${p.name} y todos sus datos? No se puede deshacer.`))return;try{localStorage.removeItem('vitalis_p_'+id);localStorage.setItem('vitalis_profiles',JSON.stringify(PROF.filter(x=>x.id!==id)))}catch(_){}location.reload()},
  noinst:()=>{try{localStorage.setItem('vitalis_noinst','1')}catch(_){}render()},
