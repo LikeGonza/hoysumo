@@ -1,151 +1,122 @@
 # Vitalis · Documento de traspaso para el desarrollador (ChatGPT)
 
-> Léelo entero antes de tocar código. Si algo no está claro, **pregunta antes de inventar**.
+> Léelo entero antes de tocar código. Si algo no está claro, **pregunta antes de inventar**. Este documento está al día a 2026-12-09.
 
 ## 1. Roles
 | Quién | Rol |
 |---|---|
-| **El usuario** | Dueño del producto. Decide qué se construye y su prioridad. Usa la app en su iPhone. |
+| **El usuario** | Dueño del producto. Decide qué se construye y su prioridad. Usa la app en su iPhone. **No es técnico**: solo copia y pega lo que le des. |
 | **Claude** | Jefe de proyecto y revisor. Define tareas, revisa cada entrega y da el visto bueno antes de publicar. |
 | **ChatGPT (tú)** | Desarrollo. Implementas las tareas, las pruebas y entregas un informe claro. |
 
-No eres "menos" en esto: trabajamos en equipo y la revisión existe para que el producto salga bien, no para fiscalizarte. Aun así, **ningún cambio se da por bueno hasta que Claude lo revise.**
+Trabajamos en equipo; la revisión existe para que el producto salga bien. **Ningún cambio se da por bueno hasta que Claude lo revise.**
+
+### Cómo hablar con el usuario
+- Español, frases cortas, sin jerga. Si necesitas que haga algo, dale **un solo paso cada vez, listo para copiar y pegar** (comandos en bloques de código). No le pidas decisiones técnicas: decide tú y explícalo en una línea.
+- Al terminar una tarea, entrega un **INFORME PARA CLAUDE** (formato en la sección 7) que el usuario pueda copiar tal cual y pegar a Claude.
 
 ## 2. Qué es Vitalis
-Una app personal de salud y rendimiento: entreno (gimnasio + MMA), peso, sueño, suplementos con recordatorios, comida con foto y calorías, y, a medio plazo, una **IA de salud** que recopile todos los datos, detecte patrones y analice a corto, medio y largo plazo.
-
-**Visión final:** un sistema sofisticado que entienda la salud del usuario a partir de todos los datos que él le dé, vea estancamientos y tendencias, estime cosas (calorías, gasto, recuperación) y le ayude a mejorar. **No es un producto médico**: nunca diagnostica; ante algo serio recomienda consultar a un profesional.
+App personal de salud y rendimiento, gratis, pensada para iPhone (y PC): entreno de cualquier deporte, peso, sueño, suplementos con recordatorios, comida con foto→calorías, escáner de código de barras, análisis de producto (semáforo), lista de la compra, plan de comidas, Coach de IA que responde sobre el progreso, y cuestionario inicial que calcula objetivos. **No es un producto médico**: nunca diagnostica; ante algo serio recomienda un profesional.
 
 ## 3. Restricciones (no negociables)
-1. **Coste 0 €.** Nada de servicios de pago, ni APIs de pago, ni suscripciones. Todo gratis.
-2. **Se usa en iPhone** (Safari / pantalla de inicio) y también en PC.
-3. **Privacidad:** los datos de salud son del usuario. No subas datos personales al repositorio (es público), no pongas analíticas ni trackers, no mandes datos a terceros salvo lo explícito de abajo.
-4. **Idioma de la interfaz: español.** Código y comentarios, en el idioma que prefieras, pero coherente.
-5. **Diseño estilo iOS** (tipografía del sistema SF, listas agrupadas, controles segmentados, barra inferior translúcida) y **modo claro/noche** (automático + selector en Datos → Apariencia). Todo componente nuevo debe respetar ambos modos usando las variables CSS existentes (`--bg`, `--card`, `--ac`, `--ok`…). Nada de colores sueltos.
-6. **No romper los datos existentes.** El usuario ya guarda datos reales. Cualquier cambio en el modelo de datos exige compatibilidad hacia atrás o migración, y que la copia de seguridad JSON siga funcionando.
+1. **Coste 0 €.** Nada de servicios de pago, APIs de pago ni suscripciones.
+2. **iPhone primero** (Safari / pantalla de inicio), también PC.
+3. **Privacidad:** datos de salud solo en el dispositivo. Sin analíticas ni trackers. No subas datos personales, claves ni URLs privadas al repositorio (es público). Solo salen datos si el usuario activa Gemini, busca productos (Open Food Facts) o consulta Open Prices.
+4. **Interfaz en español**, textos claros para personas no técnicas (nada de «TDEE», «1RM», «NOVA» sin explicar).
+5. **Diseño estilo iOS** y **modo claro/noche**. Usa siempre las variables CSS existentes (`--bg --card --ac --ok --warn --bad --pur --mut --tx`). Nada de colores sueltos.
+6. **No romper los datos existentes.** Todo cambio de modelo exige compatibilidad hacia atrás (a través de `norm()`), y la copia de seguridad debe seguir funcionando.
 
-## 4. Estado actual (todo funcionando y publicado)
-- **Hoy:** checklist de suplementos por franjas, peso rápido, check-in diario (energía, ánimo, estrés, fatiga), resumen de comida, sueño/entreno y "lectura rápida" con reglas simples.
-- **Entreno:** gimnasio (ejercicios, series kg×reps, última vez por ejercicio), MMA (enfoque, rounds), cardio; duración y RPE.
-- **Cuerpo:** peso, cintura, % grasa, gráfica con media móvil de 7 días.
-- **Comida:** foto → IA (Ollama) con alimentos/gramos/macros editables; búsqueda por nombre o código en Open Food Facts; entrada manual; "frecuentes"; objetivos diarios; registro por día.
-- **Salud:** sueño (hora de acostarse/levantarse, calidad, regularidad) y gestión de suplementos.
-- **Recordatorios:** genera un `.ics` con eventos diarios (mañana/tarde/noche) con alarma, para importar al Calendario del iPhone. UIDs fijos, así que reimportar actualiza sin duplicar.
-- **Datos:** copia JSON, restaurar, CSV (peso, entrenos, sueño), "resumen para IA" (últimos 90 días), apariencia, configuración de la IA.
-- **PWA:** manifest + service worker (red primero, caché de respaldo).
+## 4. Estado actual (publicado en https://likegonza.github.io/vitalis/)
+Pestañas (ids internos entre paréntesis): **Hoy** (`hoy`), **Entreno** (`entreno`), **Peso** (`cuerpo`), **Comida** (`comida`), **Coach** (`coach`), **Sueño** (`salud`). Ajustes/datos con el engranaje (`datos`). Cuestionario inicial (`onb`) para usuarios nuevos.
 
-### Añadido después de este documento
-- **Motores de IA separados** (`S.ai.vp` para fotos, `S.ai.cp` para el Coach): `ollama` (PC del usuario), `gemini` (clave gratuita del propio usuario, guardada solo en su dispositivo y excluida de la copia JSON) o `none`.
-- **Coach** (pestaña nueva): chat con streaming que recibe un resumen compacto de los datos del usuario (`coachContext()`). Historial en `S.chat` (máx. 40). Con Gemini, ese resumen sale a Google: hay confirmación explícita al activarlo.
-- **Escáner de códigos de barras** con `html5-qrcode.min.js` (librería de terceros incluida en el repo, Apache-2.0) + Open Food Facts; caché de productos en `S.prod`.
-- **Datos** pasó a un botón de engranaje (arriba a la derecha) para hacer sitio al Coach.
-- Revisión de código ya aplicada (normalización de datos con `norm()`, validaciones, service worker solo con recursos propios). Detalles en el historial de commits.
-- Sin probar aún en iPhone real: cámara/escáner, Gemini (la API se probó solo con respuestas simuladas), importación del `.ics`.
+- **Hoy:** anillos de progreso, suplementos por franja, comida del día, agua, peso rápido, check-in diario, «Tu semana» (`weekCard`, racha), logros (`badges`), aviso de copia de seguridad (`backupCta`), guía de instalación en iPhone (`installCta`), lectura rápida (`insights`).
+- **Entreno:** cualquier deporte (`SPORTS`; tipos fuerza/combate/resistencia). Fuerza con series kg×reps y «última vez»; plantillas (`S.tpl`), repetir último entreno, récords y progreso por ejercicio (`records`, `exSeries`), importar CSV de Hevy/Strong (`importWorkoutsCSV`).
+- **Peso:** registro con cintura/% grasa, tarjeta «¿Cómo voy?» (`weightVerdict`), «Tu cuerpo» (`bodyCard`: IMC solo adultos, rango saludable, cintura/altura), análisis por periodos y gasto estimado (`analysisCard`, `tdeeEstimate`).
+- **Comida:** tres sub-pestañas: **Registro** (foto→IA, buscar/escanear producto en Open Food Facts, manual, «Te falta hoy» `needCard`), **Compra** (`S.shop`: lista, precios por supermercado anotados por el usuario, comparador, precios de la comunidad vía Open Prices) y **Plan** (`planDays`: menú semanal escalado a las kcal objetivo; se guarda solo `S.plan={at,seed}`). Análisis de producto con semáforo, encaje con el objetivo y gramos recomendados (`assess`).
+- **Coach:** chat con streaming; recibe un resumen compacto (`coachContext()`). Motores separados por función: `S.ai.vp` (fotos) y `S.ai.cp` (Coach) = `ollama` | `gemini` | `none`.
+- **Sueño:** registro, hora ideal para acostarse (`bedTip`), recordatorios de suplementos y avisos de hábitos en `.ics` (`exics`, `exhabits`), gestión de suplementos.
+- **Datos:** apariencia, perfil y objetivos, deportes, varias personas en el mismo móvil (`PROF/ACT/KEY`), configuración de IA, copia de seguridad (compartir a Archivos/iCloud, **cifrada con contraseña** AES-GCM, restaurar), CSV, resumen para otras IAs, compartir la app, privacidad, borrar todo.
+- **PWA:** manifest + `sw.js` (red primero, caché de respaldo, solo recursos propios, caché `vitalis-v2`).
+- **Tests:** `tests.html` (17 pruebas de funciones puras; no guarda nada). Ábrelo en el navegador: debe salir todo en verde.
 
 ## 5. Arquitectura
-- **Repositorio:** `LikeGonza/vitalis` (público). Publicado con **GitHub Pages** desde la rama `main`, carpeta raíz: https://likegonza.github.io/vitalis/
-- **Archivos:** `index.html` (toda la app: HTML + CSS + JS, sin build ni dependencias), `manifest.webmanifest`, `sw.js`, `icon-180/192/512.png`.
-- **Sin frameworks, sin npm, sin build.** Es una decisión consciente (cero fricción, funciona offline). Si crece demasiado, se puede proponer dividir en módulos ES, pero **antes de hacerlo, consúltalo** y mantén que se sirva como estático.
-- **Estado global:** variable `S`, persistida en `localStorage` bajo `vitalis_v1`. El tema, bajo `vitalis_theme`.
-- **Patrón de UI:** `V[nombre]()` devuelve el HTML de cada pestaña; `render()` lo pinta; los clics se gestionan por delegación con `data-act="..."` y el objeto de acciones `A`; los formularios del borrador usan `data-p` (entreno) y `data-fp` (comida) con `setPath`. Los eventos de cambio especiales usan `data-act-change`.
-- **Convenciones:** fechas `YYYY-MM-DD` en hora local (`today()`, `addDays()`); IDs con `uid()`; escapa siempre texto de usuario con `esc()`; los gráficos son SVG a mano y usan clases/variables CSS (`gt`, `gl`, `var(--ok)`).
+- **Repo:** `LikeGonza/vitalis` (público), GitHub Pages desde `main`, carpeta raíz.
+- **Archivos:** `index.html` (toda la app: HTML+CSS+JS, sin build ni dependencias), `sw.js`, `manifest.webmanifest`, `icon-*.png`, `html5-qrcode.min.js` (terceros, Apache-2.0, escáner), `tests.html`, `HANDOFF.md`, `AGENTS.md`.
+- **Sin frameworks, sin npm, sin build.** Decisión consciente. Si crece demasiado, **consulta antes** de modularizar y mantén que se sirva como estático.
+- **Estado global `S`** en `localStorage`: `vitalis_v1` (persona principal) o `vitalis_p_<id>` (otras personas). Otras claves: `vitalis_theme`, `vitalis_profiles`, `vitalis_active`, `vitalis_bk` (fecha última copia), `vitalis_noinst`, `vitalis_prev` (copia previa a restaurar), `vitalis_corrupt_<ts>` (datos ilegibles conservados).
+- **`norm(d)`** valida y normaliza TODO al cargar/restaurar/borrar (tipos, rangos, ids con `cid()`, fotos con regex estricta). Cualquier campo nuevo del modelo **debe añadirse a `norm`**.
+- **Patrón de UI:** `V[nombre]()` devuelve el HTML; `render()` pinta (y llama a `afterRender()`); clics por delegación `data-act="..."` → objeto `A`; formularios de borrador con `data-p` (entreno) y `data-fp` (comida); cambios especiales con `data-act-change`; `noKeep` evita que `render()` restaure valores viejos de inputs.
+- **Convenciones:** fechas `YYYY-MM-DD` locales (`today()`, `addDays()`); ids `uid()`; **escapa siempre texto de usuario con `esc()`**; gráficos SVG a mano (`lineChart`); toasts con `toast()`; `save()` devuelve bool.
+- **Cuidado con TDZ:** el script es un solo bloque; `const/let` usados antes de definirse rompen toda la app (ya pasó dos veces). Tras cada cambio, recarga y mira la consola.
 
-### Modelo de datos (`S`)
+### Modelo de datos (resumen de `S`)
 ```
-S = {
-  v: 1, created: ISO,
-  weights:  [{ id, date, kg, waist?, bf? }],
-  workouts: [{ id, date, type: 'gym'|'mma'|'cardio', name, dur, rpe, notes,
-               exercises?: [{ name, sets: [{ kg, reps }] }],          // gym
-               mma?: { focus, rounds } }],                             // mma
-  sleep:    [{ id, date, bed:'HH:MM', wake:'HH:MM', q:1-5 }],          // date = día de despertar
-  checkins: [{ id, date, energy?, mood?, stress?, soreness? }],        // 1-5
-  supps:    [{ id, name, dose, slot: 'manana'|'tarde'|'noche' }],
-  suppLog:  { 'YYYY-MM-DD': { [suppId]: true } },
-  remind:   { manana:'HH:MM', tarde:'HH:MM', noche:'HH:MM' },
-  food:     [{ id, date, time, meal: 'desayuno'|'comida'|'merienda'|'cena',
-               items: [{ name, g, kcal, p, c, f }],
-               photo?: dataURL miniatura, src: 'ia'|'off'|'manual' }],
-  goals:    { kcal, protein },
-  ai:       { url, model }
-}
+S = { v:1, created,
+  weights:[{id,date,kg,waist?,bf?}],
+  workouts:[{id,date,type:'gym'|'mma'|'cardio'(legacy),sport,name,dur,rpe,notes,
+             exercises?:[{name,sets:[{kg,reps}]}], mma?:{focus,rounds}, dist?,hr?}],
+  sleep:[{id,date,bed,wake,q}], checkins:[{id,date,energy?,mood?,stress?,soreness?}],
+  supps:[{id,name,dose,slot,added}], suppLog:{date:{suppId:true}}, remind:{manana,tarde,noche},
+  food:[{id,date,time,meal:'desayuno'|'comida'|'merienda'|'cena'|'snack',items:[{name,g,kcal,p,c,f,n100?}],photo?,src}],
+  goals:{kcal,protein,carbs?,fat?}, profile:{done,sex,birthYear,height,weight,goal,pace,activity,daysWeek,sports[],sleepGoal,targetKg,name?},
+  ai:{vp,cp,url,model,chatModel,gKey,gModel}, chat:[...≤40], prod:{código:{...}},
+  water:{date:ml}, tpl:[{id,name,sport,exercises}], plan:{at,seed}|null,
+  shop:{items:[{id,name,qty,done,code?,n100?}],store,stores[],prices:{nombre:{tienda:{p,d}}}} }
 ```
 
-## 6. Entorno de la IA (importante)
-- **Ollama** corre en el PC del usuario (Windows, ~8 GB de RAM, **sin GPU**: solo CPU, ~5-6 tokens/s). Modelo actual: `qwen2.5vl:3b` (visión). Un análisis de foto tarda ~20-60 s.
-- La web (https) llama a Ollama a través de **Tailscale Serve** (URL https privada dentro de la red del usuario; **Funnel está desactivado a propósito**: no se expone a internet). El PC debe estar encendido y el iPhone con Tailscale activo.
-- La dirección **no está en el repositorio**: la guarda cada dispositivo. Se puede configurar abriendo `https://likegonza.github.io/vitalis/#ai=<url-codificada>` (la app la guarda y limpia el hash). **No escribas esa URL en el código ni en commits.**
-- Peticiones a Ollama: `POST {url}/api/chat` con `format` (JSON schema), `num_predict` y `repeat_penalty` acotados. Sin estos límites el modelo pequeño entra en bucle y tarda minutos. **No los quites.**
-- Las estimaciones de calorías por foto tienen un error típico de ±25-30 %. La UI siempre las presenta como aproximadas y editables; mantén ese principio.
+## 6. Entorno de la IA
+- **Ollama** en el PC del usuario (Windows, ~8 GB RAM, **sin GPU**, ~5 tok/s). Modelos: `qwen2.5vl:3b` (visión), `qwen2.5:3b` (chat). Accesible desde el iPhone por **Tailscale Serve** (https, solo dentro de la red del usuario; **Funnel apagado a propósito**). La URL no está en el repo: cada dispositivo la guarda (`#ai=<url>` en el enlace la configura y limpia el hash). **No escribas esa URL en código ni commits.**
+- Las peticiones a Ollama llevan `format` (JSON schema), `num_predict` y `repeat_penalty` acotados: **no los quites** (sin ellos el modelo entra en bucle y tarda minutos).
+- **Gemini** (nube de Google): clave gratuita del propio usuario, guardada solo en `S.ai.gKey` y excluida de las copias. Se probó solo con respuestas simuladas.
+- Las calorías por foto tienen un error típico de ±25–30 %: la UI las presenta como aproximadas y editables. Mantén ese principio.
 
 ## 7. Cómo trabajar (flujo)
-1. Trabaja en una **rama** por tarea (`feat/...`, `fix/...`) y abre **Pull Request** contra `main`. **No hagas push directo a `main`**: `main` se publica automáticamente a producción.
-2. Commits pequeños y descriptivos, en español o inglés pero coherentes.
-3. Cada PR debe incluir: qué cambia y por qué, cómo se probó (pasos concretos), qué **no** se pudo probar, y capturas si toca la interfaz (claro y noche, ancho de iPhone ~375 px).
-4. Claude revisa el PR (corrección, compatibilidad de datos, diseño, coste 0 €, privacidad) y pide cambios o da el OK. El usuario decide cuándo se fusiona.
-5. Si te bloqueas o ves un riesgo, **dilo claramente**. Es mejor "no he podido verificar X" que asumir que funciona.
+1. Una **rama por tarea** (`feat/...`, `fix/...`) y **Pull Request** contra `main`. **Nunca push directo a `main`** (se publica solo a producción).
+2. Commits pequeños y descriptivos.
+3. Antes de entregar, pasa la lista de comprobación de abajo.
+4. Entrega este **INFORME PARA CLAUDE** (el usuario lo copia y pega):
+   ```
+   TAREA: <nombre>
+   RAMA/PR: <enlace>
+   QUÉ CAMBIA Y POR QUÉ: <3-6 líneas>
+   CÓMO LO PROBÉ: <pasos concretos y resultados>
+   QUÉ NO PUDE PROBAR: <honesto>
+   RIESGOS / DUDAS: <lista>
+   ARCHIVOS TOCADOS: <lista>
+   ```
+5. Claude revisa y pide cambios o da el OK; el usuario decide cuándo se fusiona. Si te bloqueas, **dilo**: mejor «no pude verificar X» que asumir que funciona.
 
 ### Lista de comprobación antes de abrir un PR
-- [ ] Sin errores en consola; `new Function` sobre el script no falla.
-- [ ] Probado en ancho móvil (375 px) en modo claro **y** noche.
-- [ ] Datos antiguos de `localStorage` siguen cargando (prueba con una copia JSON anterior).
-- [ ] Copia de seguridad/restaurar y exportaciones siguen funcionando.
+- [ ] Sin errores en consola al cargar y al recorrer todas las pestañas (Hoy, Entreno, Peso, Comida→Registro/Compra/Plan, Coach, Sueño, Datos).
+- [ ] `tests.html` en verde; añade pruebas si tocas `norm`, `calcPlan`, `assess` o cálculos.
+- [ ] Probado a 375 px de ancho en modo claro **y** noche (sin desbordes horizontales).
+- [ ] Datos antiguos siguen cargando (prueba con una copia JSON anterior) y la copia/restaurar funciona.
+- [ ] Todo texto de usuario pasa por `esc()`; campos nuevos validados en `norm()`.
 - [ ] Nada de datos personales, claves, URLs privadas o tokens en el código.
-- [ ] Nada que cueste dinero ni dependa de un servicio externo de pago.
-- [ ] Textos en español, sin faltas.
+- [ ] Nada que cueste dinero ni dependa de un servicio de pago.
+- [ ] Textos en español claro, sin faltas ni jerga.
 
-## 8. Riesgos y deuda conocida (para que no te sorprendan)
-- **Nunca probado en un iPhone real**: todo se verificó en un navegador emulando móvil. Cualquier comportamiento específico de Safari/iOS es una incógnita (importar `.ics`, cámara, instalación en pantalla de inicio, Tailscale).
-- **Open Food Facts no se pudo verificar** desde el entorno de desarrollo (sin red). La búsqueda tiene tiempo de espera de 15 s y mensaje de error.
-- **`localStorage` tiene un tope (~5 MB)**. Las miniaturas de foto lo irán llenando. Pendiente decidir migración a **IndexedDB** (con migración sin pérdida de datos).
-- **Datos solo en el dispositivo**: sin sincronización móvil ↔ PC. Si el usuario borra datos de Safari, los pierde (mitigado con copia manual).
-- Las **"insights"** actuales son reglas simples, no IA.
-- `OLLAMA_HOST=0.0.0.0` hace que Ollama acepte conexiones de la red local. Aceptable en casa, no en redes públicas.
+## 8. Riesgos y deuda conocida
+- **Nunca probado en un iPhone real** (cámara/escáner, `.ics`, compartir a Archivos, instalación en pantalla de inicio, Tailscale). Todo se verificó en un navegador emulando móvil.
+- **Open Food Facts / Open Prices no verificados en vivo** desde el entorno de desarrollo.
+- **`localStorage` ~5 MB**: las miniaturas de foto lo llenan. Pendiente migrar a IndexedDB con migración sin pérdida.
+- **Sin sincronización entre dispositivos** (solo copia manual, cifrable). Cambiar de móvil = guardar copia y restaurar.
+- Las «insights» y el análisis de producto son reglas simples, no IA; el plan de comidas es un menú de ejemplo con 15 recetas fijas.
+- No hay precios de supermercados en tiempo real: no existe API gratuita oficial. Los precios son los que anota el usuario más los de la comunidad.
+- Gemini solo probado con respuestas simuladas.
 
-## 9. Backlog priorizado (propuesta de Claude; el usuario puede reordenar)
-1. **Verificación en iPhone real y correcciones** (importar `.ics`, cámara, PWA, modo noche, Tailscale). *Primero esto.*
-2. **Sincronización móvil ↔ PC, a coste 0 €.** Evaluar opciones y proponer antes de implementar (p. ej. servidor mínimo en el PC accesible por Tailscale con almacenamiento en archivo, o sincronización mediante archivo de copia). Debe ser cifrable/privado y no perder datos.
-3. **Almacenamiento robusto:** migrar a IndexedDB con migración automática y backup previo.
-4. **Importar Apple Health** (export XML → sueño, pasos, pulsaciones, peso) sin subir nada a terceros; procesar en el navegador.
-5. **Panel de análisis:** tendencias a corto/medio/largo plazo (peso vs calorías vs sueño vs carga de entreno), estancamientos, regularidad, gasto energético estimado (TDEE) y objetivos calculados.
-6. **IA de salud (Ollama texto):** informes periódicos y chat que use el "resumen para IA" ya existente. Salidas prudentes, sin diagnósticos, con aviso de consulta médica cuando proceda.
-7. **Mejoras de entreno:** plantillas de rutina, récords personales, progresión, carga de MMA.
-8. **Recordatorios:** además del Calendario, valorar `ntfy.sh` (gratis) si hace falta algo más fiable.
-9. **Calidad:** tests (al menos de cálculos: medias móviles, sueño, escalado de macros), accesibilidad (VoiceOver, tamaños táctiles), rendimiento.
+## 9. Backlog priorizado (el usuario puede reordenar)
+1. **Verificación en iPhone real y correcciones.** *Primero esto.* Pide al usuario, paso a paso, que pruebe: instalar en pantalla de inicio, escáner, foto, guardar copia a Archivos, importar `.ics`.
+2. **Ajustes de IA simples** para no técnicos: un único bloque «Activar IA» (Google gratis con clave / mi ordenador) y lo avanzado en «Opciones avanzadas»; avisar si se pulsa «Foto» sin IA configurada.
+3. **Horas editables** en los avisos de hábitos (`exhabits`) y explicar «Racha» y «Logros».
+4. **Sincronización cifrada entre móviles a coste 0 €.** Proponer opciones antes de implementar (p. ej. Cloudflare Workers + KV con cifrado de extremo a extremo; la clave nunca sale del dispositivo). Crear cuentas/servicios requiere permiso explícito del usuario.
+5. **Almacenamiento robusto:** IndexedDB con migración automática y backup previo.
+6. **Importar Apple Health** (export.xml: sueño, pasos, FC reposo, peso) procesado en el navegador.
+7. **Informe semanal automático** con el Coach (guardado en el historial).
+8. **Más recetas y plan de compra** a partir del plan; plantillas con progresión sugerida.
+9. **Fotos de progreso** (cuidado con el límite de almacenamiento).
+10. **Avisos push reales** (ntfy.sh o Web Push) además del Calendario.
+11. **Calidad:** más tests, accesibilidad (VoiceOver, tamaños táctiles), rendimiento.
 
 ## 10. Prompt de arranque (para el usuario)
-> Eres el desarrollador de Vitalis. Lee `HANDOFF.md` del repositorio `LikeGonza/vitalis` completo. Claude es el jefe de proyecto y revisa tus entregas. Confirma que lo has entendido resumiéndome en 10 líneas las restricciones y el flujo de trabajo, y propón un plan para la tarea 1 del backlog antes de escribir código.
-
-## Añadido después (2.ª tanda)
-- **Cuestionario inicial** (`V.onb`, `calcPlan`): perfil → kcal/proteína objetivo (Mifflin-St Jeor, menores sin déficit). Se guarda en `S.profile`.
-- **Deportes** (`SPORTS`, `mySports`, campo `sport` en entrenos; `type` legacy se mantiene).
-- **Análisis de producto** (`assess`, `assessHtml`): semáforo, encaje con el objetivo y gramos recomendados. Es una regla orientativa, no consejo médico.
-- **Lista de la compra** (`S.shop`, `normShop`, `shopHtml`): precios anotados por el usuario por supermercado + comparador; Open Prices (comunidad) solo como referencia. No existe API gratuita oficial de precios de supermercados.
-- **Pestañas** renombradas: Cuerpo→Peso (con tarjeta «¿Cómo voy?», `weightVerdict`), Salud→Sueño. Los ids internos (`cuerpo`, `salud`) no cambian.
-- **Copia de seguridad**: hoja de compartir (Archivos/iCloud), aviso si pasan 14 días (`vitalis_bk`), `navigator.storage.persist()`.
-- Pendiente (ver backlog): sincronización cifrada/cuentas, Apple Health, plantillas de entreno.
-
-## Backlog de ideas (priorizado)
-1. Cuentas + sincronización cifrada de extremo a extremo (backend gratis, p. ej. Cloudflare Workers + KV/D1; la clave nunca sale del dispositivo).
-2. Migrar `localStorage` → IndexedDB (límite ~5 MB con fotos).
-3. Plantillas de entreno y progresión (sobrecarga progresiva sugerida, récords por ejercicio, gráfica por ejercicio).
-4. Recetas/plan de comidas semanal según objetivo y lista de la compra generada desde el plan.
-5. Medidas corporales y fotos de progreso (comparador antes/después).
-6. Importar Apple Health (export.xml: pasos, FC reposo, sueño) y Hevy/Strong (CSV).
-7. Avisos push reales (Web Push o ntfy.sh) además del Calendario.
-8. Informe semanal automático con el Coach (resumen guardado en el historial).
-9. Modo familia: varios perfiles locales en el mismo móvil.
-10. Tests automáticos de `calcPlan`, `assess`, `norm`, `weightVerdict`.
-11. Rachas y logros (suplementos, entrenos, sueño regular).
-12. Código de barras sin conexión (caché de productos frecuentes) y precios de la comunidad guardados.
-
-## Añadido (3.ª tanda)
-- Agua (`S.water`), resumen semanal (`weekCard`), racha (`streak`), logros derivados (`badges`, sin guardar nada), «Te falta hoy» (`needCard`).
-- Rutinas de entreno (`S.tpl`), repetir último entreno, progreso por ejercicio (`exSeries`).
-- Plan de comidas semanal (`RECIPES`, `planDays`; solo se guarda `S.plan={at,seed}`; las raciones se escalan a las kcal objetivo).
-- «Tu cuerpo» (`bodyCard`: IMC, rango saludable, cintura/altura), hora ideal de dormir (`bedTip`).
-- Varias personas en el mismo móvil: claves `vitalis_profiles`, `vitalis_active`, datos en `vitalis_p_<id>` (`PROF`, `ACT`, `KEY`); cambiar recarga la página.
-- Avisos de hábitos en .ics (`exhabits`), guía de instalación en iPhone (`installCta`).
-- Seguridad: `norm()` coacciona tipos y `cid()` limpia ids (las copias importadas no pueden inyectar HTML).
-- Tests: abre `tests.html` (solo funciones puras; no guarda nada). Ejecútalo antes de cada PR. Añade casos ahí cuando toques `norm`, `calcPlan`, `assess`.
-- Copia cifrada con contraseña (`exenc`, AES-GCM + PBKDF2 250k) e importación CSV de Hevy/Strong (`importWorkoutsCSV`).
+Ver `CHATGPT_PROMPT.md` en la raíz del repositorio (listo para copiar y pegar).
