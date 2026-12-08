@@ -356,12 +356,19 @@ V.datos=()=>{
   <div class="card"><h2>Apariencia</h2><div class="seg">${[['auto','Automático'],['light','Claro'],['dark','Noche']].map(([k,n])=>`<button class="${(localStorage.getItem('vitalis_theme')||'auto')===k?'on':''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div></div>
   ${profCard()}
   ${profileCard()}
-  <div class="card"><h2>Inteligencia artificial</h2><div class="sub" style="margin:0 0 10px">Aquí eliges qué IA calcula las calorías de tus fotos y cuál responde a tus preguntas en el Coach. Lo más fácil: <b>Gemini</b> con una clave gratuita. Si no quieres usar IA, pon «Desactivado»: el resto de la app funciona igual.</div>
-  <label>Calcular calorías con foto</label><select data-act-change="ai" data-k="vp">${[['ollama','Ollama (tu PC, privado)'],['gemini','Gemini (nube de Google)'],['none','Desactivado']].map(([v,n])=>`<option value="${v}" ${S.ai.vp===v?'selected':''}>${n}</option>`).join('')}</select>
-  <label>Coach (preguntas sobre tu progreso)</label><select data-act-change="ai" data-k="cp">${[['ollama','Ollama (tu PC, privado)'],['gemini','Gemini (nube de Google)'],['none','Desactivado']].map(([v,n])=>`<option value="${v}" ${S.ai.cp===v?'selected':''}>${n}</option>`).join('')}</select>
-  <div class="sub" style="font-size:13px;margin:8px 0 0">Ollama funciona en tu PC y no envía nada a internet. Gemini usa la nube de Google con tu propia clave gratuita: la foto, o un resumen de tus datos en el caso del Coach, se envían a Google.</div></div>
-  <div class="card"><h2>Ollama (tu PC)</h2>
-  <label>Dirección de tu ordenador</label><input data-act-change="ai" data-k="url" placeholder="https://mi-pc.tu-red.ts.net" value="${esc(S.ai.url)}">
+  <div class="card" id="aiSettings"><h2>Activar IA</h2>
+  <p>Fotos: ${aiLabel('v')} · Coach: ${aiLabel('c')}</p>
+  <details><summary>Usar Google con mi clave gratuita</summary>
+  <p>Google recibe la foto que analices. Si usas el Coach, recibe tu pregunta y un resumen de tus datos de salud.</p>
+  <label for="googleKey">Clave de Google</label><input id="googleKey" type="password" autocomplete="off" placeholder="Pega tu clave de Google">
+  <small>${S.ai.gKey?'Puedes usar la clave guardada o pegar otra. ':''}La clave se guarda en este dispositivo y queda fuera de las copias.</small>
+  <button data-act="gtest">Probar clave</button><button data-act="gactivate">Activar con Google</button></details>
+  <details><summary>Usar mi ordenador</summary><p>Tu ordenador analiza las fotos y responde al Coach. Debe estar encendido y conectado.</p>
+  <label for="pcUrl">Dirección de tu ordenador</label><input id="pcUrl" value="${esc(S.ai.url)}"><button data-act="pcactivate">Conectar con mi ordenador</button></details>
+  <button data-act="aioff">Desactivar IA</button>
+  <details><summary>Opciones avanzadas</summary>
+  <label>Calcular calorías con foto</label><select data-act-change="ai" data-k="vp">${[['ollama','Mi ordenador'],['gemini','Google'],['none','Desactivado']].map(([v,n])=>`<option value="${v}" ${S.ai.vp===v?'selected':''}>${n}</option>`).join('')}</select>
+  <label>Coach (preguntas sobre tu progreso)</label><select data-act-change="ai" data-k="cp">${[['ollama','Mi ordenador'],['gemini','Google'],['none','Desactivado']].map(([v,n])=>`<option value="${v}" ${S.ai.cp===v?'selected':''}>${n}</option>`).join('')}</select>
   <label>Modelo para fotos</label><input data-act-change="ai" data-k="model" value="${esc(S.ai.model)}">
   <label>Modelo para el Coach</label><input data-act-change="ai" data-k="chatModel" value="${esc(S.ai.chatModel)}">
   <button class="full" data-act="aitest">Probar conexión</button>
@@ -370,12 +377,9 @@ V.datos=()=>{
   <li>Variables de entorno de Windows: <code>OLLAMA_ORIGINS</code> = <code>https://likegonza.github.io</code> y <code>OLLAMA_HOST</code> = <code>0.0.0.0</code>. Reinicia Ollama.</li>
   <li>Instala Tailscale (gratis) en el PC y en el iPhone con la misma cuenta y activa HTTPS en su panel.</li>
   <li>En PowerShell del PC: <code>tailscale serve --bg 11434</code>. Pega aquí la dirección https que te dé.</li>
-  </ol><div class="sub" style="font-size:13px">El PC debe estar encendido con Ollama abierto. Con <code>OLLAMA_HOST=0.0.0.0</code>, Ollama acepta conexiones de tu red local: úsalo solo en redes de confianza.</div></details></div>
-  <div class="card"><h2>Gemini (nube de Google)</h2>
-  <label>Clave de Google (el código que te da Google)</label><input type="password" autocomplete="off" data-act-change="ai" data-k="gKey" placeholder="Pega tu clave" value="${esc(S.ai.gKey)}">
-  <label>Modelo</label><input data-act-change="ai" data-k="gModel" value="${esc(S.ai.gModel)}">
-  <button class="full" data-act="gtest">Probar clave</button>
-  <div class="sub" style="font-size:13px;margin-top:8px">Consigue una clave gratis en aistudio.google.com/apikey (con tu cuenta de Google). Se guarda solo en este dispositivo y no entra en las copias de seguridad. El plan gratuito tiene límites de uso que pueden cambiar.</div></div>
+  </ol><div class="sub" style="font-size:13px">El PC debe estar encendido con Ollama abierto. Con <code>OLLAMA_HOST=0.0.0.0</code>, Ollama acepta conexiones de tu red local: úsalo solo en redes de confianza.</div></details>
+  <label>Modelo de Google</label><input data-act-change="ai" data-k="gModel" value="${esc(S.ai.gModel)}">
+  </details></div>
   <div class="card"><h2>Copia de seguridad</h2><button class="pri full" data-act="exjson">Guardar copia de mis datos</button>
   <button class="full" style="margin-top:8px" data-act="exenc">🔒 Copia protegida con contraseña</button>
   <button class="full" data-act="imjson">Recuperar mis datos desde una copia…</button><input type="file" id="imf" accept="application/json,.json" hidden>
@@ -436,6 +440,7 @@ V.comida0=()=>{
   const modes=[['foto','📷 Foto del plato'],['buscar','🔎 Buscar o escanear producto'],['manual','✏️ Escribir yo']].map(([k,n])=>`<button class="${fMode===k?'on':''}" data-act="fmode" data-v="${k}">${n}</button>`).join('');
   let area='';
   if(fMode==='foto')area=`<button class="pri full" data-act="fpick">📷 Hacer o elegir foto</button><input type="file" id="ffile" accept="image/*" hidden>${fd.photo?`<img class="ph" src="${fd.photo}">`:''}${aiState?`<div class="ins ${aiState.startsWith('⚠')?'w':''}" style="margin-top:10px">${esc(aiState)}</div>`:'<div class="sub" style="margin:10px 0 0;font-size:13px">La IA estima alimentos, gramos y macros. Es una aproximación: revísala antes de guardar.</div>'}`;
+  if(fMode==='foto'&&!aiReady('v'))area=`<p>Para estimar esta comida a partir de una foto, activa la IA. También puedes añadir la comida a mano.</p><button data-act="aisettings">Activar IA</button><button data-act="fmode" data-v="manual">Añadir comida a mano</button>`;
   if(fMode==='buscar')area=`<button class="pri full" style="margin:0 0 12px" data-act="fscan">📷 Escanear código de barras</button><div class="row"><input id="fq" placeholder="Nombre o código de barras" value="${esc(lastQ)}"><button class="pri" data-act="fsearch" style="flex:none">${offBusy?'…':'Buscar'}</button></div>
     ${offRes.map((r,i)=>`<div class="item"><div class="t">${DOT[assess(nutOf(r)).level]} ${esc(r.name)}<br><small>${r0(r.kcal)} kcal · P${r0(r.p)} C${r0(r.c)} G${r0(r.f)} <i>por 100 g</i></small></div><button class="sm" data-act="offadd" data-i="${i}">Añadir</button></div>`).join('')}<div class="sub" style="margin:8px 0 0;font-size:13px">Base de datos Open Food Facts (gratis). Tras añadir, ajusta los gramos.</div>`;
   if(fMode==='manual')area=`<button class="full" data-act="fadd">+ Añadir alimento a mano</button>`;
@@ -511,16 +516,35 @@ const greet=()=>{const h=new Date().getHours();return h<6?'Buenas noches':h<13?'
 ICON.coach='<svg viewBox="0 0 24 24"><path d="M4.5 5.5h15v11H10l-4.5 3.5v-3.5h-1z"/></svg>';
 const GBASE='https://generativelanguage.googleapis.com/v1beta/models/';
 const aiReady=k=>{const p=S.ai[k+'p'];return p==='gemini'?!!S.ai.gKey:p==='ollama'?!!aiBase():false};
+function aiLabel(kind){
+  if(!aiReady(kind))return 'Desactivado';
+  return S.ai[kind+'p']==='gemini'?'Google':'Mi ordenador';
+}
+async function checkGoogle(target){
+  const input=$('#googleKey'), state=S, typed=input.value, key=typed.trim()||S.ai.gKey, model=S.ai.gModel;
+  if(!key)return toast('Pega primero tu clave de Google');
+  try{
+    const response=await fetch(GBASE+encodeURIComponent(model),{headers:{'x-goog-api-key':key},signal:tmo(15000),redirect:'error'});
+    if(!response.ok||!(await response.json()).supportedGenerationMethods?.includes('generateContent'))throw new Error();
+  }catch{toast('No se pudo validar la clave. Revisa la clave, el modelo y la conexión.');return}
+  if(S!==state||!input.isConnected||input.value!==typed||S.ai.gModel!==model)return;
+  if(!target)return toast('Clave válida para el modelo elegido');
+  if((target==='both'||target==='cp')&&!confirm('Con Gemini, cada pregunta al Coach enviará a Google un resumen de tus datos de salud (peso, sueño, comida, entrenos). ¿Continuar?'))return;
+  S.ai.gKey=key;
+  if(target==='both')S.ai.vp=S.ai.cp='gemini';
+  else S.ai[target]='gemini';
+  input.value='';save();render();toast('Google activado');
+}
 const VPROMPT='Eres un nutricionista. Analiza la foto de comida. Identifica cada alimento visible (máximo 6), estima su peso en gramos según el tamaño de la porción y calcula las calorías (kcal) y macros (proteína, carbohidratos y grasa en gramos) de ESA porción, no por 100 g. Nombres en español. Si no hay comida, devuelve items vacío.';
 const mapItems=o=>(o.items||[]).map(i=>({name:String(i.name||'?'),g:r0(i.grams),kcal:r0(i.kcal),p:round1(i.protein),c:round1(i.carbs),f:round1(i.fat)}));
 async function geminiVision(b64){
   const sch={type:'OBJECT',properties:{items:{type:'ARRAY',items:{type:'OBJECT',properties:{name:{type:'STRING'},grams:{type:'NUMBER'},kcal:{type:'NUMBER'},protein:{type:'NUMBER'},carbs:{type:'NUMBER'},fat:{type:'NUMBER'}},required:['name','grams','kcal','protein','carbs','fat']}}},required:['items']};
   aiCtl&&aiCtl.abort();const ctl=aiCtl=new AbortController(),to=setTimeout(()=>ctl.abort(),60000);
-  try{const r=await fetch(GBASE+encodeURIComponent(S.ai.gModel)+':generateContent?key='+encodeURIComponent(S.ai.gKey),{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json'},
+  try{const r=await fetch(GBASE+encodeURIComponent(S.ai.gModel)+':generateContent',{method:'POST',signal:ctl.signal,redirect:'error',headers:{'x-goog-api-key':S.ai.gKey,'Content-Type':'application/json'},
       body:JSON.stringify({contents:[{role:'user',parts:[{text:VPROMPT},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{temperature:.2,responseMimeType:'application/json',responseSchema:sch}})});
-    const j=await r.json();if(!r.ok)throw new Error(j.error?.message||('HTTP '+r.status));
+    const j=await r.json();if(!r.ok)throw new Error('Google no pudo analizar la foto.');
     const txt=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');if(!txt)throw new Error('Respuesta vacía de Gemini');
-    return mapItems(JSON.parse(txt))
+    try{return mapItems(JSON.parse(txt))}catch{throw new Error('Google envió una respuesta que no se pudo leer.')}
   }finally{clearTimeout(to)}}
 const visionAnalyze=b64=>S.ai.vp==='gemini'?geminiVision(b64):aiAnalyze(b64);
 
@@ -553,9 +577,9 @@ const CHIPS=['¿Cómo voy esta semana?','¿Por qué no avanzo con el peso?','Rev
 const fmtMsg=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
 async function chatStream(hist,onTok){const sys=coachSystem();
   if(S.ai.cp==='gemini'){
-    const r=await fetch(GBASE+encodeURIComponent(S.ai.gModel)+':streamGenerateContent?alt=sse&key='+encodeURIComponent(S.ai.gKey),{method:'POST',signal:chatCtl.signal,headers:{'Content-Type':'application/json'},
+    const r=await fetch(GBASE+encodeURIComponent(S.ai.gModel)+':streamGenerateContent?alt=sse',{method:'POST',signal:chatCtl.signal,redirect:'error',headers:{'x-goog-api-key':S.ai.gKey,'Content-Type':'application/json'},
       body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:hist.map(m=>({role:m.role==='user'?'user':'model',parts:[{text:m.content}]})),generationConfig:{temperature:.4,maxOutputTokens:1500}})});
-    if(!r.ok){let m='HTTP '+r.status;try{m=(await r.json()).error?.message||m}catch(_){}throw new Error(m)}
+    if(!r.ok){throw new Error('Google no pudo responder a la pregunta.')}
     await streamLines(r,l=>{if(!l.startsWith('data:'))return;try{const o=JSON.parse(l.slice(5));const tx=(o.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');if(tx)onTok(tx)}catch(_){}})
   }else{
     const r=await fetch(aiBase()+'/api/chat',{method:'POST',signal:chatCtl.signal,headers:{'Content-Type':'application/json'},
@@ -987,11 +1011,11 @@ Object.assign(A,{
  csend:()=>{if(chatBusy){chatCtl&&chatCtl.abort();return}const i=$('#cin');if(!i)return;const t=i.value;i.value='';chatAsk(t)},
  cchip:e=>chatAsk(CHIPS[+e.dataset.i]),
  cclear:()=>{if(confirm('¿Borrar la conversación con el Coach?')){S.chat=[];save();render()}},
- gtest:async()=>{if(!S.ai.gKey)return toast('Pega primero tu clave de Gemini');
-   try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key='+encodeURIComponent(S.ai.gKey),{signal:tmo(15000)}),j=await r.json();if(!r.ok)throw new Error(j.error?.message||'HTTP '+r.status);
-     const ms=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/','')),ok=ms.includes(S.ai.gModel);
-     alert(ok?'✓ Clave válida. Modelo disponible: '+S.ai.gModel:'Clave válida, pero el modelo "'+S.ai.gModel+'" no está disponible.\nModelos que puedes usar: '+ms.filter(m=>/flash/.test(m)).slice(0,8).join(', '))}
-   catch(e){alert('No se pudo validar la clave.\n'+e.message)}},
+ gtest:()=>checkGoogle(),
+ gactivate:()=>checkGoogle('both'),
+ pcactivate:()=>{const url=$('#pcUrl').value.trim();if(!url)return toast('Escribe la dirección de tu ordenador');Object.assign(S.ai,{url,vp:'ollama',cp:'ollama'});save();render()},
+ aioff:()=>{S.ai.vp=S.ai.cp='none';save();render()},
+ aisettings:()=>{tab='datos';render();$('#aiSettings').scrollIntoView()},
  fmode:e=>{fMode=e.dataset.v;render()},
  fday:e=>{foodDate=addDays(foodDate,+e.dataset.v);render()},
  fpick:()=>$('#ffile').click(),
@@ -1014,7 +1038,7 @@ Object.assign(A,{
 document.addEventListener('input',e=>{const t=e.target,p=t.dataset?.fp;if(p&&!t.dataset.sc){setPath(fd,p,t.value);const m=p.match(/^items\.(\d+)\.(kcal|p|c|f)$/);if(m&&fd.items[+m[1]])delete fd.items[+m[1]].base}});
 document.addEventListener('change',async e=>{const t=e.target,p=t.dataset?.fp;
   if(t.dataset?.actChange==='goal'){const raw=String(t.value).trim(),v=num(/^\d{1,3}(\.\d{3})+$/.test(raw)?raw.replace(/\./g,''):raw),k=t.dataset.k,R={kcal:[800,6000],protein:[30,400],carbs:[0,900],fat:[0,300]}[k]||[1,100000];if(v!=null&&v>=R[0]&&v<=R[1]){S.goals[k]=Math.round(v);save();render()}else{toast('Valor fuera de rango');render()}return}
-  if(t.dataset?.actChange==='ai'){const k=t.dataset.k,v=t.value.trim();if(k==='cp'&&v==='gemini'&&!confirm('Con Gemini, cada pregunta al Coach enviará a Google un resumen de tus datos de salud (peso, sueño, comida, entrenos). ¿Continuar?')){t.value=S.ai.cp;return}S.ai[k]=v;save();return}
+  if(t.dataset?.actChange==='ai'){const k=t.dataset.k,v=t.value.trim();if((k==='cp'||k==='vp')&&v==='gemini'){t.value=S.ai[k];checkGoogle(k);return}S.ai[k]=v;save();if(k==='cp'||k==='vp')render();return}
   if(p){if(t.dataset.sc){const i=+p.split('.')[1],it=fd.items[i],ng=num(t.value)||0;
     if(!it.base){const og=num(it.g)||0;if(og>0)it.base={g:og,kcal:num(it.kcal)||0,p:num(it.p)||0,c:num(it.c)||0,f:num(it.f)||0}}
     if(it.base&&ng>0){const k=ng/it.base.g;['kcal','p','c','f'].forEach(x=>it[x]=round1(it.base[x]*k))}
