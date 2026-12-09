@@ -765,8 +765,11 @@ function assess(n){
   if(has(n.sugar)&&n.sugar>0)caps.push((level==='r'?10:15)/n.sugar*100);
   if(has(n.salt)&&n.salt>0)caps.push(1.5/n.salt*100);
   if(has(n.satf)&&n.satf>0)caps.push(6/n.satf*100);
+  const concentrated=n.p>60;
+  if(has(n.serv)&&n.serv>0)caps.push(3*n.serv);
+  if(concentrated)caps.push(60);
   let grams=caps.length?Math.min(...caps):null;grams=grams==null?null:(grams<10?null:Math.min(500,Math.floor(grams/5)*5));
-  const freq={g:'Puedes tomarlo a diario.',y:'Mejor algunas veces por semana.',r:'Mejor de forma ocasional (1-2 veces por semana).'}[level];
+  const freq=concentrated?'Consulta la ración indicada en el envase.':{g:'Puedes tomarlo a diario.',y:'Mejor algunas veces por semana.',r:'Mejor de forma ocasional (1-2 veces por semana).'}[level];
   return{level,R,fit,fitOk,grams,freq,rem,kcalAt:grams?grams*n.kcal/100:null,serv:n.serv}}
 function assessHtml(it,i){
   if(!String(it.name||'').trim()||!((num(it.kcal)||0)>0))return'';const n=itemN(it);if(!n||!(n.kcal>0))return'';const a=assess(n);

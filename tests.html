@@ -28,6 +28,11 @@ f.onload=async()=>{const W=f.contentWindow,E=s=>W.eval(s);let ok=0,bad=0;const L
  t('assess: galleta ultraprocesada = rojo',E(`assess({kcal:480,p:6,c:65,f:22,sugar:30,satf:11,fiber:2,salt:.6,nutri:'e',nova:4}).level`)==='r');
  t('assess: pechuga = verde',E(`assess({kcal:110,p:23,c:0,f:2,sugar:0,satf:.6,fiber:0,salt:.2,nutri:'a',nova:1}).level`)==='g');
  t('assess: gramos ≤ 500',E(`assess({kcal:110,p:23,c:0,f:2}).grams`)<=500);
+ const whey=E(`assess({kcal:359,p:76,c:7,f:3.2,serv:100})`);
+ t('Evowhey 2.0: máximo 60 g y sin mensaje de uso diario',whey.grams===60&&!whey.freq.includes('a diario'));
+ t('assess: aplica el menor de los dos límites',E(`assess({kcal:359,p:76,serv:15}).grams`)===45);
+ t('assess: a 60 g de proteína solo aplica el límite de raciones',E(`assess({kcal:350,p:60,serv:25}).grams`)===75);
+ t('assess: sin ración declarada mantiene el límite de concentrados',E(`assess({kcal:359,p:76}).grams`)===60);
  // csv
  const r=E(`parseCSV(['a;b','"x;y";2'].join(String.fromCharCode(13,10)))`);
  t('csv: separador ; y comillas',r.length===2&&r[1][0]==='x;y'&&r[1][1]==='2');
