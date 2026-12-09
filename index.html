@@ -358,21 +358,21 @@ V.datos=()=>{
   ${profileCard()}
   <div class="card" id="aiSettings"><h2>Activar IA</h2>
   <p>Fotos: ${aiLabel('v')} · Coach: ${aiLabel('c')}</p>
-  <details><summary>Usar Google con mi clave gratuita</summary>
+  <details id="aiGoogle"><summary>Usar Google con mi clave gratuita</summary>
   <p>Google recibe la foto que analices. Si usas el Coach, recibe tu pregunta y un resumen de tus datos de salud.</p>
   <label for="googleKey">Clave de Google</label><input id="googleKey" type="password" autocomplete="off" placeholder="Pega tu clave de Google">
-  <small>${S.ai.gKey?'Puedes usar la clave guardada o pegar otra. ':''}La clave se guarda en este dispositivo y queda fuera de las copias.</small>
-  <button data-act="gtest">Probar clave</button><button data-act="gactivate">Activar con Google</button></details>
-  <details><summary>Usar mi ordenador</summary><p>Tu ordenador analiza las fotos y responde al Coach. Debe estar encendido y conectado.</p>
-  <label for="pcUrl">Dirección de tu ordenador</label><input id="pcUrl" value="${esc(S.ai.url)}"><button data-act="pcactivate">Conectar con mi ordenador</button></details>
-  <button data-act="aioff">Desactivar IA</button>
-  <details><summary>Opciones avanzadas</summary>
+  <p class="sub">${S.ai.gKey?'Puedes usar la clave guardada o pegar otra. ':''}La clave se guarda en este dispositivo y queda fuera de las copias.</p>
+  <button class="full" data-act="gtest">Probar clave</button><button class="pri full" data-act="gactivate">Activar con Google</button></details>
+  <details id="aiComputer"><summary>Usar mi ordenador</summary><p>Tu ordenador analiza las fotos y responde al Coach. Debe estar encendido y conectado.</p>
+  <label for="pcUrl">Dirección de tu ordenador</label><input id="pcUrl" value="${esc(S.ai.url)}"><button class="pri full" data-act="pcactivate">Conectar con mi ordenador</button></details>
+  <button class="full" data-act="aioff">Desactivar IA</button>
+  <details id="aiAdvanced"><summary>Opciones avanzadas</summary>
   <label>Calcular calorías con foto</label><select data-act-change="ai" data-k="vp">${[['ollama','Mi ordenador'],['gemini','Google'],['none','Desactivado']].map(([v,n])=>`<option value="${v}" ${S.ai.vp===v?'selected':''}>${n}</option>`).join('')}</select>
   <label>Coach (preguntas sobre tu progreso)</label><select data-act-change="ai" data-k="cp">${[['ollama','Mi ordenador'],['gemini','Google'],['none','Desactivado']].map(([v,n])=>`<option value="${v}" ${S.ai.cp===v?'selected':''}>${n}</option>`).join('')}</select>
   <label>Modelo para fotos</label><input data-act-change="ai" data-k="model" value="${esc(S.ai.model)}">
   <label>Modelo para el Coach</label><input data-act-change="ai" data-k="chatModel" value="${esc(S.ai.chatModel)}">
   <button class="full" data-act="aitest">Probar conexión</button>
-  <details><summary>Guía de configuración (PC + iPhone)</summary><ol>
+  <details id="aiGuide"><summary>Guía de configuración (PC + iPhone)</summary><ol>
   <li>Instala Ollama (ollama.com) y descarga los modelos: <code>ollama pull qwen2.5vl:3b</code> (fotos) y <code>ollama pull qwen2.5:3b</code> (chat).</li>
   <li>Variables de entorno de Windows: <code>OLLAMA_ORIGINS</code> = <code>https://likegonza.github.io</code> y <code>OLLAMA_HOST</code> = <code>0.0.0.0</code>. Reinicia Ollama.</li>
   <li>Instala Tailscale (gratis) en el PC y en el iPhone con la misma cuenta y activa HTTPS en su panel.</li>
@@ -519,6 +519,31 @@ const aiReady=k=>{const p=S.ai[k+'p'];return p==='gemini'?!!S.ai.gKey:p==='ollam
 function aiLabel(kind){
   if(!aiReady(kind))return 'Desactivado';
   return S.ai[kind+'p']==='gemini'?'Google':'Mi ordenador';
+}
+async function checkComputer(activate){
+  const input=$('#pcUrl'), address=input.value.trim(), state=S;
+  let url;
+  try{
+    if(!/^https:\/\//i.test(address))throw new Error();
+    url=new URL(address);
+    if(url.username||url.password||url.search||url.hash)throw new Error();
+  }catch{return alert('Escribe la dirección de tu ordenador empezando por https://, sin claves ni parámetros.')}
+  const base=url.href.replace(/\/+$/,'');
+  let names;
+  try{
+    const response=await fetch(base+'/api/tags',{signal:tmo(15000),redirect:'error'});
+    if(!response.ok)return alert('El ordenador respondió, pero no permitió consultar los modelos. Comprueba la dirección y los permisos de Ollama.');
+    const data=await response.json();
+    if(!Array.isArray(data.models))throw new Error();
+    names=data.models.map(model=>model.name);
+  }catch{return alert('No se pudo consultar Ollama. Revisa la dirección, enciende el ordenador y comprueba que Ollama y Tailscale estén abiertos.')}
+  if(!input.isConnected||S!==state||input.value.trim()!==address)return;
+  const has=model=>names.some(name=>typeof name==='string'&&(name===model||name.split(':')[0]===model));
+  const missing=[['fotos',S.ai.model],['Coach',S.ai.chatModel]].filter(([,model])=>!has(model));
+  if(missing.length)return alert('Conexión correcta. Falta instalar el modelo para '+missing.map(([use,model])=>use+' ('+model+')').join(' y ')+'.');
+  if(!activate)return alert('Conexión correcta. Los modelos para fotos y Coach están disponibles.');
+  Object.assign(S.ai,{url:base,vp:'ollama',cp:'ollama'});
+  save();render();toast('Ordenador conectado');
 }
 async function checkGoogle(target){
   const input=$('#googleKey'), state=S, typed=input.value, key=typed.trim()||S.ai.gKey, model=S.ai.gModel;
@@ -903,7 +928,9 @@ const TABS=[['hoy','🏠','Hoy'],['entreno','🏋️','Entreno'],['cuerpo','⚖�
 let lastTab=tab;const noKeep=new Set();
 function render(){const same=lastTab===tab;lastTab=tab;const keep={};if(same)document.querySelectorAll('#app [id]').forEach(e=>{if(e.matches('input,select,textarea')&&e.type!=='file')keep[e.id]=e.value});const aid=document.activeElement?.id;
   $('#nav').innerHTML=TABS.map(([k,i,n])=>`<button class="${tab===k?'on':''}" data-act="go" data-t="${k}"${tab===k?' aria-current="page"':''}><span>${ICON[k]||i}</span>${n}</button>`).join('');
+  const openAiSections=same&&tab==='datos'?[...document.querySelectorAll('#aiSettings details[open]')].map(section=>section.id):[];
   $('#app').innerHTML=V[tab]();
+  for(const id of openAiSections)document.getElementById(id).open=true;
   if(tab==='entreno'){const f=document.querySelector('[data-p="mma.focus"]');if(f)f.value=draft.mma.focus}
   for(const id in keep){const e=document.getElementById(id);if(e&&!noKeep.has(id)&&e.value!==keep[id])e.value=keep[id]}noKeep.clear();
   if(aid){const e=document.getElementById(aid);if(e&&e.focus)try{e.focus({preventScroll:true})}catch(_){}}}
@@ -1013,7 +1040,7 @@ Object.assign(A,{
  cclear:()=>{if(confirm('¿Borrar la conversación con el Coach?')){S.chat=[];save();render()}},
  gtest:()=>checkGoogle(),
  gactivate:()=>checkGoogle('both'),
- pcactivate:()=>{const url=$('#pcUrl').value.trim();if(!url)return toast('Escribe la dirección de tu ordenador');Object.assign(S.ai,{url,vp:'ollama',cp:'ollama'});save();render()},
+ pcactivate:()=>checkComputer(true),
  aioff:()=>{S.ai.vp=S.ai.cp='none';save();render()},
  aisettings:()=>{tab='datos';render();$('#aiSettings').scrollIntoView()},
  fmode:e=>{fMode=e.dataset.v;render()},
@@ -1029,11 +1056,7 @@ Object.assign(A,{
    if(!items.length)return toast('Añade algún alimento');const n=new Date();
    S.food.push({id:uid(),date:foodDate,time:pad(n.getHours())+':'+pad(n.getMinutes()),meal:fd.meal,items,photo:fd.photo,src:fd.src});save();aiTok++;aiCtl&&aiCtl.abort();fd=newFD();aiState='';toast('Comida guardada ✓');render()},
  fdelm:e=>{if(confirm('¿Borrar esta comida?')){S.food=S.food.filter(x=>x.id!==e.dataset.id);save();render()}},
- aitest:async()=>{const b=aiBase();if(!b)return toast('Pon primero la dirección');
-   if(location.protocol==='https:'&&b.startsWith('http://')&&!/localhost|127\.0\.0\.1/.test(b))return alert('Esta app va por https y el navegador bloquea direcciones http://. Usa una dirección https (Tailscale Serve, paso 4 de la guía).');
-   try{const r=await fetch(b+'/api/tags',{signal:tmo(15000)}),j=await r.json(),names=(j.models||[]).map(m=>m.name);
-     {const has=m=>names.some(n=>n===m||n.split(':')[0]===m);alert('✓ Conectado.\nVisión ('+S.ai.model+'): '+(has(S.ai.model)?'disponible':'NO instalado')+'\nChat ('+S.ai.chatModel+'): '+(has(S.ai.chatModel)?'disponible':'NO instalado')+'\nInstalados: '+(names.join(', ')||'ninguno'))}
-   }catch(e){alert('No se pudo conectar.\nRevisa: dirección correcta, Ollama abierto, Tailscale activo en el iPhone y OLLAMA_ORIGINS.\n\n'+e.message)}}
+ aitest:()=>checkComputer(false)
 });
 document.addEventListener('input',e=>{const t=e.target,p=t.dataset?.fp;if(p&&!t.dataset.sc){setPath(fd,p,t.value);const m=p.match(/^items\.(\d+)\.(kcal|p|c|f)$/);if(m&&fd.items[+m[1]])delete fd.items[+m[1]].base}});
 document.addEventListener('change',async e=>{const t=e.target,p=t.dataset?.fp;
