@@ -351,8 +351,9 @@ V.salud=()=>{
   <button class="full" data-act="addsup">+ Añadir</button></div>`};
 
 V.datos=()=>{
-  const n=S.weights.length+S.workouts.length+S.sleep.length+S.checkins.length;
-  return`<h1>Datos</h1><div class="sub">Todo se guarda solo en este dispositivo. ${n} registros.</div>
+  const n=S.weights.length+S.workouts.length+S.sleep.length+S.checkins.length+S.food.length
+    +Object.values(S.water).filter(ml=>ml>0).length+S.tpl.length+S.shop.items.length;
+  return`<h1>Datos</h1><div class="sub">Todo se guarda solo en este dispositivo. ${n} ${n===1?'registro':'registros'}.</div>
   <div class="card"><h2>Apariencia</h2><div class="seg">${[['auto','Automático'],['light','Claro'],['dark','Noche']].map(([k,n])=>`<button class="${(localStorage.getItem('vitalis_theme')||'auto')===k?'on':''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div></div>
   ${profCard()}
   ${profileCard()}
