@@ -1,6 +1,6 @@
 {
-  "name": "Vitalis",
-  "short_name": "Vitalis",
+  "name": "HOYsumo",
+  "short_name": "HOYsumo",
   "description": "Entreno, peso, sueño y suplementos en un solo sitio",
   "start_url": "./index.html",
   "display": "standalone",

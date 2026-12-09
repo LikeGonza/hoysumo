@@ -1,6 +1,6 @@
-<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vitalis · tests</title>
+<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HOYsumo · tests</title>
 <body style="font:15px system-ui;padding:16px;max-width:720px;margin:auto">
-<h1>Tests de Vitalis</h1>
+<h1>Tests de HOYsumo</h1>
 <p>Solo ejecutan funciones puras (no guardan nada). Abre esta página y mira si todo sale en verde.</p>
 <pre id="out">Cargando…</pre>
 <iframe id="f" src="index.html" style="display:none"></iframe>
@@ -39,6 +39,10 @@ f.onload=async()=>{const W=f.contentWindow,E=s=>W.eval(s);let ok=0,bad=0;const L
  // csv
  const r=E(`parseCSV(['a;b','"x;y";2'].join(String.fromCharCode(13,10)))`);
  t('csv: separador ; y comillas',r.length===2&&r[1][0]==='x;y'&&r[1][1]==='2');
+ // Copia anterior al cambio de nombre: el lector usa el contenido del archivo.
+ const legacyFile=new File([JSON.stringify({weights:[],workouts:[],food:[{date:'2026-12-09',meal:'desayuno',items:[{name:'Manzana',g:100,kcal:52}]}]})],'vitalis-2026-12-09.json',{type:'application/json'});
+ const restored=W.eval('norm')(await W.eval('readBackupFile')(legacyFile));
+ t('restauración: abre una copia vitalis-*.json y conserva su comida',restored.food[0]?.items[0]?.name==='Manzana'&&restored.food[0].items[0].kcal===52);
  // cifrado
  const o=JSON.parse(await E(`encryptText('hola','clave123')`));
  t('cifrado: ida y vuelta',await E(`decryptObj(${JSON.stringify(o)},'clave123')`)==='hola');

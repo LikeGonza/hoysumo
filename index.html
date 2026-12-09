@@ -7,10 +7,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Vitalis">
+<meta name="apple-mobile-web-app-title" content="HOYsumo">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>Vitalis</title>
+<title>HOYsumo</title>
 <style>
 :root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--card2:#f2f2f7;--line:rgba(60,60,67,.18);--tx:#000;--mut:rgba(60,60,67,.6);--ac:#007aff;--ok:#34c759;--warn:#ff9500;--bad:#ff3b30;--blue:#007aff;--onac:#fff;--navbg:rgba(249,249,249,.88);--sh:0 1px 3px rgba(0,0,0,.12)}
 :root[data-theme=dark]{color-scheme:dark;--bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--line:rgba(84,84,88,.65);--tx:#fff;--mut:rgba(235,235,245,.6);--ac:#0a84ff;--ok:#30d158;--warn:#ff9f0a;--bad:#ff453a;--blue:#0a84ff;--navbg:rgba(28,28,30,.88);--sh:none}
@@ -387,8 +387,8 @@ V.datos=()=>{
   <button class="full" data-act="imcsv" style="margin-top:8px">Traer entrenos de otras apps (Hevy, Strong)</button><input type="file" id="imc" accept=".csv,text/csv" hidden>
   <div class="sub" style="margin-top:8px">Haz una copia de vez en cuando y guárdala en Archivos o iCloud: si cambias de móvil o borras los datos de Safari, la restauras aquí con «Restaurar copia». La copia es de la persona que estás usando ahora.</div></div>
   <div class="card"><h2>Descargar mis datos para Excel</h2><div class="row wrap"><button data-act="excsv" data-v="weights">Peso</button><button data-act="excsv" data-v="workouts">Entrenos</button><button data-act="excsv" data-v="sleep">Sueño</button></div></div>
-  <div class="card"><h2>Compartir Vitalis</h2><div class="sub" style="margin:0 0 8px">Envía la app a amigos o familia. Cada persona la abre en su móvil y tiene sus propios datos: nadie ve los tuyos.</div><button class="full" data-act="shareapp">Compartir enlace</button></div>
-  <div class="card"><h2>Privacidad</h2><div class="sub" style="margin:0">Tus datos se guardan solo en este dispositivo. No hay cuentas ni servidor. Solo salen de aquí si tú activas Gemini (la foto o un resumen del Coach va a Google), buscas un producto (Open Food Facts) o consultas precios de la comunidad (Open Prices).</div></div>
+  <div class="card"><h2>Compartir HOYsumo</h2><div class="sub" style="margin:0 0 8px">Envía la app a amigos o familia. Cada persona la abre en su móvil y tiene sus propios datos: nadie ve los tuyos.</div><button class="full" data-act="shareapp">Compartir enlace</button></div>
+  <div class="card"><h2>Privacidad</h2><div class="sub" style="margin:0">HOYsumo guarda tus datos en este dispositivo. No hay cuentas ni servidor. Solo salen de aquí si tú activas Gemini (la foto o un resumen del Coach va a Google), buscas un producto (Open Food Facts) o consultas precios de la comunidad (Open Prices).</div></div>
   <div class="card"><h2>Copiar mis datos para ChatGPT u otra IA</h2><div class="sub">Copia un resumen de tus últimos 90 días para pegarlo en ChatGPT, Gemini u otra IA y preguntarle lo que quieras.</div><button class="full" data-act="exai">Copiar resumen</button></div>
   <div class="card"><h2>Zona peligrosa</h2><button class="full dng" data-act="wipe">Borrar todo (no se puede deshacer)</button></div>`};
 
@@ -597,7 +597,7 @@ function coachContext(){
   if(ck.length)L.push(`Chequeos 7d (1-5): energía ${av('energy')}, ánimo ${av('mood')}, estrés ${av('stress')}, fatiga muscular ${av('soreness')}.`);
   const td=tdeeEstimate();if(td.ok)L.push(`Gasto diario estimado: ~${Math.round(td.tdee/10)*10} kcal.`);
   return L.join('\n')}
-const coachSystem=()=>'Eres Vitalis Coach, un asistente de salud y rendimiento personal que habla en español. Usa SOLO los datos del usuario que aparecen abajo; si faltan datos, dilo y pregunta. Respuestas breves y concretas (unas 150 palabras como máximo salvo que pidan más), con pasos accionables. No inventes cifras. No diagnosticas ni recetas medicación; ante síntomas preocupantes recomienda consultar a un profesional sanitario.\n\nDATOS DEL USUARIO:\n'+coachContext();
+const coachSystem=()=>'Eres HOYsumo Coach, un asistente de salud y rendimiento personal que habla en español. Usa SOLO los datos del usuario que aparecen abajo; si faltan datos, dilo y pregunta. Respuestas breves y concretas (unas 150 palabras como máximo salvo que pidan más), con pasos accionables. No inventes cifras. No diagnosticas ni recetas medicación; ante síntomas preocupantes recomienda consultar a un profesional sanitario.\n\nDATOS DEL USUARIO:\n'+coachContext();
 let chatBusy=false,chatCtl=null,chatScroll=false;
 const CHIPS=['¿Cómo voy esta semana?','¿Por qué no avanzo con el peso?','Revisa mi sueño','¿Qué debería comer hoy para llegar a mis objetivos?','Dame un plan de entreno para esta semana','¿Qué ceno hoy según lo que me falta?','Hazme una lista de la compra saludable para mi objetivo','¿Qué suplementos tienen sentido para mí?'];
 const fmtMsg=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
@@ -626,7 +626,7 @@ V.coach=()=>{
   const ready=aiReady('c'),msgs=S.chat.map((m,i)=>`<div class="msg ${m.role==='user'?'u':'a'}"${i===S.chat.length-1&&m.role==='assistant'?' id="lastmsg"':''}>${fmtMsg(m.content)||'…'}</div>`).join('');
   const chips=!S.chat.length?`<div class="chips" style="margin-top:8px">${CHIPS.map((c,i)=>`<button class="chip" data-act="cchip" data-i="${i}">${esc(c)}</button>`).join('')}</div>`:'';
   const note=!ready?`<div class="card"><h2>Configura el Coach</h2><div class="sub" style="margin:0 0 8px">Elige un motor de IA para el Coach (Ollama en tu PC o Gemini con tu clave gratuita).</div><button class="pri full" data-act="go" data-t="datos" style="margin-top:0">Ir a Ajustes de IA</button></div>`:(S.ai.cp==='gemini'?'<div class="sub" style="font-size:13px">Con Gemini, cada pregunta envía a Google un resumen de tus datos de salud.</div>':'');
-  return`<h1>Coach</h1><div class="sub">Pregúntale por tu progreso. Usa tus datos de Vitalis. Orienta, no diagnostica.</div>${note}<div class="msgs">${msgs}</div>${chips}${S.chat.length?'<button class="sm ghost" data-act="cclear" style="margin-top:12px">Borrar conversación</button>':''}<div style="height:90px"></div>`};
+  return`<h1>Coach</h1><div class="sub">Pregúntale por tu progreso. Usa tus datos de HOYsumo. Orienta, no diagnostica.</div>${note}<div class="msgs">${msgs}</div>${chips}${S.chat.length?'<button class="sm ghost" data-act="cclear" style="margin-top:12px">Borrar conversación</button>':''}<div style="height:90px"></div>`};
 
 /* ---- Escáner de códigos de barras ---- */
 const loadScript=src=>new Promise((res,rej)=>{if(window.Html5Qrcode)return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('lector'));document.head.appendChild(s)});
@@ -698,8 +698,8 @@ const chosen=(on,k,v,t,sm)=>`<button class="choice ${on?'on':''}" data-act="obse
 V.onb=()=>{const d=ob.d,s=ob.step,pr=Math.round(s/5*100);
   const head=s>0?`<div class="obp"><i style="width:${pr}%"></i></div>`:'';
   let body='';
-  if(s===0)body=`<div style="font-size:56px;margin:10px 0">💪</div><h1>Bienvenido a Vitalis</h1><div class="sub">Responde unas preguntas rápidas y calcularé tus objetivos de calorías, proteína y entreno. Todo se queda en tu móvil.</div>
-    <div class="card"><div class="sub" style="margin:0;font-size:14px">Vitalis es una herramienta orientativa: <b>no sustituye a un médico ni a un dietista</b>. Si tienes alguna condición de salud, estás embarazada o has tenido un trastorno de la conducta alimentaria, consulta a un profesional antes de cambiar tu alimentación.</div></div>
+  if(s===0)body=`<div style="font-size:56px;margin:10px 0">💪</div><h1>Bienvenido a HOYsumo</h1><div class="sub">Responde unas preguntas rápidas y calcularé tus objetivos de calorías, proteína y entreno. Todo se queda en tu móvil.</div>
+    <div class="card"><div class="sub" style="margin:0;font-size:14px">HOYsumo es una herramienta orientativa: <b>no sustituye a un médico ni a un dietista</b>. Si tienes alguna condición de salud, estás embarazada o has tenido un trastorno de la conducta alimentaria, consulta a un profesional antes de cambiar tu alimentación.</div></div>
     <button class="pri full" data-act="obnext">Empezar</button><button class="ghost full" data-act="obskip">Saltar por ahora</button>`;
   if(s===1)body=`<h1>Sobre ti</h1><div class="sub">Con esto calculo cuántas calorías necesitas al día.</div><div class="card">
     <label>Nombre (opcional)</label><input data-ob="name" value="${esc(d.name)}" placeholder="¿Cómo te llamas?">
@@ -723,7 +723,7 @@ V.onb=()=>{const d=ob.d,s=ob.step,pr=Math.round(s/5*100);
     ${r.notes.map(n=>`<div class="ins w" style="margin-top:8px">${esc(n)}</div>`).join('')}</div>
     <div class="card"><h2>Puedes cambiar tus objetivos</h2><div class="row"><div><label>Calorías/día</label><input inputmode="numeric" data-ob="kcalO" value="${esc(kc)}"></div><div><label>Proteína (g)</label><input inputmode="numeric" data-ob="protO" value="${esc(pt)}"></div></div></div>
     <div class="sub" style="font-size:13px">Además: objetivo de ${p.daysWeek} entrenos por semana y ${String(p.sleepGoal).replace('.',',')} h de sueño. Puedes cambiar todo esto cuando quieras en Ajustes.</div>`}
-  const nav=s===0?'':`<div class="row" style="margin-top:14px"><button data-act="obback">Atrás</button><button class="pri" data-act="${s===5?'obfinish':'obnext'}">${s===5?'Empezar a usar Vitalis':(s===4?'Calcular mi plan':'Siguiente')}</button></div>`;
+  const nav=s===0?'':`<div class="row" style="margin-top:14px"><button data-act="obback">Atrás</button><button class="pri" data-act="${s===5?'obfinish':'obnext'}">${s===5?'Empezar a usar HOYsumo':(s===4?'Calcular mi plan':'Siguiente')}</button></div>`;
   return`<div class="onb">${head}${body}${nav}</div>`};
 
 function profileLine(L){const p=S.profile;if(!p||!p.height)return;
@@ -732,7 +732,7 @@ const backupCta=()=>{let last=null;try{last=localStorage.getItem('vitalis_bk')}c
   const n=S.weights.length+S.workouts.length+S.food.length+S.sleep.length;if(n<5)return'';
   const days=last?Math.round((new Date(today()+'T12:00:00')-new Date(last+'T12:00:00'))/864e5):null;if(days!=null&&days<14)return'';
   return`<div class="card"><h2>Guarda una copia de tus datos</h2><div class="sub" style="margin:0 0 8px">${last?`Hace ${days} días de tu última copia.`:'Todavía no tienes ninguna copia.'} Si cambias de móvil o se borran los datos de Safari, con la copia lo recuperas todo.</div><button class="pri full" data-act="exjson">Guardar copia ahora</button></div>`};
-const profileCta=()=>S.profile&&S.profile.done?'':'<div class="card"><h2>Personaliza Vitalis</h2><div class="sub" style="margin:0 0 8px">Responde unas preguntas y calculo tus objetivos de calorías, proteína y entreno.</div><button class="pri full" data-act="obstart" style="margin-top:0">Hacer el cuestionario</button></div>';
+const profileCta=()=>S.profile&&S.profile.done?'':'<div class="card"><h2>Personaliza HOYsumo</h2><div class="sub" style="margin:0 0 8px">Responde unas preguntas y calculo tus objetivos de calorías, proteína y entreno.</div><button class="pri full" data-act="obstart" style="margin-top:0">Hacer el cuestionario</button></div>';
 const profileCard=()=>{const p=S.profile,G=S.goals;
   return`<div class="card"><h2>Perfil y objetivos</h2>${p&&p.done?`<div class="item"><div class="t"><b>${p.name?esc(p.name):'Tu perfil'}</b><br><small>${new Date().getFullYear()-p.birthYear} años · ${p.height} cm · ${GOAL_TXT[p.goal]||''}</small></div></div>
   <div class="stats" style="margin-top:8px"><div class="stat"><b>${G.kcal}</b><small>kcal/día</small></div><div class="stat"><b>${G.protein} g</b><small>proteína</small></div><div class="stat"><b>${p.daysWeek}</b><small>entrenos/sem</small></div></div>`:'<div class="sub" style="margin:0">Aún no has hecho el cuestionario.</div>'}
@@ -925,6 +925,7 @@ function importWorkoutsCSV(txt){const rows=parseCSV(txt);if(rows.length<2)throw 
   let add=0,dup=0;for(const w of map.values()){if(S.workouts.some(x=>x.date===w.date&&String(x.name||'')===w.name&&(x.exercises||[]).length===w.exercises.length)){dup++;continue}S.workouts.push(w);add++}
   save();return{add,dup,skipped}}
 const b64e=u=>{let s='';u.forEach(b=>s+=String.fromCharCode(b));return btoa(s)},b64d=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function readBackupFile(file){return JSON.parse(await file.text())}
 async function encKey(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 async function encryptText(txt,pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),key=await encKey(pw,salt),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(txt)));return JSON.stringify({vitalisEnc:1,salt:b64e(salt),iv:b64e(iv),data:b64e(ct)})}
 async function decryptObj(o,pw){const key=await encKey(pw,b64d(o.salt));return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(o.iv)},key,b64d(o.data)))}
@@ -984,19 +985,19 @@ const A={
      ev.push(['BEGIN:VEVENT',`UID:vitalis-${k}@vitalis-app`,'SEQUENCE:'+Math.floor(Date.now()/1000),`DTSTAMP:${st}`,`DTSTART:${dd}T${h}${m}00`,'DURATION:PT15M','RRULE:FREQ=DAILY',`SUMMARY:${ics('💊 Suplementos · '+n)}`,`DESCRIPTION:${ics(l.map(x=>x.name+(x.dose?' '+x.dose:'')).join(', '))}`,url?`URL:${url}`:'','BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${ics('Toca tomar: '+l.map(x=>x.name).join(', '))}`,'TRIGGER:PT0S','END:VALARM','END:VEVENT'].filter(Boolean).join(CRLF))});
    if(!ev.length)return toast('Añade suplementos primero');
    const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Vitalis//ES','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].join(CRLF)+CRLF;
-   const file=new File([txt],'vitalis-recordatorios.ics',{type:'text/calendar'});
-   if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:'Recordatorios Vitalis'}).catch(()=>{});else download('vitalis-recordatorios.ics',txt,'text/calendar')},
+   const file=new File([txt],'hoysumo-recordatorios.ics',{type:'text/calendar'});
+   if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:'Recordatorios HOYsumo'}).catch(()=>{});else download('hoysumo-recordatorios.ics',txt,'text/calendar')},
  exhabits:()=>{const CRLF=String.fromCharCode(13,10),st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',dd=dstr(new Date()).replace(/-/g,''),url=location.protocol.startsWith('http')?location.href.split('#')[0]:'';
-   const H=[['peso','⚖️ Pésate en ayunas','0730'],['sueno','🌙 Anota cómo has dormido','0745'],['agua1','💧 Bebe agua','1100'],['agua2','💧 Bebe agua','1600'],['agua3','💧 Bebe agua','2000'],['comida','🍽️ Registra tu comida en Vitalis','2130']];
+   const H=[['peso','⚖️ Pésate en ayunas','0730'],['sueno','🌙 Anota cómo has dormido','0745'],['agua1','💧 Bebe agua','1100'],['agua2','💧 Bebe agua','1600'],['agua3','💧 Bebe agua','2000'],['comida','🍽️ Registra tu comida en HOYsumo','2130']];
    const ev=H.map(([k,t,hm])=>['BEGIN:VEVENT',`UID:vitalis-h-${k}@vitalis-app`,'SEQUENCE:'+Math.floor(Date.now()/1000),`DTSTAMP:${st}`,`DTSTART:${dd}T${hm}00`,'DURATION:PT10M','RRULE:FREQ=DAILY',`SUMMARY:${t}`,url?`URL:${url}`:'','BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${t}`,'TRIGGER:PT0S','END:VALARM','END:VEVENT'].filter(Boolean).join(CRLF));
-   const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Vitalis//ES','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].join(CRLF)+CRLF,file=new File([txt],'vitalis-habitos.ics',{type:'text/calendar'});
-   if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:'Hábitos Vitalis'}).catch(()=>{});else download('vitalis-habitos.ics',txt,'text/calendar')},
+   const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Vitalis//ES','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].join(CRLF)+CRLF,file=new File([txt],'hoysumo-habitos.ics',{type:'text/calendar'});
+   if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:'Hábitos HOYsumo'}).catch(()=>{});else download('hoysumo-habitos.ics',txt,'text/calendar')},
  exenc:async()=>{if(!(crypto&&crypto.subtle))return toast('Tu navegador no permite cifrar');const pw=prompt('Elige una contraseña para cifrar la copia. Si la olvidas, NO se puede recuperar.');if(!pw)return;if(pw.length<6)return toast('Mínimo 6 caracteres');const pw2=prompt('Repite la contraseña');if(pw!==pw2)return toast('Las contraseñas no coinciden');
-   const {ai,...rest}=S;let txt;try{txt=await encryptText(JSON.stringify(rest),pw)}catch(_){return toast('No se pudo cifrar')}const name=`vitalis-cifrada-${today()}.json`;let ok=false;
-   try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Copia cifrada de Vitalis'});ok=true}}catch(e){if(e&&e.name==='AbortError')return}
+   const {ai,...rest}=S;let txt;try{txt=await encryptText(JSON.stringify(rest),pw)}catch(_){return toast('No se pudo cifrar')}const name=`hoysumo-cifrada-${today()}.json`;let ok=false;
+   try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Copia cifrada de HOYsumo'});ok=true}}catch(e){if(e&&e.name==='AbortError')return}
    if(!ok)download(name,txt);try{localStorage.setItem('vitalis_bk',today())}catch(_){}toast('Copia cifrada lista ✓');render()},
- exjson:async()=>{const {ai,...rest}=S,txt=JSON.stringify(rest,null,1),name=`vitalis-${today()}.json`;let ok=false;
-   try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Copia de Vitalis'});ok=true}}catch(e){if(e&&e.name==='AbortError')return}
+ exjson:async()=>{const {ai,...rest}=S,txt=JSON.stringify(rest,null,1),name=`hoysumo-${today()}.json`;let ok=false;
+   try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Copia de HOYsumo'});ok=true}}catch(e){if(e&&e.name==='AbortError')return}
    if(!ok)download(name,txt);try{localStorage.setItem('vitalis_bk',today())}catch(_){}toast(ok?'Copia lista: elige «Guardar en Archivos»':'Copia descargada');render()},
  imjson:()=>$('#imf').click(),
  imcsv:()=>$('#imc').click(),
@@ -1004,9 +1005,9 @@ const A={
    if(k==='weights')rows=[['fecha','kg','cintura_cm','grasa_pct'],...sortD(S.weights).map(w=>[w.date,w.kg,w.waist,w.bf])];
    if(k==='sleep')rows=[['fecha','acostarse','levantarse','horas','calidad'],...sortD(S.sleep).map(s=>[s.date,s.bed,s.wake,(sleepMins(s)/60).toFixed(2),s.q])];
    if(k==='workouts'){rows=[['fecha','deporte','nombre','duracion_min','rpe','ejercicio','serie','kg','reps','distancia_km','pulsaciones']];sortD(S.workouts).forEach(w=>{if(w.type==='gym')(w.exercises||[]).forEach(e=>e.sets.forEach((s,i)=>rows.push([w.date,wSport(w).n,w.name,w.dur,w.rpe,e.name,i+1,s.kg,s.reps,'',''])));else rows.push([w.date,wSport(w).n,w.name,w.dur,w.rpe,w.mma?.focus||'','','',w.mma?.rounds||'',w.dist||'',w.hr||''])})}
-   download(`vitalis-${k}-${today()}.csv`,csv(rows),'text/csv')},
+   download(`hoysumo-${k}-${today()}.csv`,csv(rows),'text/csv')},
  exai:async()=>{const lim=addDays(today(),-89);const out={generado:today(),peso:S.weights.filter(x=>x.date>=lim),sueno:S.sleep.filter(x=>x.date>=lim).map(s=>({...s,horas:+(sleepMins(s)/60).toFixed(2)})),entrenos:S.workouts.filter(x=>x.date>=lim),checkins:S.checkins.filter(x=>x.date>=lim),suplementos:S.supps,cumplimiento_suplementos:Object.fromEntries(Object.entries(S.suppLog).filter(([d])=>d>=lim))};
-   const t=JSON.stringify(out,null,1);try{await navigator.clipboard.writeText(t);toast('Resumen copiado ✓')}catch(e){download('vitalis-resumen.json',t)}},
+   const t=JSON.stringify(out,null,1);try{await navigator.clipboard.writeText(t);toast('Resumen copiado ✓')}catch(e){download('hoysumo-resumen.json',t)}},
  wipe:()=>{if(confirm('¿Borrar TODOS los datos? No se puede deshacer.')&&confirm('Seguro del todo. Última confirmación.')){const a=S.ai;try{Object.keys(localStorage).filter(k=>k==='vitalis_prev'||k.startsWith('vitalis_corrupt_')||k==='vitalis_bk').forEach(k=>localStorage.removeItem(k))}catch(_){}S=blank();S.ai=a;save();render()}}
 };
 Object.assign(A,{
@@ -1034,7 +1035,7 @@ Object.assign(A,{
  profsw:e=>{try{localStorage.setItem('vitalis_active',e.dataset.id||'')}catch(_){return}location.reload()},
  profdel:e=>{const id=e.dataset.id,p=PROF.find(x=>x.id===id);if(!p||id===ACT)return;if(!confirm(`¿Borrar el perfil de ${p.name} y todos sus datos? No se puede deshacer.`))return;try{localStorage.removeItem('vitalis_p_'+id);localStorage.setItem('vitalis_profiles',JSON.stringify(PROF.filter(x=>x.id!==id)))}catch(_){}location.reload()},
  noinst:()=>{try{localStorage.setItem('vitalis_noinst','1')}catch(_){}render()},
- shareapp:async()=>{const url=location.href.split('#')[0],text='Vitalis: entrenos, peso, sueño, comida y coach de salud, gratis y privado.';try{if(navigator.share){await navigator.share({title:'Vitalis',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(url);toast('Enlace copiado ✓')}catch(_){prompt('Copia este enlace:',url)}},
+ shareapp:async()=>{const url=location.href.split('#')[0],text='HOYsumo: entrenos, peso, sueño, comida y coach de salud, gratis y privado.';try{if(navigator.share){await navigator.share({title:'HOYsumo',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(url);toast('Enlace copiado ✓')}catch(_){prompt('Copia este enlace:',url)}},
  water:e=>{const t=today();S.water[t]=Math.max(0,Math.min(10000,(S.water[t]||0)+(+e.dataset.d)));save();render()},
  ftab:e=>{fTab=e.dataset.v;render()},
  ...shopActs,...planActs,
@@ -1082,7 +1083,7 @@ document.addEventListener('input',e=>{const k=e.target.dataset?.ob;if(k&&ob)ob.d
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='shn'){e.preventDefault();A.shadd();return}if(e.key==='Enter'&&e.target.id==='shns'){e.preventDefault();A.shaddst();return}if(e.key==='Enter'&&e.target.id==='cin'){e.preventDefault();A.csend();return}if(e.key==='Enter'&&e.target.id==='fq'){e.preventDefault();A.fsearch()}if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('[role=checkbox]')){e.preventDefault();e.target.click()}});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el&&A[el.dataset.act])A[el.dataset.act](el)});
 document.addEventListener('input',e=>{const p=e.target.dataset?.p;if(p)setPath(draft,p,e.target.value)});
-document.addEventListener('change',e=>{const t=e.target;
+document.addEventListener('change',async e=>{const t=e.target;
   if(t.id==='imc'&&t.files&&t.files[0]){const f=t.files[0];t.value='';const r=new FileReader();r.onload=()=>{try{const x=importWorkoutsCSV(String(r.result));toast(`Importados ${x.add} entrenos${x.dup?` · ${x.dup} ya estaban`:''}`);render()}catch(_){alert('No he reconocido el archivo. Exporta tus entrenos desde Hevy o Strong en formato CSV (necesita columnas de fecha, ejercicio y repeticiones).')}};r.readAsText(f);return}
   
   if(t.dataset?.actChange==='pex'){progEx=t.value;noKeep.add('pex');render();return}
@@ -1091,8 +1092,8 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset?.actChange==='shstore'){S.shop.store=t.value;save();render();return}
   if(t.dataset?.actChange==='rtime'&&t.value){S.remind={...remTimes(),[t.dataset.k]:t.value};save();toast('Hora guardada');return}
   if(t.dataset?.p){setPath(draft,t.dataset.p,t.value);if(t.dataset.rr)render()}
-  if(t.id==='imf'&&t.files[0]){const f=t.files[0];t.value='';const r=new FileReader();r.onload=async()=>{try{let d=JSON.parse(r.result);if(d&&d.vitalisEnc){const pw=prompt('Esta copia está cifrada. Escribe su contraseña:');if(!pw)return;try{d=JSON.parse(await decryptObj(d,pw))}catch(_){return toast('Contraseña incorrecta o archivo dañado')}}
-      if(!Array.isArray(d.weights)||!Array.isArray(d.workouts))throw 0;if(confirm('Esto reemplazará tus datos actuales. ¿Continuar?')){try{localStorage.setItem('vitalis_prev',JSON.stringify(S))}catch(_){}const a=S.ai;S=norm(d);S.ai=a;save();toast('Restaurado ✓');render()}}catch(_){toast('Archivo no válido')}};r.readAsText(f)}});
+  if(t.id==='imf'&&t.files[0]){const f=t.files[0];t.value='';try{let d=await readBackupFile(f);if(d&&d.vitalisEnc){const pw=prompt('Esta copia está cifrada. Escribe su contraseña:');if(!pw)return;try{d=JSON.parse(await decryptObj(d,pw))}catch(_){return toast('Contraseña incorrecta o archivo dañado')}}
+      if(!Array.isArray(d.weights)||!Array.isArray(d.workouts))throw 0;if(confirm('Esto reemplazará tus datos actuales. ¿Continuar?')){try{localStorage.setItem('vitalis_prev',JSON.stringify(S))}catch(_){}const a=S.ai;S=norm(d);S.ai=a;save();toast('Restaurado ✓');render()}}catch(_){toast('Archivo no válido')}}});
 if(!S.profile&&!S.weights.length&&!S.workouts.length&&!S.food.length&&!S.sleep.length&&!S.supps.length)obStart();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
 let lastDay=today();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&today()!==lastDay){if(foodDate===lastDay)foodDate=today();if(draft.date===lastDay)draft.date=today();lastDay=today();render()}});

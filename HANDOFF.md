@@ -1,4 +1,4 @@
-# Vitalis · Documento de traspaso para el desarrollador (ChatGPT)
+# HOYsumo · Documento de traspaso para el desarrollador (ChatGPT)
 
 > Léelo entero antes de tocar código. Si algo no está claro, **pregunta antes de inventar**. Este documento está al día a 2026-12-09.
 
@@ -15,7 +15,7 @@ Trabajamos en equipo; la revisión existe para que el producto salga bien. **Nin
 - Español, frases cortas, sin jerga. Si necesitas que haga algo, dale **un solo paso cada vez, listo para copiar y pegar** (comandos en bloques de código). No le pidas decisiones técnicas: decide tú y explícalo en una línea.
 - Al terminar una tarea, entrega un **INFORME PARA CLAUDE** (formato en la sección 7) que el usuario pueda copiar tal cual y pegar a Claude.
 
-## 2. Qué es Vitalis
+## 2. Qué es HOYsumo
 App personal de salud y rendimiento, gratis, pensada para iPhone (y PC): entreno de cualquier deporte, peso, sueño, suplementos con recordatorios, comida con foto→calorías, escáner de código de barras, análisis de producto (semáforo), lista de la compra, plan de comidas, Coach de IA que responde sobre el progreso, y cuestionario inicial que calcula objetivos. **No es un producto médico**: nunca diagnostica; ante algo serio recomienda un profesional.
 
 ## 3. Restricciones (no negociables)
@@ -120,3 +120,29 @@ S = { v:1, created,
 
 ## 10. Prompt de arranque (para el usuario)
 Ver `CHATGPT_PROMPT.md` en la raíz del repositorio (listo para copiar y pegar).
+
+## Marca y compatibilidad
+La marca visible es **HOYsumo**. Conserva los identificadores de almacenamiento, cifrado, caché y calendario. El importador admite copias anteriores con el prefijo `vitalis-`. Las nuevas copias se llaman `hoysumo-AAAA-MM-DD.json`.
+
+### Correos de acceso previstos
+Nombre del remitente: **HOYsumo**. Asunto para ambas plantillas: **Tu código de acceso a HOYsumo**. Pendientes de configurar en Supabase.
+
+**Confirm sign up**
+```html
+<h2>Bienvenido a HOYsumo</h2>
+<p>Vuelve a la app y escribe estos seis dígitos para confirmar tu correo:</p>
+<p><strong>{{ .Token }}</strong></p>
+<p>El código caduca en 10 minutos y se puede usar una sola vez.</p>
+<p>Si prefieres entrar desde el navegador, <a href="{{ .ConfirmationURL }}">confirma tu correo y abre HOYsumo</a>.</p>
+<p>Si no has solicitado este acceso, puedes ignorar el mensaje.</p>
+```
+
+**Magic link or OTP**
+```html
+<h2>Entra en HOYsumo</h2>
+<p>Vuelve a la app y escribe estos seis dígitos para entrar en tu cuenta:</p>
+<p><strong>{{ .Token }}</strong></p>
+<p>El código caduca en 10 minutos y se puede usar una sola vez.</p>
+<p>Si prefieres entrar desde el navegador, <a href="{{ .ConfirmationURL }}">abre HOYsumo con este enlace</a>.</p>
+<p>Si no has solicitado este acceso, puedes ignorar el mensaje.</p>
+```
