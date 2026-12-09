@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="HOYsumo">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="logo-icono.svg">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>HOYsumo</title>
 <style>
@@ -251,7 +252,7 @@ V.hoy=()=>{
     return`<div class="slot ${k===curSlot()?'now':''}">${n}${k===curSlot()?' · ahora':''}</div>`+l.map(s=>`<div class="chk ${log[s.id]?'done':''}" data-act="tog" data-id="${s.id}" role="checkbox" tabindex="0" aria-checked="${!!log[s.id]}"><div class="box">${log[s.id]?'✓':''}</div><div class="t nm" style="flex:1">${esc(s.name)}<small style="color:var(--mut)"> ${esc(s.dose||'')}</small></div></div>`).join('')}).join('')
     :'<div class="sub">Aún no has añadido suplementos. Ve a <b>Sueño</b> → Suplementos.</div>';
   const sc=(k)=>`<div class="scale">${[1,2,3,4,5].map(v=>`<button class="${ck[k]===v?'on':''}" data-act="ci" data-k="${k}" data-v="${v}">${v}</button>`).join('')}</div>`;
-  return`<h1>Hoy</h1><div class="hello">${greet()} · ${fmtDate(t)}</div>${ringsCard()}${installCta()}${profileCta()}
+  return`<svg role="img" aria-label="HOYsumo" width="120" height="35" viewBox="0 0 344 100"><use href="logo-hoysumo.svg#marca"/></svg><h1>Hoy</h1><div class="hello">${greet()} · ${fmtDate(t)}</div>${ringsCard()}${installCta()}${profileCta()}
   <div class="card"><h2>Suplementos</h2>${supHtml}</div>
   ${foodCard()}
   ${waterCard()}
@@ -698,7 +699,7 @@ const chosen=(on,k,v,t,sm)=>`<button class="choice ${on?'on':''}" data-act="obse
 V.onb=()=>{const d=ob.d,s=ob.step,pr=Math.round(s/5*100);
   const head=s>0?`<div class="obp"><i style="width:${pr}%"></i></div>`:'';
   let body='';
-  if(s===0)body=`<div style="font-size:56px;margin:10px 0">💪</div><h1>Bienvenido a HOYsumo</h1><div class="sub">Responde unas preguntas rápidas y calcularé tus objetivos de calorías, proteína y entreno. Todo se queda en tu móvil.</div>
+  if(s===0)body=`<svg role="img" aria-label="HOYsumo" width="172" height="50" viewBox="0 0 344 100"><use href="logo-hoysumo.svg#marca"/></svg><h1>Bienvenido a HOYsumo</h1><div class="sub">Responde unas preguntas rápidas y calcularé tus objetivos de calorías, proteína y entreno. Todo se queda en tu móvil.</div>
     <div class="card"><div class="sub" style="margin:0;font-size:14px">HOYsumo es una herramienta orientativa: <b>no sustituye a un médico ni a un dietista</b>. Si tienes alguna condición de salud, estás embarazada o has tenido un trastorno de la conducta alimentaria, consulta a un profesional antes de cambiar tu alimentación.</div></div>
     <button class="pri full" data-act="obnext">Empezar</button><button class="ghost full" data-act="obskip">Saltar por ahora</button>`;
   if(s===1)body=`<h1>Sobre ti</h1><div class="sub">Con esto calculo cuántas calorías necesitas al día.</div><div class="card">
