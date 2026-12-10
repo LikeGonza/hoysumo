@@ -9,6 +9,8 @@ const out=document.getElementById('out'),f=document.getElementById('f');
 f.onload=async()=>{const W=f.contentWindow,E=s=>W.eval(s);let ok=0,bad=0;const L=[];
  const t=(n,c)=>{if(c){ok++;L.push('✅ '+n)}else{bad++;L.push('❌ '+n)}};
  // norm
+ t('Gemini: migra el modelo guardado',E("norm({ai:{gModel:'gemini-2.5-flash'}}).ai.gModel")==='gemini-3.5-flash-lite');
+ t('Gemini: conserva un modelo personalizado',E("norm({ai:{gModel:'modelo-personalizado'}}).ai.gModel")==='modelo-personalizado');
  const n=E(`norm({weights:[{date:'2026-01-01',kg:'75'},{date:'2026-01-02',kg:null},{date:'x',kg:5}],goals:{kcal:'2.5',protein:150},food:[{date:'2026-01-01',meal:'merienda',items:[{name:5,kcal:'a'}],photo:'data:image/png;base64,"><x>'}],profile:{birthYear:''}})`);
  t('norm: quita pesos inválidos',n.weights.length===1&&n.weights[0].kg===75);
  t('norm: kcal fuera de rango vuelve al valor por defecto',n.goals.kcal===2500);
