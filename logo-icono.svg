@@ -1,6 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="HOYsumo">
   <style>:root{--surface:#fff;--ink:#000;--blue:#007aff;--sun:#ff9500}@media(prefers-color-scheme:dark){:root{--surface:#1c1c1e;--ink:#fff;--blue:#0a84ff;--sun:#ff9f0a}}</style>
   <g id="icono"><rect width="100" height="100" rx="22" fill="var(--card,var(--surface,#fff))"/>
-  <path d="M37 49a13 13 0 0 1 26 0Z" fill="var(--warn,var(--sun,#ff9500))"/>
-  <path d="M29 30v41m42-41v41M29 53h42" fill="none" stroke="var(--ac,var(--blue,#007aff))" stroke-width="8" stroke-linecap="round"/></g>
+  <g transform="scale(.09766)"><path d="M 632 292 C 420 264, 312 368, 412 468 C 480 536, 564 524, 616 584 C 696 676, 576 776, 344 736" fill="none" stroke="var(--ac,var(--blue,#007aff))" stroke-width="114" stroke-linecap="round"/><circle cx="716" cy="324" r="68" fill="var(--warn,var(--sun,#ff9500))"/></g></g>
 </svg>
