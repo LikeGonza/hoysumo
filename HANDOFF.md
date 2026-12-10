@@ -26,7 +26,7 @@ App personal de salud y rendimiento, gratis, pensada para iPhone (y PC): entreno
 5. **Diseño estilo iOS** y **modo claro/noche**. Usa siempre las variables CSS existentes (`--bg --card --ac --ok --warn --bad --pur --mut --tx`). Nada de colores sueltos.
 6. **No romper los datos existentes.** Todo cambio de modelo exige compatibilidad hacia atrás (a través de `norm()`), y la copia de seguridad debe seguir funcionando.
 
-## 4. Estado actual (publicado en https://likegonza.github.io/vitalis/)
+## 4. Estado actual (publicado en https://likegonza.github.io/hoysumo/)
 Pestañas (ids internos entre paréntesis): **Hoy** (`hoy`), **Entreno** (`entreno`), **Peso** (`cuerpo`), **Comida** (`comida`), **Coach** (`coach`), **Sueño** (`salud`). Ajustes/datos con el engranaje (`datos`). Cuestionario inicial (`onb`) para usuarios nuevos.
 
 - **Hoy:** anillos de progreso, suplementos por franja, comida del día, agua, peso rápido, check-in diario, «Tu semana» (`weekCard`, racha), logros (`badges`), aviso de copia de seguridad (`backupCta`), guía de instalación en iPhone (`installCta`), lectura rápida (`insights`).
@@ -40,7 +40,7 @@ Pestañas (ids internos entre paréntesis): **Hoy** (`hoy`), **Entreno** (`entre
 - **Tests:** `tests.html` (17 pruebas de funciones puras; no guarda nada). Ábrelo en el navegador: debe salir todo en verde.
 
 ## 5. Arquitectura
-- **Repo:** `LikeGonza/vitalis` (público), GitHub Pages desde `main`, carpeta raíz.
+- **Repo:** `LikeGonza/hoysumo` (público), GitHub Pages desde `main`, carpeta raíz.
 - **Archivos:** `index.html` (toda la app: HTML+CSS+JS, sin build ni dependencias), `sw.js`, `manifest.webmanifest`, `icon-*.png`, `html5-qrcode.min.js` (terceros, Apache-2.0, escáner), `tests.html`, `HANDOFF.md`, `AGENTS.md`.
 - **Sin frameworks, sin npm, sin build.** Decisión consciente. Si crece demasiado, **consulta antes** de modularizar y mantén que se sirva como estático.
 - **Estado global `S`** en `localStorage`: `vitalis_v1` (persona principal) o `vitalis_p_<id>` (otras personas). Otras claves: `vitalis_theme`, `vitalis_profiles`, `vitalis_active`, `vitalis_bk` (fecha última copia), `vitalis_noinst`, `vitalis_prev` (copia previa a restaurar), `vitalis_corrupt_<ts>` (datos ilegibles conservados).
@@ -122,7 +122,7 @@ S = { v:1, created,
 Ver `CHATGPT_PROMPT.md` en la raíz del repositorio (listo para copiar y pegar).
 
 ## Marca y compatibilidad
-La marca visible es **HOYsumo**. Conserva los identificadores de almacenamiento, cifrado, caché y calendario. El importador admite copias anteriores con el prefijo `vitalis-`. Las nuevas copias se llaman `hoysumo-AAAA-MM-DD.json`.
+La marca visible es **HOYsumo**. Desde el 2026-12-10 el repositorio y el enlace son `hoysumo` (antes `vitalis`; el enlace antiguo da 404). Los datos siguen a salvo porque localStorage se guarda por dominio. Conserva los identificadores de almacenamiento, cifrado, caché y calendario. El importador admite copias anteriores con el prefijo `vitalis-`. Las nuevas copias se llaman `hoysumo-AAAA-MM-DD.json`.
 
 ### Correos de acceso previstos
 Nombre del remitente: **HOYsumo**. Asunto para ambas plantillas: **Tu código de acceso a HOYsumo**. Pendientes de configurar en Supabase.

@@ -4,8 +4,8 @@
 Eres el DESARROLLADOR del proyecto HOYsumo. Yo soy el dueño del producto y NO soy técnico: solo copio y pego lo que me des. Claude es el jefe de proyecto y revisa todo lo que entregues.
 
 1) Lee COMPLETO este documento (es tu guía; si no puedes abrir enlaces, dímelo y te pegaré su contenido):
-https://raw.githubusercontent.com/LikeGonza/vitalis/main/HANDOFF.md
-El código está en https://github.com/LikeGonza/vitalis (app publicada en https://likegonza.github.io/vitalis/). Toda la app es un único archivo index.html.
+https://raw.githubusercontent.com/LikeGonza/hoysumo/main/HANDOFF.md
+El código está en https://github.com/LikeGonza/hoysumo (app publicada en https://likegonza.github.io/hoysumo/). Toda la app es un único archivo index.html.
 
 2) Reglas clave: coste 0 €; iPhone primero; privacidad (nada de datos personales, claves ni URLs privadas en el repo); interfaz en español claro, sin jerga; diseño estilo iOS con modo claro/noche; no romper los datos de los usuarios (todo campo nuevo pasa por norm()); una rama y Pull Request por tarea, NUNCA push directo a main.
 
@@ -22,4 +22,4 @@ Si no pudiste verificar algo, dilo: es mejor que asumir que funciona.
 Copia su «INFORME PARA CLAUDE» y pégamelo aquí. Yo reviso el código y te digo «OK» o qué cambiar.
 
 ## Si ChatGPT no puede abrir enlaces
-Abre https://raw.githubusercontent.com/LikeGonza/vitalis/main/HANDOFF.md, selecciona todo, copia y pégaselo justo después del prompt.
+Abre https://raw.githubusercontent.com/LikeGonza/hoysumo/main/HANDOFF.md, selecciona todo, copia y pégaselo justo después del prompt.
