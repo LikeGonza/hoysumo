@@ -1,17 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 344 100" role="img" aria-label="HOYsumo">
   <style>:root{--surface:#fff;--ink:#000;--blue:#007aff;--sun:#ff9500}@media(prefers-color-scheme:dark){:root{--surface:#1c1c1e;--ink:#fff;--blue:#0a84ff;--sun:#ff9f0a}}</style>
   <g id="marca"><rect width="100" height="100" rx="22" fill="var(--card,var(--surface,#fff))"/>
-  <path d="M37 49a13 13 0 0 1 26 0Z" fill="var(--warn,var(--sun,#ff9500))"/>
-  <path d="M29 30v41m42-41v41M29 53h42" fill="none" stroke="var(--ac,var(--blue,#007aff))" stroke-width="8" stroke-linecap="round"/>
-  <g fill="none" stroke="var(--tx,var(--ink,#000))" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M117 32v36m23-36v36m-23-18h23"/>
-    <rect x="151" y="32" width="26" height="36" rx="13"/>
-    <path d="m185 32 13 19 13-19m-13 19v17"/>
-    <g stroke-width="4.6">
-      <path d="M234 46c-12-7-23 4-10 9l5 2c14 5 1 16-11 8"/>
-      <path d="M246 45v13c0 14 18 14 18 0V45m0 12v11"/>
-      <path d="M276 68V45m0 8c0-12 16-12 16 0v15m0-15c0-12 16-12 16 0v15"/>
-      <rect x="319" y="44" width="21" height="25" rx="10.5"/>
-    </g>
-  </g></g>
+  <g transform="scale(.09766)"><path d="M 632 292 C 420 264, 312 368, 412 468 C 480 536, 564 524, 616 584 C 696 676, 576 776, 344 736" fill="none" stroke="var(--ac,var(--blue,#007aff))" stroke-width="114" stroke-linecap="round"/><circle cx="716" cy="324" r="68" fill="var(--warn,var(--sun,#ff9500))"/></g>
+  <text x="114" y="66" font-family="-apple-system,BlinkMacSystemFont,'SF Pro Rounded','SF Pro Display',system-ui,'Segoe UI',Roboto,sans-serif" font-size="46" letter-spacing="-.5" fill="var(--tx,var(--ink,#000))"><tspan font-weight="800">HOY</tspan><tspan font-weight="600" fill="var(--ac,var(--blue,#007aff))">sumo</tspan></text></g>
 </svg>
