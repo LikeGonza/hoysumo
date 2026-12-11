@@ -99,7 +99,7 @@ nav button{gap:3px}
 .card>h2{display:flex;align-items:center;gap:6px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 button.sm.ghost{min-width:44px;min-height:40px}.scale button{min-height:44px}.chk:focus-visible,button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-#gear{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:14px;z-index:9;width:38px;height:38px;border-radius:50%;padding:0;background:var(--navbg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--ac);display:flex;align-items:center;justify-content:center;box-shadow:var(--sh)}
+#gear{position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:14px;z-index:9;width:38px;height:38px;border-radius:50%;padding:0;background:var(--navbg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--ac);display:flex;align-items:center;justify-content:center;box-shadow:var(--sh)}
 #gear svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .msgs{display:flex;flex-direction:column;gap:8px;margin-top:6px}
 .msg{max-width:88%;padding:10px 14px;border-radius:18px;font-size:16px;line-height:1.38;word-wrap:break-word}
@@ -111,7 +111,7 @@ button.sm.ghost{min-width:44px;min-height:40px}.scale button{min-height:44px}.ch
 .scbar{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;color:#fff}
 #qr-reader{flex:1;width:100%;overflow:hidden}.sch{color:#fff;text-align:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 nav[hidden],#gear[hidden]{display:none}
-.sports{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.sports::-webkit-scrollbar{display:none}
+.seg .sports{padding:0;margin:0}.fin{display:flex;justify-content:center;padding:22px 0 6px}.sports{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.sports::-webkit-scrollbar{display:none}
 .sports button{flex:none;border-radius:18px;padding:8px 14px;font-size:15px;background:var(--card2);color:var(--tx)}.sports button.on{background:var(--ac);color:#fff;font-weight:600}
 .choice{display:block;width:100%;text-align:left;background:var(--card);border:2px solid transparent;border-radius:14px;padding:14px 16px;margin-bottom:8px;color:var(--tx);box-shadow:var(--sh)}
 .choice b{display:block;font-size:17px}.choice small{color:var(--mut);font-size:14px}.choice.on{border-color:var(--ac)}
@@ -262,7 +262,7 @@ V.hoy=()=>{
     return`<div class="slot ${k===curSlot()?'now':''}">${n}${k===curSlot()?' · ahora':''}</div>`+l.map(s=>`<div class="chk ${log[s.id]?'done':''}" data-act="tog" data-id="${s.id}" role="checkbox" tabindex="0" aria-checked="${!!log[s.id]}"><div class="box">${log[s.id]?'✓':''}</div><div class="t nm" style="flex:1">${esc(s.name)}<small style="color:var(--mut)"> ${esc(s.dose||'')}</small></div></div>`).join('')}).join('')
     :'<div class="sub">Aún no has añadido suplementos. Ve a <b>Sueño</b> → Suplementos.</div>';
   const sc=(k)=>`<div class="scale">${[1,2,3,4,5].map(v=>`<button class="${ck[k]===v?'on':''}" data-act="ci" data-k="${k}" data-v="${v}">${v}</button>`).join('')}</div>`;
-  return`<svg class="marca" role="img" aria-label="HOYsumo" width="120" height="35" viewBox="0 0 344 100"><use href="logo-hoysumo.svg#marca"/></svg><h1>Hoy</h1><div class="hello">${greet()} · ${fmtDate(t)}</div>${ringsCard()}${installCta()}${profileCta()}
+  return`<h1>Hoy</h1><div class="hello">${greet()} · ${fmtDate(t)}</div>${ringsCard()}${installCta()}${profileCta()}
   <div class="card"><h2>Suplementos</h2>${supHtml}</div>
   ${foodCard()}
   ${S.showWater?waterCard():''}
@@ -274,7 +274,7 @@ V.hoy=()=>{
   ${weekCard()}
   ${badgeCard()}
   ${backupCta()}
-  <div class="card"><h2>Lo más importante ahora</h2>${insights()}</div>`};
+  <div class="card"><h2>Lo más importante ahora</h2>${insights()}</div><div class="fin"><svg class="marca" role="img" aria-label="HOYsumo" width="120" height="35" viewBox="0 0 344 100"><use href="logo-hoysumo.svg#marca"/></svg></div>`};
 
 V.entreno=()=>{
   const d=draft;
@@ -362,46 +362,37 @@ V.salud=()=>{
   <button class="full" data-act="addsup">+ Añadir</button></div>`};
 
 V.datos=()=>{
+  const th=localStorage.getItem('vitalis_theme')||'auto';
   const n=S.weights.length+S.workouts.length+S.sleep.length+S.checkins.length+S.food.length
     +Object.values(S.water).filter(ml=>ml>0).length+S.tpl.length+S.shop.items.length;
-  return`<h1>Datos</h1><div class="sub">Todo se guarda solo en este dispositivo. ${n} ${n===1?'registro':'registros'}.</div>
-  <div class="card"><h2>Apariencia</h2><div class="seg">${[['auto','Automático'],['light','Claro'],['dark','Noche']].map(([k,n])=>`<button class="${(localStorage.getItem('vitalis_theme')||'auto')===k?'on':''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div></div>
-  <div class="card"><h2>Contador de agua</h2><div class="sub" style="margin:0 0 8px">Un contador de vasos en la pantalla Hoy. Está oculto para mantener la app simple; actívalo si te sirve.</div><button class="full" data-act="togwater">${S.showWater?'Ocultar el contador de agua':'Mostrar el contador de agua en Hoy'}</button></div>
+  return`<h1>Ajustes</h1><div class="sub">Tus datos se guardan solo en este móvil. ${n} ${n===1?'registro':'registros'}.</div>
+  <div class="card"><h2>Pantalla</h2><div class="seg">${[['auto','Automático'],['light','Claro'],['dark','Noche']].map(([k,n])=>`<button class="${th===k?'on':''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div>
+  <button class="full" style="margin-top:10px" data-act="togwater">${S.showWater?'Ocultar el contador de agua':'Mostrar el contador de agua en Hoy'}</button></div>
   ${profCard()}
   ${profileCard()}
-  <div class="card" id="aiSettings"><h2>Activar IA</h2>
+  <div class="card" id="aiSettings"><h2>Coach e IA</h2>
   <p>Fotos: ${aiLabel('v')} · Coach: ${aiLabel('c')}</p>
-  <details id="aiGoogle"><summary>Usar Google con mi clave gratuita</summary>
+  <details id="aiGoogle"><summary>Activar con mi clave de Google (gratis)</summary>
   <p>Google recibe la foto que analices. Si usas el Coach, recibe tu pregunta y un resumen de tus datos de salud.</p>
   <label for="googleKey">Clave de Google</label><input id="googleKey" type="password" autocomplete="off" placeholder="Pega tu clave de Google">
   <p class="sub">${S.ai.gKey?'Puedes usar la clave guardada o pegar otra. ':''}La clave se guarda en este dispositivo y queda fuera de las copias.</p>
   <button class="full" data-act="gtest">Probar clave</button><button class="pri full" data-act="gactivate">Activar con Google</button></details>
-  <details id="aiComputer"><summary>Usar mi ordenador</summary><p>Tu ordenador analiza las fotos y responde al Coach. Debe estar encendido y conectado.</p>
-  <label for="pcUrl">Dirección de tu ordenador</label><input id="pcUrl" value="${esc(S.ai.url)}"><button class="pri full" data-act="pcactivate">Conectar con mi ordenador</button></details>
   <button class="full" data-act="aioff">Desactivar IA</button>
   <details id="aiAdvanced"><summary>Opciones avanzadas</summary>
-  <label>Calcular calorías con foto</label><select data-act-change="ai" data-k="vp">${[['ollama','Mi ordenador'],['gemini','Google'],['none','Desactivado']].map(([v,n])=>`<option value="${v}" ${S.ai.vp===v?'selected':''}>${n}</option>`).join('')}</select>
-  <label>Coach (preguntas sobre tu progreso)</label><select data-act-change="ai" data-k="cp">${[['ollama','Mi ordenador'],['gemini','Google'],['none','Desactivado']].map(([v,n])=>`<option value="${v}" ${S.ai.cp===v?'selected':''}>${n}</option>`).join('')}</select>
-  <label>Modelo para fotos</label><input data-act-change="ai" data-k="model" value="${esc(S.ai.model)}">
-  <label>Modelo para el Coach</label><input data-act-change="ai" data-k="chatModel" value="${esc(S.ai.chatModel)}">
-  <button class="full" data-act="aitest">Probar conexión</button>
-  <details id="aiGuide"><summary>Guía de configuración (PC + iPhone)</summary><ol>
-  <li>Instala Ollama (ollama.com) y descarga los modelos: <code>ollama pull qwen2.5vl:3b</code> (fotos) y <code>ollama pull qwen2.5:3b</code> (chat).</li>
-  <li>Variables de entorno de Windows: <code>OLLAMA_ORIGINS</code> = <code>https://likegonza.github.io</code> y <code>OLLAMA_HOST</code> = <code>0.0.0.0</code>. Reinicia Ollama.</li>
-  <li>Instala Tailscale (gratis) en el PC y en el iPhone con la misma cuenta y activa HTTPS en su panel.</li>
-  <li>En PowerShell del PC: <code>tailscale serve --bg 11434</code>. Pega aquí la dirección https que te dé.</li>
-  </ol><div class="sub" style="font-size:13px">El PC debe estar encendido con Ollama abierto. Con <code>OLLAMA_HOST=0.0.0.0</code>, Ollama acepta conexiones de tu red local: úsalo solo en redes de confianza.</div></details>
   <label>Modelo de Google</label><input data-act-change="ai" data-k="gModel" value="${esc(S.ai.gModel)}">
+  <details id="aiComputer"><summary>Usar mi ordenador (Ollama)</summary><p>Tu ordenador analiza las fotos y responde al Coach. Debe estar encendido y conectado.</p>
+  <label for="pcUrl">Dirección de tu ordenador</label><input id="pcUrl" value="${esc(S.ai.url)}"><button class="pri full" data-act="pcactivate">Conectar con mi ordenador</button><button class="full" data-act="aitest">Probar conexión</button></details>
   </details></div>
   <div class="card"><h2>Copia de seguridad</h2><button class="pri full" data-act="exjson">Guardar copia de mis datos</button>
   <button class="full" style="margin-top:8px" data-act="exenc">🔒 Copia protegida con contraseña</button>
   <button class="full" data-act="imjson">Recuperar mis datos desde una copia…</button><input type="file" id="imf" accept="application/json,.json" hidden>
+  <div class="sub" style="margin-top:8px">Guarda la copia en Archivos o iCloud. Si cambias de móvil o borras los datos de Safari, la recuperas aquí.</div>
+  <details style="margin-top:6px"><summary>Más opciones</summary>
   <button class="full" data-act="imcsv" style="margin-top:8px">Traer entrenos de otras apps (Hevy, Strong)</button><input type="file" id="imc" accept=".csv,text/csv" hidden>
-  <div class="sub" style="margin-top:8px">Haz una copia de vez en cuando y guárdala en Archivos o iCloud: si cambias de móvil o borras los datos de Safari, la restauras aquí con «Restaurar copia». La copia es de la persona que estás usando ahora.</div></div>
-  <div class="card"><h2>Descargar mis datos para Excel</h2><div class="row wrap"><button data-act="excsv" data-v="weights">Peso</button><button data-act="excsv" data-v="workouts">Entrenos</button><button data-act="excsv" data-v="sleep">Sueño</button></div></div>
-  <div class="card"><h2>Compartir HOYsumo</h2><div class="sub" style="margin:0 0 8px">Envía la app a amigos o familia. Cada persona la abre en su móvil y tiene sus propios datos: nadie ve los tuyos.</div><button class="full" data-act="shareapp">Compartir enlace</button></div>
-  <div class="card"><h2>Privacidad</h2><div class="sub" style="margin:0">HOYsumo guarda tus datos en este dispositivo. No hay cuentas ni servidor. Solo salen de aquí si tú activas Gemini (la foto o un resumen del Coach va a Google), buscas un producto (Open Food Facts) o consultas precios de la comunidad (Open Prices).</div></div>
-  <div class="card"><h2>Copiar mis datos para ChatGPT u otra IA</h2><div class="sub">Copia un resumen de tus últimos 90 días para pegarlo en ChatGPT, Gemini u otra IA y preguntarle lo que quieras.</div><button class="full" data-act="exai">Copiar resumen</button></div>
+  <div class="sub" style="margin:10px 0 6px">Descargar para Excel</div><div class="row wrap"><button data-act="excsv" data-v="weights">Peso</button><button data-act="excsv" data-v="workouts">Entrenos</button><button data-act="excsv" data-v="sleep">Sueño</button></div>
+  <button class="full" style="margin-top:8px" data-act="exai">Copiar resumen para otra IA</button></details></div>
+  <div class="card"><h2>Compartir HOYsumo</h2><button class="full" data-act="shareapp">Compartir enlace con amigos</button>
+  <div class="sub" style="margin-top:8px">Cada persona tiene sus propios datos: nadie ve los tuyos. Tus datos solo salen del móvil si activas Gemini o buscas un producto.</div></div>
   <div class="card"><h2>Zona peligrosa</h2><button class="full dng" data-act="wipe">Borrar todo (no se puede deshacer)</button></div>`};
 
 /* ============ comida ============ */
@@ -455,7 +446,7 @@ V.comida0=()=>{
   if(fMode==='foto')area=`<button class="pri full" data-act="fpick">📷 Hacer o elegir foto</button><input type="file" id="ffile" accept="image/*" hidden>${fd.photo?`<img class="ph" src="${fd.photo}">`:''}${aiState?`<div class="ins ${aiState.startsWith('⚠')?'w':''}" style="margin-top:10px">${esc(aiState)}</div>`:'<div class="sub" style="margin:10px 0 0;font-size:13px">La IA estima alimentos, gramos y macros. Es una aproximación: revísala antes de guardar.</div>'}`;
   if(fMode==='foto'&&!aiReady('v'))area=`<p>Para estimar esta comida a partir de una foto, activa la IA. También puedes añadir la comida a mano.</p><button data-act="aisettings">Activar IA</button><button data-act="fmode" data-v="manual">Añadir comida a mano</button>`;
   if(fMode==='buscar')area=`<button class="pri full" style="margin:0 0 12px" data-act="fscan">📷 Escanear código de barras</button><div class="row"><input id="fq" placeholder="Nombre o código de barras" value="${esc(lastQ)}"><button class="pri" data-act="fsearch" style="flex:none">${offBusy?'…':'Buscar'}</button></div>
-    ${offRes.map((r,i)=>`<div class="item"><div class="t">${DOT[assess(nutOf(r)).level]} ${esc(r.name)}<br><small>${r0(r.kcal)} kcal · P${r0(r.p)} C${r0(r.c)} G${r0(r.f)} <i>por 100 g</i></small></div><button class="sm" data-act="offadd" data-i="${i}">Añadir</button></div>`).join('')}<div class="sub" style="margin:8px 0 0;font-size:13px">Base de datos Open Food Facts (gratis). Tras añadir, ajusta los gramos.</div>`;
+    ${offRes.map((r,i)=>`<div class="item"><div class="t">${DOT[assess(nutOf(r)).level]} ${esc(r.name)}<br><small>${r0(r.kcal)} kcal · P${r0(r.p)} C${r0(r.c)} G${r0(r.f)} <i>por 100 g</i></small></div><button class="sm" data-act="offadd" data-i="${i}">Añadir</button></div>`).join('')}<div class="sub" style="margin:8px 0 0;font-size:13px">Tras añadir, ajusta los gramos.</div>`;
   if(fMode==='manual')area=`<button class="full" data-act="fadd">+ Añadir alimento a mano</button>`;
   const rec=recents.length?`<div class="lab">Frecuentes</div><div class="chips">${recents.map((r,i)=>`<button class="chip" data-act="recent" data-i="${i}">${esc(r.name)}</button>`).join('')}</div>`:'';
   const editor=fd.items.map((it,i)=>`<div class="card sub-card"><div class="row"><input data-fp="items.${i}.name" value="${esc(it.name)}"><button class="sm ghost dng" data-act="fdel" data-i="${i}" style="flex:none">✕</button></div>
@@ -652,7 +643,7 @@ async function chatStream(hist,onTok){const sys=coachSystem();
     await streamLines(r,l=>{l=l.trim();if(!l)return;try{const o=JSON.parse(l);if(o.message?.content)onTok(o.message.content)}catch(_){}})}}
 async function chatAsk(text){
   text=(text||'').trim();if(chatBusy||!text)return;const urg=urgenciaCoach(text);if(urg){S.chat.push({role:'user',content:text},{role:'assistant',content:urg});if(S.chat.length>40)S.chat=S.chat.slice(-40);save();chatScroll=true;render();return}
-  if(!aiReady('c')){toast('Configura el Coach en Datos → IA');return}
+  if(!aiReady('c')){toast('Configura el Coach en Ajustes → IA');return}
   S.chat.push({role:'user',content:text});const a={role:'assistant',content:''};S.chat.push(a);if(S.chat.length>40)S.chat=S.chat.slice(-40);
   let hist=S.chat.slice(0,-1).slice(-8).map(m=>({role:m.role,content:m.content}));while(hist.length&&hist[0].role!=='user')hist.shift();
   chatBusy=true;chatScroll=true;chatCtl=new AbortController();render();
