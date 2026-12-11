@@ -99,7 +99,7 @@ nav button{gap:3px}
 .card>h2{display:flex;align-items:center;gap:6px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 button.sm.ghost{min-width:44px;min-height:40px}.scale button{min-height:44px}.chk:focus-visible,button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-#gear{position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:14px;z-index:9;width:38px;height:38px;border-radius:50%;padding:0;background:var(--navbg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--ac);display:flex;align-items:center;justify-content:center;box-shadow:var(--sh)}
+#gear{position:absolute;top:calc(env(safe-area-inset-top) + 22px);right:14px;z-index:9;width:38px;height:38px;border-radius:50%;padding:0;background:var(--navbg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--ac);display:flex;align-items:center;justify-content:center;box-shadow:var(--sh)}
 #gear svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .msgs{display:flex;flex-direction:column;gap:8px;margin-top:6px}
 .msg{max-width:88%;padding:10px 14px;border-radius:18px;font-size:16px;line-height:1.38;word-wrap:break-word}
@@ -111,7 +111,7 @@ button.sm.ghost{min-width:44px;min-height:40px}.scale button{min-height:44px}.ch
 .scbar{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;color:#fff}
 #qr-reader{flex:1;width:100%;overflow:hidden}.sch{color:#fff;text-align:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 nav[hidden],#gear[hidden]{display:none}
-.seg .sports{padding:0;margin:0}.fin{display:flex;justify-content:center;padding:22px 0 6px}.sports{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.sports::-webkit-scrollbar{display:none}
+.hcoach{display:flex;align-items:center;gap:10px}.hcoach svg{width:34px;height:34px;flex:none}.seg .sports{padding:0;margin:0}.steps{margin:0;padding-left:22px}.steps li{margin:6px 0;line-height:1.4}.fin{display:flex;justify-content:center;padding:22px 0 6px}.sports{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.sports::-webkit-scrollbar{display:none}
 .sports button{flex:none;border-radius:18px;padding:8px 14px;font-size:15px;background:var(--card2);color:var(--tx)}.sports button.on{background:var(--ac);color:#fff;font-weight:600}
 .choice{display:block;width:100%;text-align:left;background:var(--card);border:2px solid transparent;border-radius:14px;padding:14px 16px;margin-bottom:8px;color:var(--tx);box-shadow:var(--sh)}
 .choice b{display:block;font-size:17px}.choice small{color:var(--mut);font-size:14px}.choice.on{border-color:var(--ac)}
@@ -274,7 +274,7 @@ V.hoy=()=>{
   ${weekCard()}
   ${badgeCard()}
   ${backupCta()}
-  <div class="card"><h2>Lo más importante ahora</h2>${insights()}</div><div class="fin"><svg class="marca" role="img" aria-label="HOYsumo" width="120" height="35" viewBox="0 0 344 100"><use href="logo-hoysumo.svg#marca"/></svg></div>`};
+  <div class="card"><h2>Lo más importante ahora</h2>${insights()}</div>`};
 
 V.entreno=()=>{
   const d=draft;
@@ -383,6 +383,7 @@ V.datos=()=>{
   <details id="aiComputer"><summary>Usar mi ordenador (Ollama)</summary><p>Tu ordenador analiza las fotos y responde al Coach. Debe estar encendido y conectado.</p>
   <label for="pcUrl">Dirección de tu ordenador</label><input id="pcUrl" value="${esc(S.ai.url)}"><button class="pri full" data-act="pcactivate">Conectar con mi ordenador</button><button class="full" data-act="aitest">Probar conexión</button></details>
   </details></div>
+  <div class="card"><h2>Instalar la app en el iPhone</h2><ol class="steps"><li>Abre el enlace de HOYsumo en <b>Safari</b> (no vale Chrome).</li><li>Toca el botón <b>Compartir</b>: el cuadrado con una flecha hacia arriba, abajo en la pantalla.</li><li>Baja y toca <b>«Añadir a pantalla de inicio»</b>.</li><li>Toca <b>«Añadir»</b> arriba a la derecha. ¡Listo! Ya la tienes como una app más.</li></ol><div class="sub" style="margin-top:8px">En Android: en Chrome, toca los tres puntos y elige «Instalar app».</div></div>
   <div class="card"><h2>Copia de seguridad</h2><button class="pri full" data-act="exjson">Guardar copia de mis datos</button>
   <button class="full" style="margin-top:8px" data-act="exenc">🔒 Copia protegida con contraseña</button>
   <button class="full" data-act="imjson">Recuperar mis datos desde una copia…</button><input type="file" id="imf" accept="application/json,.json" hidden>
@@ -685,7 +686,7 @@ V.coach=()=>{
   const chips=!S.chat.length?`<div class="chips" style="margin-top:8px">${CHIPS.map((c,i)=>`<button class="chip" data-act="cchip" data-i="${i}">${esc(c)}</button>`).join('')}</div>`:'';
   const note=!ready?`<div class="card"><h2>Configura el Coach</h2><div class="sub" style="margin:0 0 8px">Elige un motor de IA para el Coach (Ollama en tu PC o Gemini con tu clave gratuita).</div><button class="pri full" data-act="go" data-t="datos" style="margin-top:0">Ir a Ajustes de IA</button></div>`:(S.ai.cp==='gemini'?'<div class="sub" style="font-size:13px">Con Gemini, cada pregunta envía a Google un resumen de tus datos de salud.</div>':'');
   const nameCard=S.coachName?'':`<div class="card"><h2>¿Cómo quieres llamar a tu coach?</h2><div class="sub" style="margin:0 0 8px">Ponle el nombre que quieras. Lo usará para hablarte.</div><input id="cname" maxlength="20" placeholder="Por ejemplo: Leo" autocomplete="off"><div class="row" style="margin-top:10px;gap:8px"><button class="pri" data-act="csavename" style="margin-top:0">Guardar</button><button class="sm ghost" data-act="cskipname">Dejarlo como «Coach»</button></div></div>`;
-  return`<h1>${esc(S.coachName||'Coach')}</h1><div class="sub">Tu coach de salud: directo y sin rodeos. Usa tus datos de HOYsumo. No sustituye a un médico.</div>${nameCard}${note}<div class="msgs">${msgs}</div>${propCard()}${chips}${S.chat.length?'<button class="sm ghost" data-act="cclear" style="margin-top:12px">Borrar conversación</button>':''}${S.coachName?'<button class="sm ghost" data-act="crename" style="margin-top:12px">Cambiar nombre del coach</button>':''}<div style="height:90px"></div>`};
+  return`<h1 class="hcoach"><svg role="img" aria-label="HOYsumo" viewBox="0 0 100 100"><use href="logo-icono.svg#icono"/></svg>${esc(S.coachName||'Coach')}</h1><div class="sub">Tu coach de salud: directo y sin rodeos. Usa tus datos de HOYsumo. No sustituye a un médico.</div>${nameCard}${note}<div class="msgs">${msgs}</div>${propCard()}${chips}${S.chat.length?'<button class="sm ghost" data-act="cclear" style="margin-top:12px">Borrar conversación</button>':''}${S.coachName?'<button class="sm ghost" data-act="crename" style="margin-top:12px">Cambiar nombre del coach</button>':''}<div style="height:90px"></div>`};
 
 /* ---- Escáner de códigos de barras ---- */
 const loadScript=src=>new Promise((res,rej)=>{if(window.Html5Qrcode)return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('lector'));document.head.appendChild(s)});
@@ -991,10 +992,11 @@ async function decryptObj(o,pw){const key=await encKey(pw,b64d(o.salt));return n
 const TABS=[['hoy','🏠','Hoy'],['entreno','🏋️','Entreno'],['comida','🍽️','Comida'],['cuerpo','⚖️','Cuerpo'],['coach','💬','Coach']];
 const segCuerpo=()=>`<div class="seg" style="margin:0 54px 12px 0"><button class="${tab==='cuerpo'?'on':''}" data-act="go" data-t="cuerpo">Peso</button><button class="${tab==='salud'?'on':''}" data-act="go" data-t="salud">Sueño</button></div>`;
 let lastTab=tab;const noKeep=new Set();
+const FINTABS=['hoy','entreno','comida','cuerpo','salud','datos'],FIN='<div class="fin"><svg class="marca" role="img" aria-label="HOYsumo" width="120" height="35" viewBox="0 0 344 100"><use href="logo-hoysumo.svg#marca"/></svg></div>';
 function render(){const same=lastTab===tab;lastTab=tab;const keep={};if(same)document.querySelectorAll('#app [id]').forEach(e=>{if(e.matches('input,select,textarea')&&e.type!=='file')keep[e.id]=e.value});const aid=document.activeElement?.id;
   $('#nav').innerHTML=TABS.map(([k,i,n])=>`<button class="${tab===k||(k==='cuerpo'&&tab==='salud')?'on':''}" data-act="go" data-t="${k}"${tab===k||(k==='cuerpo'&&tab==='salud')?' aria-current="page"':''}><span>${ICON[k]||i}</span>${n}</button>`).join('');
   const openAiSections=same&&tab==='datos'?[...document.querySelectorAll('#aiSettings details[open]')].map(section=>section.id):[];
-  $('#app').innerHTML=V[tab]();
+  $('#app').innerHTML=V[tab]()+(FINTABS.includes(tab)?FIN:'');
   for(const id of openAiSections)document.getElementById(id).open=true;
   if(tab==='entreno'){const f=document.querySelector('[data-p="mma.focus"]');if(f)f.value=draft.mma.focus}
   for(const id in keep){const e=document.getElementById(id);if(e&&!noKeep.has(id)&&e.value!==keep[id])e.value=keep[id]}noKeep.clear();
