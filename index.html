@@ -111,7 +111,7 @@ button.sm.ghost{min-width:44px;min-height:40px}.scale button{min-height:44px}.ch
 .scbar{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;color:#fff}
 #qr-reader{flex:1;width:100%;overflow:hidden}.sch{color:#fff;text-align:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 nav[hidden],#gear[hidden]{display:none}
-.hcoach{display:flex;align-items:center;gap:10px}.hcoach svg{width:34px;height:34px;flex:none}.seg .sports{padding:0;margin:0}.confeti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:60}.confeti i{position:absolute;top:-14px;width:8px;height:12px;border-radius:2px;animation:cae 1.8s ease-in forwards}@keyframes cae{to{transform:translate(var(--dx),105vh) rotate(540deg)}}.steps{margin:0;padding-left:22px}.steps li{margin:6px 0;line-height:1.4}.fin{display:flex;justify-content:center;padding:22px 0 6px}.sports{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.sports::-webkit-scrollbar{display:none}
+.segc button{font-size:12.5px;padding:7px 0;white-space:nowrap;letter-spacing:-.02em}.hcoach{display:flex;align-items:center;gap:10px}.hcoach svg{width:34px;height:34px;flex:none}.seg .sports{padding:0;margin:0}.confeti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:60}.confeti i{position:absolute;top:-14px;width:8px;height:12px;border-radius:2px;animation:cae 1.8s ease-in forwards}@keyframes cae{to{transform:translate(var(--dx),105vh) rotate(540deg)}}.steps{margin:0;padding-left:22px}.steps li{margin:6px 0;line-height:1.4}.fin{display:flex;justify-content:center;padding:22px 0 6px}.sports{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.sports::-webkit-scrollbar{display:none}
 .sports button{flex:none;border-radius:18px;padding:8px 14px;font-size:15px;background:var(--card2);color:var(--tx)}.sports button.on{background:var(--ac);color:#fff;font-weight:600}
 .choice{display:block;width:100%;text-align:left;background:var(--card);border:2px solid transparent;border-radius:14px;padding:14px 16px;margin-bottom:8px;color:var(--tx);box-shadow:var(--sh)}
 .choice b{display:block;font-size:17px}.choice small{color:var(--mut);font-size:14px}.choice.on{border-color:var(--ac)}
@@ -263,7 +263,7 @@ V.hoy=()=>{
   const w=S.weights.find(x=>x.date===t),sl=S.sleep.find(x=>x.date===t),wk=S.workouts.filter(x=>x.date===t);
   const supHtml=S.supps.length?SLOTS.map(([k,n])=>{const l=S.supps.filter(s=>s.slot===k);if(!l.length)return'';
     return`<div class="slot ${k===curSlot()?'now':''}">${n}${k===curSlot()?' · ahora':''}</div>`+l.map(s=>`<div class="chk ${log[s.id]?'done':''}" data-act="tog" data-id="${s.id}" role="checkbox" tabindex="0" aria-checked="${!!log[s.id]}"><div class="box">${log[s.id]?'✓':''}</div><div class="t nm" style="flex:1">${esc(s.name)}<small style="color:var(--mut)"> ${esc(s.dose||'')}</small></div></div>`).join('')}).join('')
-    :'<div class="sub">Aún no has añadido suplementos. Ve a <b>Sueño</b> → Suplementos.</div>';
+    :'<div class="sub">Aún no has añadido suplementos. Ve a <b>Cuerpo</b> → Suplementos.</div>';
   const sc=(k)=>`<div class="scale">${[1,2,3,4,5].map(v=>`<button class="${ck[k]===v?'on':''}" data-act="ci" data-k="${k}" data-v="${v}">${v}</button>`).join('')}</div>`;
   return`<h1>Hoy</h1><div class="hello">${greet()} · ${fmtDate(t)}</div>${ringsCard()}${installCta()}${profileCta()}
   <div class="card"><h2>Suplementos</h2>${supHtml}</div>
@@ -352,8 +352,7 @@ V.salud=()=>{
   const sl=sortD(S.sleep).reverse().slice(0,8);const l7=within(S.sleep,7);
   const m=l7.length?avg(l7.map(sleepMins)):null,v=l7.length>2?sd(l7.map(bedNorm)):null;
   const ex=S.sleep.find(x=>x.date===today());
-  const sup=S.supps.map(s=>`<div class="item"><div class="t"><b>${esc(s.name)}</b> <small>${esc(s.dose||'')} · ${SLOTS.find(x=>x[0]===s.slot)[1]}</small></div><button class="sm ghost dng" data-act="delsup" data-id="${s.id}">✕</button></div>`).join('')||'<div class="sub">Sin suplementos todavía.</div>';
-  return`${segCuerpo()}<h1>Sueño y suplementos</h1><div class="sub">Anota a qué hora te acuestas y te levantas, y programa los avisos de lo que tomas.</div>
+  return`${segCuerpo()}<h1>Sueño</h1><div class="sub">Anota a qué hora te acuestas y te levantas.</div>
   <div class="card"><h2>Sueño</h2><div class="row"><div><label>Día en que te despertaste</label><input type="date" id="sd" value="${today()}"></div></div>
   <div class="row"><div><label>Me acosté</label><input type="time" id="sb" value="${ex?.bed||'23:30'}"></div><div><label>Me levanté</label><input type="time" id="sw" value="${ex?.wake||'07:30'}"></div></div>
   <label>Cómo dormiste (1 = mal, 5 = genial)</label><select id="sq">${[5,4,3,2,1].map(n=>`<option ${ex?.q===n?'selected':''}>${n}</option>`).join('')}</select>
@@ -361,15 +360,18 @@ V.salud=()=>{
   ${bedTip()}
   <div class="card"><h2>Últimas 2 semanas</h2>${sleepChart()}
   <div class="stats" style="margin-top:10px"><div class="stat"><b>${m?hm(m):'–'}</b><small>sueño medio de la semana</small></div><div class="stat"><b>${v!=null?'±'+Math.round(v):'–'}</b><small>variación al acostarte (min)</small></div><div class="stat"><b>${l7.length}/7</b><small>noches anotadas esta semana</small></div></div></div>
+  <div class="card"><h2>Avisos de hábitos</h2><div class="sub" style="margin:0 0 8px">Avisos diarios en el Calendario: pesarte (7:30), anotar el sueño (7:45), beber agua (11:00, 16:00 y 20:00) y registrar la comida (21:30). Después puedes cambiar las horas o borrar los que no quieras desde el Calendario.</div><button class="full" data-act="exhabits">Crear recordatorios diarios (pesarme, agua, comida…)</button></div>`};
+V.supl=()=>{
+  const sup=S.supps.map(s=>`<div class="item"><div class="t"><b>${esc(s.name)}</b> <small>${esc(s.dose||'')} · ${SLOTS.find(x=>x[0]===s.slot)[1]}</small></div><button class="sm ghost dng" data-act="delsup" data-id="${s.id}">✕</button></div>`).join('')||'<div class="sub">Sin suplementos todavía.</div>';
+  return`${segCuerpo()}<h1>Suplementos</h1><div class="sub">Lo que tomas y los avisos para no olvidarlo.</div>
+  <div class="card"><h2>Suplementos</h2>${sup}
+  <label>Nuevo suplemento</label><input id="sn" placeholder="Nombre (ej. Creatina)"><div class="row"><input id="sdo" placeholder="Dosis (ej. 5 g)"><select id="ss">${SLOTS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></div>
+  <button class="full" data-act="addsup">+ Añadir</button></div>
   <div class="card"><h2>Recordatorios de suplementos</h2>
   <div class="sub" style="margin-bottom:6px">Elige las horas y añade los avisos al Calendario del iPhone: suenan solos, aunque la app esté cerrada.</div>
   ${SLOTS.map(([k,n])=>`<div class="item"><div class="t">${n}<br><small>${S.supps.filter(x=>x.slot===k).map(x=>esc(x.name)).join(', ')||'Sin suplementos'}</small></div><input type="time" style="width:120px;flex:none" data-act-change="rtime" data-k="${k}" value="${remTimes()[k]}"></div>`).join('')}
   <button class="pri full" data-act="exics">Crear recordatorios en el Calendario</button>
-  <div class="sub" style="margin-top:8px;font-size:13px">Si cambias horas o suplementos, vuelve a pulsar: se actualizan los mismos avisos, no se duplican.</div></div>
-  <div class="card"><h2>Avisos de hábitos</h2><div class="sub" style="margin:0 0 8px">Avisos diarios en el Calendario: pesarte (7:30), anotar el sueño (7:45), beber agua (11:00, 16:00 y 20:00) y registrar la comida (21:30). Después puedes cambiar las horas o borrar los que no quieras desde el Calendario.</div><button class="full" data-act="exhabits">Crear recordatorios diarios (pesarme, agua, comida…)</button></div>
-  <div class="card"><h2>Suplementos</h2>${sup}
-  <label>Nuevo suplemento</label><input id="sn" placeholder="Nombre (ej. Creatina)"><div class="row"><input id="sdo" placeholder="Dosis (ej. 5 g)"><select id="ss">${SLOTS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></div>
-  <button class="full" data-act="addsup">+ Añadir</button></div>`};
+  <div class="sub" style="margin-top:8px;font-size:13px">Si cambias horas o suplementos, vuelve a pulsar: se actualizan los mismos avisos, no se duplican.</div></div>`};
 
 V.datos=()=>{
   const th=localStorage.getItem('vitalis_theme')||'auto';
@@ -1011,11 +1013,11 @@ async function encKey(pw,salt){const k=await crypto.subtle.importKey('raw',new T
 async function encryptText(txt,pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),key=await encKey(pw,salt),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(txt)));return JSON.stringify({vitalisEnc:1,salt:b64e(salt),iv:b64e(iv),data:b64e(ct)})}
 async function decryptObj(o,pw){const key=await encKey(pw,b64d(o.salt));return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(o.iv)},key,b64d(o.data)))}
 const TABS=[['hoy','🏠','Hoy'],['entreno','🏋️','Entreno'],['comida','🍽️','Comida'],['cuerpo','⚖️','Cuerpo'],['coach','💬','Coach']];
-const segCuerpo=()=>`<div class="seg" style="margin:0 54px 12px 0"><button class="${tab==='cuerpo'?'on':''}" data-act="go" data-t="cuerpo">Peso</button><button class="${tab==='salud'?'on':''}" data-act="go" data-t="salud">Sueño</button></div>`;
+const segCuerpo=()=>`<div class="seg segc" style="margin:0 46px 12px 0"><button class="${tab==='cuerpo'?'on':''}" data-act="go" data-t="cuerpo">⚖️ Peso</button><button class="${tab==='salud'?'on':''}" data-act="go" data-t="salud">😴 Sueño</button><button class="${tab==='supl'?'on':''}" data-act="go" data-t="supl">💊 Suplementos</button></div>`;
 let lastTab=tab;const noKeep=new Set();
-const FINTABS=['hoy','entreno','comida','cuerpo','salud','datos'],FIN='<div class="fin"><svg class="marca" role="img" aria-label="HOYsumo" width="120" height="35" viewBox="0 0 344 100"><use href="logo-hoysumo.svg#marca"/></svg></div>';
+const FINTABS=['hoy','entreno','comida','cuerpo','salud','supl','datos'],FIN='<div class="fin"><svg class="marca" role="img" aria-label="HOYsumo" width="120" height="35" viewBox="0 0 344 100"><use href="logo-hoysumo.svg#marca"/></svg></div>';
 function render(){const same=lastTab===tab;lastTab=tab;const keep={};if(same)document.querySelectorAll('#app [id]').forEach(e=>{if(e.matches('input,select,textarea')&&e.type!=='file')keep[e.id]=e.value});const aid=document.activeElement?.id;
-  $('#nav').innerHTML=TABS.map(([k,i,n])=>`<button class="${tab===k||(k==='cuerpo'&&tab==='salud')?'on':''}" data-act="go" data-t="${k}"${tab===k||(k==='cuerpo'&&tab==='salud')?' aria-current="page"':''}><span>${ICON[k]||i}</span>${n}</button>`).join('');
+  $('#nav').innerHTML=TABS.map(([k,i,n])=>`<button class="${tab===k||(k==='cuerpo'&&(tab==='salud'||tab==='supl'))?'on':''}" data-act="go" data-t="${k}"${tab===k||(k==='cuerpo'&&(tab==='salud'||tab==='supl'))?' aria-current="page"':''}><span>${ICON[k]||i}</span>${n}</button>`).join('');
   const openAiSections=same&&tab==='datos'?[...document.querySelectorAll('#aiSettings details[open]')].map(section=>section.id):[];
   $('#app').innerHTML=V[tab]()+(FINTABS.includes(tab)?FIN:'');
   for(const id of openAiSections)document.getElementById(id).open=true;
