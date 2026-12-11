@@ -29,7 +29,7 @@ h2{font-size:13px;margin:0 0 8px 2px;color:var(--mut);font-weight:400;text-trans
 .row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.wrap{flex-wrap:wrap}
 input,select,textarea,button{font:inherit;color:var(--tx);letter-spacing:inherit}
 input,select,textarea{width:100%;background:var(--card2);border:none;border-radius:10px;padding:11px 12px;outline:none;min-width:0;-webkit-appearance:none;appearance:none}
-input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px var(--ac)}
+input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px var(--ac)}.ex input{background:var(--card);border:1px solid var(--line)}
 input[type=date],input[type=time]{min-height:44px}
 label{display:block;font-size:13px;color:var(--mut);margin:10px 0 5px 2px}
 button{background:var(--card2);color:var(--ac);border:none;border-radius:10px;padding:11px 14px;cursor:pointer;font-weight:500}
@@ -295,7 +295,7 @@ V.entreno=()=>{
   const tplH=(S.tpl.length?`<div class="sub" style="margin:0 0 6px">Mis plantillas</div><div class="sports">${S.tpl.map(t=>`<button data-act="tplload" data-id="${t.id}">${esc(t.name)}</button><button data-act="tpldel" data-id="${t.id}" aria-label="Borrar rutina ${esc(t.name)}">✕</button>`).join('')}</div>`:'')+(d.exercises.some(e=>e.name.trim())?`<div class="row" style="margin-bottom:10px"><input id="tpn" placeholder="Nombre de la plantilla" aria-label="Nombre de la plantilla" value="${esc(d.name)}"><button class="sm" style="flex:none" data-act="tplsave">Guardar como plantilla</button></div>`:'');
   const rep0=tplH+(lastS&&!d.exercises.some(e=>e.name)?`<button class="full" style="margin-bottom:10px" data-act="repeatw">↻ Repetir mi último entreno: ${esc(lastS.name||wSport(lastS).n)} (${fmtDate(lastS.date)})</button>`:'');
   if(kind==='strength'){body=rep0+d.exercises.map((e,i)=>{const lx=lastEx(e.name);
-    return`<div class="card" style="background:var(--card2)"><div class="row"><input list="exl" aria-label="Nombre del ejercicio" placeholder="Ejercicio (ej. Press banca)" data-p="exercises.${i}.name" data-rr="1" value="${esc(e.name)}"><button class="sm dng" data-act="delex" data-i="${i}" style="flex:none">✕</button></div>
+    return`<div class="card ex" style="background:var(--card2)"><div class="row"><input list="exl" aria-label="Nombre del ejercicio" placeholder="Ejercicio (ej. Press banca)" data-p="exercises.${i}.name" data-rr="1" value="${esc(e.name)}"><button class="sm dng" data-act="delex" data-i="${i}" style="flex:none">✕</button></div>
     ${lx?`<div class="hint">Última vez (${fmtDate(lx.date)}): ${lx.sets.map(s=>`${s.kg}×${s.reps}`).join(' · ')}</div>`:''}
     ${e.sets.map((s,j)=>`<div class="setr"><span>${j+1}</span><input inputmode="decimal" placeholder="kg" aria-label="Kilos serie ${j+1}" data-p="exercises.${i}.sets.${j}.kg" value="${esc(s.kg)}"><input inputmode="numeric" placeholder="reps" aria-label="Repeticiones serie ${j+1}" data-p="exercises.${i}.sets.${j}.reps" value="${esc(s.reps)}"><button class="sm ghost" data-act="delset" data-i="${i}" data-j="${j}">✕</button></div>`).join('')}
     <button class="sm" style="margin-top:8px" data-act="addset" data-i="${i}">+ Serie</button></div>`}).join('')
