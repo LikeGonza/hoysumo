@@ -126,7 +126,7 @@ nav[hidden],#gear[hidden]{display:none}
 <div id="app"></div>
 <nav id="nav"></nav>
 <div id="chatbar" hidden></div>
-<button id="gear" data-act="go" data-t="datos" aria-label="Ajustes y datos"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
+<button id="gear" data-act="go" data-t="datos" aria-label="Ajustes y datos"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
 <script>
 /* ============ utilidades ============ */
 const $=s=>document.querySelector(s);
@@ -173,6 +173,7 @@ function norm(d){d=(d&&typeof d==='object'&&!Array.isArray(d))?d:{};
     suppLog:obj('suppLog'),remind:obj('remind'),goals:{kcal:2500,protein:150,...Object.fromEntries(Object.entries(obj('goals')).filter(([k,v])=>isFinite(+v)&&+v>=0).map(([k,v])=>[k,+v]).filter(([k,v])=>k!=='kcal'||(v>=800&&v<=6000)).filter(([k,v])=>k!=='protein'||(v>=30&&v<=400)))},ai:{vp:'ollama',cp:'ollama',url:'',model:'qwen2.5vl:3b',chatModel:'qwen2.5:3b',gKey:'',...obj('ai'),gModel:googleModel(obj('ai').gModel)},
     profile:ok(d.profile)?{...d.profile,...Object.fromEntries(['height','weight','birthYear','daysWeek','sleepGoal','targetKg'].filter(k=>d.profile[k]!=null).map(k=>[k,d.profile[k]===''||!isFinite(+d.profile[k])?null:+d.profile[k]]))}:null,
     coachName:cleanName(d.coachName),
+    showWater:d.showWater===undefined?Object.values(obj('water')).some(v=>+v>0):!!d.showWater,
     chat:arr('chat').filter(m=>ok(m)&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string').slice(-40),prod:obj('prod'),
     plan:d.plan&&typeof d.plan==='object'&&DATE_RE.test(d.plan.at)&&isFinite(+d.plan.seed)?{at:d.plan.at,seed:Math.max(1,Math.min(100000,Math.round(+d.plan.seed)))}:null,
     tpl:(Array.isArray(d.tpl)?d.tpl:[]).filter(t=>t&&typeof t==='object'&&typeof t.name==='string'&&Array.isArray(t.exercises)).slice(0,30).map(t=>({id:cid(t.id),name:t.name.slice(0,40),sport:typeof t.sport==='string'?t.sport:'gym',exercises:t.exercises.filter(e=>e&&typeof e==='object').slice(0,30).map(e=>({name:String(e.name||'').slice(0,60),sets:Array.isArray(e.sets)?e.sets.filter(x=>x&&typeof x==='object').slice(0,15).map(x=>({kg:isFinite(+x.kg)?+x.kg:0,reps:isFinite(+x.reps)?+x.reps:0})):[]}))})),
@@ -264,7 +265,7 @@ V.hoy=()=>{
   return`<svg class="marca" role="img" aria-label="HOYsumo" width="120" height="35" viewBox="0 0 344 100"><use href="logo-hoysumo.svg#marca"/></svg><h1>Hoy</h1><div class="hello">${greet()} · ${fmtDate(t)}</div>${ringsCard()}${installCta()}${profileCta()}
   <div class="card"><h2>Suplementos</h2>${supHtml}</div>
   ${foodCard()}
-  ${waterCard()}
+  ${S.showWater?waterCard():''}
   <div class="card"><h2>Peso de hoy</h2><div class="row"><input id="qw" inputmode="decimal" placeholder="kg" aria-label="Peso de hoy en kg" value="${w?w.kg:''}"><button class="pri" data-act="qweight" style="flex:none">Guardar</button></div></div>
   <div class="card"><h2>¿Cómo estás hoy?</h2><div class="lab">Energía</div>${sc('energy')}<div class="lab">Ánimo</div>${sc('mood')}<div class="lab">Estrés (5 = mucho)</div>${sc('stress')}<div class="lab">Dolor/fatiga muscular (5 = mucho)</div>${sc('soreness')}</div>
   <div class="card"><h2>Sueño y entreno</h2>
@@ -327,7 +328,7 @@ V.cuerpo=()=>{
   const list=sortD(S.weights).reverse().slice(0,12).map(w=>`<div class="item"><div class="t"><b>${r1(w.kg)} kg</b> <small>${fmtDate(w.date)}${w.waist?` · cintura ${r1(w.waist)} cm`:''}${w.bf?` · ${r1(w.bf)}% grasa`:''}</small></div><button class="sm ghost" data-act="delwt" data-id="${w.id}">✕</button></div>`).join('')||'<div class="sub">Sin registros.</div>';
   const last=ws.at(-1);
   const st=last?`<div class="stats"><div class="stat"><b>${r1(last.kg)}</b><small>último peso (kg)</small></div><div class="stat"><b>${r1(last.ma)}</b><small>media 7 días (kg)</small></div><div class="stat"><b>${r1(ws[0].ma-last.ma>0?-(ws[0].ma-last.ma):last.ma-ws[0].ma)}</b><small>cambio (kg, últimos 60 días)</small></div></div>`:'';
-  return`<h1>Mi peso</h1><div class="sub">Apunta tu peso cuando quieras (mejor por la mañana). El peso sube y baja cada día, por eso miro la media de los últimos 7 días.</div>
+  return`${segCuerpo()}<h1>Mi peso</h1><div class="sub">Apunta tu peso cuando quieras (mejor por la mañana). El peso sube y baja cada día, por eso miro la media de los últimos 7 días.</div>
   ${weightVerdict()}
   <div class="card"><h2>Nuevo registro</h2><div class="row"><div><label>Fecha</label><input type="date" id="wd" value="${today()}"></div><div><label>Peso (kg)</label><input id="wk" inputmode="decimal"></div></div>
   <div class="row"><div><label>Cintura en cm (si quieres)</label><input id="ww" inputmode="decimal"></div><div><label>% de grasa (si lo sabes)</label><input id="wb" inputmode="decimal"></div></div>
@@ -342,7 +343,7 @@ V.salud=()=>{
   const m=l7.length?avg(l7.map(sleepMins)):null,v=l7.length>2?sd(l7.map(bedNorm)):null;
   const ex=S.sleep.find(x=>x.date===today());
   const sup=S.supps.map(s=>`<div class="item"><div class="t"><b>${esc(s.name)}</b> <small>${esc(s.dose||'')} · ${SLOTS.find(x=>x[0]===s.slot)[1]}</small></div><button class="sm ghost dng" data-act="delsup" data-id="${s.id}">✕</button></div>`).join('')||'<div class="sub">Sin suplementos todavía.</div>';
-  return`<h1>Sueño y suplementos</h1><div class="sub">Anota a qué hora te acuestas y te levantas, y programa los avisos de lo que tomas.</div>
+  return`${segCuerpo()}<h1>Sueño y suplementos</h1><div class="sub">Anota a qué hora te acuestas y te levantas, y programa los avisos de lo que tomas.</div>
   <div class="card"><h2>Sueño</h2><div class="row"><div><label>Día en que te despertaste</label><input type="date" id="sd" value="${today()}"></div></div>
   <div class="row"><div><label>Me acosté</label><input type="time" id="sb" value="${ex?.bed||'23:30'}"></div><div><label>Me levanté</label><input type="time" id="sw" value="${ex?.wake||'07:30'}"></div></div>
   <label>Cómo dormiste (1 = mal, 5 = genial)</label><select id="sq">${[5,4,3,2,1].map(n=>`<option ${ex?.q===n?'selected':''}>${n}</option>`).join('')}</select>
@@ -365,6 +366,7 @@ V.datos=()=>{
     +Object.values(S.water).filter(ml=>ml>0).length+S.tpl.length+S.shop.items.length;
   return`<h1>Datos</h1><div class="sub">Todo se guarda solo en este dispositivo. ${n} ${n===1?'registro':'registros'}.</div>
   <div class="card"><h2>Apariencia</h2><div class="seg">${[['auto','Automático'],['light','Claro'],['dark','Noche']].map(([k,n])=>`<button class="${(localStorage.getItem('vitalis_theme')||'auto')===k?'on':''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div></div>
+  <div class="card"><h2>Contador de agua</h2><div class="sub" style="margin:0 0 8px">Un contador de vasos en la pantalla Hoy. Está oculto para mantener la app simple; actívalo si te sirve.</div><button class="full" data-act="togwater">${S.showWater?'Ocultar el contador de agua':'Mostrar el contador de agua en Hoy'}</button></div>
   ${profCard()}
   ${profileCard()}
   <div class="card" id="aiSettings"><h2>Activar IA</h2>
@@ -966,10 +968,11 @@ async function readBackupFile(file){return JSON.parse(await file.text())}
 async function encKey(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 async function encryptText(txt,pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),key=await encKey(pw,salt),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(txt)));return JSON.stringify({vitalisEnc:1,salt:b64e(salt),iv:b64e(iv),data:b64e(ct)})}
 async function decryptObj(o,pw){const key=await encKey(pw,b64d(o.salt));return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(o.iv)},key,b64d(o.data)))}
-const TABS=[['hoy','🏠','Hoy'],['entreno','🏋️','Entreno'],['cuerpo','⚖️','Peso'],['comida','🍽️','Comida'],['coach','💬','Coach'],['salud','🌙','Sueño']];
+const TABS=[['hoy','🏠','Hoy'],['entreno','🏋️','Entreno'],['comida','🍽️','Comida'],['cuerpo','⚖️','Cuerpo'],['coach','💬','Coach']];
+const segCuerpo=()=>`<div class="seg" style="margin:0 54px 12px 0"><button class="${tab==='cuerpo'?'on':''}" data-act="go" data-t="cuerpo">Peso</button><button class="${tab==='salud'?'on':''}" data-act="go" data-t="salud">Sueño</button></div>`;
 let lastTab=tab;const noKeep=new Set();
 function render(){const same=lastTab===tab;lastTab=tab;const keep={};if(same)document.querySelectorAll('#app [id]').forEach(e=>{if(e.matches('input,select,textarea')&&e.type!=='file')keep[e.id]=e.value});const aid=document.activeElement?.id;
-  $('#nav').innerHTML=TABS.map(([k,i,n])=>`<button class="${tab===k?'on':''}" data-act="go" data-t="${k}"${tab===k?' aria-current="page"':''}><span>${ICON[k]||i}</span>${n}</button>`).join('');
+  $('#nav').innerHTML=TABS.map(([k,i,n])=>`<button class="${tab===k||(k==='cuerpo'&&tab==='salud')?'on':''}" data-act="go" data-t="${k}"${tab===k||(k==='cuerpo'&&tab==='salud')?' aria-current="page"':''}><span>${ICON[k]||i}</span>${n}</button>`).join('');
   const openAiSections=same&&tab==='datos'?[...document.querySelectorAll('#aiSettings details[open]')].map(section=>section.id):[];
   $('#app').innerHTML=V[tab]();
   for(const id of openAiSections)document.getElementById(id).open=true;
@@ -1073,6 +1076,7 @@ Object.assign(A,{
  profdel:e=>{const id=e.dataset.id,p=PROF.find(x=>x.id===id);if(!p||id===ACT)return;if(!confirm(`¿Borrar el perfil de ${p.name} y todos sus datos? No se puede deshacer.`))return;try{localStorage.removeItem('vitalis_p_'+id);localStorage.setItem('vitalis_profiles',JSON.stringify(PROF.filter(x=>x.id!==id)))}catch(_){}location.reload()},
  noinst:()=>{try{localStorage.setItem('vitalis_noinst','1')}catch(_){}render()},
  shareapp:async()=>{const url=location.href.split('#')[0],text='HOYsumo: entrenos, peso, sueño, comida y coach de salud, gratis y privado.';try{if(navigator.share){await navigator.share({title:'HOYsumo',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(url);toast('Enlace copiado ✓')}catch(_){prompt('Copia este enlace:',url)}},
+ togwater:()=>{S.showWater=!S.showWater;save();render()},
  water:e=>{const t=today();S.water[t]=Math.max(0,Math.min(10000,(S.water[t]||0)+(+e.dataset.d)));save();render()},
  ftab:e=>{fTab=e.dataset.v;render()},
  ...shopActs,...planActs,
