@@ -25,7 +25,7 @@ h2{font-size:13px;margin:0 0 8px 2px;color:var(--mut);font-weight:400;text-trans
 .sub{color:var(--mut);font-size:15px;margin-bottom:16px}
 .card{background:var(--card);border-radius:12px;padding:14px 16px;margin-bottom:22px;box-shadow:var(--sh)}
 .card .card{box-shadow:none;margin-bottom:12px;border-radius:10px}
-.card>h2{margin:0 0 10px;font-size:13px}
+.card>h2{margin:0 0 10px;font-size:17px;font-weight:700;color:var(--tx);text-transform:none;letter-spacing:-.01em}.card>h2 .te{font-size:18px;line-height:1}
 .row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.wrap{flex-wrap:wrap}
 input,select,textarea,button{font:inherit;color:var(--tx);letter-spacing:inherit}
 input,select,textarea{width:100%;background:var(--card2);border:none;border-radius:10px;padding:11px 12px;outline:none;min-width:0;-webkit-appearance:none;appearance:none}
@@ -1015,11 +1015,13 @@ async function decryptObj(o,pw){const key=await encKey(pw,b64d(o.salt));return n
 const TABS=[['hoy','🏠','Hoy'],['entreno','🏋️','Entreno'],['comida','🍽️','Comida'],['cuerpo','⚖️','Cuerpo'],['coach','💬','Coach']];
 const segCuerpo=()=>`<div class="seg segc" style="margin:0 46px 12px 0"><button class="${tab==='cuerpo'?'on':''}" data-act="go" data-t="cuerpo">⚖️ Peso</button><button class="${tab==='salud'?'on':''}" data-act="go" data-t="salud">😴 Sueño</button><button class="${tab==='supl'?'on':''}" data-act="go" data-t="supl">💊 Suplementos</button></div>`;
 let lastTab=tab;const noKeep=new Set();
+const TIT_EMOJI=[[/^¿Cómo voy/,'📊'],[/^Suplementos/,'💊'],[/^Recordatorios/,'⏰'],[/^Te falt/,'🥩'],[/^Últimas 2/,'📈'],[/^¿Dónde sale/,'🏷️'],[/^¿Cómo quieres/,'✏️'],[/^¿Cómo estás/,'🙂'],[/^Zona peligrosa/,'⚠️'],[/^Tus mejores/,'🏅'],[/^Tu semana/,'📅'],[/^Tu rutina/,'🗓️'],[/^Tu hora/,'🌙'],[/^Tu cuerpo/,'🧍'],[/^Sueño/,'😴'],[/^Resumen por/,'🗂️'],[/^Registro del/,'📝'],[/^Puedes cambiar/,'🎚️'],[/^Progreso por/,'📈'],[/^Por comprar/,'🛒'],[/^Pesos anotados/,'⚖️'],[/^Peso de hoy/,'⚖️'],[/^Personas en/,'👥'],[/^Personaliza/,'✨'],[/^Perfil y/,'🎯'],[/^Pantalla/,'🎨'],[/^Objetivos/,'🎯'],[/^Nuevo registro/,'➕'],[/^Logros/,'🏆'],[/^Lo más importante/,'💡'],[/^Inst[aá]l/,'📲'],[/^Hoy te toca/,'💪'],[/^Historial/,'🕘'],[/^Guarda una copia/,'💾'],[/^Evolución/,'📉'],[/^Esta comida/,'🍴'],[/^En el carro/,'🧺'],[/^Copia de seguridad/,'💾'],[/^Configura el Coach/,'🤖'],[/^Coach e IA/,'🤖'],[/^Compartir/,'🔗'],[/^Comida de hoy/,'🍽️'],[/^Añadir/,'➕'],[/^Avisos/,'🔔'],[/^Agua/,'💧'],[/^¿(Lo apunto|Guardo)/,'📝'],[/^Ojo/,'⚠️']];
+function emojiTitulos(){document.querySelectorAll('#app .card>h2').forEach(h=>{const tx=h.textContent.trim();if(/\p{Extended_Pictographic}/u.test(tx))return;const m=TIT_EMOJI.find(([r])=>r.test(tx));if(!m)return;const s=document.createElement('span');s.className='te';s.setAttribute('aria-hidden','true');s.textContent=m[1];h.insertBefore(s,h.firstChild)})}
 const FINTABS=['hoy','entreno','comida','cuerpo','salud','supl','datos'],FIN='<div class="fin"><svg class="marca" role="img" aria-label="HOYsumo" width="120" height="35" viewBox="0 0 344 100"><use href="logo-hoysumo.svg#marca"/></svg></div>';
 function render(){const same=lastTab===tab;lastTab=tab;const keep={};if(same)document.querySelectorAll('#app [id]').forEach(e=>{if(e.matches('input,select,textarea')&&e.type!=='file')keep[e.id]=e.value});const aid=document.activeElement?.id;
   $('#nav').innerHTML=TABS.map(([k,i,n])=>`<button class="${tab===k||(k==='cuerpo'&&(tab==='salud'||tab==='supl'))?'on':''}" data-act="go" data-t="${k}"${tab===k||(k==='cuerpo'&&(tab==='salud'||tab==='supl'))?' aria-current="page"':''}><span>${ICON[k]||i}</span>${n}</button>`).join('');
   const openAiSections=same&&tab==='datos'?[...document.querySelectorAll('#aiSettings details[open]')].map(section=>section.id):[];
-  $('#app').innerHTML=V[tab]()+(FINTABS.includes(tab)?FIN:'');
+  $('#app').innerHTML=V[tab]()+(FINTABS.includes(tab)?FIN:'');emojiTitulos();
   for(const id of openAiSections)document.getElementById(id).open=true;
   if(tab==='entreno'){const f=document.querySelector('[data-p="mma.focus"]');if(f)f.value=draft.mma.focus}
   for(const id in keep){const e=document.getElementById(id);if(e&&!noKeep.has(id)&&e.value!==keep[id])e.value=keep[id]}noKeep.clear();
