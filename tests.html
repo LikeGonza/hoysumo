@@ -21,6 +21,12 @@ f.onload=async()=>{const W=f.contentWindow,E=s=>W.eval(s);let ok=0,bad=0;const L
  // Contador de Datos: cada día con agua cuenta una vez.
  E(`S=norm({});S.food.push({});S.water={'2026-12-01':500,'2026-12-02':0};S.tpl.push({});S.shop.items.push({},{})`);
  t('Datos: suma comida, agua, rutina y dos artículos',E(`V.datos().includes('5 registros.')`));
+t('Coach apunta: chequeo válido (solo lo dicho)',E(`(()=>{const r=propNorm('apuntar_chequeo',{energia:2,animo:4});return r&&r.vals.energy===2&&r.vals.mood===4&&r.vals.stress===undefined})()`));
+t('Coach apunta: valores fuera de 1–5 se descartan',E(`propNorm('apuntar_chequeo',{energia:9,animo:0})===null`));
+t('Coach apunta: herramienta desconocida se ignora',E(`propNorm('borrar_todo',{x:1})===null`));
+t('Coach apunta: calorías por debajo del mínimo suben a 1500',E(`(()=>{const o=S.profile;S.profile={sex:'m'};const r=propNorm('cambiar_objetivo',{kcal:1100,proteina:150});S.profile=o;return r.vals.kcal===1500&&r.vals.protein===150&&r.notes.length===1})()`));
+t('Coach apunta: mujer mínimo 1200',E(`(()=>{const o=S.profile;S.profile={sex:'f'};const r=propNorm('cambiar_objetivo',{kcal:1000});S.profile=o;return r.vals.kcal===1200})()`));
+t('Coach apunta: no cambia calorías a menores de 18',E(`(()=>{const o=S.profile;S.profile={birthYear:new Date().getFullYear()-15};const r=propNorm('cambiar_objetivo',{kcal:2000});S.profile=o;return r.vals.kcal===undefined&&r.notes.length===1})()`));
  // plan
  const p=E(`calcPlan({sex:'m',birthYear:1995,height:178,weight:82,goal:'lose',pace:'normal',activity:'light',daysWeek:4})`);
  t('plan: BMR ≈ 1783',Math.abs(p.bmr-1783)<3);
