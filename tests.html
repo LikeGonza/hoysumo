@@ -20,7 +20,12 @@ f.onload=async()=>{const W=f.contentWindow,E=s=>W.eval(s);let ok=0,bad=0;const L
  t('norm: id limpio',E(`norm({supps:[{id:'a"b',slot:'noche',name:'x'}]}).supps[0].id`)==='ab');
  // Contador de Datos: cada día con agua cuenta una vez.
  E(`S=norm({});S.food.push({});S.water={'2026-12-01':500,'2026-12-02':0};S.tpl.push({});S.shop.items.push({},{})`);
- t('Datos: suma comida, agua, rutina y dos artículos',E(`V.datos().includes('5 registros.')`));
+ t('Rutina: normaliza series, reps y días repetidos',E(`(()=>{const r=normRoutine([{day:1,name:'Torso',exercises:[{name:'Press banca',sets:99,reps:0},{name:'',sets:3,reps:8}]},{day:1,name:'Duplicado',exercises:[{name:'X',sets:3,reps:8}]},{day:9,name:'Mal',exercises:[{name:'Y'}]}]);return r.length===1&&r[0].exercises.length===1&&r[0].exercises[0].sets===8&&r[0].exercises[0].reps===10})()`));
+t('Rutina: basura no rompe nada',E(`normRoutine('x').length===0&&normRoutine([null,5,{}]).length===0`));
+t('Coach rutina: crea una propuesta válida',E(`(()=>{const r=propNorm('crear_rutina',{dias:[{dia:3,nombre:'Pierna',ejercicios:[{nombre:'Sentadilla',series:4,repeticiones:8}]},{dia:1,nombre:'Torso',ejercicios:[{nombre:'Press banca',series:4,repeticiones:8}]}]});return r&&r.kind==='rt'&&r.vals.routine.length===2&&r.vals.routine[0].day===1&&r.notes.length===1})()`));
+t('Coach rutina: sin días válidos se descarta',E(`propNorm('crear_rutina',{dias:[{dia:12,nombre:'x',ejercicios:[]}]})===null&&propNorm('crear_rutina',{})===null`));
+t('Rutina: norm conserva días y nivel del perfil',E(`(()=>{const n=norm({profile:{trainDays:[1,3,'5',9,3],level:'i'},routine:[{day:2,name:'A',exercises:[{name:'B',sets:3,reps:10}]}]});return n.profile.trainDays.join()==='1,3,5'&&n.profile.level==='i'&&n.routine.length===1})()`));
+t('Datos: suma comida, agua, rutina y dos artículos',E(`V.datos().includes('5 registros.')`));
 t('Coach apunta: chequeo válido (solo lo dicho)',E(`(()=>{const r=propNorm('apuntar_chequeo',{energia:2,animo:4});return r&&r.vals.energy===2&&r.vals.mood===4&&r.vals.stress===undefined})()`));
 t('Coach apunta: valores fuera de 1–5 se descartan',E(`propNorm('apuntar_chequeo',{energia:9,animo:0})===null`));
 t('Coach apunta: herramienta desconocida se ignora',E(`propNorm('borrar_todo',{x:1})===null`));
