@@ -262,6 +262,24 @@ t('análisis: constancia, duración y recomendaciones con datos',E(`(()=>{try{co
  t('cuestionario: elegir dieta, barrera, meta y entrenador es obligatorio',E(`(()=>{ob={step:0,redo:true,needAcct:false,d:{goal:'maint',name:'A',sports:['gym'],diet:'',barrier:'',achieve:'',pro:''}};const r=[];for(const id of ['diet','barrier','achieve','trainer']){ob.step=OBSEQ().indexOf(id);r.push(!!obValid())}return r.every(Boolean)})()`));
  t('cuestionario: las respuestas nuevas se guardan limpias y llegan al Coach',E(`(()=>{const n=norm({profile:{name:'Ana',sex:'f',goal:'lose',birthYear:1992,height:165,weight:80,diet:'med<x>',barrier:'time',achieve:'energy',pro:'n',done:true}});S=norm({profile:n.profile});const L=[];profileLine(L);const tx=L.join(' ');return n.profile.diet==='medx'&&n.profile.pro==='n'&&tx.includes('Preferencias')&&tx.includes('horario ocupado')&&tx.includes('más energía')})()`));
  t('plan: el ritmo rápido nunca pasa de los límites de seguridad',E(`(()=>{const b={sex:'f',birthYear:1992,height:165,weight:80,goal:'lose',activity:'light',daysWeek:3};const s=calcPlan({...b,pace:'soft'}),n=calcPlan({...b,pace:'normal'}),f=calcPlan({...b,pace:'fast'});return s.kcal>=n.kcal&&n.kcal>=f.kcal&&f.kcal>=1200&&f.rate<=0.01*80+.001})()`));
+ const AHX=`(()=>{const D=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+  const rec=(ty,u,sd,ed,v)=>'<Record type="'+ty+'" sourceName="x" unit="'+u+'" creationDate="'+sd+'" startDate="'+sd+'" endDate="'+ed+'" value="'+v+'"/>';
+  const SL='HKCategoryTypeIdentifierSleepAnalysis',BM='HKQuantityTypeIdentifierBodyMass';
+  const x=['<HealthData>',rec('HKQuantityTypeIdentifierHeartRate','count/min',D(1)+' 10:00:00 +0100',D(1)+' 10:00:30 +0100','70'),
+   rec(BM,'kg',D(5)+' 08:00:00 +0100',D(5)+' 08:00:00 +0100','82.4'),rec(BM,'kg',D(5)+' 21:00:00 +0100',D(5)+' 21:00:00 +0100','83.0'),rec(BM,'lb',D(9)+' 08:00:00 +0100',D(9)+' 08:00:00 +0100','183.4'),rec(BM,'kg','2015-01-01 08:00:00 +0100','2015-01-01 08:00:00 +0100','90'),
+   rec(SL,'',D(2)+' 23:10:00 +0100',D(1)+' 07:20:00 +0100','HKCategoryValueSleepAnalysisInBed'),
+   rec(SL,'',D(2)+' 23:30:00 +0100',D(1)+' 02:00:00 +0100','HKCategoryValueSleepAnalysisAsleepCore'),rec(SL,'',D(2)+' 23:40:00 +0100',D(1)+' 01:00:00 +0100','HKCategoryValueSleepAnalysisAsleepCore'),
+   rec(SL,'',D(1)+' 02:00:00 +0100',D(1)+' 03:00:00 +0100','HKCategoryValueSleepAnalysisAsleepDeep'),rec(SL,'',D(1)+' 03:00:00 +0100',D(1)+' 03:20:00 +0100','HKCategoryValueSleepAnalysisAwake'),rec(SL,'',D(1)+' 03:20:00 +0100',D(1)+' 07:00:00 +0100','HKCategoryValueSleepAnalysisAsleepREM'),
+   rec(SL,'',D(3)+' 15:00:00 +0100',D(3)+' 15:40:00 +0100','HKCategoryValueSleepAnalysisAsleepCore'),
+   '<Workout workoutActivityType="HKWorkoutActivityTypeRunning" duration="32.5" durationUnit="min" totalDistance="5200" totalDistanceUnit="m" startDate="'+D(4)+' 18:30:00 +0100" endDate="'+D(4)+' 19:03:00 +0100">','<MetadataEntry key="a" value="b"/>','</Workout>',
+   '<Workout workoutActivityType="HKWorkoutActivityTypeTraditionalStrengthTraining" duration="1.2" durationUnit="hr" startDate="'+D(3)+' 18:00:00 +0100" endDate="'+D(3)+' 19:12:00 +0100"/>',
+   '<Workout workoutActivityType="HKWorkoutActivityTypeCycling" duration="2" durationUnit="min" startDate="'+D(3)+' 18:00:00 +0100" endDate="'+D(3)+' 18:02:00 +0100"/>',
+   '<Workout workoutActivityType="HKWorkoutActivityTypeRunning" duration="32.5" durationUnit="min" startDate="'+D(4)+' 18:30:00 +0100" endDate="'+D(4)+' 19:03:00 +0100"/>','</HealthData>'].join('\\n');
+  const st=ahNew();ahScan(st,x);const r=ahBuild(st);return{r,D,x}})()`;
+ t('Apple Salud: el peso usa el último del día, pasa libras a kg e ignora lo antiguo',E(AHX+`.r`) .weights.length===2&&E(AHX+`.r`).weights.some(w=>w.kg===83)&&E(AHX+`.r`).weights.some(w=>w.kg===83.2));
+ t('Apple Salud: el sueño une fuentes solapadas, ignora «en cama», despierto y siestas',E(`(()=>{const{r,D}=${AHX};return r.sleep.length===1&&r.sleep[0].date===D(1)&&r.sleep[0].bed==='23:30'&&r.sleep[0].wake==='07:00'&&r.sleep[0].tot===430})()`));
+ t('Apple Salud: los entrenos se traducen a deportes, pasan horas y metros y no se repiten',E(`(()=>{const{r}=${AHX};const run=r.workouts.filter(w=>w.sport==='running'),gym=r.workouts.find(w=>w.sport==='gym');return r.workouts.length===2&&run.length===1&&run[0].dur===33&&run[0].dist===5.2&&gym&&gym.dur===72})()`));
+ t('Apple Salud: importar no pisa lo que ya hay y una segunda vez no duplica',E(`(()=>{S=norm({});const{r,D}=${AHX};S.weights.push({id:'a',date:D(5),kg:70});const a=ahMerge(r),b=ahMerge(r);return a.aw===1&&a.dw===1&&a.as===1&&a.ak===2&&b.aw===0&&b.as===0&&b.ak===0&&S.weights.find(w=>w.date===D(5)).kg===70&&S.sleep.length===1&&S.workouts.length===2})()`));
  // hm
  t('hm: 419,6 min = 7h 00m',E(`hm(419.6)`)==='7h 00m');
  out.textContent=L.join('\n')+`\n\n${ok} correctos · ${bad} fallos`;out.style.color=bad?'#c00':'#080'};

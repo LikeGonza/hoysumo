@@ -139,6 +139,7 @@ html[dir=rtl] .onb.fwd .qs{animation-name:obinb}html[dir=rtl] .onb.bak .qs{anima
 .pb .pe{display:block;font-size:32px;filter:grayscale(1);opacity:.45}.pb.on{color:var(--ac);font-weight:700}.pb.on .pe{filter:none;opacity:1}.pacer{width:100%;margin:8px 0 16px;accent-color:var(--ac)}.prow{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:6px}.prow b{color:var(--ac);font-size:18px}.pn{margin:4px 0 8px}
 .mid{min-height:52vh;display:flex;flex-direction:column;justify-content:center;text-align:center}.mid .q{text-align:center}.acc{color:var(--ac)}.ill{font-size:12px;color:var(--mut);text-align:center;margin-top:6px}
 .chart{background:var(--card);border-radius:18px;padding:14px;box-shadow:var(--sh);margin:14px 0}.chart h2{margin:0 0 6px;font-size:17px}.chart svg{width:100%;height:auto;display:block}.chart .cx{font-size:12px;fill:var(--mut)}.chart .cb{font-size:13px;font-weight:700;fill:var(--tx)}
+.ahn{display:flex;align-items:baseline;gap:8px;padding:6px 0}.ahn b{font-size:26px;min-width:56px}.ahn span{color:var(--mut)}
 .cmp{display:flex;gap:18px;justify-content:center;align-items:flex-end;margin:18px 0 8px}.cmp>div{flex:1;max-width:150px;text-align:center;font-weight:700;font-size:15px}.cmp i{display:block;margin:0 auto 10px;border-radius:16px;animation:grow .9s .15s both}.cmp .a i{height:54px;background:var(--card2)}.cmp .b i{height:170px;background:var(--ac)}@keyframes grow{from{transform:scaleY(.05);transform-origin:bottom}to{transform:scaleY(1);transform-origin:bottom}}
 .calc2{text-align:center;padding-top:6vh}.pct{font-size:78px;font-weight:800;letter-spacing:-2px}.cbar{height:12px;border-radius:7px;background:var(--card2);margin:18px 0;overflow:hidden}.cbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff6b6b,var(--ac));border-radius:7px}
 .cl{list-style:none;padding:0;margin:8px 0 0;text-align:left}.cl li{display:flex;justify-content:space-between;align-items:center;padding:8px 0}.cl .ck{opacity:0;width:24px;height:24px;border-radius:50%;background:var(--ac);color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center;transition:opacity .25s}.cl li.on .ck{opacity:1}
@@ -976,7 +977,10 @@ V.datos=()=>{
   <button class="full" style="margin-top:8px" data-act="exenc">🔒 Copia protegida con contraseña</button>
   <button class="full" data-act="imjson">Recuperar mis datos desde una copia…</button><input type="file" id="imf" accept="application/json,.json" hidden>
   <div class="sub" style="margin-top:8px">Guarda la copia en Archivos o iCloud. Si cambias de móvil o borras los datos de Safari, la recuperas aquí.</div>
-  <details style="margin-top:6px"><summary>Más opciones</summary>
+  ${ahCard()}
+  <details style="margin-top:6px"${AH?' open':''}><summary>Más opciones</summary>
+  <button class="full" data-act="ahpick" style="margin-top:8px">Traer datos de Apple Salud</button><input type="file" id="ahf" accept=".zip,.xml,application/zip,text/xml,application/xml" hidden>
+  <div class="sub" style="margin-top:6px">En la app Salud: toca tu foto, «Exportar todos los datos de salud» y guarda el archivo en Archivos. Luego elígelo aquí.</div>
   <button class="full" data-act="imcsv" style="margin-top:8px">Traer entrenos de otras apps (Hevy, Strong)</button><input type="file" id="imc" accept=".csv,text/csv" hidden>
   <div class="sub" style="margin:10px 0 6px">Descargar para Excel</div><div class="row wrap"><button data-act="excsv" data-v="weights">Peso</button><button data-act="excsv" data-v="workouts">Entrenos</button><button data-act="excsv" data-v="sleep">Sueño</button></div>
   <button class="full" style="margin-top:8px" data-act="exai">Copiar resumen para otra IA</button></details></div>
@@ -1714,6 +1718,89 @@ function importWorkoutsCSV(txt){const rows=parseCSV(txt);if(rows.length<2)throw 
     let e=w.exercises.find(x=>x.name===ex);if(!e){e={name:ex,sets:[]};w.exercises.push(e)}e.sets.push({kg,reps});map.set(k,w)}
   let add=0,dup=0;for(const w of map.values()){if(S.workouts.some(x=>x.date===w.date&&String(x.name||'')===w.name&&(x.exercises||[]).length===w.exercises.length)){dup++;continue}S.workouts.push(w);add++}
   save();return{add,dup,skipped}}
+
+// ---- Apple Salud: lee el archivo que exporta la app Salud (export.zip o export.xml) sin enviar nada fuera del móvil ----
+const AH_SPORT={Running:'running',Walking:'walking',Hiking:'walking',Cycling:'cycling',Swimming:'swimming',Rowing:'rowing',TraditionalStrengthTraining:'gym',FunctionalStrengthTraining:'gym',CoreTraining:'gym',CrossTraining:'crossfit',HighIntensityIntervalTraining:'crossfit',Boxing:'boxing',Kickboxing:'muaythai',MartialArts:'mma',Wrestling:'bjj',Yoga:'yoga',Pilates:'yoga',Soccer:'football',Basketball:'basket',Tennis:'padel',Elliptical:'cardio',StairClimbing:'cardio',MixedCardio:'cardio',Cardio:'cardio',Stairs:'cardio',StepTraining:'cardio'};
+const AH_RE=/<(?:Record type="(?:HKQuantityTypeIdentifierBodyMass|HKCategoryTypeIdentifierSleepAnalysis)"|Workout )[^>]*>/g;
+const ahAttrs=s=>{const o={};s.replace(/([A-Za-z]+)="([^"]*)"/g,(_,k,v)=>{o[k]=v});return o};
+const ahMin=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/.exec(s||'');return m?Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5])/60000:null};
+const ahNew=(days=365)=>{const d=new Date();d.setDate(d.getDate()-days);return{cut:d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),w:new Map(),sl:[],k:[],n:0}};
+function ahScan(st,txt){
+  AH_RE.lastIndex=0;let m;
+  while((m=AH_RE.exec(txt))){st.n++;const a=ahAttrs(m[0]),sd=a.startDate||'',day=sd.slice(0,10);if(!DATE_RE.test(day)||day<st.cut)continue;
+    if(m[0].startsWith('<Workout')){
+      const sp=AH_SPORT[String(a.workoutActivityType||'').replace('HKWorkoutActivityType','')]||'other';let dur=+a.duration;
+      if(a.durationUnit==='s')dur/=60;else if(a.durationUnit==='hr'||a.durationUnit==='h')dur*=60;
+      if(!isFinite(dur)||dur<5||dur>600)continue;
+      const w={date:day,sport:sp,dur:Math.round(dur)};let ds=+a.totalDistance;if(isFinite(ds)&&ds>0){if(a.totalDistanceUnit==='mi')ds*=1.609344;else if(a.totalDistanceUnit==='m')ds/=1000;if(ds>0&&ds<1000)w.dist=Math.round(ds*100)/100}
+      st.k.push(w)}
+    else if(a.type==='HKQuantityTypeIdentifierBodyMass'){
+      let kg=+a.value;if(a.unit==='lb')kg*=0.45359237;else if(a.unit==='g')kg/=1000;if(!isFinite(kg)||kg<20||kg>400)continue;
+      const prev=st.w.get(day);if(!prev||sd>=prev.sd)st.w.set(day,{sd,kg:Math.round(kg*10)/10})}
+    else{
+      if(!/Asleep/.test(a.value||''))continue;const s0=ahMin(sd),e0=ahMin(a.endDate);if(s0==null||e0==null||e0<=s0||e0-s0>1440)continue;
+      st.sl.push({s:s0,e:e0,ts:sd,te:a.endDate})}}}
+function ahBuild(st){
+  const weights=[...st.w].map(([date,x])=>({date,kg:x.kg})).sort((a,b)=>a.date<b.date?-1:1);
+  const iv=st.sl.slice().sort((a,b)=>a.s-b.s),un=[];
+  for(const x of iv){const l=un[un.length-1];if(l&&x.s<=l.e){if(x.e>l.e){l.e=x.e;l.te=x.te}}else un.push({...x})}
+  const ses=[];for(const u of un){const l=ses[ses.length-1];if(l&&u.s-l.e<=60){l.e=u.e;l.te=u.te;l.tot+=u.e-u.s}else ses.push({s:u.s,e:u.e,ts:u.ts,te:u.te,tot:u.e-u.s})}
+  const by=new Map();
+  for(const s of ses){const date=s.te.slice(0,10),hr=+s.te.slice(11,13);if(!DATE_RE.test(date)||date<st.cut||s.tot<180||s.tot>960)continue;if(hr>=15&&s.tot<240)continue;
+    const prev=by.get(date);if(!prev||s.tot>prev.tot)by.set(date,{date,bed:s.ts.slice(11,16),wake:s.te.slice(11,16),tot:s.tot})}
+  const sleep=[...by.values()].sort((a,b)=>a.date<b.date?-1:1);
+  const seen=new Set(),workouts=[];for(const w of st.k.slice().sort((a,b)=>a.date<b.date?-1:1)){const key=w.date+'|'+w.sport+'|'+w.dur;if(seen.has(key))continue;seen.add(key);workouts.push(w)}
+  return{weights,sleep,workouts,seen:st.n}}
+async function ahZipEntry(file){
+  const tail=new Uint8Array(await file.slice(Math.max(0,file.size-65557),file.size).arrayBuffer());let e=-1;
+  for(let i=tail.length-22;i>=0;i--)if(tail[i]===0x50&&tail[i+1]===0x4b&&tail[i+2]===5&&tail[i+3]===6){e=i;break}
+  if(e<0)throw new Error('zip');
+  const dv=new DataView(tail.buffer),cnt=dv.getUint16(e+10,true),cdSize=dv.getUint32(e+12,true),cdOff=dv.getUint32(e+16,true);
+  if(cdOff===0xFFFFFFFF||cnt===0xFFFF)throw new Error('zip64');
+  const cd=new DataView(await file.slice(cdOff,cdOff+cdSize).arrayBuffer());let q=0;
+  for(let i=0;i<cnt&&q+46<=cd.byteLength;i++){if(cd.getUint32(q,true)!==0x02014b50)break;
+    const meth=cd.getUint16(q+10,true),csz=cd.getUint32(q+20,true),usz=cd.getUint32(q+24,true),nl=cd.getUint16(q+28,true),el=cd.getUint16(q+30,true),cl=cd.getUint16(q+32,true),lo=cd.getUint32(q+42,true);
+    const name=new TextDecoder().decode(new Uint8Array(cd.buffer,cd.byteOffset+q+46,nl));q+=46+nl+el+cl;
+    if(/(^|\/)export\.xml$/i.test(name)){
+      if(csz===0xFFFFFFFF||usz===0xFFFFFFFF||lo===0xFFFFFFFF)throw new Error('zip64');
+      const lh=new DataView(await file.slice(lo,lo+30).arrayBuffer());if(lh.getUint32(0,true)!==0x04034b50)throw new Error('zip');
+      return{meth,csz,usz,start:lo+30+lh.getUint16(26,true)+lh.getUint16(28,true)}}}
+  throw new Error('noxml')}
+async function ahRead(file,onPct){
+  const isZip=/\.zip$/i.test(file.name)||file.type==='application/zip'||file.type==='application/x-zip-compressed';
+  let stream,total=file.size;
+  if(isZip){
+    if(typeof DecompressionStream==='undefined')throw new Error('nodecomp');
+    const en=await ahZipEntry(file);total=en.usz||en.csz*8;const sl=file.slice(en.start,en.start+en.csz).stream();
+    stream=en.meth===0?sl:en.meth===8?sl.pipeThrough(new DecompressionStream('deflate-raw')):null;if(!stream)throw new Error('zip')}
+  else stream=file.stream();
+  const rd=stream.getReader(),dec=new TextDecoder('utf-8'),st=ahNew();let buf='',done=0,lastY=0;
+  for(;;){const{value,done:fin}=await rd.read();
+    if(value){done+=value.length;buf+=dec.decode(value,{stream:true});
+      const lt=buf.lastIndexOf('<'),keep=lt>=0&&buf.indexOf('>',lt)<0?buf.slice(lt):'';ahScan(st,keep?buf.slice(0,buf.length-keep.length):buf);buf=keep;
+      if(done-lastY>4e6){lastY=done;onPct&&onPct(Math.min(99,Math.round(done/total*100)));await new Promise(r=>setTimeout(r,0))}}
+    if(fin)break}
+  buf+=dec.decode();ahScan(st,buf);return ahBuild(st)}
+function ahMerge(res){
+  let aw=0,as=0,ak=0,dw=0,ds=0,dk=0;
+  for(const x of res.weights){if(S.weights.some(y=>y.date===x.date)){dw++;continue}S.weights.push({id:uid(),date:x.date,kg:x.kg});aw++}
+  for(const x of res.sleep){if(S.sleep.some(y=>y.date===x.date)){ds++;continue}S.sleep.push({id:uid(),date:x.date,bed:x.bed,wake:x.wake,q:3});as++}
+  for(const x of res.workouts){if(S.workouts.some(y=>y.date===x.date&&y.sport===x.sport&&Math.abs((+y.dur||0)-x.dur)<=3)){dk++;continue}
+    const sk=sportOf(x.sport),ty=sk.k==='strength'?'gym':sk.k==='combat'?'mma':'cardio',w={id:uid(),date:x.date,type:ty,sport:x.sport,name:sk.n,dur:x.dur,rpe:null,notes:'Apple Salud'};if(x.dist)w.dist=x.dist;S.workouts.push(w);ak++}
+  save();return{aw,as,ak,dw,ds,dk}}
+let AH=null;
+const ahCard=()=>{if(!AH)return'';
+  const row=(n,l)=>`<div class="ahn"><b data-notr>${n}</b><span>${l}</span></div>`;
+  if(AH.busy)return`<div class="card"><h2>Apple Salud</h2><div class="sub">Leyendo tu archivo. No cierres la app.</div><div class="cbar"><i id="ahbar" style="width:${AH.pct||0}%"></i></div><div class="sub" id="ahpct" data-notr>${AH.pct||0} %</div></div>`;
+  if(AH.err)return`<div class="card"><h2>Apple Salud</h2><div class="ins w">${esc(AH.err)}</div><button class="full" style="margin-top:10px" data-act="ahno">Cerrar</button></div>`;
+  if(AH.done){const d=AH.done;return`<div class="card"><h2>Apple Salud</h2><div class="sub">Listo ✅</div>${row(d.aw,'registros de peso añadidos')}${row(d.as,'noches de sueño añadidas')}${row(d.ak,'entrenos añadidos')}${d.dw+d.ds+d.dk?`<div class="sub">${d.dw+d.ds+d.dk} <span>ya estaban y no los he tocado.</span></div>`:''}<button class="full" style="margin-top:10px" data-act="ahno">Cerrar</button></div>`}
+  const r=AH.res,n=r.weights.length+r.sleep.length+r.workouts.length;
+  return`<div class="card"><h2>Apple Salud</h2>${n?`<div class="sub">Esto es lo que he encontrado de los últimos 12 meses:</div>${row(r.weights.length,'registros de peso')}${row(r.sleep.length,'noches de sueño')}${row(r.workouts.length,'entrenos')}<div class="sub">Lo que ya tienes no se cambia. Todo se queda en tu móvil.</div><div class="row" style="margin-top:10px"><button class="pri" data-act="ahdo">Importar</button><button data-act="ahno">Cancelar</button></div>`:`<div class="ins w">No he encontrado peso, sueño ni entrenos en ese archivo.</div><button class="full" style="margin-top:10px" data-act="ahno">Cerrar</button>`}</div>`};
+async function ahStart(file){
+  AH={busy:true,pct:0};render();
+  try{AH.res=await ahRead(file,p=>{AH.pct=p;const b=document.getElementById('ahbar'),l=document.getElementById('ahpct');if(b)b.style.width=p+'%';if(l)l.textContent=p+' %'});AH.busy=false}
+  catch(e){const m=String(e&&e.message);AH={err:m==='nodecomp'?'Tu iPhone no puede abrir el .zip (necesita iOS 16.4 o más). Abre el .zip en Archivos, y elige el archivo export.xml de dentro.':m==='noxml'?'No he encontrado export.xml dentro del .zip. Exporta otra vez desde la app Salud.':m==='zip64'?'El archivo es demasiado grande. Abre el .zip en Archivos y elige el archivo export.xml de dentro.':'No he podido leer ese archivo. Elige el export.zip (o el export.xml) que te da la app Salud.'}}
+  render()}
 const b64e=u=>{let s='';u.forEach(b=>s+=String.fromCharCode(b));return btoa(s)},b64d=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function readBackupFile(file){return JSON.parse(await file.text())}
 async function encKey(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
@@ -1799,6 +1886,9 @@ const A={
    if(!ok)download(name,txt);try{localStorage.setItem('vitalis_bk',today())}catch(_){}toast(ok?'Copia lista: elige «Guardar en Archivos»':'Copia descargada');render()},
  imjson:()=>$('#imf').click(),
  imcsv:()=>$('#imc').click(),
+ ahpick:()=>$('#ahf').click(),
+ ahno:()=>{AH=null;render()},
+ ahdo:()=>{if(!AH||!AH.res)return;AH={done:ahMerge(AH.res)};render()},
  excsv:e=>{const k=e.dataset.v;let rows;
    if(k==='weights')rows=[['fecha','kg','cintura_cm','grasa_pct'],...sortD(S.weights).map(w=>[w.date,w.kg,w.waist,w.bf])];
    if(k==='sleep')rows=[['fecha','acostarse','levantarse','horas','calidad'],...sortD(S.sleep).map(s=>[s.date,s.bed,s.wake,(sleepMins(s)/60).toFixed(2),s.q])];
@@ -1961,6 +2051,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
 document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='extra')extraOpen=e.target.open},true);
 document.addEventListener('input',e=>{const sk=e.target.dataset?.ses;if(sk!=null){if(sk==='dur')SES.dur=e.target.value;else if(sk==='rpe'){SES.rpe=+e.target.value;sesRpeShow(e.target.value)}else{const r=SES.rows[+sk];if(r){r.kg=e.target.value;if(num(r.kg)>0&&!r.done){r.done=true;const row=e.target.closest('.sesr');if(row){row.classList.add('done');const b=row.querySelector('.ck');if(b){b.classList.add('on');b.textContent='✓';b.setAttribute('aria-pressed','true')}}const n=document.getElementById('sesn');if(n)n.textContent=SES.rows.filter(x=>x.done).length+'/'+SES.rows.length}}}}if(e.target.dataset?.sl==='sq'){const a=document.getElementById('sqv'),b=document.getElementById('sqt');if(a)a.textContent=e.target.value;if(b)b.textContent=sqText(e.target.value)}const q=e.target.dataset?.rd;if(q&&RD){setPath(RD,q,e.target.value);if(/\.sport$/.test(q)){const dd=RD.days[+q.split('.')[1]];if(dd&&!spStrength(dd.sport))dd.exercises=[];else if(dd&&!dd.exercises.length)dd.exercises=[{name:'',sets:3,reps:10}];RD.dirty=true;render();return}if(!RD.dirty){RD.dirty=true;['rdhint','rdbtn'].forEach(i=>{const x=document.getElementById(i);if(x)x.hidden=false})}}const p=e.target.dataset?.p;if(p)setPath(draft,p,e.target.value);if(e.target.dataset?.out==='rpe')rpeShow(e.target.value)});
 document.addEventListener('change',async e=>{const t=e.target;
+  if(t.id==='ahf'&&t.files&&t.files[0]){const f=t.files[0];t.value='';ahStart(f);return}
   if(t.id==='imc'&&t.files&&t.files[0]){const f=t.files[0];t.value='';const r=new FileReader();r.onload=()=>{try{const x=importWorkoutsCSV(String(r.result));toast(`Importados ${x.add} entrenos${x.dup?` · ${x.dup} ya estaban`:''}`);render()}catch(_){alert('No he reconocido el archivo. Exporta tus entrenos desde Hevy o Strong en formato CSV (necesita columnas de fecha, ejercicio y repeticiones).')}};r.readAsText(f);return}
   
   if(t.dataset?.actChange==='pex'){progEx=t.value;noKeep.add('pex');render();return}
