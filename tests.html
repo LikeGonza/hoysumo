@@ -159,6 +159,14 @@ t('Coach apunta: no cambia calorías a menores de 18',E(`(()=>{const o=S.profile
   t('nube flujo: segundo móvil pide contraseña y rechaza una mala',o.s3==='unlock'&&o.wrong==='unlock');
   t('nube flujo: la clave de recuperación abre la copia y ofrece restaurar',o.s4==='restore'&&o.pend===1);
   t('nube flujo: si otra copia es más reciente no la pisa',o.conf===true);}
+ // avisos a medida
+ t('Avisos: cada hábito lleva su propio texto (el móvil no muestra solo «from HOYsumo»)',E(`pushReminders({supps:[]},{manana:'08:00',tarde:'15:00',noche:'22:00'},true).every(r=>r.body&&r.body.length>10&&r.body.length<=140)`));
+ t('Avisos: apagar el agua quita sus 3 avisos y deja los otros',E(`(()=>{const r=pushReminders({supps:[]},{manana:'08:00',tarde:'15:00',noche:'22:00'},true,{off:['agua']});return r.length===3&&!r.some(x=>x.id.startsWith('h-agua'))})()`));
+ t('Avisos: apagar el sueño quita solo ese aviso',E(`(()=>{const r=pushReminders({supps:[]},{manana:'08:00',tarde:'15:00',noche:'22:00'},true,{off:['sueno']});return r.length===5&&!r.some(x=>x.id==='h-sueno')})()`));
+ t('Avisos: apagar suplementos quita los de suplementos y deja los hábitos',E(`(()=>{const r=pushReminders({supps:[{slot:'manana',name:'Creatina'}]},{manana:'08:00',tarde:'15:00',noche:'22:00'},true,{sup:false});return r.length===6&&!r.some(x=>x.id.startsWith('s-'))})()`));
+ t('Avisos: sin configuración todo sigue activo',E(`pushReminders({supps:[{slot:'manana',name:'Zinc'}]},{manana:'08:00',tarde:'15:00',noche:'22:00'},true).length===7`));
+ t('Avisos: el interruptor antiguo apagado se traduce a todos los hábitos apagados',E(`(()=>{localStorage.setItem('hoysumo_push',JSON.stringify({hab:false}));const c=pushCfg();localStorage.removeItem('hoysumo_push');return c.hab===true&&c.off.length===4})()`));
+ t('Avisos: la tarjeta de Ajustes tiene 5 interruptores, todos activos por defecto',E(`(()=>{localStorage.removeItem('hoysumo_push');const h=avisosCard();return (h.match(/data-act-change="pushopt"/g)||[]).length===5&&(h.match(/ checked>/g)||[]).length===5})()`));
  // hm
  t('hm: 419,6 min = 7h 00m',E(`hm(419.6)`)==='7h 00m');
  out.textContent=L.join('\n')+`\n\n${ok} correctos · ${bad} fallos`;out.style.color=bad?'#c00':'#080'};
