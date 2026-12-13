@@ -175,7 +175,7 @@ html[dir=rtl] .onb.fwd .qs{animation-name:obinb}html[dir=rtl] .onb.bak .qs{anima
 .sesr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line,rgba(0,0,0,.08))}.sesr:last-of-type{border-bottom:0}.sesr .sest{flex:1;min-width:0}.sesr .sest b{display:block;font-size:15px;overflow-wrap:anywhere}.sesr .sest small{color:var(--mut);font-size:12px}.sesr.done .sest b{color:var(--mut)}
 .ck{flex:none;width:36px;height:36px;border-radius:50%;border:2px solid var(--mut);background:transparent;color:#fff;font-size:18px;line-height:1;padding:0;margin:0}.ck.on{background:var(--ok);border-color:var(--ok)}
 .kgi{flex:none;width:76px;text-align:center;margin:0!important}
-details.extra{margin:12px 0}details.extra>summary{font-weight:600;padding:12px 4px}
+details.grp{margin:12px 0 0}details.grp>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:16px;background:var(--card);border-radius:14px;color:var(--tx);font-size:17px;font-weight:700}details.grp>summary::-webkit-details-marker{display:none}details.grp>summary::after{content:'›';font-size:24px;line-height:1;color:var(--mut);transition:transform .2s}details.grp[open]>summary::after{transform:rotate(90deg)}.grpb{margin-top:10px}.grpb>.card:first-child{margin-top:0}details.extra{margin:12px 0}details.extra>summary{font-weight:600;padding:12px 4px}
 /* Árabe (derecha a izquierda): lo que va fijo a un lado, se invierte; números, barras y calendarios siguen de izquierda a derecha */
 html[dir=rtl] #gear{right:auto;left:14px}
 html[dir=rtl] .seg[style*="46px"]{margin:9px 0 12px 46px!important}
@@ -1059,21 +1059,25 @@ function avisosCard(){const c=pushCfg(),off=new Set(c.off||[]),on=k=>k==='sup'?c
   const hrs={sup:SLOTS.map(([k,n])=>tin(k,n)).join(''),peso:tin('peso'),sueno:tin('sueno'),agua:tin('agua1','1ª')+tin('agua2','2ª')+tin('agua3','3ª'),comida:tin('comida')};
   const custom=Object.keys(S.remind||{}).some(k=>k in remTimes()&&remTimes()[k]!==({...REM_DEF,...HAB_DEF})[k]);
   return '<div class="card"><h2>Avisos</h2><div class="sub" style="margin:0 0 8px">Elige cuáles quieres recibir y a qué hora.</div>'+AVISOS.map(([k,n])=>'<div class="avr"><label class="swr"><span class="swt"><b>'+n+'</b></span><input type="checkbox" class="sw" role="switch" data-act-change="pushopt" data-k="'+k+'"'+(on(k)?' checked':'')+' aria-label="'+esc(n)+'"></label>'+(on(k)?'<div class="avt'+(k==='sup'||k==='agua'?' three':'')+'">'+hrs[k]+'</div>':'')+'</div>').join('')+(custom?'<button class="full ghost" style="margin-top:8px" data-act="retimes">Restablecer las horas</button>':'')+pushBtn()+'</div>'}
+let grpOpen={perfil:true};
+const gO=(k,e,n)=>`<details class="grp" id="grp-${k}"${grpOpen[k]?' open':''}><summary>${e} ${n}</summary><div class="grpb">`,gC=()=>'</div></details>';
 V.datos=()=>{
   const th=localStorage.getItem('vitalis_theme')||'auto';
   const n=S.weights.length+S.workouts.length+S.sleep.length+S.checkins.length+S.food.length
     +Object.values(S.water).filter(ml=>ml>0).length+S.tpl.length+S.shop.items.length;
   return`<h1>Ajustes</h1><div class="card"><h2 data-notr>🌐 Idioma · Language</h2>${langPick()}</div><div class="sub">Tus datos se guardan solo en este móvil. ${n} ${n===1?'registro':'registros'}.</div>
+  ${gO('perfil','👤','Perfil y pantalla')}
   <div class="card"><h2>Pantalla y extras</h2><div class="seg">${[['auto','Automático'],['light','Claro'],['dark','Noche']].map(([k,n])=>`<button class="${th===k?'on':''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div>
   <div class="lab" style="margin-top:14px">Funciones extra</div>
   ${extraRow('togwater','💧','Contador de agua','',S.showWater)}
   ${extraRow('togcycle','🌸','Seguimiento del ciclo','',S.cycle.on)}</div>
   ${profCard()}
   ${profileCard()}
+  ${gC()}
+  ${gO('avisos','🔔','Avisos')}
   ${avisosCard()}
-  ${cloudCard()}
-  ${fbCard()}${legalCard()}
-  <div class="card"><h2>Instalar la app en el iPhone</h2><ol class="steps"><li>Abre el enlace de HOYsumo en <b>Safari</b> (no vale Chrome).</li><li>Toca el botón <b>Compartir</b>: el cuadrado con una flecha hacia arriba, abajo en la pantalla.</li><li>Baja y toca <b>«Añadir a pantalla de inicio»</b>.</li><li>Toca <b>«Añadir»</b> arriba a la derecha. ¡Listo! Ya la tienes como una app más.</li></ol><div class="sub" style="margin-top:8px">En Android: en Chrome, toca los tres puntos y elige «Instalar app».</div></div>
+  ${gC()}
+  ${gO('datos','💾','Datos y copia')}
   <div class="card"><h2>Copia de seguridad</h2><button class="pri full" data-act="exjson">Guardar copia de mis datos</button>
   <button class="full" style="margin-top:8px" data-act="exenc">🔒 Copia protegida con contraseña</button>
   <button class="full" data-act="imjson">Recuperar mis datos desde una copia…</button>${prevOk()?'<button class="full" data-act="undoprev" style="margin-top:8px">↩️ Deshacer la última restauración</button>':''}<input type="file" id="imf" accept="application/json,.json" hidden>
@@ -1085,8 +1089,13 @@ V.datos=()=>{
   <button class="full" data-act="imcsv" style="margin-top:8px">Traer entrenos de otras apps (Hevy, Strong)</button><input type="file" id="imc" accept=".csv,text/csv" hidden>
   <div class="sub" style="margin:10px 0 6px">Descargar para Excel</div><div class="row wrap"><button data-act="excsv" data-v="weights">Peso</button><button data-act="excsv" data-v="workouts">Entrenos</button><button data-act="excsv" data-v="sleep">Sueño</button></div>
   <button class="full" style="margin-top:8px" data-act="exai">Copiar resumen para otra IA</button></details></div>
+  <div class="card"><h2>Zona peligrosa</h2><button class="full dng" data-act="wipe">Borrar todo (no se puede deshacer)</button></div>  ${gC()}
+  ${gO('cuenta','☁️','Cuenta y ayuda')}
+  ${cloudCard()}
   <div class="card"><h2>Compartir HOYsumo</h2><button class="full" data-act="shareapp">Compartir enlace con amigos</button>
   <div class="sub" style="margin-top:8px">Cada persona tiene sus propios datos: nadie ve los tuyos. Al compartir solo contamos que se ha compartido, sin datos de salud. Tus datos solo salen del móvil si activas la copia en la nube, usas el Coach o buscas un producto.</div></div>
+  <div class="card"><h2>Instalar la app en el iPhone</h2><ol class="steps"><li>Abre el enlace de HOYsumo en <b>Safari</b> (no vale Chrome).</li><li>Toca el botón <b>Compartir</b>: el cuadrado con una flecha hacia arriba, abajo en la pantalla.</li><li>Baja y toca <b>«Añadir a pantalla de inicio»</b>.</li><li>Toca <b>«Añadir»</b> arriba a la derecha. ¡Listo! Ya la tienes como una app más.</li></ol><div class="sub" style="margin-top:8px">En Android: en Chrome, toca los tres puntos y elige «Instalar app».</div></div>
+  ${fbCard()}${legalCard()}
   <div class="card" id="aiSettings"><h2>Coach e IA</h2>
   <p>Fotos: ${aiLabel('v')} · Coach: ${aiLabel('c')}</p>
   <details id="aiGoogle"><summary>Activar con mi clave de Google (gratis)</summary>
@@ -1100,7 +1109,7 @@ V.datos=()=>{
   <details id="aiComputer"><summary>Usar mi ordenador (Ollama)</summary><p>Tu ordenador analiza las fotos y responde al Coach. Debe estar encendido y conectado.</p>
   <label for="pcUrl">Dirección de tu ordenador</label><input id="pcUrl" value="${esc(S.ai.url)}"><button class="pri full" data-act="pcactivate">Conectar con mi ordenador</button><button class="full" data-act="aitest">Probar conexión</button></details>
   </details></div>
-  <div class="card"><h2>Zona peligrosa</h2><button class="full dng" data-act="wipe">Borrar todo (no se puede deshacer)</button></div>`};
+  ${gC()}`};
 
 /* ============ comida ============ */
 S.food=S.food||[];S.goals=S.goals||{kcal:2500,protein:150};S.ai=S.ai||{url:'',model:'qwen2.5vl:3b'};
@@ -1235,7 +1244,7 @@ const GBASE='https://generativelanguage.googleapis.com/v1beta/models/';
 /* IA de HOYsumo en el servidor: la clave de Google no está en la app. Hace falta cuenta y aceptar el envío de datos. */
 const aiNeed=()=>{toast(cloudLoad().at?'Activa el Coach para usarlo 🙌':'Crea tu cuenta gratis para usar el Coach 🙌');tab='coach';render()};
 function aiEnable(){
-  if(!cloudLoad().at){tab='datos';render();toast('Primero crea tu cuenta gratis');return}
+  if(!cloudLoad().at){tab='datos';grpOpen.cuenta=true;render();toast('Primero crea tu cuenta gratis');return}
   if(!confirm('El Coach usa la IA de Google (Gemini) a través de HOYsumo.\n\nCada pregunta envía un resumen de tus datos de salud y de tu perfil (peso, sueño, comida, entrenos), y las fotos de comida que analices. No se envía tu correo.\n\nCon el servicio gratuito de Google, lo que se envía puede usarse para mejorar sus productos. ¿Quieres activarlo?'))return;
   S.ai.srv=true;S.ai.cp='srv';S.ai.vp='srv';save();render();toast('Coach activado ✓')}
 async function srvAi(kind,req,signal){
@@ -2026,7 +2035,7 @@ const A={
 };
 Object.assign(A,{
  useg:e=>{const it=fd.items[+e.dataset.i];if(it){setItemGrams(it,+e.dataset.g);render()}},
- aigo:()=>{if(cloudLoad().at){tab='coach';render()}else{tab='datos';render();toast('Crea tu cuenta gratis para usar el Coach')}},
+ aigo:()=>{if(cloudLoad().at){tab='coach';render()}else{tab='datos';grpOpen.cuenta=true;render();toast('Crea tu cuenta gratis para usar el Coach')}},
  aion:()=>aiEnable(),
  askcoach:e=>{const it=fd.items[+e.dataset.i];if(!it)return;if(!aiReady('c')){aiNeed();return}tab='coach';render();chatAsk(coachProductPrompt(it))},
  obstart:()=>obStart(),
@@ -2134,7 +2143,7 @@ Object.assign(A,{
  gactivate:()=>checkGoogle('both'),
  pcactivate:()=>checkComputer(true),
  aioff:()=>{S.ai.vp=S.ai.cp='none';save();render()},
- aisettings:()=>{tab='datos';render();$('#aiSettings').scrollIntoView()},
+ aisettings:()=>{tab='datos';grpOpen.cuenta=true;render();$('#aiSettings').scrollIntoView()},
  fmode:e=>{fMode=e.dataset.v;render()},
  fday:e=>{foodDate=addDays(foodDate,+e.dataset.v);render()},
  fgotoday:()=>{if(foodDate!==today()){foodDate=today();render()}},
@@ -2170,7 +2179,7 @@ document.addEventListener('change',async e=>{const t=e.target,p=t.dataset?.fp;
 document.addEventListener('input',e=>{const k=e.target.dataset?.ob;if(k&&ob)ob.d[k]=e.target.value});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&ob&&tab==='onb'&&e.target.classList&&e.target.classList.contains('bigin')){e.preventDefault();A.obnext();return}if(e.key==='Enter'&&e.target.id==='shn'){e.preventDefault();A.shadd();return}if(e.key==='Enter'&&e.target.id==='shns'){e.preventDefault();A.shaddst();return}if(e.key==='Enter'&&e.target.id==='cin'){e.preventDefault();A.csend();return}if(e.key==='Enter'&&e.target.id==='fq'){e.preventDefault();A.fsearch()}if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('[role=checkbox]')){e.preventDefault();e.target.click()}});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el&&A[el.dataset.act])A[el.dataset.act](el)});
-document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='extra')extraOpen=e.target.open},true);
+document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='extra')extraOpen=e.target.open;if(e.target&&e.target.classList&&e.target.classList.contains('grp'))grpOpen[e.target.id.slice(4)]=e.target.open},true);
 document.addEventListener('input',e=>{const sk=e.target.dataset?.ses;if(sk!=null){if(sk==='dur')SES.dur=e.target.value;else if(sk==='rpe'){SES.rpe=+e.target.value;sesRpeShow(e.target.value)}else{const r=SES.rows[+sk];if(r){r.kg=e.target.value;if(num(r.kg)>0&&!r.done){r.done=true;const row=e.target.closest('.sesr');if(row){row.classList.add('done');const b=row.querySelector('.ck');if(b){b.classList.add('on');b.textContent='✓';b.setAttribute('aria-pressed','true')}}const n=document.getElementById('sesn');if(n)n.textContent=SES.rows.filter(x=>x.done).length+'/'+SES.rows.length}}}}if(e.target.dataset?.sl==='sq'){const a=document.getElementById('sqv'),b=document.getElementById('sqt');if(a)a.textContent=e.target.value;if(b)b.textContent=sqText(e.target.value)}const q=e.target.dataset?.rd;if(q&&RD){setPath(RD,q,e.target.value);if(/\.sport$/.test(q)){const dd=RD.days[+q.split('.')[1]];if(dd&&!spStrength(dd.sport))dd.exercises=[];else if(dd&&!dd.exercises.length)dd.exercises=[{name:'',sets:3,reps:10}];RD.dirty=true;render();return}if(!RD.dirty){RD.dirty=true;['rdhint','rdbtn'].forEach(i=>{const x=document.getElementById(i);if(x)x.hidden=false})}}const p=e.target.dataset?.p;if(p)setPath(draft,p,e.target.value);if(e.target.dataset?.out==='rpe')rpeShow(e.target.value)});
 document.addEventListener('change',async e=>{const t=e.target;
   if(t.id==='ahf'&&t.files&&t.files[0]){const f=t.files[0];t.value='';ahStart(f);return}
