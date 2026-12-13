@@ -14,9 +14,9 @@
 <meta property="og:type" content="website"><meta property="og:title" content="HOYsumo · Hoy suma"><meta property="og:description" content="Tu salud y rendimiento día a día. Gratis y privado en tu iPhone."><meta property="og:image" content="https://likegonza.github.io/hoysumo/og-hoysumo.png"><meta property="og:url" content="https://likegonza.github.io/hoysumo/"><meta name="twitter:card" content="summary_large_image">
 <title>HOYsumo</title>
 <style>
-:root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--card2:#f2f2f7;--line:rgba(60,60,67,.18);--tx:#000;--mut:rgba(60,60,67,.6);--ac:#007aff;--ok:#34c759;--warn:#ff9500;--bad:#ff3b30;--blue:#007aff;--onac:#fff;--navbg:rgba(249,249,249,.88);--sh:0 1px 3px rgba(0,0,0,.12)}
-:root[data-theme=dark]{color-scheme:dark;--bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--line:rgba(84,84,88,.65);--tx:#fff;--mut:rgba(235,235,245,.6);--ac:#0a84ff;--ok:#30d158;--warn:#ff9f0a;--bad:#ff453a;--blue:#0a84ff;--navbg:rgba(28,28,30,.88);--sh:none}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--line:rgba(84,84,88,.65);--tx:#fff;--mut:rgba(235,235,245,.6);--ac:#0a84ff;--ok:#30d158;--warn:#ff9f0a;--bad:#ff453a;--blue:#0a84ff;--navbg:rgba(28,28,30,.88);--sh:none}}
+:root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--card2:#f2f2f7;--line:rgba(60,60,67,.18);--tx:#000;--mut:rgba(60,60,67,.78);--ac:#007aff;--ok:#34c759;--warn:#ff9500;--okt:#1f7a3a;--warnt:#a85a00;--bad:#ff3b30;--blue:#007aff;--onac:#fff;--navbg:rgba(249,249,249,.88);--sh:0 1px 3px rgba(0,0,0,.12)}
+:root[data-theme=dark]{color-scheme:dark;--bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--line:rgba(84,84,88,.65);--tx:#fff;--mut:rgba(235,235,245,.6);--ac:#0a84ff;--ok:#30d158;--warn:#ff9f0a;--okt:#30d158;--warnt:#ff9f0a;--bad:#ff453a;--blue:#0a84ff;--navbg:rgba(28,28,30,.88);--sh:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--line:rgba(84,84,88,.65);--tx:#fff;--mut:rgba(235,235,245,.6);--ac:#0a84ff;--ok:#30d158;--warn:#ff9f0a;--okt:#30d158;--warnt:#ff9f0a;--bad:#ff453a;--blue:#0a84ff;--navbg:rgba(28,28,30,.88);--sh:none}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
 body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:8;pointer-events:none}#app{max-width:720px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 34px) 16px calc(96px + env(safe-area-inset-bottom))}
@@ -45,8 +45,8 @@ nav button span{font-size:24px;filter:grayscale(1);opacity:.7}nav button.on{colo
 .box{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--mut);display:flex;align-items:center;justify-content:center;flex:none;font-weight:700;color:#fff;font-size:15px}
 .chk.done .box{background:var(--ok);border-color:var(--ok)}.chk.done .nm{color:var(--mut)}
 .slot{font-size:13px;color:var(--mut);margin:12px 0 0;font-weight:600;text-transform:uppercase}
-.slot.now{color:var(--warn)}
-.seg{display:flex;gap:2px;background:var(--card2);padding:2px;border-radius:9px}.seg button{flex:1;padding:7px 4px;background:none;color:var(--tx);border-radius:7px;font-size:14px;font-weight:500}
+.slot.now{color:var(--warnt)}
+.seg{display:flex;gap:2px;background:var(--card2);padding:2px;border-radius:9px}.seg button{flex:1;min-height:44px;padding:7px 4px;background:none;color:var(--tx);border-radius:7px;font-size:14px;font-weight:500}
 .seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.25);font-weight:600}
 :root[data-theme=dark] .seg button.on{background:#636366}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .seg button.on{background:#636366}}
@@ -68,7 +68,7 @@ svg{width:100%;height:auto;display:block}.marca{width:120px;height:35px;max-widt
 .ig{display:grid;grid-template-columns:1.1fr 1.1fr 1fr 1fr 1fr;gap:6px}.ig input{padding:9px 6px;text-align:center}.ig label{text-align:center;margin-left:0}
 .card .card.sub-card{background:var(--card2);padding:10px}.card .card.sub-card input{background:var(--card)}
 .tb{width:100%;border-collapse:collapse;font-size:14px}.tb th{color:var(--mut);font-weight:500;text-align:right;padding-bottom:6px}.tb td{padding:8px 0;border-bottom:.5px solid var(--line);text-align:right}.tb td:first-child,.tb th:first-child{text-align:left}.tb tr:last-child td{border:none}
-.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{padding:6px 12px;font-size:14px;border-radius:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{padding:11px 14px;font-size:14px;border-radius:22px;min-height:44px}
 .ph{width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-top:12px}.th{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none}
 details{margin-top:10px}details summary{color:var(--ac);cursor:pointer}details ol{padding-left:20px;margin:8px 0;font-size:14px}details code{background:var(--card2);padding:1px 5px;border-radius:5px;font-size:12px;word-break:break-all}
 nav button{font-size:9.5px}
@@ -88,7 +88,7 @@ nav button{gap:3px}
 #app>*{animation:up .38s cubic-bezier(.2,.8,.2,1) both}
 #app>*:nth-child(2){animation-delay:.04s}#app>*:nth-child(3){animation-delay:.08s}#app>*:nth-child(4){animation-delay:.12s}#app>*:nth-child(5){animation-delay:.16s}#app>*:nth-child(n+6){animation-delay:.2s}
 .chk.done .box{animation:pop .3s ease}
-.chk{cursor:pointer;min-height:52px}
+.chk{cursor:pointer;min-height:52px}.chk .box{position:relative}.chk .box::after{content:"";position:absolute;inset:-10px}button.sm,button.x,.xbtn{min-width:44px;min-height:44px}
 .hero{display:flex;align-items:baseline;justify-content:space-between}
 .hello{color:var(--mut);font-size:15px;margin:2px 0 16px}
 .rings{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center}
@@ -99,7 +99,7 @@ nav button{gap:3px}
 .card>h2{display:flex;align-items:center;gap:6px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 button.sm.ghost{min-width:44px;min-height:40px}.scale button{min-height:44px}.chk:focus-visible,button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-#gear{position:absolute;top:calc(env(safe-area-inset-top) + 42px);right:14px;z-index:9;width:38px;height:38px;border-radius:50%;padding:0;background:var(--navbg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--ac);display:flex;align-items:center;justify-content:center;box-shadow:var(--sh)}
+#gear{position:absolute;top:calc(env(safe-area-inset-top) + 40px);right:12px;z-index:9;width:44px;height:44px;border-radius:50%;padding:0;background:var(--navbg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--ac);display:flex;align-items:center;justify-content:center;box-shadow:var(--sh)}
 #gear svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .msgs{display:flex;flex-direction:column;gap:8px;margin-top:6px}.msgs+#prop{margin-top:12px}
 .msg{max-width:88%;padding:10px 14px;border-radius:18px;font-size:16px;line-height:1.38;word-wrap:break-word}
@@ -396,7 +396,9 @@ let S;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));save.ok=true;try{cloudSchedule()}catch(_){}return true}catch(e){save.ok=false;alert('⚠ No se pudo guardar: no hay espacio para guardar. Descarga ahora una copia en Datos y libera espacio en el iPhone.');return false}};
 let tab='hoy',toastT;
 const applyTheme=()=>{const t=localStorage.getItem('vitalis_theme')||'auto';if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=t};applyTheme();
-const toast=m=>{if(/✓/.test(m)&&save.ok===false)return;clearTimeout(toastT);document.querySelectorAll('.toast').forEach(e=>e.remove());const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);toastT=setTimeout(()=>d.remove(),1800)};
+const prevOk=()=>{try{const x=JSON.parse(localStorage.getItem('vitalis_prev')||'null');return !!(x&&Array.isArray(x.weights)&&Array.isArray(x.workouts))}catch(_){return false}};
+const ageTxt=p=>{const a=new Date().getFullYear()-(+p.birthYear);return isFinite(a)&&a>=5&&a<=120?a+' años':''};
+const toast=m=>{if(/✓/.test(m)&&save.ok===false)return;clearTimeout(toastT);document.querySelectorAll('.toast').forEach(e=>e.remove());const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.setAttribute('aria-live','polite');d.textContent=m;document.body.appendChild(d);toastT=setTimeout(()=>d.remove(),1800)};
 
 /* ============ cálculos ============ */
 const REM_DEF={manana:'08:00',tarde:'15:00',noche:'22:00'};
@@ -975,7 +977,7 @@ V.datos=()=>{
   <div class="card"><h2>Instalar la app en el iPhone</h2><ol class="steps"><li>Abre el enlace de HOYsumo en <b>Safari</b> (no vale Chrome).</li><li>Toca el botón <b>Compartir</b>: el cuadrado con una flecha hacia arriba, abajo en la pantalla.</li><li>Baja y toca <b>«Añadir a pantalla de inicio»</b>.</li><li>Toca <b>«Añadir»</b> arriba a la derecha. ¡Listo! Ya la tienes como una app más.</li></ol><div class="sub" style="margin-top:8px">En Android: en Chrome, toca los tres puntos y elige «Instalar app».</div></div>
   <div class="card"><h2>Copia de seguridad</h2><button class="pri full" data-act="exjson">Guardar copia de mis datos</button>
   <button class="full" style="margin-top:8px" data-act="exenc">🔒 Copia protegida con contraseña</button>
-  <button class="full" data-act="imjson">Recuperar mis datos desde una copia…</button><input type="file" id="imf" accept="application/json,.json" hidden>
+  <button class="full" data-act="imjson">Recuperar mis datos desde una copia…</button>${prevOk()?'<button class="full" data-act="undoprev" style="margin-top:8px">↩️ Deshacer la última restauración</button>':''}<input type="file" id="imf" accept="application/json,.json" hidden>
   <div class="sub" style="margin-top:8px">Guarda la copia en Archivos o iCloud. Si cambias de móvil o borras los datos de Safari, la recuperas aquí.</div>
   ${ahCard()}
   <details style="margin-top:6px"${AH?' open':''}><summary>Más opciones</summary>
@@ -1050,7 +1052,7 @@ V.comida0=()=>{
   const modes=[['foto','📷 Foto del plato'],['buscar','🔎 Buscar o escanear producto'],['manual','✏️ Escribir yo']].map(([k,n])=>`<button class="${fMode===k?'on':''}" data-act="fmode" data-v="${k}">${n}</button>`).join('');
   let area='';
   if(fMode==='foto')area=`<button class="pri full" data-act="fpick">📷 Hacer o elegir foto</button><input type="file" id="ffile" accept="image/*" hidden>${fd.photo?`<img class="ph" src="${fd.photo}">`:''}${aiState?`<div class="ins ${aiState.startsWith('⚠')?'w':''}" style="margin-top:10px">${esc(aiState)}</div>`:'<div class="sub" style="margin:10px 0 0;font-size:13px">La IA estima alimentos, gramos y macros. Es una aproximación: revísala antes de guardar.</div>'}`;
-  if(fMode==='foto'&&!aiReady('v'))area=`<p>Para estimar la comida con una foto, primero activa el Coach con tu cuenta.</p><button data-act="aigo">Activar el Coach</button><button class="ghost" data-act="fmode" data-v="manual" style="margin-top:8px">Añadir comida a mano</button>`;
+  if(fMode==='foto'&&!aiReady('v'))area=`<p>Para estimar la comida con una foto, primero activa el Coach con tu cuenta.</p><button data-act="aigo">Activar el Coach</button><button class="ghost" data-act="fmode" data-v="manual" style="margin-top:8px;min-height:44px">Añadir comida a mano</button>`;
   if(fMode==='buscar')area=`<button class="pri full" style="margin:0 0 12px" data-act="fscan">📷 Escanear código de barras</button><div class="row"><input id="fq" placeholder="Nombre o código de barras" value="${esc(lastQ)}"><button class="pri" data-act="fsearch" style="flex:none">${offBusy?'…':'Buscar'}</button></div>
     ${offRes.map((r,i)=>`<div class="item"><div class="t">${DOT[assess(nutOf(r)).level]} ${esc(r.name)}<br><small>${r0(r.kcal)} kcal · P${r0(r.p)} C${r0(r.c)} G${r0(r.f)} <i>por 100 g</i></small></div><button class="sm" data-act="offadd" data-i="${i}">Añadir</button></div>`).join('')}<div class="sub" style="margin:8px 0 0;font-size:13px">Tras añadir, ajusta los gramos.</div>`;
   if(fMode==='manual')area=`<button class="full" data-act="fadd">+ Añadir alimento a mano</button>`;
@@ -1120,7 +1122,7 @@ datos:'<svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="
 function ring(p,col,val,lab){const C=2*Math.PI*18,d=Math.min(1,Math.max(0,p||0))*C;return`<div class="rg"><div class="rw"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="rt"/><circle cx="22" cy="22" r="18" class="rp" style="stroke:${col};stroke-dasharray:${d.toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 22 22)"/></svg><b>${val}</b></div><small>${lab}</small></div>`}
 function ringsCard(){const t=today(),log=S.suppLog[t]||{},n=S.supps.length,done=S.supps.filter(x=>log[x.id]).length,
   kc=dayTot(t).kcal,G=S.goals.kcal||1,sl=S.sleep.find(x=>x.date===t),sh=sl?sleepMins(sl)/60:0,ss=within(S.workouts,7).length;
-  return`<div class="card"><div class="rings">${ring(n?done/n:0,'var(--ok)',n?done+'/'+n:'–','Suplementos')}${ring(kc/G,'var(--warn)',kc?r0(kc):'–','Calorías')}${ring(sh/(S.profile&&S.profile.sleepGoal||8),'var(--ac)',sl?r1(sh):'–','Sueño (h)')}${ring(ss/(S.profile&&S.profile.daysWeek!=null?S.profile.daysWeek:4),'var(--pur)',ss+'/'+(S.profile&&S.profile.daysWeek!=null?S.profile.daysWeek:4),'Entreno 7d')}</div></div>`}
+  return`<div class="card"><div class="rings">${ring(n?done/n:0,'var(--ok)',n?done+'/'+n:'–','Suplementos')}${ring(kc/G,'var(--warn)',kc?r0(kc):'–','Calorías')}${ring(sh/(S.profile&&S.profile.sleepGoal||8),'var(--ac)',sl?r1(sh):'–','Sueño (h)')}${ring(ss/(S.profile&&S.profile.daysWeek>0?S.profile.daysWeek:S.profile&&S.profile.daysWeek===0?Math.max(ss,1):4),'var(--pur)',(S.profile&&S.profile.daysWeek===0)?String(ss):ss+'/'+(S.profile&&S.profile.daysWeek>0?S.profile.daysWeek:4),'Entreno 7d')}</div></div>`}
 const userName=()=>cleanName(S.userName||(S.profile&&S.profile.name)||'');
 const FRASES=["{n}, hoy suma. Un paso pequeño, pero hoy.", "{n}, no hace falta que sea perfecto: hace falta que cuente.", "{n}, las ganas llegan después de empezar, no antes.", "{n}, lo que hagas hoy es lo que notarás dentro de unos meses.", "{n}, la constancia le gana a la motivación. Aparece hoy.", "{n}, tu cuerpo te escucha: háblale bien y cuídalo mejor 💪", "{n}, un entreno corto sigue siendo un entreno.", "{n}, hoy es un buen día para sumar algo bueno.", "{n}, tu yo de dentro de seis meses te lo agradecerá.", "{n}, comer bien también es entrenar 🥗", "{n}, descansar bien es parte del plan, no una pausa.", "{n}, si hoy cuesta, hoy vale el doble.", "{n}, compárate solo con quien eras ayer.", "{n}, una buena noche de sueño hoy es un mejor entreno mañana 😴", "{n}, bebe agua, muévete y sonríe. Lo básico funciona 💧", "{n}, el progreso casi nunca se nota en un día, pero se construye en uno.", "Cada día cuenta, {n} 🔥", "Hoy te toca a ti, {n}.", "Tú puedes con esto, {n}.", "Me alegra que sigas aquí, {n} 😊", "Sigue así, {n}: lo estás haciendo mejor de lo que crees.", "Respira, {n}: vas a tu ritmo y eso está bien.", "Un día más sumando, {n} ✨", "No esperes a sentirte listo para empezar, {n}.", "Hoy suma.", "Pequeños hábitos, grandes resultados.", "El progreso se construye en los días normales.", "La mejor rutina es la que puedes mantener.", "Un mal día no borra una semana buena.", "Mide el progreso en meses, no en horas.", "Come para rendir, entrena para durar.", "Hazlo imperfecto, pero hazlo.", "Lo que repites cada día termina siendo lo que eres.", "Más sueño, mejor mañana 😴", "Moverte hoy es regalarle energía a tu yo de mañana.", "No necesitas motivación: necesitas un primer paso.", "Cuidarte no es un castigo, es un regalo.", "Empieza donde estás, con lo que tienes.", "Descansar también es avanzar.", "La disciplina es hacerlo incluso cuando no apetece.", "Cada comida es una nueva oportunidad de cuidarte 🍽️", "Tu cuerpo es el único lugar en el que vas a vivir siempre. Trátalo bien.", "Un poco cada día pesa más que mucho un solo día.", "Sé constante, no perfecto.", "Respira hondo. Ya has hecho lo más difícil: empezar.", "Lo importante no es la velocidad, es no parar.", "Hoy es un buen día para sentirte bien.", "Cuando dudes, camina diez minutos. Casi siempre ayuda 🚶"];
 // Una frase por día, sin repetir hasta que se acaban las 48. El multiplicador 7 es primo con 48: recorre todas. El nombre desplaza el orden, así dos personas en el mismo móvil no ven la misma.
@@ -1516,15 +1518,15 @@ V.legal=()=>`<div class="legal"><button class="ghost" data-act="legalback">‹ V
   <button class="ghost full" data-act="legalback">‹ Volver</button></div>`;
 
 function profileLine(L){const p=S.profile;if(!p||!p.height)return;
-  L.push(`Perfil: ${new Date().getFullYear()-p.birthYear} años, ${p.sex==='m'?'hombre':p.sex==='f'?'mujer':'sexo no indicado'}, ${p.height} cm; objetivo: ${GOAL_TXT[p.goal]||'sin definir'}${p.targetKg?' (peso objetivo '+p.targetKg+' kg)':''}; deportes: ${mySports().map(i=>sportOf(i).n).join(', ')}; entrena ${p.daysWeek??'?'} días/semana${p.trainDays&&p.trainDays.length?' ('+p.trainDays.map(n=>DIAS[n-1]).join(', ')+')':''}${p.level?'; nivel '+({p:'principiante',i:'intermedio',a:'avanzado'})[p.level]:''}; objetivo de sueño ${p.sleepGoal||8} h.`);const x=[];if(PDIET[p.diet])x.push('dieta '+PDIET[p.diet]);if(PBARR[p.barrier])x.push('lo que más le frena: '+PBARR[p.barrier]);if(PACH[p.achieve])x.push('quiere lograr: '+PACH[p.achieve]);if(p.pro)x.push(p.pro==='y'?'ya trabaja con un entrenador o nutricionista':'no trabaja con un entrenador ni nutricionista');if(x.length)L.push('Preferencias: '+x.join('; ')+'.')}
+  L.push(`Perfil: ${ageTxt(p)?ageTxt(p)+', ':''}${p.sex==='m'?'hombre':p.sex==='f'?'mujer':'sexo no indicado'}, ${p.height} cm; objetivo: ${GOAL_TXT[p.goal]||'sin definir'}${p.targetKg?' (peso objetivo '+p.targetKg+' kg)':''}; deportes: ${mySports().map(i=>sportOf(i).n).join(', ')}; entrena ${p.daysWeek??'?'} días/semana${p.trainDays&&p.trainDays.length?' ('+p.trainDays.map(n=>DIAS[n-1]).join(', ')+')':''}${p.level?'; nivel '+({p:'principiante',i:'intermedio',a:'avanzado'})[p.level]:''}; objetivo de sueño ${p.sleepGoal||8} h.`);const x=[];if(PDIET[p.diet])x.push('dieta '+PDIET[p.diet]);if(PBARR[p.barrier])x.push('lo que más le frena: '+PBARR[p.barrier]);if(PACH[p.achieve])x.push('quiere lograr: '+PACH[p.achieve]);if(p.pro)x.push(p.pro==='y'?'ya trabaja con un entrenador o nutricionista':'no trabaja con un entrenador ni nutricionista');if(x.length)L.push('Preferencias: '+x.join('; ')+'.')}
 const backupCta=()=>{let last=null;try{last=localStorage.getItem('vitalis_bk')}catch(_){}if(!DATE_RE.test(last||''))last=null;
   const n=S.weights.length+S.workouts.length+S.food.length+S.sleep.length;if(n<5)return'';
   const days=last?Math.round((new Date(today()+'T12:00:00')-new Date(last+'T12:00:00'))/864e5):null;if(days!=null&&days<14)return'';
   return`<div class="card"><h2>Guarda una copia de tus datos</h2><div class="sub" style="margin:0 0 8px">${last?`Hace ${days} días de tu última copia.`:'Todavía no tienes ninguna copia.'} Si cambias de móvil o se borran los datos de Safari, con la copia lo recuperas todo.</div><button class="pri full" data-act="exjson">Guardar copia ahora</button></div>`};
 const profileCta=()=>S.profile&&S.profile.done?'':'<div class="card"><h2>Personaliza HOYsumo</h2><div class="sub" style="margin:0 0 8px">Responde unas preguntas y calculo tus objetivos de calorías, proteína y entreno.</div><button class="pri full" data-act="obstart" style="margin-top:0">Hacer el cuestionario</button></div>';
 const profileCard=()=>{const p=S.profile,G=S.goals;
-  return`<div class="card"><h2>Perfil y objetivos</h2><label>Tu nombre</label><input id="uname" maxlength="20" autocomplete="given-name" placeholder="¿Cómo te llamas?" value="${esc(userName())}" data-act-change="uname">${p&&p.done?`<div class="item"><div class="t"><b>${userName()?esc(userName()):'Tu perfil'}</b><br><small>${new Date().getFullYear()-p.birthYear} años · ${p.height} cm · ${GOAL_TXT[p.goal]||''}</small></div></div>
-  <div class="stats" style="margin-top:8px"><div class="stat"><b>${G.kcal}</b><small>kcal/día</small></div><div class="stat"><b>${G.protein} g</b><small>proteína</small></div><div class="stat"><b>${p.daysWeek}</b><small>entrenos/sem</small></div></div>`:'<div class="sub" style="margin:0">Aún no has hecho el cuestionario.</div>'}
+  return`<div class="card"><h2>Perfil y objetivos</h2><label>Tu nombre</label><input id="uname" maxlength="20" autocomplete="given-name" placeholder="¿Cómo te llamas?" value="${esc(userName())}" data-act-change="uname">${p&&p.done?`<div class="item"><div class="t"><b>${userName()?esc(userName()):'Tu perfil'}</b><br><small>${ageTxt(p)?ageTxt(p)+' · ':''}${p.height} cm · ${GOAL_TXT[p.goal]||''}</small></div></div>
+  <div class="stats" style="margin-top:8px"><div class="stat"><b>${G.kcal}</b><small>kcal/día</small></div><div class="stat"><b>${G.protein} g</b><small>proteína</small></div><div class="stat"><b>${p.daysWeek>0?p.daysWeek:'–'}</b><small>entrenos/sem</small></div></div>`:'<div class="sub" style="margin:0">Aún no has hecho el cuestionario.</div>'}
   <button class="pri full" data-act="obstart">${p&&p.done?'Rehacer cuestionario':'Hacer el cuestionario'}</button>
   <div class="lab" style="margin-top:14px">Mis deportes</div><div class="chips">${SPORTS.map(x=>`<button class="chip ${mySports().includes(x.id)?'on':''}" data-act="tgsport" data-id="${x.id}">${x.e} ${x.n}</button>`).join('')}</div></div>`};
 
@@ -1844,7 +1846,7 @@ const A={
  qweight:()=>{const k=num(val('qw'));if(!k||k<20||k>400)return toast('Escribe un peso en kg (ej. 72,5)');upsert(S.weights,{id:uid(),date:today(),kg:k});save();felicita('Peso guardado ✓');render()},
  dsport:e=>{draft.sport=e.dataset.v;render()},
  addex:()=>{draft.exercises.push({name:'',sets:[{kg:'',reps:''}]});render()},
- delex:e=>{draft.exercises.splice(+e.dataset.i,1);if(!draft.exercises.length)draft.exercises.push({name:'',sets:[{kg:'',reps:''}]});render()},
+ delex:e=>{const ex=draft.exercises[+e.dataset.i];if(ex&&ex.sets&&ex.sets.some(s=>s.kg!==''||s.reps!=='')&&!confirm('¿Quitar este ejercicio y sus series?'))return;draft.exercises.splice(+e.dataset.i,1);if(!draft.exercises.length)draft.exercises.push({name:'',sets:[{kg:'',reps:''}]});render()},
  addset:e=>{const s=draft.exercises[+e.dataset.i].sets;const l=s.at(-1)||{kg:'',reps:''};s.push({kg:l.kg,reps:l.reps});render()},
  delset:e=>{const s=draft.exercises[+e.dataset.i].sets;s.splice(+e.dataset.j,1);if(!s.length)s.push({kg:'',reps:''});render()},
  savew:()=>{const d=draft;if(!DATE_RE.test(d.date))return toast('Fecha no válida');const sk=sportOf(d.sport),ty=sk.k==='strength'?'gym':sk.k==='combat'?'mma':'cardio';const w={id:uid(),date:d.date,type:ty,sport:d.sport,name:d.name.trim(),dur:num(d.dur),rpe:(num(d.rpe)>=1?Math.min(10,Math.round(num(d.rpe))):null),notes:d.notes.trim()};
@@ -1885,6 +1887,7 @@ const A={
    try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Copia de HOYsumo'});ok=true}}catch(e){if(e&&e.name==='AbortError')return}
    if(!ok)download(name,txt);try{localStorage.setItem('vitalis_bk',today())}catch(_){}toast(ok?'Copia lista: elige «Guardar en Archivos»':'Copia descargada');render()},
  imjson:()=>$('#imf').click(),
+ undoprev:()=>{let x;try{x=JSON.parse(localStorage.getItem('vitalis_prev')||'null')}catch(_){}if(!x||!Array.isArray(x.weights)||!Array.isArray(x.workouts)){toast('No hay nada que deshacer');return}if(!confirm('Volverás a los datos que tenías antes de la última restauración. Lo de ahora se perderá. ¿Continuar?'))return;try{localStorage.setItem('vitalis_prev',JSON.stringify(S))}catch(_){}const a=S.ai;S=norm(x);S.ai=a;cNoSched=true;save();cNoSched=false;toast('Deshecho ✓');render()},
  imcsv:()=>$('#imc').click(),
  ahpick:()=>$('#ahf').click(),
  ahno:()=>{AH=null;render()},
