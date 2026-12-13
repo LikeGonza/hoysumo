@@ -328,7 +328,7 @@ function norm(d){d=(d&&typeof d==='object'&&!Array.isArray(d))?d:{};
     checkins:arr('checkins').filter(x=>ok(x)&&DATE_RE.test(x.date)),
     supps:arr('supps').filter(x=>ok(x)&&x.id&&['manana','tarde','noche'].includes(x.slot)).map(x=>({...x,id:cid(x.id),name:String(x.name||''),dose:String(x.dose||''),form:['pastilla','polvo','liquido','gominola','otro'].includes(x.form)?x.form:'',unit:String(x.unit||'').slice(0,12),amt:isFinite(+x.amt)&&+x.amt>0?+x.amt:null})),
     food:arr('food').filter(m=>ok(m)&&DATE_RE.test(m.date)&&Array.isArray(m.items)).map(m=>({...m,id:cid(m.id),time:TIME_RE.test(m.time)?m.time:'',meal:['desayuno','comida','merienda','cena','snack'].includes(m.meal)?m.meal:'snack',items:m.items.filter(ok).map(i=>({...i,name:String(i.name||'Alimento'),g:isFinite(+i.g)?+i.g:0,kcal:isFinite(+i.kcal)?+i.kcal:0,p:isFinite(+i.p)?+i.p:0,c:isFinite(+i.c)?+i.c:0,f:isFinite(+i.f)?+i.f:0})),photo:typeof m.photo==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(m.photo)?m.photo:null})),
-    suppLog:obj('suppLog'),remind:obj('remind'),goals:{kcal:2500,protein:150,...Object.fromEntries(Object.entries(obj('goals')).filter(([k,v])=>isFinite(+v)&&+v>=0).map(([k,v])=>[k,+v]).filter(([k,v])=>k!=='kcal'||(v>=800&&v<=6000)).filter(([k,v])=>k!=='protein'||(v>=30&&v<=400)))},ai:{vp:'ollama',cp:'ollama',url:'',model:'qwen2.5vl:3b',chatModel:'qwen2.5:3b',gKey:'',...obj('ai'),gModel:googleModel(obj('ai').gModel)},
+    suppLog:obj('suppLog'),remind:obj('remind'),goals:{kcal:2500,protein:150,...Object.fromEntries(Object.entries(obj('goals')).filter(([k,v])=>isFinite(+v)&&+v>=0).map(([k,v])=>[k,+v]).filter(([k,v])=>k!=='kcal'||(v>=800&&v<=6000)).filter(([k,v])=>k!=='protein'||(v>=30&&v<=400)))},ai:(a=>{const ok=['ollama','gemini','srv','none'];return{...a,vp:ok.includes(a.vp)?a.vp:'ollama',cp:ok.includes(a.cp)?a.cp:'ollama',srv:a.srv===true}})({vp:'ollama',cp:'ollama',url:'',model:'qwen2.5vl:3b',chatModel:'qwen2.5:3b',gKey:'',...obj('ai'),gModel:googleModel(obj('ai').gModel)}),
     routine:normRoutine(d.routine),skips:Array.isArray(d.skips)?[...new Set(d.skips.filter(x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)))].slice(-60):[],badgesSeen:Array.isArray(d.badgesSeen)?d.badgesSeen.filter(x=>typeof x==='string').slice(0,40):null,
     profile:ok(d.profile)?{...d.profile,name:typeof d.profile.name==='string'?d.profile.name.slice(0,40):'',sex:cleanId(d.profile.sex),goal:cleanId(d.profile.goal),activity:cleanId(d.profile.activity),pace:cleanId(d.profile.pace),sports:Array.isArray(d.profile.sports)?[...new Set(d.profile.sports.filter(spOk))].slice(0,20):[],trainDays:Array.isArray(d.profile.trainDays)?[...new Set(d.profile.trainDays.map(Number).filter(n=>n>=1&&n<=7))]:[],level:['p','i','a'].includes(d.profile.level)?d.profile.level:'',...Object.fromEntries(['height','weight','birthYear','daysWeek','sleepGoal','targetKg'].filter(k=>d.profile[k]!=null).map(k=>[k,d.profile[k]===''||!isFinite(+d.profile[k])?null:+d.profile[k]]))}:null,
     coachName:cleanName(d.coachName),
@@ -997,7 +997,7 @@ V.comida0=()=>{
   const modes=[['foto','📷 Foto del plato'],['buscar','🔎 Buscar o escanear producto'],['manual','✏️ Escribir yo']].map(([k,n])=>`<button class="${fMode===k?'on':''}" data-act="fmode" data-v="${k}">${n}</button>`).join('');
   let area='';
   if(fMode==='foto')area=`<button class="pri full" data-act="fpick">📷 Hacer o elegir foto</button><input type="file" id="ffile" accept="image/*" hidden>${fd.photo?`<img class="ph" src="${fd.photo}">`:''}${aiState?`<div class="ins ${aiState.startsWith('⚠')?'w':''}" style="margin-top:10px">${esc(aiState)}</div>`:'<div class="sub" style="margin:10px 0 0;font-size:13px">La IA estima alimentos, gramos y macros. Es una aproximación: revísala antes de guardar.</div>'}`;
-  if(fMode==='foto'&&!aiReady('v'))area=`<p>Estimar la comida con una foto llegará muy pronto. Mientras, puedes añadirla a mano.</p><button data-act="fmode" data-v="manual">Añadir comida a mano</button>`;
+  if(fMode==='foto'&&!aiReady('v'))area=`<p>Para estimar la comida con una foto, primero activa el Coach con tu cuenta.</p><button data-act="aigo">Activar el Coach</button><button class="ghost" data-act="fmode" data-v="manual" style="margin-top:8px">Añadir comida a mano</button>`;
   if(fMode==='buscar')area=`<button class="pri full" style="margin:0 0 12px" data-act="fscan">📷 Escanear código de barras</button><div class="row"><input id="fq" placeholder="Nombre o código de barras" value="${esc(lastQ)}"><button class="pri" data-act="fsearch" style="flex:none">${offBusy?'…':'Buscar'}</button></div>
     ${offRes.map((r,i)=>`<div class="item"><div class="t">${DOT[assess(nutOf(r)).level]} ${esc(r.name)}<br><small>${r0(r.kcal)} kcal · P${r0(r.p)} C${r0(r.c)} G${r0(r.f)} <i>por 100 g</i></small></div><button class="sm" data-act="offadd" data-i="${i}">Añadir</button></div>`).join('')}<div class="sub" style="margin:8px 0 0;font-size:13px">Tras añadir, ajusta los gramos.</div>`;
   if(fMode==='manual')area=`<button class="full" data-act="fadd">+ Añadir alimento a mano</button>`;
@@ -1078,11 +1078,25 @@ const greet=()=>{const h=new Date().getHours();return h<6?'Buenas noches':h<13?'
 /* ============ IA: motores, visión (Gemini), coach y escáner ============ */
 ICON.coach='<svg viewBox="0 0 24 24"><path d="M4.5 5.5h15v11H10l-4.5 3.5v-3.5h-1z"/></svg>';
 const GBASE='https://generativelanguage.googleapis.com/v1beta/models/';
+/* IA de HOYsumo en el servidor: la clave de Google no está en la app. Hace falta cuenta y aceptar el envío de datos. */
+const aiNeed=()=>{toast(cloudLoad().at?'Activa el Coach para usarlo 🙌':'Crea tu cuenta gratis para usar el Coach 🙌');tab='coach';render()};
+function aiEnable(){
+  if(!cloudLoad().at){tab='datos';render();toast('Primero crea tu cuenta gratis');return}
+  if(!confirm('El Coach usa la IA de Google (Gemini) a través de HOYsumo.\n\nCada pregunta envía un resumen de tus datos de salud y de tu perfil (peso, sueño, comida, entrenos), y las fotos de comida que analices. No se envía tu correo.\n\nCon el servicio gratuito de Google, lo que se envía puede usarse para mejorar sus productos. ¿Quieres activarlo?'))return;
+  S.ai.srv=true;S.ai.cp='srv';S.ai.vp='srv';save();render();toast('Coach activado ✓')}
+async function srvAi(kind,req,signal){
+  const tk=await cToken();
+  const r=await fetch(CLOUD.url+'/functions/v1/coach-ai',{method:'POST',signal,redirect:'error',headers:{apikey:CLOUD.key,Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify({kind,req})});
+  if(!r.ok){let e='';try{e=(await r.json()).error||''}catch(_){}
+    const m={limite_usuario:'Has llegado al límite de hoy. Mañana tendrás más 🙌',limite_global:'El Coach está muy solicitado ahora mismo. Prueba más tarde.',no_disponible:'El Coach no está disponible ahora mismo. Prueba más tarde.',auth:'Vuelve a iniciar sesión en Ajustes para usar el Coach.'}[e];
+    throw new Error(trStr(m||('El Coach no pudo responder (HTTP '+r.status+').')))}
+  return r}
+
 /* La IA es de HOYsumo (cerrada): la tarjeta de Ajustes se oculta. Las claves ya guardadas siguen funcionando. */
-const aiReady=k=>{const p=S.ai[k+'p'];return p==='gemini'?!!S.ai.gKey:p==='ollama'?!!aiBase():false};
+const aiReady=k=>{const p=S.ai[k+'p'];return p==='srv'?!!(cloudLoad().at&&S.ai.srv):p==='gemini'?!!S.ai.gKey:p==='ollama'?!!aiBase():false};
 function aiLabel(kind){
   if(!aiReady(kind))return 'Desactivado';
-  return S.ai[kind+'p']==='gemini'?'Google':'Mi ordenador';
+  return S.ai[kind+'p']==='srv'?'HOYsumo':S.ai[kind+'p']==='gemini'?'Google':'Mi ordenador';
 }
 async function checkComputer(activate){
   const input=$('#pcUrl'), address=input.value.trim(), state=S;
@@ -1146,14 +1160,14 @@ const mapItems=o=>(o.items||[]).map(i=>({name:String(i.name||'?'),g:r0(i.grams),
 async function geminiVision(b64){
   const sch={type:'OBJECT',properties:{items:{type:'ARRAY',items:{type:'OBJECT',properties:{name:{type:'STRING'},grams:{type:'NUMBER'},kcal:{type:'NUMBER'},protein:{type:'NUMBER'},carbs:{type:'NUMBER'},fat:{type:'NUMBER'}},required:['name','grams','kcal','protein','carbs','fat']}}},required:['items']};
   aiCtl&&aiCtl.abort();const ctl=aiCtl=new AbortController(),to=setTimeout(()=>ctl.abort(),60000);
-  try{const r=await fetch(GBASE+encodeURIComponent(S.ai.gModel)+':generateContent',{method:'POST',signal:ctl.signal,redirect:'error',headers:{'x-goog-api-key':S.ai.gKey,'Content-Type':'application/json'},
-      body:JSON.stringify({contents:[{role:'user',parts:[{text:VPROMPT.replace('Nombres en español','Nombres en '+LNAME())},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{temperature:.2,responseMimeType:'application/json',responseSchema:sch}})});
+  try{const vreq={contents:[{role:'user',parts:[{text:VPROMPT.replace('Nombres en español','Nombres en '+LNAME())},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{temperature:.2,responseMimeType:'application/json',responseSchema:sch}};
+    const r=S.ai.vp==='srv'?await srvAi('vision',vreq,ctl.signal):await fetch(GBASE+encodeURIComponent(S.ai.gModel)+':generateContent',{method:'POST',signal:ctl.signal,redirect:'error',headers:{'x-goog-api-key':S.ai.gKey,'Content-Type':'application/json'},body:JSON.stringify(vreq)});
     if(!r.ok)throw new Error(googleHttpError(r.status));
     const j=await r.json();
     const txt=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');if(!txt)throw new Error('Respuesta vacía de Gemini');
     try{return mapItems(JSON.parse(txt))}catch{throw new Error('Google envió una respuesta que no se pudo leer.')}
   }finally{clearTimeout(to)}}
-const visionAnalyze=b64=>S.ai.vp==='gemini'?geminiVision(b64):aiAnalyze(b64);
+const visionAnalyze=b64=>S.ai.vp==='gemini'||S.ai.vp==='srv'?geminiVision(b64):aiAnalyze(b64);
 
 async function streamLines(resp,onLine){const rd=resp.body.getReader(),dec=new TextDecoder();let buf='';
   for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){onLine(buf.slice(0,i));buf=buf.slice(i+1)}}if(buf)onLine(buf)}
@@ -1230,9 +1244,9 @@ function propApply(p){const d=today();
 const propCard=()=>{if(!coachProp||chatBusy)return'';const it=coachProp.items,ok=it.some(p=>Object.keys(p.vals).length);
   return`<div class="card" id="prop"><h2>${ok?(it.some(p=>p.kind==='rt')?'¿Guardo esta rutina?':'¿Lo apunto?'):'Ojo'}</h2>${it.map(p=>p.lines.map(l=>`<div class="item"><div class="t">${esc(l)}</div></div>`).join('')+p.notes.map(n=>`<div class="sub" style="margin:6px 0">${esc(n)}</div>`).join('')).join('')}<div class="row" style="gap:8px;margin-top:10px">${ok?'<button class="pri" data-act="pok" style="margin-top:0">'+(it.some(p=>p.kind==='rt')?'Guardar':'Apuntar')+'</button>':''}<button data-act="pno">${ok?'No':'Vale'}</button></div></div>`};
 async function chatStream(hist,onTok,onCall){const sys=coachSystem();
-  if(S.ai.cp==='gemini'){
-    const r=await fetch(GBASE+encodeURIComponent(S.ai.gModel)+':streamGenerateContent?alt=sse',{method:'POST',signal:chatCtl.signal,redirect:'error',headers:{'x-goog-api-key':S.ai.gKey,'Content-Type':'application/json'},
-      body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:hist.map(m=>({role:m.role==='user'?'user':'model',parts:[{text:m.content}]})),generationConfig:{temperature:.4,maxOutputTokens:1500},tools:COACH_TOOLS})});
+  if(S.ai.cp==='gemini'||S.ai.cp==='srv'){
+    const creq={systemInstruction:{parts:[{text:sys}]},contents:hist.map(m=>({role:m.role==='user'?'user':'model',parts:[{text:m.content}]})),generationConfig:{temperature:.4,maxOutputTokens:1500},tools:COACH_TOOLS};
+    const r=S.ai.cp==='srv'?await srvAi('chat',creq,chatCtl.signal):await fetch(GBASE+encodeURIComponent(S.ai.gModel)+':streamGenerateContent?alt=sse',{method:'POST',signal:chatCtl.signal,redirect:'error',headers:{'x-goog-api-key':S.ai.gKey,'Content-Type':'application/json'},body:JSON.stringify(creq)});
     if(!r.ok)throw new Error(googleHttpError(r.status));
     await streamLines(r,l=>{if(!l.startsWith('data:'))return;try{const o=JSON.parse(l.slice(5));const ps=o.candidates?.[0]?.content?.parts||[];const tx=ps.map(p=>p.text||'').join('');if(tx)onTok(tx);ps.forEach(p=>{if(p.functionCall&&onCall)onCall(p.functionCall)})}catch(_){}})
   }else{
@@ -1242,7 +1256,7 @@ async function chatStream(hist,onTok,onCall){const sys=coachSystem();
     await streamLines(r,l=>{l=l.trim();if(!l)return;try{const o=JSON.parse(l);if(o.message?.content)onTok(o.message.content)}catch(_){}})}}
 async function chatAsk(text){
   text=(text||'').trim();if(chatBusy||!text)return;const urg=urgenciaCoach(text);if(urg){S.chat.push({role:'user',content:text},{role:'assistant',content:urg});if(S.chat.length>40)S.chat=S.chat.slice(-40);save();chatScroll=true;render();return}
-  if(!aiReady('c')){toast('El Coach llegará muy pronto 🙌');return}
+  if(!aiReady('c')){aiNeed();return}
   coachProp=null;const calls=[];S.chat.push({role:'user',content:text});const a={role:'assistant',content:''};S.chat.push(a);if(S.chat.length>40)S.chat=S.chat.slice(-40);
   let hist=S.chat.slice(0,-1).slice(-8).map(m=>({role:m.role,content:m.content}));while(hist.length&&hist[0].role!=='user')hist.shift();
   chatBusy=true;chatScroll=true;chatCtl=new AbortController();render();
@@ -1254,7 +1268,7 @@ const setChatBusy=b=>{const s=$('#csend');if(s)s.textContent=b?'■':'↑'};
 V.coach=()=>{
   const ready=aiReady('c'),msgs=S.chat.map((m,i)=>`<div class="msg ${m.role==='user'?'u':'a'}"${i===S.chat.length-1&&m.role==='assistant'?' id="lastmsg"':''}>${fmtMsg(m.content)||'…'}</div>`).join('');
   const chips=!S.chat.length?`<div class="chips" style="margin-top:8px">${CHIPS.map((c,i)=>`<button class="chip" data-act="cchip" data-i="${i}">${esc(c)}</button>`).join('')}</div>`:'';
-  const note=!ready?`<div class="card"><h2>Tu Coach llega muy pronto 🙌</h2><div class="sub" style="margin:0">Lo estamos preparando. Mientras, sigue apuntando tus datos: así te conocerá mejor cuando llegue.</div></div>`:'';
+  const note=!ready?(cloudLoad().at?`<div class="card"><h2>Activa tu Coach 🙌</h2><div class="sub" style="margin:0 0 10px">Tu entrenador de salud, gratis. Responde con tus datos y te propone cambios que tú confirmas.</div><button class="full" data-act="aion">Activar el Coach</button></div>`:`<div class="card"><h2>Tu Coach te espera 🙌</h2><div class="sub" style="margin:0 0 10px">Crea tu cuenta gratis y actívalo. Solo tarda un minuto.</div><button class="full" data-act="aigo">Crear mi cuenta</button></div>`):'';
   const nameCard=S.coachName?'':`<div class="card"><h2>¿Cómo quieres llamar a tu coach?</h2><div class="sub" style="margin:0 0 8px">Ponle el nombre que quieras. Lo usará para hablarte.</div><input id="cname" maxlength="20" placeholder="Por ejemplo: Leo" autocomplete="off"><div class="row" style="margin-top:10px;gap:8px"><button class="pri" data-act="csavename" style="margin-top:0">Guardar</button><button class="sm ghost" data-act="cskipname">Dejarlo como «Coach»</button></div></div>`;
   return`<h1 class="hcoach"><svg role="img" aria-label="HOYsumo" viewBox="0 0 100 100"><use href="logo-icono.svg#icono"/></svg>${esc(S.coachName||'Coach')}</h1><div class="sub">Tu coach de salud: directo y sin rodeos. Usa tus datos de HOYsumo. No sustituye a un médico.</div>${nameCard}${note}<div class="msgs">${msgs}</div>${propCard()}${chips}${S.chat.length?'<button class="sm ghost" data-act="cclear" style="margin-top:12px">Borrar conversación</button>':''}${S.coachName?'<button class="sm ghost" data-act="crename" style="margin-top:12px">Cambiar nombre del coach</button>':''}<div style="height:90px"></div>`};
 
@@ -1664,7 +1678,9 @@ const A={
 };
 Object.assign(A,{
  useg:e=>{const it=fd.items[+e.dataset.i];if(it){setItemGrams(it,+e.dataset.g);render()}},
- askcoach:e=>{const it=fd.items[+e.dataset.i];if(!it)return;if(!aiReady('c')){toast('El Coach llegará muy pronto 🙌');return}tab='coach';render();chatAsk(coachProductPrompt(it))},
+ aigo:()=>{if(cloudLoad().at){tab='coach';render()}else{tab='datos';render();toast('Crea tu cuenta gratis para usar el Coach')}},
+ aion:()=>aiEnable(),
+ askcoach:e=>{const it=fd.items[+e.dataset.i];if(!it)return;if(!aiReady('c')){aiNeed();return}tab='coach';render();chatAsk(coachProductPrompt(it))},
  obstart:()=>obStart(),
  obskip:()=>{S.profile={...(S.profile||{}),skipped:true};save();tab='hoy';render()},
  obset:e=>{const k=e.dataset.k;ob.d[k]=e.dataset.v;if(k==='goal'&&!ob.d.pace)ob.d.pace='normal';render()},
@@ -1679,7 +1695,7 @@ Object.assign(A,{
    save();ob=null;tab='hoy';toast('Plan guardado ✓');render();window.scrollTo(0,0)},
  tgsport:e=>{const id=e.dataset.id;S.profile=S.profile||{};const cur=[...mySports()],i=cur.indexOf(id);if(i>=0){if(cur.length===1)return toast('Deja al menos un deporte');cur.splice(i,1)}else cur.push(id);S.profile.sports=cur;if(!cur.includes(draft.sport))draft.sport=cur[0];save();render()},
  repeatw:()=>{const w=sortD(S.workouts).reverse().find(x=>wSport(x).k==='strength'&&Array.isArray(x.exercises)&&x.exercises.length);if(!w)return;draft.sport=wSport(w).id;draft.name=w.name||'';draft.exercises=w.exercises.map(e=>({name:e.name||'',sets:(e.sets&&e.sets.length?e.sets:[{}]).map(x=>({kg:x.kg==null?'':String(x.kg),reps:x.reps==null?'':String(x.reps)}))}));render();toast('Cargado: ajusta pesos y repeticiones')},
- askweek:()=>{if(!aiReady('c')){toast('El Coach llegará muy pronto 🙌');return}tab='coach';render();chatAsk('Analiza mi última semana con mis datos: qué voy bien, qué debo mejorar y 3 acciones concretas para la próxima semana. Sé breve y claro.')},
+ askweek:()=>{if(!aiReady('c')){aiNeed();return}tab='coach';render();chatAsk('Analiza mi última semana con mis datos: qué voy bien, qué debo mejorar y 3 acciones concretas para la próxima semana. Sé breve y claro.')},
  tplsave:()=>{const n=($('#tpn').value||draft.name||'').trim().slice(0,40);if(!n)return toast('Ponle un nombre a la plantilla');const ex=draft.exercises.filter(e=>e.name.trim()).map(e=>({name:e.name.trim(),sets:e.sets.map(x=>({kg:num(x.kg)||0,reps:num(x.reps)||0}))}));if(!ex.length)return;
    const old=S.tpl.find(t=>t.name.toLowerCase()===n.toLowerCase());if(old){old.exercises=ex;old.sport=draft.sport}else{if(S.tpl.length>=30)return toast('Máximo 30 rutinas');S.tpl.push({id:uid(),name:n,sport:draft.sport,exercises:ex})}save();toast('Plantilla guardada ✓');render()},
  sesck:e=>{const i=+e.dataset.i;if(SES.rows[i]){SES.rows[i].done=!SES.rows[i].done;render()}},
@@ -1729,7 +1745,7 @@ Object.assign(A,{
  cymonth:el=>{const [y,m]=cyM.split('-').map(Number),d=new Date(y,m-1+(+el.dataset.v),1);cyM=d.getFullYear()+'-'+pad(d.getMonth()+1);render()},
  cytab:el=>{cyTab=el.dataset.v;if(cyTab==='hoy')cyDay=today();render()},
  cydisc:el=>cyTog('disc',el.dataset.v),cyovt:el=>cyTog('ovt',el.dataset.v),cysex:el=>cyTog('sex',el.dataset.v),
- cyask:()=>{if(!aiReady('c')){toast('El Coach llegará muy pronto 🙌');return}
+ cyask:()=>{if(!aiReady('c')){aiNeed();return}
    if(!S.cycle.coach){if(!confirm('Voy a compartir un resumen de tu ciclo (fase, medias y síntomas de la última semana) con el Coach. Si usas Gemini, se envía a Google junto a tu pregunta. ¿Continuar?'))return;S.cycle.coach=true;save()}
    tab='coach';render();chatAsk('Analiza mi ciclo: cómo lo ves, qué patrones notas y qué me recomiendas para entreno, comida y descanso en mi fase actual.')},
  cyclear:()=>{if(!confirm('Se borrarán todos los periodos y registros de tu ciclo de este móvil. ¿Seguro?'))return;S.cycle={...normCycle({}),on:S.cycle.on};save();toast('Datos del ciclo borrados');render()},
@@ -1787,9 +1803,9 @@ document.addEventListener('change',async e=>{const t=e.target,p=t.dataset?.fp;
     if(it.base&&ng>0){const k=ng/it.base.g;['kcal','p','c','f'].forEach(x=>it[x]=round1(it.base[x]*k))}
     it.g=ng;render()}else{setPath(fd,p,t.value)}return}
   if(t.id==='ffile'&&t.files[0]){const f=t.files[0];t.value='';const tok=++aiTok,mine=fd;
-    try{const im=await loadImg(f);if(tok!==aiTok)return;fd.photo=shrink(im,140,.6);const big=shrink(im,S.ai.vp==='gemini'?1024:640,.8).split(',')[1];
-      if(!aiReady('v')){aiState='⚠ Estimar comidas con foto llegará muy pronto. Mientras, añade los alimentos buscándolos, escaneándolos o a mano.';render();return}
-      aiState=S.ai.vp==='gemini'?'⏳ Analizando la foto…':'⏳ Analizando la foto con tu IA… puede tardar 20-60 s';render();
+    try{const im=await loadImg(f);if(tok!==aiTok)return;fd.photo=shrink(im,140,.6);const big=shrink(im,S.ai.vp==='gemini'||S.ai.vp==='srv'?1024:640,.8).split(',')[1];
+      if(!aiReady('v')){aiState='⚠ Para estimar con foto, activa antes el Coach en su pestaña. Mientras, añade los alimentos buscándolos, escaneándolos o a mano.';render();return}
+      aiState=S.ai.vp==='gemini'||S.ai.vp==='srv'?'⏳ Analizando la foto…':'⏳ Analizando la foto con tu IA… puede tardar 20-60 s';render();
       const items=await visionAnalyze(big);if(tok!==aiTok||fd!==mine)return;fd.items.push(...items);fd.src='ia';
       aiState=items.length?'✓ Estimación lista. Es aproximada: corrige los gramos si hace falta.':'No he reconocido comida en la foto.';render()
     }catch(err){if(tok!==aiTok)return;aiState='⚠ '+(err.name==='AbortError'?'Tiempo agotado.':(err.message==='Load failed'||err.message==='Failed to fetch'?'No se pudo conectar con la IA.':err.message))+(S.ai.vp==='ollama'?' · ¿PC encendido, Ollama abierto y Tailscale conectado?':'');render()}}
