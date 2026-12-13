@@ -52,7 +52,7 @@ nav button span{font-size:24px;filter:grayscale(1);opacity:.7}nav button.on{colo
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .seg button.on{background:#636366}}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .stat{background:var(--card2);border-radius:10px;padding:10px 6px;text-align:center}
-.stat b{display:block;font-size:20px;font-weight:600}.stat small{color:var(--mut);font-size:11px}
+.stat b{display:block;font-size:20px;font-weight:600}.stat small{display:block;color:var(--mut);font-size:11px;line-height:1.3;margin-top:3px}
 .ins{padding:10px 12px;border-left:3px solid var(--ok);background:var(--card2);border-radius:8px;margin-bottom:8px;font-size:15px}
 .ins.w{border-color:var(--warn)}.ins.b{border-color:var(--bad)}
 .item{padding:11px 0;border-bottom:.5px solid var(--line);display:flex;gap:10px;align-items:center}
@@ -121,6 +121,7 @@ nav[hidden],#gear[hidden]{display:none}
 .ass ul{list-style:none;margin:8px 0 0;padding:0;font-size:14px}.ass li{padding:2px 0}
 .row:has(>div>label){align-items:flex-end}.row:has(>div>label) input:not([type=checkbox]):not([type=radio]):not([type=file]),.row:has(>div>label) select{min-height:47px;box-sizing:border-box}
 .dnav{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:18px;padding:6px;margin:6px 0 14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}.dbtn{flex:none;width:46px;height:46px;border-radius:14px;background:var(--card2);color:var(--ac);font-size:28px;line-height:1;padding:0 0 3px;display:flex;align-items:center;justify-content:center}.dlab{flex:1;min-width:0;background:none;color:var(--tx);padding:2px 4px;display:flex;flex-direction:column;align-items:center;gap:1px;font-weight:400}.dlab b{font-size:18px;font-weight:700}.dlab small{font-size:12px;color:var(--mut);font-weight:400}.dlab.now{cursor:default}
+.avr{padding:10px 0;border-top:1px solid var(--line)}.avr:first-of-type{border-top:0}.avr.off .avt{opacity:.45}.avt{display:grid;grid-template-columns:minmax(0,130px);gap:8px;margin:8px 0 0}.avt.three{grid-template-columns:repeat(3,minmax(0,1fr))}.tmi{display:flex;flex-direction:column;gap:2px;margin:0;min-width:0}.tmi small{font-size:11px;color:var(--mut);margin-left:2px}.tmi input{width:100%;padding:8px 4px;text-align:center;font-size:16px}
 .swr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}.swr:first-of-type{border-top:0}.swt{display:flex;flex-direction:column;min-width:0}.swt small{color:var(--mut);font-size:12px;margin-top:2px}
 input.sw{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:51px;min-width:51px;height:31px;padding:0;margin:0;border-radius:16px;background:var(--card2);box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;transition:background .2s}
 input.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .2s}
@@ -236,7 +237,9 @@ const toast=m=>{if(/✓/.test(m)&&save.ok===false)return;clearTimeout(toastT);do
 
 /* ============ cálculos ============ */
 const REM_DEF={manana:'08:00',tarde:'15:00',noche:'22:00'};
-const remTimes=()=>({...REM_DEF,...(S.remind||{})});
+const HM_RE=/^([01]\d|2[0-3]):[0-5]\d$/;
+// Horas de los avisos: las de fábrica más las que haya cambiado la persona (solo se aceptan horas válidas de avisos conocidos).
+const remTimes=()=>{const o={...REM_DEF,...HAB_DEF};for(const [k,v] of Object.entries(S.remind||{}))if(k in o&&HM_RE.test(String(v)))o[k]=v;return o};
 const sleepMins=s=>{let d=toMin(s.wake)-toMin(s.bed);if(d<=0)d+=1440;return d};
 const bedNorm=s=>{let b=toMin(s.bed);return b<720?b+1440:b}; // minutos tras mediodía, para variabilidad
 const setsOf=w=>(w.exercises||[]).flatMap(e=>e.sets);
@@ -307,11 +310,12 @@ let supD={form:'pastilla',unit:'pastillas',edit:''};
 // ── Avisos push (iPhone: solo con la app añadida a la pantalla de inicio) ──
 const PUSH_URL='https://yourqtlqbqklhrtoedru.supabase.co/functions/v1/push-subscribe',PUSH_KEY='BC_ii_TBs7iJuHF_UAZ1Ysrt9zOC7vqYctcJEiI2hfRaIb6zribKMH-nSjPcEezC9hv23mllJippZ7KScMcld7w';
 const HABITS=[['peso','⚖️ Pésate en ayunas','07:30','Al levantarte y antes de comer. Tarda 10 segundos.'],['sueno','🌙 Anota cómo has dormido','07:45','Cuéntame cuántas horas has dormido y cómo te sientes.'],['agua1','💧 Bebe agua','11:00','Un vaso ahora para empezar bien el día.'],['agua2','💧 Bebe agua','16:00','Un vaso de agua y esquivas el bajón de la tarde.'],['agua3','💧 Bebe agua','20:00','El último vaso del día. Sin pasarte antes de dormir.'],['comida','🍽️ Registra tu comida','21:30','Apunta lo de hoy y cierra el día con los números claros.']];
+const HAB_DEF=Object.fromEntries(HABITS.map(([k,,hm])=>[k,hm]));
 const AVISOS=[['sup','💊 Suplementos','a tu hora'],['peso','⚖️ Pesarte','7:30'],['sueno','🌙 Anotar el sueño','7:45'],['agua','💧 Beber agua','11:00, 16:00 y 20:00'],['comida','🍽️ Registrar la comida','21:30']];
 const pushCfg=()=>{try{const o=JSON.parse(localStorage.getItem('hoysumo_push')||'{}')||{},G=['peso','sueno','agua','comida'];if(o.hab===false)o.off=G;o.hab=true;o.off=Array.isArray(o.off)?o.off.filter(x=>G.includes(x)):[];return o}catch(_){return{hab:true,off:[]}}};
 const pushSave=o=>{try{localStorage.setItem('hoysumo_push',JSON.stringify({...pushCfg(),...o}))}catch(_){}};
 // El aviso lleva los nombres (y dosis) de lo que tomas en esa franja; al servidor solo viaja ese texto, sin historial ni otros datos de salud.
-function pushReminders(st,T,hab,cfg){cfg=cfg||{};const off=new Set(cfg.off||[]),r=[];if(cfg.sup!==false)SLOTS.forEach(([k,n])=>{{const l=(st.supps||[]).filter(x=>x.slot===k);if(l.length)r.push({id:'s-'+k,t:T[k],title:'💊 Suplementos · '+n,body:('Toca tomar: '+l.map(x=>x.name+(x.dose?' '+x.dose:'')).join(', ')).slice(0,130)})}});if(hab)HABITS.forEach(([k,ti,hm,bd])=>{if(!off.has(k.replace(/\d$/,'')))r.push({id:'h-'+k,t:hm,title:ti,body:bd})});return r}
+function pushReminders(st,T,hab,cfg){cfg=cfg||{};const off=new Set(cfg.off||[]),r=[];if(cfg.sup!==false)SLOTS.forEach(([k,n])=>{{const l=(st.supps||[]).filter(x=>x.slot===k);if(l.length)r.push({id:'s-'+k,t:(T&&HM_RE.test(String(T[k]))?T[k]:REM_DEF[k]),title:'💊 Suplementos · '+n,body:('Toca tomar: '+l.map(x=>x.name+(x.dose?' '+x.dose:'')).join(', ')).slice(0,130)})}});if(hab)HABITS.forEach(([k,ti,hm,bd])=>{if(!off.has(k.replace(/\d$/,'')))r.push({id:'h-'+k,t:(T&&HM_RE.test(String(T[k]))?T[k]:hm),title:ti,body:bd})});return r}
 const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent),isStandalone=()=>!!(navigator.standalone||matchMedia('(display-mode: standalone)').matches);
 let pushOn=false,pushTimer=0;
@@ -408,7 +412,7 @@ V.cuerpo=()=>{
   const ws=movAvg(S.weights).slice(-60);
   const list=sortD(S.weights).reverse().slice(0,12).map(w=>`<div class="item"><div class="t"><b>${r1(w.kg)} kg</b> <small>${fmtDate(w.date)}${w.waist?` · cintura ${r1(w.waist)} cm`:''}${w.bf?` · ${r1(w.bf)}% grasa`:''}</small></div><button class="sm ghost" data-act="delwt" data-id="${w.id}">✕</button></div>`).join('')||'<div class="sub">Sin registros.</div>';
   const last=ws.at(-1);
-  const st=last?`<div class="stats"><div class="stat"><b>${r1(last.kg)}</b><small>último peso (kg)</small></div><div class="stat"><b>${r1(last.ma)}</b><small>media 7 días (kg)</small></div><div class="stat"><b>${r1(ws[0].ma-last.ma>0?-(ws[0].ma-last.ma):last.ma-ws[0].ma)}</b><small>cambio (kg, últimos 60 días)</small></div></div>`:'';
+  const st=last?`<div class="stats"><div class="stat"><b>${r1(last.kg)}</b><small>último (kg)</small></div><div class="stat"><b>${r1(last.ma)}</b><small>media 7d (kg)</small></div><div class="stat"><b>${r1(ws[0].ma-last.ma>0?-(ws[0].ma-last.ma):last.ma-ws[0].ma)}</b><small>cambio 60d (kg)</small></div></div>`:'';
   return`${segCuerpo()}<h1>Mi peso</h1><div class="sub">Apunta tu peso cuando quieras (mejor por la mañana). El peso sube y baja cada día, por eso miro la media de los últimos 7 días.</div>
   ${weightVerdict()}
   <div class="card"><h2>Nuevo registro</h2><div class="row"><div><label>Fecha</label><input type="date" id="wd" value="${today()}"></div><div><label>Peso (kg)</label><input id="wk" inputmode="decimal"></div></div>
@@ -664,8 +668,11 @@ const FB_URL=CLOUD.url+'/functions/v1/feedback-send';
 const fbClean=s=>String(s==null?'':s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f<>]/g,'').replace(/\s+\n/g,'\n').trim().slice(0,500);
 let fbBusy=false,fbLast=0;
 function fbCard(){return '<div class="card"><h2>Sugerencias</h2><div class="sub" style="margin:0 0 8px">¿Algo que mejorar o que te falte? Cuéntamelo, lo leo yo.</div><textarea id="fbmsg" rows="4" maxlength="500" placeholder="Escribe aquí tu idea o lo que no te gusta…" aria-label="Tu sugerencia"></textarea><button class="pri full" style="margin-top:8px" data-act="fbsend">Enviar</button><div class="sub" style="margin-top:6px">Es anónimo: solo se envía este texto, sin tus datos de salud.</div></div>'}
-function avisosCard(){const c=pushCfg(),off=new Set(c.off||[]),on=k=>k==='sup'?c.sup!==false:!off.has(k);
-  return '<div class="card"><h2>Avisos</h2><div class="sub" style="margin:0 0 8px">Elige cuáles quieres recibir en el móvil.</div>'+AVISOS.map(([k,n,h])=>'<label class="shl" style="margin:8px 0"><input type="checkbox" data-act-change="pushopt" data-k="'+k+'"'+(on(k)?' checked':'')+'> <span>'+n+' <span style="opacity:.6">· '+h+'</span></span></label>').join('')+pushBtn()+'</div>'}
+function avisosCard(){const c=pushCfg(),off=new Set(c.off||[]),on=k=>k==='sup'?c.sup!==false:!off.has(k),T=remTimes();
+  const tin=(k,cap)=>'<label class="tmi">'+(cap?'<small>'+cap+'</small>':'')+'<input type="time" data-act-change="rtime" data-k="'+k+'" value="'+T[k]+'" aria-label="Hora'+(cap?' '+cap.toLowerCase():'')+'"></label>';
+  const hrs={sup:SLOTS.map(([k,n])=>tin(k,n)).join(''),peso:tin('peso'),sueno:tin('sueno'),agua:tin('agua1','1ª')+tin('agua2','2ª')+tin('agua3','3ª'),comida:tin('comida')};
+  const custom=Object.keys(S.remind||{}).some(k=>k in remTimes()&&remTimes()[k]!==({...REM_DEF,...HAB_DEF})[k]);
+  return '<div class="card"><h2>Avisos</h2><div class="sub" style="margin:0 0 8px">Elige cuáles quieres recibir y a qué hora.</div>'+AVISOS.map(([k,n])=>'<div class="avr'+(on(k)?'':' off')+'"><label class="shl"><input type="checkbox" data-act-change="pushopt" data-k="'+k+'"'+(on(k)?' checked':'')+'> <span>'+n+'</span></label><div class="avt'+(k==='sup'||k==='agua'?' three':'')+'">'+hrs[k]+'</div></div>').join('')+(custom?'<button class="full ghost" style="margin-top:8px" data-act="retimes">Restablecer las horas</button>':'')+pushBtn()+'</div>'}
 V.datos=()=>{
   const th=localStorage.getItem('vitalis_theme')||'auto';
   const n=S.weights.length+S.workouts.length+S.sleep.length+S.checkins.length+S.food.length
@@ -1473,6 +1480,7 @@ Object.assign(A,{
    fbBusy=true;try{const r=await fetch(FB_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({msg:m,plat:isIOS()?'ios':/android/i.test(navigator.userAgent)?'android':'otro'}),signal:tmo(15000)});
      if(r.status===429)toast('Hay muchas sugerencias ahora mismo, prueba más tarde');else if(!r.ok)throw new Error('fb '+r.status);else{fbLast=Date.now();const e=$('fbmsg');if(e)e.value='';toast('¡Gracias! Lo he recibido 🙌')}}
    catch(_){toast('No se pudo enviar. Inténtalo de nuevo')}finally{fbBusy=false}},
+ retimes:()=>{S.remind={};save();pushResync();toast('Horas restablecidas');render()},
  togwater:()=>{S.showWater=!S.showWater;save();render()},
  water:e=>{const t=today();S.water[t]=Math.max(0,Math.min(10000,(S.water[t]||0)+(+e.dataset.d)));save();render()},
  ftab:e=>{fTab=e.dataset.v;render()},
@@ -1534,7 +1542,7 @@ document.addEventListener('change',async e=>{const t=e.target;
   
   if(t.dataset?.actChange==='shprice'){const i=S.shop.items.find(x=>x.id===t.dataset.id);if(i){if(t.value.trim()&&num(t.value)==null){toast('Precio no válido');render();return}setPrice(i,num(t.value)||0);setTimeout(()=>{const a=document.activeElement;if(!a||!/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))render()},350)}return}
   if(t.dataset?.actChange==='shstore'){S.shop.store=t.value;save();render();return}
-  if(t.dataset?.actChange==='rtime'&&t.value){S.remind={...remTimes(),[t.dataset.k]:t.value};save();pushResync();toast('Hora guardada');return}
+  if(t.dataset?.actChange==='rtime'){if(!HM_RE.test(t.value)||!(t.dataset.k in remTimes())){render();return}S.remind={...(S.remind||{}),[t.dataset.k]:t.value};save();pushResync();toast('Hora guardada ✓');render();return}
   if(t.dataset?.actChange==='uname'){S.userName=cleanName(t.value);if(S.profile)S.profile.name=S.userName;save();toast(S.userName?'Nombre guardado':'Nombre borrado');render();return}
   if(t.dataset?.actChange==='cytemp'){const e=cyDayE(),v=num(t.value);if(t.value.trim()==='')delete e.temp;else if(v!=null&&v>=35&&v<=38.5)e.temp=Math.round(v*100)/100;else{toast('La temperatura va entre 35 y 38,5');cyClean();render();return}cyClean();save();render();return}
   if(t.dataset?.actChange==='cypill'){const e=cyDayE();if(t.checked)e.pill=true;else delete e.pill;cyClean();save();render();return}

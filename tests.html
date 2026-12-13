@@ -198,6 +198,14 @@ t('Coach apunta: no cambia calorías a menores de 18',E(`(()=>{const o=S.profile
  // selector de día de Comida
  t('día: hoy, ayer y mañana se nombran y el resto sale con su fecha',E(`(()=>{const T=today();return dayLabel(T,T)==='Hoy'&&dayLabel(addDays(T,-1),T)==='Ayer'&&dayLabel(addDays(T,1),T)==='Mañana'&&/\\d/.test(dayLabel(addDays(T,-5),T))&&dayLabel(addDays(T,-5),T)[0]===dayLabel(addDays(T,-5),T)[0].toUpperCase()})()`));
  t('día: el selector tiene flechas grandes con etiqueta y vuelve a hoy',E(`(()=>{foodDate=addDays(today(),-3);const h=dayNav();foodDate=today();const g=dayNav();return /aria-label="Día anterior"/.test(h)&&/aria-label="Día siguiente"/.test(h)&&/toca para volver a hoy/.test(h)&&/data-act="fgotoday"/.test(h)&&/<b>Hoy<\\/b>/.test(g)&&!/volver a hoy/.test(g.replace(/aria-label="[^"]*"/,''))})()`));
+ // horas de los avisos
+ t('horas: por defecto salen las de fábrica',E(`(()=>{S=norm({});const T=remTimes();return T.manana==='08:00'&&T.peso==='07:30'&&T.sueno==='07:45'&&T.agua1==='11:00'&&T.agua3==='20:00'&&T.comida==='21:30'})()`));
+ t('horas: la hora cambiada manda y las demás siguen igual',E(`(()=>{S=norm({remind:{peso:'06:45',manana:'09:10'}});const T=remTimes();return T.peso==='06:45'&&T.manana==='09:10'&&T.sueno==='07:45'&&T.noche==='22:00'})()`));
+ t('horas: una hora inventada o de un aviso desconocido se ignora',E(`(()=>{S=norm({remind:{peso:'25:99',sueno:'abc',zzz:'10:00'}});const T=remTimes();return T.peso==='07:30'&&T.sueno==='07:45'&&!('zzz' in T)})()`));
+ t('horas: los avisos de hábitos usan la hora cambiada',E(`(()=>{S=norm({remind:{peso:'06:45',agua2:'17:30'}});const r=pushReminders({supps:[]},remTimes(),true);return r.find(x=>x.id==='h-peso').t==='06:45'&&r.find(x=>x.id==='h-agua2').t==='17:30'&&r.find(x=>x.id==='h-comida').t==='21:30'})()`));
+ t('horas: el aviso de suplementos usa la hora de su toma',E(`(()=>{S=norm({remind:{tarde:'16:20'}});const r=pushReminders({supps:[{slot:'tarde',name:'Zinc'}]},remTimes(),false);return r.length===1&&r[0].t==='16:20'})()`));
+ t('horas: la tarjeta de Avisos tiene una hora por cada aviso',E(`(()=>{S=norm({});const h=avisosCard();return (h.match(/type="time"/g)||[]).length===9&&!/Restablecer las horas/.test(h)})()`));
+ t('horas: si cambias una hora aparece «Restablecer las horas»',E(`(()=>{S=norm({remind:{comida:'20:00'}});return /Restablecer las horas/.test(avisosCard())&&/value="20:00"/.test(avisosCard())})()`));
  // hm
  t('hm: 419,6 min = 7h 00m',E(`hm(419.6)`)==='7h 00m');
  out.textContent=L.join('\n')+`\n\n${ok} correctos · ${bad} fallos`;out.style.color=bad?'#c00':'#080'};
