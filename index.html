@@ -116,6 +116,24 @@ nav[hidden],#gear[hidden]{display:none}
 .choice{display:block;width:100%;text-align:left;background:var(--card);border:2px solid transparent;border-radius:14px;padding:14px 16px;margin-bottom:8px;color:var(--tx);box-shadow:var(--sh)}
 .choice b{display:block;font-size:17px}.choice small{color:var(--mut);font-size:14px}.choice.on{border-color:var(--ac)}
 .obp{height:4px;background:var(--card2);border-radius:2px;margin:6px 0 22px}.obp i{display:block;height:100%;background:var(--ac);border-radius:2px;transition:width .3s}
+.obtop{display:flex;align-items:center;gap:6px;margin-bottom:14px}.obtop .obp{flex:1;margin:0;height:6px;border-radius:3px;background:rgba(120,120,128,.2)}.obtop .obp i{border-radius:3px}.obback{background:none;color:var(--ac);font-size:30px;line-height:1;padding:0 10px 4px;min-width:44px;min-height:44px}
+html[dir=rtl] .obback{transform:scaleX(-1)}
+.onb.fwd .qs{animation:obin .34s cubic-bezier(.2,.8,.2,1) both}.onb.bak .qs{animation:obinb .34s cubic-bezier(.2,.8,.2,1) both}
+@keyframes obin{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}@keyframes obinb{from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:none}}
+html[dir=rtl] .onb.fwd .qs{animation-name:obinb}html[dir=rtl] .onb.bak .qs{animation-name:obin}
+.onb.fwd .choice,.onb.bak .choice{animation:obup .42s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*55ms + 120ms)}
+@keyframes obup{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.onb h1.q{font-size:30px;line-height:1.12;margin:8px 0 6px}.onb h1.hero{font-size:36px;line-height:1.08;margin:14px 0 8px}
+.perks{list-style:none;margin:14px 0 20px;padding:0}.perks li{display:flex;gap:10px;align-items:center;padding:9px 0;font-size:16px}
+.bigw{position:relative;margin:22px 0 10px}.bigin{width:100%;font-size:40px;font-weight:700;text-align:center;padding:16px 56px 16px 16px;border-radius:16px}
+.bigin{background:var(--card);box-shadow:var(--sh)}.unit{position:absolute;right:20px;top:50%;transform:translateY(-50%);font-size:18px;color:var(--mut);font-weight:600}html[dir=rtl] .unit{right:auto;left:20px}
+.scale.big button{padding:16px 0;font-size:20px;font-weight:600}
+.who{display:inline-block;background:var(--card);padding:6px 12px;border-radius:14px;font-weight:600;margin-top:6px;box-shadow:var(--sh)}
+.calc{text-align:center;padding-top:30px}.spin{width:64px;height:64px;margin:0 auto 18px;border-radius:50%;border:5px solid var(--card2);border-top-color:var(--ac);animation:obspin .9s linear infinite}@keyframes obspin{to{transform:rotate(360deg)}}
+.csteps{list-style:none;margin:22px auto 0;padding:0;max-width:300px;text-align:left}html[dir=rtl] .csteps{text-align:right}
+.csteps li{padding:9px 0;font-size:16px;opacity:0;animation:obup .5s both;animation-delay:calc(var(--i)*.6s + .2s)}.csteps li::before{content:"✓ ";color:var(--ac);font-weight:700}
+.legal h2{margin-top:0}.legal p,.legal li{font-size:15px;line-height:1.45}.legal ul{padding-left:20px;margin:6px 0}.legal li{margin-bottom:10px}html[dir=rtl] .legal ul{padding-left:0;padding-right:20px}
+@media(prefers-reduced-motion:reduce){.onb .qs,.onb .choice,.spin{animation:none!important}.csteps li{animation:none!important;opacity:1}}
 .chip.on{background:var(--ac);color:#fff;font-weight:600}.onb h1{margin-bottom:4px}
 .ass{border-radius:12px;padding:12px 14px;margin-top:10px;background:var(--card);border-left:4px solid var(--mut)}.ass.g{border-color:var(--ok)}.ass.y{border-color:var(--warn)}.ass.r{border-color:var(--bad)}
 .ass ul{list-style:none;margin:8px 0 0;padding:0;font-size:14px}.ass li{padding:2px 0}
@@ -866,8 +884,8 @@ async function clCode(){const email=cl.email,code=(val('cl-code')||'').replace(/
   try{let j;try{j=await cApi('/auth/v1/verify',{method:'POST',body:{type:'email',email,token:code}})}catch(e){if(e.status>=400&&e.status<500)j=await cApi('/auth/v1/verify',{method:'POST',body:{type:'signup',email,token:code}});else throw e}
     const prev=cloudLoad(),same=prev.email===email&&prev.dek;
     localStorage.setItem(CK,JSON.stringify({email,uid:j.user.id,at:j.access_token,rt:j.refresh_token,exp:Date.now()+j.expires_in*1000,...(same?{dek:prev.dek,rev:prev.rev,vault:prev.vault,last:prev.last}:{})}));
-    if(same){cl.step='';toast('Sesión iniciada ✓');cl.busy=false;render();cloudUpload().catch(()=>{});return}
-    const row=await cloudFetch(j.access_token);cl.srv=row;cl.step=row?'unlock':'setup';cloudSet({stage:cl.step});noKeep.add('cl-code')}
+    if(same){cl.step='';toast('Sesión iniciada ✓');obPostLogin();cl.busy=false;render();cloudUpload().catch(()=>{});return}
+    const row=await cloudFetch(j.access_token);cl.srv=row;cl.step=row?'unlock':'setup';cloudSet({stage:cl.step});noKeep.add('cl-code');obPostLogin()}
   catch(e){toast(e&&e.status>=400&&e.status<500?'Código incorrecto o caducado':cErr(e,'No pude entrar'))}finally{cl.busy=false;render()}}
 async function clSetup(){const pw=val('cl-pw')||'',pw2=val('cl-pw2')||'';if(pw.length<8)return toast('La contraseña necesita al menos 8 caracteres');if(pw!==pw2)return toast('Las contraseñas no coinciden');if(!(crypto&&crypto.subtle))return toast('Tu navegador no permite cifrar');
   cl.busy=true;render();
@@ -921,7 +939,7 @@ V.datos=()=>{
   ${profileCard()}
   ${avisosCard()}
   ${cloudCard()}
-  ${fbCard()}
+  ${fbCard()}${legalCard()}
   <div class="card"><h2>Instalar la app en el iPhone</h2><ol class="steps"><li>Abre el enlace de HOYsumo en <b>Safari</b> (no vale Chrome).</li><li>Toca el botón <b>Compartir</b>: el cuadrado con una flecha hacia arriba, abajo en la pantalla.</li><li>Baja y toca <b>«Añadir a pantalla de inicio»</b>.</li><li>Toca <b>«Añadir»</b> arriba a la derecha. ¡Listo! Ya la tienes como una app más.</li></ol><div class="sub" style="margin-top:8px">En Android: en Chrome, toca los tres puntos y elige «Instalar app».</div></div>
   <div class="card"><h2>Copia de seguridad</h2><button class="pri full" data-act="exjson">Guardar copia de mis datos</button>
   <button class="full" style="margin-top:8px" data-act="exenc">🔒 Copia protegida con contraseña</button>
@@ -1329,54 +1347,89 @@ function calcPlan(p){
   const weeks=p.targetKg&&rate>0&&((p.goal==='lose'&&p.targetKg<w)||(p.goal==='gain'&&p.targetKg>w))?Math.round(Math.abs(w-p.targetKg)/rate):null;
   return{age,bmr,tdee,kcal:Math.round(kcal/10)*10,protein,carbs,fat,rate,weeks,notes}}
 
-let ob=null;
-/* Registro obligatorio al empezar: correo + código. La copia cifrada en la nube sigue siendo opcional (Ajustes). */
+let ob=null,legalFrom='';
+/* Cuestionario: una pregunta por pantalla (con animación) → tu plan → crear cuenta. Al crear la cuenta se aceptan los términos. */
 function gateBlock(){const c=cloudLoad(),st=cl.step||(c.at?(c.dek?'active':(c.stage||'unlock')):'email'),dis=cl.busy?' disabled':'';
-  if(c.at&&(st==='setup'||st==='active'||st==='rk'))return '<div class="card"><div class="sub" style="margin:0">✅ Cuenta lista: <b>'+esc(c.email||'')+'</b></div></div><button class="pri full" data-act="obnext">Empezar</button>';
-  if(c.at&&(st==='unlock'||st==='restore'))return cloudCard()+'<button class="ghost full" data-act="obnext">Empezar de cero</button>';
+  if(c.at&&(st==='setup'||st==='active'||st==='rk'))return '<div class="card"><div class="sub" style="margin:0">✅ Cuenta lista: <b>'+esc(c.email||'')+'</b></div></div><button class="pri full" data-act="obdone">'+(ob&&ob.login?'Siguiente':'Empezar')+'</button>';
+  if(c.at&&(st==='unlock'||st==='restore'))return cloudCard()+'<button class="ghost full" data-act="obdone">Empezar de cero</button>';
   if(st==='code')return '<div class="card"><p style="margin-top:0">Te he enviado un código a <b>'+esc(cl.email)+'</b>. Mira también en spam.</p><label for="cl-code">Código</label><input id="cl-code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="123456"><button class="pri full" style="margin-top:8px" data-act="clcode"'+dis+'>'+(cl.busy?'Un momento…':'Entrar')+'</button><button class="ghost full" data-act="clchange">Cambiar correo o reenviar</button></div>';
-  return '<div class="card"><h2>Crea tu cuenta gratis</h2><div class="sub" style="margin:0 0 10px">Tu correo es tu acceso: te mando un código de 6 cifras, sin contraseñas. Tus datos de salud se quedan en tu móvil.</div><label for="cl-email">Tu correo</label><input id="cl-email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="tucorreo@ejemplo.com" value="'+esc(cl.email)+'"><button class="pri full" style="margin-top:8px" data-act="clsend"'+dis+'>'+(cl.busy?'Un momento…':'Enviar código')+'</button></div>'}
-function obStart(){const p=S.profile||{};ob={step:0,d:{name:p.name||'',sex:p.sex||'',birthYear:p.birthYear||'',height:p.height||'',weight:p.weight||(S.weights.length?sortD(S.weights).at(-1).kg:''),goal:p.goal||'',targetKg:p.targetKg||'',pace:p.pace||'normal',activity:p.activity||'',daysWeek:p.daysWeek??'',sports:[...(p.sports||[])],sleepGoal:p.sleepGoal||8,trainDays:[...(p.trainDays||[])],level:p.level||'',kcalO:'',protO:''}};tab='onb';render();window.scrollTo(0,0)}
+  return '<div class="card"><label for="cl-email">Tu correo</label><input id="cl-email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="tucorreo@ejemplo.com" value="'+esc(cl.email)+'"><button class="pri full" style="margin-top:8px" data-act="clsend"'+dis+'>'+(cl.busy?'Un momento…':'Enviar código')+'</button></div>'}
+function obStart(){const p=S.profile||{},redo=!!(S.profile||cloudLoad().at||cloudHasData());ob={step:0,redo,needAcct:!redo&&!cloudLoad().at,login:false,anim:0,d:{name:p.name||'',sex:p.sex||'',birthYear:p.birthYear||'',height:p.height||'',weight:p.weight||(S.weights.length?sortD(S.weights).at(-1).kg:''),goal:p.goal||'',targetKg:p.targetKg||'',pace:p.pace||'normal',activity:p.activity||'',daysWeek:p.daysWeek??'',sports:[...(p.sports||[])],sleepGoal:p.sleepGoal||8,trainDays:[...(p.trainDays||[])],level:p.level||'',kcalO:'',protO:''}};tab='onb';render();window.scrollTo(0,0)}
 const obProfile=()=>{const d=ob.d;return{name:String(d.name).trim(),sex:d.sex,birthYear:num(d.birthYear),height:num(d.height),weight:num(d.weight),goal:d.goal,targetKg:num(d.targetKg),pace:d.pace,activity:d.activity,daysWeek:+d.daysWeek,sports:d.sports,sleepGoal:+d.sleepGoal,trainDays:[...d.trainDays].sort(),level:d.level}};
-function obValid(){const d=ob.d,s=ob.step,Y=new Date().getFullYear();
-  if(s===1){const y=num(d.birthYear),h=num(d.height),w=num(d.weight);if(!d.sex)return'Elige una opción de sexo';if(!y||y<1920||y>Y-10)return'Año de nacimiento no válido';if(!h||h<120||h>230)return'Altura no válida (en cm)';if(!w||w<30||w>300)return'Peso no válido (en kg)'}
-  if(s===2){if(!d.goal)return'Elige un objetivo';if((d.goal==='lose'||d.goal==='gain')&&String(d.targetKg).trim()!==''&&(num(d.targetKg)==null||num(d.targetKg)<30||num(d.targetKg)>300))return'Peso objetivo no válido'}
-  if(s===3){if(!d.activity)return'Elige tu actividad diaria';if(d.daysWeek==='')return'Elige cuántos días entrenas'}
-  if(s===4){if(!d.sports.length)return'Elige al menos un deporte (o «Otro»)'}
+const OBSEQ=()=>{const g=ob.d.goal,pre=!ob.redo;return[pre?'welcome':'','name','goal','sex','born','height','weight',g==='lose'||g==='gain'?'target':'','act','days','sports','when','calc','plan',pre&&ob.needAcct?'acct':''].filter(Boolean)};
+const obId=()=>{const q=OBSEQ();return q[Math.min(ob.step,q.length-1)]};
+function obGo(dir){const q=OBSEQ();ob.step=Math.max(0,Math.min(q.length-1,ob.step+dir));const id=obId();
+  if(id==='calc'&&dir<0)return obGo(-1);
+  ob.anim=dir>0?1:-1;clearTimeout(ob.t);
+  if(id==='plan'&&dir>0){ob.d.kcalO='';ob.d.protO=''}
+  if(id==='calc'){const at=ob.step;ob.t=setTimeout(()=>{if(ob&&ob.step===at&&obId()==='calc')obGo(1)},2900)}
+  render();window.scrollTo(0,0);if(id==='plan'&&dir>0)setTimeout(confeti,380)}
+function obValid(id){const d=ob.d,Y=new Date().getFullYear();id=id||obId();
+  if(id==='goal'&&!d.goal)return'Elige un objetivo';
+  if(id==='sex'&&!d.sex)return'Elige una opción de sexo';
+  if(id==='born'){const y=num(d.birthYear);if(!y||y<1920||y>Y-10)return'Año de nacimiento no válido'}
+  if(id==='height'){const h=num(d.height);if(!h||h<120||h>230)return'Altura no válida (en cm)'}
+  if(id==='weight'){const w=num(d.weight);if(!w||w<30||w>300)return'Peso no válido (en kg)'}
+  if(id==='target'&&String(d.targetKg).trim()!==''&&(num(d.targetKg)==null||num(d.targetKg)<30||num(d.targetKg)>300))return'Peso objetivo no válido';
+  if(id==='act'&&!d.activity)return'Elige tu actividad diaria';
+  if(id==='days'&&d.daysWeek==='')return'Elige cuántos días entrenas';
+  if(id==='sports'&&!d.sports.length)return'Elige al menos un deporte (o «Otro»)';
   return''}
-const chosen=(on,k,v,t,sm)=>`<button class="choice ${on?'on':''}" data-act="obset" data-k="${k}" data-v="${v}"><b>${t}</b>${sm?`<small>${sm}</small>`:''}</button>`;
-V.onb=()=>{const d=ob.d,s=ob.step,pr=Math.round(s/5*100);
-  const head=s>0?`<div class="obp"><i style="width:${pr}%"></i></div>`:'';
-  let body='';
-  if(s===0)body=`<div class="card" style="padding-bottom:10px"><div class="lab" style="margin-top:0" data-notr>🌐 Idioma · Language</div>${langPick()}</div><svg class="marca lg" role="img" aria-label="HOYsumo" width="172" height="50" viewBox="0 0 344 100"><use href="logo-hoysumo.svg#marca"/></svg><h1>Bienvenido a HOYsumo</h1><div class="sub">Responde unas preguntas rápidas y calcularé tus objetivos de calorías, proteína y entreno. Todo se queda en tu móvil.</div>
-    <div class="card"><div class="sub" style="margin:0;font-size:14px">HOYsumo es una herramienta orientativa: <b>no sustituye a un médico ni a un dietista</b>. Si tienes alguna condición de salud, estás embarazada o has tenido un trastorno de la conducta alimentaria, consulta a un profesional antes de cambiar tu alimentación.</div></div>
-    ${gateBlock()}`;
-  if(s===1)body=`<h1>Sobre ti</h1><div class="sub">Con esto calculo cuántas calorías necesitas al día.</div><div class="card">
-    <label>Tu nombre (opcional: te saludo con él en tu frase del día)</label><input data-ob="name" maxlength="20" autocomplete="given-name" value="${esc(d.name)}" placeholder="¿Cómo te llamas?">
-    <label>Sexo (influye en el cálculo)</label><div class="seg">${[['m','Hombre'],['f','Mujer'],['x','Prefiero no decirlo']].map(([v,n])=>`<button class="${d.sex===v?'on':''}" data-act="obset" data-k="sex" data-v="${v}">${n}</button>`).join('')}</div>
-    <div class="row"><div><label>Año de nacimiento</label><input inputmode="numeric" data-ob="birthYear" value="${esc(d.birthYear)}" placeholder="1995"></div><div><label>Altura (cm)</label><input inputmode="decimal" data-ob="height" value="${esc(d.height)}" placeholder="175"></div></div>
-    <label>Peso actual (kg)</label><input inputmode="decimal" data-ob="weight" value="${esc(d.weight)}" placeholder="75"></div>`;
-  if(s===2)body=`<h1>Tu objetivo</h1><div class="sub">¿Qué quieres conseguir?</div>${GOALS.map(([k,t,sm])=>chosen(d.goal===k,'goal',k,t,sm)).join('')}
-    ${d.goal==='lose'||d.goal==='gain'?`<div class="card"><label>Peso objetivo (kg, opcional)</label><input inputmode="decimal" data-ob="targetKg" value="${esc(d.targetKg)}">
+// Tras iniciar sesión dentro del cuestionario: sin copia en la nube, se sigue (o se termina); con copia, se deja elegir.
+function obPostLogin(){if(!ob||obId()!=='acct')return;const st=cl.step||cloudLoad().stage||'';if(!st||st==='setup')A.obdone()}
+const obChoice=(on,k,v,t,sm,i)=>`<button class="choice ${on?'on':''}" style="--i:${i}" data-act="obpick" data-k="${k}" data-v="${v}"><b>${t}</b>${sm?`<small>${sm}</small>`:''}</button>`;
+const obBig=(k,ph,unit,mode,ml)=>`<div class="bigw"><input class="bigin" inputmode="${mode||'numeric'}" data-ob="${k}" value="${esc(ob.d[k])}" placeholder="${ph}"${ml?` maxlength="${ml}"`:''}${unit?'':' style="padding-right:16px"'}>${unit?`<span class="unit" data-notr>${unit}</span>`:''}</div>`;
+V.onb=()=>{const d=ob.d,id=obId(),q=OBSEQ(),qs=q.filter(x=>!['welcome','calc','plan','acct'].includes(x)),qi=qs.indexOf(id),an=ob.anim;ob.anim=0;
+  const pr=qi>=0?Math.round((qi+1)/(qs.length+1)*100):100;
+  const top=id==='welcome'?'':`<div class="obtop">${id==='calc'?'':'<button class="obback" data-act="obback" aria-label="Atrás">‹</button>'}<div class="obp"><i style="width:${pr}%"></i></div></div>`;
+  let body='',nav='';const nx=(txt)=>`<button class="pri full" style="margin-top:14px" data-act="obnext">${txt||'Siguiente'}</button>`;
+  if(id==='welcome'){body=`<div class="card" style="padding-bottom:10px"><div class="lab" style="margin-top:0" data-notr>🌐 Idioma · Language</div>${langPick()}</div><svg class="marca lg" role="img" aria-label="HOYsumo" width="172" height="50" viewBox="0 0 344 100"><use href="logo-hoysumo.svg#marca"/></svg><h1 class="hero">Tu salud, un hábito al día</h1><div class="sub">Responde unas preguntas rápidas y te preparo tu plan personal de calorías, proteína y entreno. Tarda 1 minuto.</div>
+    <ul class="perks"><li>✅ <span>Plan a tu medida, calculado con tus datos</span></li><li>💪 <span>Entreno, comida, sueño y Coach en un solo sitio</span></li><li>🔒 <span>Gratis, y tus datos de salud se quedan en tu móvil</span></li></ul>
+    ${nx('Empezar')}<button class="ghost full" data-act="oblogin">Ya tengo cuenta</button><button class="ghost full" style="font-size:13px" data-act="legalopen">Términos y privacidad</button>`}
+  if(id==='name')body=`<h1 class="q">Empecemos por ti</h1><div class="sub">Así te saludo en tu plan y en tu frase del día. Es opcional.</div><div class="bigw"><input class="bigin" data-ob="name" maxlength="20" autocomplete="given-name" value="${esc(d.name)}" placeholder="¿Cómo te llamas?" style="padding-right:16px;font-size:30px"></div>`,nav=nx();
+  if(id==='goal')body=`<h1 class="q">Tu objetivo</h1><div class="sub">¿Qué quieres conseguir?</div>${GOALS.map(([k,t,sm],i)=>obChoice(d.goal===k,'goal',k,t,sm,i)).join('')}`;
+  if(id==='sex')body=`<h1 class="q">¿Cuál es tu sexo?</h1><div class="sub">Influye en el cálculo de calorías.</div>${[['m','Hombre'],['f','Mujer'],['x','Prefiero no decirlo']].map(([v,n],i)=>obChoice(d.sex===v,'sex',v,n,'',i)).join('')}`;
+  if(id==='born')body=`<h1 class="q">¿En qué año naciste?</h1><div class="sub">Solo lo uso para calcular tu plan.</div>${obBig('birthYear','1995','','numeric',4)}`,nav=nx();
+  if(id==='height')body=`<h1 class="q">¿Cuánto mides?</h1><div class="sub">En centímetros.</div>${obBig('height','175','cm','decimal')}`,nav=nx();
+  if(id==='weight')body=`<h1 class="q">¿Cuánto pesas ahora?</h1><div class="sub">En kilos. Un número aproximado vale.</div>${obBig('weight','75','kg','decimal')}`,nav=nx();
+  if(id==='target')body=`<h1 class="q">Tu peso objetivo</h1><div class="sub">Opcional. Si no lo tienes claro, déjalo en blanco.</div>${obBig('targetKg','70','kg','decimal')}
     <label>Ritmo</label><div class="seg">${[['soft','Suave'],['normal','Normal'],['fast','Rápido']].map(([v,n])=>`<button class="${d.pace===v?'on':''}" data-act="obset" data-k="pace" data-v="${v}">${n}</button>`).join('')}</div>
-    <div class="sub" style="font-size:13px;margin:8px 0 0">Lo sostenible suele ganar a lo rápido. Pondré límites de seguridad.</div></div>`:''}`;
-  if(s===3)body=`<h1>Tu actividad</h1><div class="sub">Sin contar el entrenamiento, ¿cómo es tu día a día?</div>${ACTS.map(([k,t,sm])=>chosen(d.activity===k,'activity',k,t,sm)).join('')}
-    <div class="lab">Días que entrenas por semana</div><div class="scale">${[0,1,2,3,4,5,6,7].map(n=>`<button class="${String(d.daysWeek)===String(n)?'on':''}" data-act="obset" data-k="daysWeek" data-v="${n}">${n}</button>`).join('')}</div>`;
-  if(s===4)body=`<h1>Tus deportes</h1><div class="sub">Elige todos los que practicas. Los verás en Entreno.</div><div class="chips">${SPORTS.map(x=>`<button class="chip ${d.sports.includes(x.id)?'on':''}" data-act="obsport" data-id="${x.id}">${x.e} ${x.n}</button>`).join('')}</div>
-    <div class="lab" style="margin-top:18px">Horas de sueño que quieres dormir</div><div class="scale">${[7,7.5,8,8.5,9].map(n=>`<button class="${+d.sleepGoal===n?'on':''}" data-act="obset" data-k="sleepGoal" data-v="${n}">${String(n).replace('.',DECS())}</button>`).join('')}</div>
-    <div class="lab" style="margin-top:18px">¿Qué días entrenas?</div><div class="chips">${DIAS.map((n,i)=>`<button class="chip ${d.trainDays.includes(i+1)?'on':''}" data-act="obday" data-i="${i+1}">${n}</button>`).join('')}</div>
-    <div class="lab" style="margin-top:14px">Tu nivel</div><div class="seg">${[['p','Principiante'],['i','Intermedio'],['a','Avanzado']].map(([v,n])=>`<button class="${d.level===v?'on':''}" data-act="obset" data-k="level" data-v="${v}">${n}</button>`).join('')}</div>`;
-  if(s===5){const p=obProfile(),r=calcPlan(p),kc=d.kcalO!==''?d.kcalO:r.kcal,pt=d.protO!==''?d.protO:r.protein;
-    body=`<h1>${p.name?esc(p.name)+', tu':'Tu'} plan</h1><div class="sub">Calculado con tus datos y tu actividad. Es una estimación: ajústala según cómo evoluciones.</div>
+    <div class="sub" style="font-size:13px;margin:8px 0 0">Lo sostenible suele ganar a lo rápido. Pondré límites de seguridad.</div>`,nav=nx();
+  if(id==='act')body=`<h1 class="q">Tu actividad</h1><div class="sub">Sin contar el entrenamiento, ¿cómo es tu día a día?</div>${ACTS.map(([k,t,sm],i)=>obChoice(d.activity===k,'activity',k,t,sm,i)).join('')}`;
+  if(id==='days')body=`<h1 class="q">¿Cuántos días entrenas a la semana?</h1><div class="sub">Elige una media. Podrás cambiarlo cuando quieras.</div><div class="scale big">${[0,1,2,3,4,5,6,7].map(n=>`<button class="${String(d.daysWeek)===String(n)?'on':''}" data-act="obpick" data-k="daysWeek" data-v="${n}">${n}</button>`).join('')}</div>`;
+  if(id==='sports')body=`<h1 class="q">Tus deportes</h1><div class="sub">Elige todos los que practicas. Los verás en Entreno.</div><div class="chips">${SPORTS.map(x=>`<button class="chip ${d.sports.includes(x.id)?'on':''}" data-act="obsport" data-id="${x.id}">${x.e} ${x.n}</button>`).join('')}</div>`,nav=nx();
+  if(id==='when')body=`<h1 class="q">Casi listo</h1><div class="sub">Tus días, tu nivel y tu sueño.</div>
+    <div class="lab" style="margin-top:14px">¿Qué días entrenas?</div><div class="chips">${DIAS.map((n,i)=>`<button class="chip ${d.trainDays.includes(i+1)?'on':''}" data-act="obday" data-i="${i+1}">${n}</button>`).join('')}</div>
+    <div class="lab" style="margin-top:18px">Tu nivel</div><div class="seg">${[['p','Principiante'],['i','Intermedio'],['a','Avanzado']].map(([v,n])=>`<button class="${d.level===v?'on':''}" data-act="obset" data-k="level" data-v="${v}">${n}</button>`).join('')}</div>
+    <div class="lab" style="margin-top:18px">Horas de sueño que quieres dormir</div><div class="scale">${[7,7.5,8,8.5,9].map(n=>`<button class="${+d.sleepGoal===n?'on':''}" data-act="obset" data-k="sleepGoal" data-v="${n}">${String(n).replace('.',DECS())}</button>`).join('')}</div>`,nav=nx('Calcular mi plan');
+  if(id==='calc')body=`<div class="calc"><div class="spin"></div><h1 class="q">Preparando tu plan…</h1><ul class="csteps"><li style="--i:0">Analizando tu perfil</li><li style="--i:1">Calculando calorías y proteína</li><li style="--i:2">Ajustando tu entreno</li><li style="--i:3">Dejándolo todo listo para ti</li></ul></div>`;
+  if(id==='plan'){const p=obProfile(),r=calcPlan(p),kc=d.kcalO!==''?d.kcalO:r.kcal,pt=d.protO!==''?d.protO:r.protein;
+    body=`${p.name?`<div class="who" data-notr>👋 ${esc(p.name)}</div>`:''}<h1 class="q">Tu plan está listo 🎉</h1><div class="sub">Calculado con tus datos y tu actividad. Es una estimación: ajústala según cómo evoluciones.</div>
     <div class="card"><div class="stats"><div class="stat"><b>${Math.round(r.bmr)}</b><small>calorías en reposo</small></div><div class="stat"><b>${Math.round(r.tdee/10)*10}</b><small>calorías que gastas al día</small></div><div class="stat"><b>${r.kcal}</b><small>objetivo (kcal al día)</small></div></div>
     <div class="stats" style="margin-top:8px"><div class="stat"><b>${r.protein} g</b><small>proteína</small></div><div class="stat"><b>${r.carbs} g</b><small>carbohidratos</small></div><div class="stat"><b>${r.fat} g</b><small>grasa</small></div></div>
     ${r.rate>0&&p.goal==='lose'?`<div class="ins" style="margin-top:12px">Ritmo estimado: unos <b>${r1(r.rate)} kg/semana</b>${r.weeks?` · llegarías a tu peso objetivo en unas <b>${r.weeks} semanas</b>`:''}.</div>`:''}
     ${r.rate>0&&p.goal==='gain'?`<div class="ins" style="margin-top:12px">Ritmo estimado: unos <b>${r1(r.rate)} kg/semana</b>${r.weeks?` · unas <b>${r.weeks} semanas</b> hasta tu objetivo`:''}.</div>`:''}
     ${r.notes.map(n=>`<div class="ins w" style="margin-top:8px">${esc(n)}</div>`).join('')}</div>
-    <div class="card"><h2>Puedes cambiar tus objetivos</h2><div class="row"><div><label>Calorías/día</label><input inputmode="numeric" data-ob="kcalO" value="${esc(kc)}"></div><div><label>Proteína (g)</label><input inputmode="numeric" data-ob="protO" value="${esc(pt)}"></div></div></div>
-    <div class="sub" style="font-size:13px">Además: objetivo de ${p.daysWeek} entrenos por semana y ${String(p.sleepGoal).replace('.',DECS())} h de sueño. Puedes cambiar todo esto cuando quieras en Ajustes.</div>`}
-  const nav=s===0?'':`<div class="row" style="margin-top:14px"><button data-act="obback">Atrás</button><button class="pri" data-act="${s===5?'obfinish':'obnext'}">${s===5?'Empezar a usar HOYsumo':(s===4?'Calcular mi plan':'Siguiente')}</button></div>`;
-  return`<div class="onb">${head}${body}${nav}</div>`};
+    <details class="card"><summary>Ajustar mis objetivos</summary><div class="row" style="margin-top:8px"><div><label>Calorías/día</label><input inputmode="numeric" data-ob="kcalO" value="${esc(kc)}"></div><div><label>Proteína (g)</label><input inputmode="numeric" data-ob="protO" value="${esc(pt)}"></div></div></details>
+    <div class="sub" style="font-size:13px">Además: objetivo de ${p.daysWeek} entrenos por semana y ${String(p.sleepGoal).replace('.',DECS())} h de sueño. Puedes cambiar todo esto cuando quieras en Ajustes.</div>`;
+    nav=q.includes('acct')&&!cloudLoad().at?nx('Guardar mi plan gratis'):`<button class="pri full" style="margin-top:14px" data-act="obfinish">Empezar a usar HOYsumo</button>`}
+  if(id==='acct')body=`<h1 class="q">${ob.login?'Inicia sesión':'Último paso: guarda tu plan'}</h1><div class="sub">${ob.login?'Te mando un código de 6 cifras a tu correo. Sin contraseñas.':'Crea tu cuenta gratis para guardar tu plan y activar tu Coach. Sin contraseñas: te mando un código de 6 cifras por correo.'}</div>${gateBlock()}<div class="sub" style="font-size:13px;margin-top:12px">Al crear tu cuenta aceptas los términos y la política de privacidad.</div><button class="ghost full" data-act="legalopen">Leer términos y privacidad</button>`;
+  return`<div class="onb ${an>0?'fwd':an<0?'bak':''}">${top}<div class="qs">${body}${nav}</div></div>`};
+const legalCard=()=>'<div class="card"><h2>Términos y privacidad</h2><div class="sub" style="margin:0 0 8px">Qué datos guardamos, para qué y cómo borrarlos.</div><button class="full" data-act="legalopen">Leer términos y privacidad</button></div>';
+V.legal=()=>`<div class="legal"><button class="ghost" data-act="legalback">‹ Volver</button><h1>Términos y privacidad</h1><div class="sub">Última actualización: 13 de diciembre de 2026</div>
+  <div class="card"><h2>1. Qué es HOYsumo</h2><p>HOYsumo es una aplicación gratuita para llevar tu peso, tu comida, tus entrenos, tu sueño y tus hábitos, con un Coach de IA que te orienta.</p></div>
+  <div class="card"><h2>2. Aviso de salud</h2><p>HOYsumo es una herramienta orientativa: no sustituye a un médico ni a un dietista. Si tienes alguna condición de salud, estás embarazada o has tenido un trastorno de la conducta alimentaria, consulta a un profesional antes de cambiar tu alimentación o tu entrenamiento.</p><p>Los cálculos de calorías, proteína y entreno son estimaciones. El Coach puede equivocarse: no diagnostica ni receta, y no debe usarse en una urgencia.</p><p>Ante síntomas graves, llama al 112. Si piensas en hacerte daño, llama al 024 (España) o a tu servicio de emergencias.</p></div>
+  <div class="card"><h2>3. Tu cuenta</h2><p>Para usar HOYsumo creas una cuenta con tu correo electrónico y un código de un solo uso. Al crearla aceptas estos términos y esta política de privacidad.</p><p>Debes tener al menos 14 años. Si eres menor, usa la app con el permiso de tu madre, padre o tutor.</p></div>
+  <div class="card"><h2>4. Qué datos guardamos y dónde</h2><ul>
+    <li><b>En tu móvil</b><br>Tu peso, comidas, entrenos, sueño, suplementos, ciclo y ajustes se guardan en tu dispositivo. Nosotros no los vemos.</li>
+    <li><b>En tu cuenta</b><br>Tu correo electrónico, para que puedas entrar.</li>
+    <li><b>Copia en la nube (opcional)</b><br>Si la activas, tus datos se cifran en tu móvil con tu contraseña antes de subirse. Ni nosotros ni nadie más puede leerlos. Si pierdes la contraseña y la clave de recuperación, no podremos recuperarlos.</li>
+    <li><b>Coach de IA (opcional)</b><br>Al activarlo, cada pregunta envía a Google (Gemini), a través de nuestro servidor, un resumen de tus datos de salud y de tu perfil, y las fotos de comida que analices. No enviamos tu correo. En el servicio gratuito de Google, esos datos pueden usarse para mejorar sus productos. Guardamos solo un contador de usos diarios para aplicar límites.</li>
+    <li><b>Avisos en el móvil (opcional)</b><br>Guardamos la dirección de aviso de tu dispositivo, la hora y el texto del aviso (por ejemplo, el nombre de un suplemento).</li>
+    <li><b>Compartir y sugerencias</b><br>Contamos las veces que se comparte la app (con tu identificador de cuenta, si has entrado) y guardamos las sugerencias que nos envías, con el nombre que quieras añadir.</li></ul></div>
+  <div class="card"><h2>5. Tus derechos</h2><p>Puedes borrar los datos de tu móvil en Ajustes con «Borrar todo». Puedes eliminar tu cuenta y todo lo que hay en la nube con «Eliminar mi cuenta y todo lo de la nube». Para ejercer tus derechos de acceso, rectificación, supresión u oposición, escríbenos desde Ajustes, en Sugerencias.</p></div>
+  <div class="card"><h2>6. Uso y responsabilidad</h2><p>HOYsumo se ofrece gratis y «tal cual», sin garantías. Usas la app y el Coach bajo tu propia responsabilidad, y no nos hacemos responsables de las decisiones de salud que tomes a partir de ellos.</p><p>Puedes dejar de usar HOYsumo cuando quieras. Podemos cambiar estas condiciones y lo indicaremos en la app.</p></div>
+  <button class="ghost full" data-act="legalback">‹ Volver</button></div>`;
 
 function profileLine(L){const p=S.profile;if(!p||!p.height)return;
   L.push(`Perfil: ${new Date().getFullYear()-p.birthYear} años, ${p.sex==='m'?'hombre':p.sex==='f'?'mujer':'sexo no indicado'}, ${p.height} cm; objetivo: ${GOAL_TXT[p.goal]||'sin definir'}${p.targetKg?' (peso objetivo '+p.targetKg+' kg)':''}; deportes: ${mySports().map(i=>sportOf(i).n).join(', ')}; entrena ${p.daysWeek??'?'} días/semana${p.trainDays&&p.trainDays.length?' ('+p.trainDays.map(n=>DIAS[n-1]).join(', ')+')':''}${p.level?'; nivel '+({p:'principiante',i:'intermedio',a:'avanzado'})[p.level]:''}; objetivo de sueño ${p.sleepGoal||8} h.`)}
@@ -1606,7 +1659,7 @@ function render(){if(!langReady)return;const same=lastTab===tab;lastTab=tab;cons
   for(const id in keep){const e=document.getElementById(id);if(e&&!noKeep.has(id)&&e.value!==keep[id])e.value=keep[id]}noKeep.clear();
   if(aid){const e=document.getElementById(aid);if(e&&e.focus)try{e.focus({preventScroll:true})}catch(_){}}}
 
-function afterRender(){document.querySelectorAll('#app label').forEach(l=>{const n=l.nextElementSibling;if(n&&/^(INPUT|SELECT|TEXTAREA)$/.test(n.tagName)&&!n.getAttribute('aria-label')&&!(n.labels&&n.labels.length))n.setAttribute('aria-label',l.textContent.trim())});const cb=$('#chatbar'),g=$('#gear');g.hidden=(tab==='datos'||tab==='onb');$('#nav').hidden=(tab==='onb');
+function afterRender(){document.querySelectorAll('#app label').forEach(l=>{const n=l.nextElementSibling;if(n&&/^(INPUT|SELECT|TEXTAREA)$/.test(n.tagName)&&!n.getAttribute('aria-label')&&!(n.labels&&n.labels.length))n.setAttribute('aria-label',l.textContent.trim())});const cb=$('#chatbar'),g=$('#gear');g.hidden=(tab==='datos'||tab==='onb'||tab==='legal');$('#nav').hidden=(tab==='onb'||(tab==='legal'&&!!ob));
   if(tab==='coach'){cb.hidden=false;if(!cb.firstChild)cb.innerHTML='<input id="cin" placeholder="Pregunta lo que quieras…" autocomplete="off" enterkeyhint="send"><button id="csend" class="pri" data-act="csend" aria-label="Enviar">↑</button>';setChatBusy(chatBusy);if(chatScroll||!coachSeen){chatScroll=false;scrollEnd()}coachSeen=true}
   else{cb.hidden=true;cb.innerHTML='';coachSeen=false}}
 {const _r=render;render=function(){_r();afterRender()}}
@@ -1692,9 +1745,14 @@ Object.assign(A,{
  obset:e=>{const k=e.dataset.k;ob.d[k]=e.dataset.v;if(k==='goal'&&!ob.d.pace)ob.d.pace='normal';render()},
  obday:e=>{const a=ob.d.trainDays,n=+e.dataset.i,i=a.indexOf(n);i>=0?a.splice(i,1):a.push(n);render()},
  obsport:e=>{const a=ob.d.sports,i=a.indexOf(e.dataset.id);i>=0?a.splice(i,1):a.push(e.dataset.id);render()},
- obback:()=>{if(ob.step>0){ob.step--;render();window.scrollTo(0,0)}},
- obnext:()=>{const m=obValid();if(m)return toast(m);ob.step++;if(ob.step===5){ob.d.kcalO='';ob.d.protO=''}render();window.scrollTo(0,0)},
- obfinish:()=>{const p=obProfile(),r=calcPlan(p),k=num(ob.d.kcalO),pt=num(ob.d.protO);
+ obback:()=>{if(ob.step>0)obGo(-1)},
+ obnext:()=>{const m=obValid();if(m)return toast(m);obGo(1)},
+ obpick:e=>{const k=e.dataset.k;ob.d[k]=e.dataset.v;if(k==='goal'&&!ob.d.pace)ob.d.pace='normal';const at=ob.step;render();clearTimeout(ob.pt);ob.pt=setTimeout(()=>{if(ob&&ob.step===at)obGo(1)},320)},
+ oblogin:()=>{ob.login=true;const i=OBSEQ().indexOf('acct');if(i>0){ob.step=i-1;obGo(1)}},
+ obdone:()=>{if(ob.login){ob.login=false;ob.step=OBSEQ().indexOf('name')-1;obGo(1)}else A.obfinish()},
+ legalopen:()=>{legalFrom=tab;tab='legal';render();window.scrollTo(0,0)},
+ legalback:()=>{tab=legalFrom||'datos';render();window.scrollTo(0,0)},
+ obfinish:()=>{clearTimeout(ob.t);clearTimeout(ob.pt);const p=obProfile(),r=calcPlan(p),k=num(ob.d.kcalO),pt=num(ob.d.protO);
    S.profile={...p,done:true,at:today()};if(cleanName(ob.d.name))S.userName=cleanName(ob.d.name);S.goals={kcal:k&&k>=800&&k<=6000?Math.round(k):r.kcal,protein:pt&&pt>=30&&pt<=400?Math.round(pt):r.protein,carbs:r.carbs,fat:r.fat};
    if(p.weight&&!S.weights.some(w=>w.date===today()))S.weights.push({id:uid(),date:today(),kg:p.weight});
    if(!mySports().includes(draft.sport))draft.sport=mySports()[0];
@@ -1817,7 +1875,7 @@ document.addEventListener('change',async e=>{const t=e.target,p=t.dataset?.fp;
     }catch(err){if(tok!==aiTok)return;aiState='⚠ '+(err.name==='AbortError'?'Tiempo agotado.':(err.message==='Load failed'||err.message==='Failed to fetch'?'No se pudo conectar con la IA.':err.message))+(S.ai.vp==='ollama'?' · ¿PC encendido, Ollama abierto y Tailscale conectado?':'');render()}}
 });
 document.addEventListener('input',e=>{const k=e.target.dataset?.ob;if(k&&ob)ob.d[k]=e.target.value});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='shn'){e.preventDefault();A.shadd();return}if(e.key==='Enter'&&e.target.id==='shns'){e.preventDefault();A.shaddst();return}if(e.key==='Enter'&&e.target.id==='cin'){e.preventDefault();A.csend();return}if(e.key==='Enter'&&e.target.id==='fq'){e.preventDefault();A.fsearch()}if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('[role=checkbox]')){e.preventDefault();e.target.click()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&ob&&tab==='onb'&&e.target.classList&&e.target.classList.contains('bigin')){e.preventDefault();A.obnext();return}if(e.key==='Enter'&&e.target.id==='shn'){e.preventDefault();A.shadd();return}if(e.key==='Enter'&&e.target.id==='shns'){e.preventDefault();A.shaddst();return}if(e.key==='Enter'&&e.target.id==='cin'){e.preventDefault();A.csend();return}if(e.key==='Enter'&&e.target.id==='fq'){e.preventDefault();A.fsearch()}if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('[role=checkbox]')){e.preventDefault();e.target.click()}});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el&&A[el.dataset.act])A[el.dataset.act](el)});
 document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='extra')extraOpen=e.target.open},true);
 document.addEventListener('input',e=>{const sk=e.target.dataset?.ses;if(sk!=null){if(sk==='dur')SES.dur=e.target.value;else if(sk==='rpe'){SES.rpe=+e.target.value;sesRpeShow(e.target.value)}else{const r=SES.rows[+sk];if(r){r.kg=e.target.value;if(num(r.kg)>0&&!r.done){r.done=true;const row=e.target.closest('.sesr');if(row){row.classList.add('done');const b=row.querySelector('.ck');if(b){b.classList.add('on');b.textContent='✓';b.setAttribute('aria-pressed','true')}}const n=document.getElementById('sesn');if(n)n.textContent=SES.rows.filter(x=>x.done).length+'/'+SES.rows.length}}}}if(e.target.dataset?.sl==='sq'){const a=document.getElementById('sqv'),b=document.getElementById('sqt');if(a)a.textContent=e.target.value;if(b)b.textContent=sqText(e.target.value)}const q=e.target.dataset?.rd;if(q&&RD){setPath(RD,q,e.target.value);if(/\.sport$/.test(q)){const dd=RD.days[+q.split('.')[1]];if(dd&&!spStrength(dd.sport))dd.exercises=[];else if(dd&&!dd.exercises.length)dd.exercises=[{name:'',sets:3,reps:10}];RD.dirty=true;render();return}if(!RD.dirty){RD.dirty=true;['rdhint','rdbtn'].forEach(i=>{const x=document.getElementById(i);if(x)x.hidden=false})}}const p=e.target.dataset?.p;if(p)setPath(draft,p,e.target.value);if(e.target.dataset?.out==='rpe')rpeShow(e.target.value)});
