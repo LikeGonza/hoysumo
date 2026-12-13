@@ -119,6 +119,11 @@ nav[hidden],#gear[hidden]{display:none}
 .chip.on{background:var(--ac);color:#fff;font-weight:600}.onb h1{margin-bottom:4px}
 .ass{border-radius:12px;padding:12px 14px;margin-top:10px;background:var(--card);border-left:4px solid var(--mut)}.ass.g{border-color:var(--ok)}.ass.y{border-color:var(--warn)}.ass.r{border-color:var(--bad)}
 .ass ul{list-style:none;margin:8px 0 0;padding:0;font-size:14px}.ass li{padding:2px 0}
+.swr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}.swr:first-of-type{border-top:0}.swt{display:flex;flex-direction:column;min-width:0}.swt small{color:var(--mut);font-size:12px;margin-top:2px}
+input.sw{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:51px;min-width:51px;height:31px;padding:0;margin:0;border-radius:16px;background:var(--card2);box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;transition:background .2s}
+input.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .2s}
+input.sw:checked{background:var(--ok);box-shadow:none}input.sw:checked::after{transform:translateX(20px)}
+@media(prefers-reduced-motion:reduce){input.sw,input.sw::after{transition:none}}
 .shl{display:flex;align-items:center;gap:8px}.shl input[type=checkbox]{-webkit-appearance:checkbox;appearance:checkbox;width:24px;height:24px;min-width:24px;padding:0;margin:0;flex:none;accent-color:var(--ac)}.shi.dn .t b{text-decoration:line-through;color:var(--mut)}
 </style>
 </head>
@@ -646,6 +651,11 @@ async function clPull(){cl.busy=true;render();
     clApply(d,row,c.dek)}
   catch(e){toast(cErr(e,'No pude restaurar la copia'))}finally{cl.busy=false;render()}}
 const cloudOut=()=>{try{localStorage.removeItem(CK);localStorage.removeItem(CK+'_d')}catch(_){}clearTimeout(cTimer);Object.assign(cl,{step:'',busy:false,err:'',rk:'',srv:null,pending:null})};
+const extraRow=(k,em,n,h,on)=>'<label class="swr"><span class="swt"><b>'+em+' '+n+'</b><small>'+h+'</small></span><input type="checkbox" class="sw" role="switch" data-act-change="extra" data-k="'+k+'"'+(on?' checked':'')+' aria-label="'+n+'"></label>';
+const FB_URL=CLOUD.url+'/functions/v1/feedback-send';
+const fbClean=s=>String(s==null?'':s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f<>]/g,'').replace(/\s+\n/g,'\n').trim().slice(0,500);
+let fbBusy=false,fbLast=0;
+function fbCard(){return '<div class="card"><h2>Sugerencias</h2><div class="sub" style="margin:0 0 8px">¿Algo que mejorar o que te falte? Cuéntamelo, lo leo yo.</div><textarea id="fbmsg" rows="4" maxlength="500" placeholder="Escribe aquí tu idea o lo que no te gusta…" aria-label="Tu sugerencia"></textarea><button class="pri full" style="margin-top:8px" data-act="fbsend">Enviar</button><div class="sub" style="margin-top:6px">Es anónimo: solo se envía este texto, sin tus datos de salud.</div></div>'}
 function avisosCard(){const c=pushCfg(),off=new Set(c.off||[]),on=k=>k==='sup'?c.sup!==false:!off.has(k);
   return '<div class="card"><h2>Avisos</h2><div class="sub" style="margin:0 0 8px">Elige cuáles quieres recibir en el móvil.</div>'+AVISOS.map(([k,n,h])=>'<label class="shl" style="margin:8px 0"><input type="checkbox" data-act-change="pushopt" data-k="'+k+'"'+(on(k)?' checked':'')+'> <span>'+n+' <span style="opacity:.6">· '+h+'</span></span></label>').join('')+pushBtn()+'</div>'}
 V.datos=()=>{
@@ -654,13 +664,15 @@ V.datos=()=>{
     +Object.values(S.water).filter(ml=>ml>0).length+S.tpl.length+S.shop.items.length;
   return`<h1>Ajustes</h1><div class="sub">Tus datos se guardan solo en este móvil. ${n} ${n===1?'registro':'registros'}.</div>
   <div class="card"><h2>Pantalla y extras</h2><div class="seg">${[['auto','Automático'],['light','Claro'],['dark','Noche']].map(([k,n])=>`<button class="${th===k?'on':''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div>
-  <button class="full" style="margin-top:10px" data-act="togwater">${S.showWater?'Ocultar el contador de agua':'Mostrar el contador de agua en Hoy'}</button>
-  <button class="full" style="margin-top:8px" data-act="togcycle">${S.cycle.on?'Ocultar el seguimiento del ciclo':'🌸 Activar seguimiento del ciclo (opcional)'}</button>
-  <div class="sub" style="margin-top:6px">El ciclo se guarda solo en este móvil: ni el Coach ni ningún servidor lo ven. Si lo ocultas, tus datos se conservan.</div></div>
+  <div class="lab" style="margin-top:14px">Funciones extra</div>
+  ${extraRow('togwater','💧','Contador de agua','Muestra los vasos en Hoy',S.showWater)}
+  ${extraRow('togcycle','🌸','Seguimiento del ciclo','Opcional. Se guarda solo en este móvil',S.cycle.on)}
+  <div class="sub" style="margin-top:6px">Si apagas una función, tus datos se conservan.</div></div>
   ${profCard()}
   ${profileCard()}
   ${avisosCard()}
   ${cloudCard()}
+  ${fbCard()}
   <div class="card"><h2>Instalar la app en el iPhone</h2><ol class="steps"><li>Abre el enlace de HOYsumo en <b>Safari</b> (no vale Chrome).</li><li>Toca el botón <b>Compartir</b>: el cuadrado con una flecha hacia arriba, abajo en la pantalla.</li><li>Baja y toca <b>«Añadir a pantalla de inicio»</b>.</li><li>Toca <b>«Añadir»</b> arriba a la derecha. ¡Listo! Ya la tienes como una app más.</li></ol><div class="sub" style="margin-top:8px">En Android: en Chrome, toca los tres puntos y elige «Instalar app».</div></div>
   <div class="card"><h2>Copia de seguridad</h2><button class="pri full" data-act="exjson">Guardar copia de mis datos</button>
   <button class="full" style="margin-top:8px" data-act="exenc">🔒 Copia protegida con contraseña</button>
@@ -1301,7 +1313,7 @@ async function decryptObj(o,pw){const key=await encKey(pw,b64d(o.salt));return n
 const TABS=[['hoy','🏠','Hoy'],['entreno','🏋️','Entreno'],['comida','🍽️','Comida'],['cuerpo','⚖️','Cuerpo'],['coach','💬','Coach']];
 const segCuerpo=()=>{const cy=S.cycle&&S.cycle.on;return`<div class="seg segc${cy?' segc4':''}" style="margin:9px 46px 12px 0"><button class="${tab==='cuerpo'?'on':''}" data-act="go" data-t="cuerpo">⚖️ Peso</button><button class="${tab==='salud'?'on':''}" data-act="go" data-t="salud">😴 Sueño</button><button class="${tab==='supl'?'on':''}" data-act="go" data-t="supl">💊 Suplementos</button>${cy?`<button class="${tab==='ciclo'?'on':''}" data-act="go" data-t="ciclo">🌸 Ciclo</button>`:''}</div>`};
 let lastTab=tab;const noKeep=new Set();
-const TIT_EMOJI=[[/^Avisos$/,'🔔'],[/^Cómo lo veo/,'👀'],[/^Duración de tus/,'📊'],[/^Por fase/,'🔄'],[/^Para tu fase/,'💡'],[/^Coach y ciclo/,'🤖'],[/^Tus datos del/,'🗑️'],[/^Resumen$/,'📋'],[/^Frase del día/,'💬'],[/^Cuenta y copia/,'☁️'],[/^Tu ciclo/,'🌸'],[/^Ciclo/,'🌸'],[/^Registrar periodo/,'🩸'],[/^¿Cómo estab/,'🙂'],[/^Calendario/,'📆'],[/^Tus ciclos/,'🔁'],[/^¿Cómo voy/,'📊'],[/^Suplementos/,'💊'],[/^Recordatorios/,'⏰'],[/^Te falt/,'🥩'],[/^Últimas 2/,'📈'],[/^¿Dónde sale/,'🏷️'],[/^¿Cómo quieres/,'✏️'],[/^¿Cómo estás/,'🙂'],[/^Zona peligrosa/,'⚠️'],[/^Tus mejores/,'🏅'],[/^Tu semana/,'📅'],[/^Tu rutina/,'🗓️'],[/^Tu hora/,'🌙'],[/^Tu cuerpo/,'🧍'],[/^Sueño/,'😴'],[/^Resumen por/,'🗂️'],[/^Registro del/,'📝'],[/^Puedes cambiar/,'🎚️'],[/^Progreso por/,'📈'],[/^Por comprar/,'🛒'],[/^Pesos anotados/,'⚖️'],[/^Peso de hoy/,'⚖️'],[/^Personas en/,'👥'],[/^Personaliza/,'✨'],[/^Perfil y/,'🎯'],[/^Pantalla/,'🎨'],[/^Objetivos/,'🎯'],[/^Nuevo registro/,'➕'],[/^Logros/,'🏆'],[/^Lo más importante/,'💡'],[/^Inst[aá]l/,'📲'],[/^Hoy te toca/,'💪'],[/^Historial/,'🕘'],[/^Guarda una copia/,'💾'],[/^Evolución/,'📉'],[/^Esta comida/,'🍴'],[/^En el carro/,'🧺'],[/^Copia de seguridad/,'💾'],[/^Configura el Coach/,'🤖'],[/^Coach e IA/,'🤖'],[/^Compartir/,'🔗'],[/^Comida de hoy/,'🍽️'],[/^Añadir/,'➕'],[/^Avisos/,'🔔'],[/^Agua/,'💧'],[/^¿(Lo apunto|Guardo)/,'📝'],[/^Ojo/,'⚠️']];
+const TIT_EMOJI=[[/^Avisos$/,'🔔'],[/^Sugerencias$/,'💬'],[/^Cómo lo veo/,'👀'],[/^Duración de tus/,'📊'],[/^Por fase/,'🔄'],[/^Para tu fase/,'💡'],[/^Coach y ciclo/,'🤖'],[/^Tus datos del/,'🗑️'],[/^Resumen$/,'📋'],[/^Frase del día/,'💬'],[/^Cuenta y copia/,'☁️'],[/^Tu ciclo/,'🌸'],[/^Ciclo/,'🌸'],[/^Registrar periodo/,'🩸'],[/^¿Cómo estab/,'🙂'],[/^Calendario/,'📆'],[/^Tus ciclos/,'🔁'],[/^¿Cómo voy/,'📊'],[/^Suplementos/,'💊'],[/^Recordatorios/,'⏰'],[/^Te falt/,'🥩'],[/^Últimas 2/,'📈'],[/^¿Dónde sale/,'🏷️'],[/^¿Cómo quieres/,'✏️'],[/^¿Cómo estás/,'🙂'],[/^Zona peligrosa/,'⚠️'],[/^Tus mejores/,'🏅'],[/^Tu semana/,'📅'],[/^Tu rutina/,'🗓️'],[/^Tu hora/,'🌙'],[/^Tu cuerpo/,'🧍'],[/^Sueño/,'😴'],[/^Resumen por/,'🗂️'],[/^Registro del/,'📝'],[/^Puedes cambiar/,'🎚️'],[/^Progreso por/,'📈'],[/^Por comprar/,'🛒'],[/^Pesos anotados/,'⚖️'],[/^Peso de hoy/,'⚖️'],[/^Personas en/,'👥'],[/^Personaliza/,'✨'],[/^Perfil y/,'🎯'],[/^Pantalla/,'🎨'],[/^Objetivos/,'🎯'],[/^Nuevo registro/,'➕'],[/^Logros/,'🏆'],[/^Lo más importante/,'💡'],[/^Inst[aá]l/,'📲'],[/^Hoy te toca/,'💪'],[/^Historial/,'🕘'],[/^Guarda una copia/,'💾'],[/^Evolución/,'📉'],[/^Esta comida/,'🍴'],[/^En el carro/,'🧺'],[/^Copia de seguridad/,'💾'],[/^Configura el Coach/,'🤖'],[/^Coach e IA/,'🤖'],[/^Compartir/,'🔗'],[/^Comida de hoy/,'🍽️'],[/^Añadir/,'➕'],[/^Avisos/,'🔔'],[/^Agua/,'💧'],[/^¿(Lo apunto|Guardo)/,'📝'],[/^Ojo/,'⚠️']];
 function emojiTitulos(){document.querySelectorAll('#app .card>h2').forEach(h=>{const tx=h.textContent.trim();if(/\p{Extended_Pictographic}/u.test(tx))return;const m=TIT_EMOJI.find(([r])=>r.test(tx));if(!m)return;const s=document.createElement('span');s.className='te';s.setAttribute('aria-hidden','true');s.textContent=m[1];h.insertBefore(s,h.firstChild)})}
 function alineaGear(){const g=document.getElementById('gear'),f=document.getElementById('app').firstElementChild;if(!g||!f)return;
   if(f.tagName!=='H1'&&!f.classList.contains('seg')){g.style.top='';return}
@@ -1447,6 +1459,12 @@ Object.assign(A,{
  cyflow:el=>{const v=+el.dataset.v,e=cyDayE();if(!v||e.flow===v)delete e.flow;else e.flow=v;cyClean();save();render()},
  cypain:el=>{const v=+el.dataset.v,e=cyDayE();if(!v||e.pain===v)delete e.pain;else e.pain=v;cyClean();save();render()},
  cysym:el=>{const e=cyDayE(),k=el.dataset.v,a=e.sym||[];e.sym=a.includes(k)?a.filter(x=>x!==k):[...a,k];if(!e.sym.length)delete e.sym;cyClean();save();render()},
+ fbsend:async()=>{if(fbBusy)return;const m=fbClean(val('fbmsg'));if(m.length<5){toast('Escribe al menos unas palabras');return}
+   if(!navigator.onLine){toast('Sin conexión. Inténtalo cuando tengas internet');return}
+   if(Date.now()-fbLast<20000){toast('Espera un momento antes de enviar otra');return}
+   fbBusy=true;try{const r=await fetch(FB_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({msg:m,plat:isIOS()?'ios':/android/i.test(navigator.userAgent)?'android':'otro'}),signal:tmo(15000)});
+     if(r.status===429)toast('Hay muchas sugerencias ahora mismo, prueba más tarde');else if(!r.ok)throw new Error('fb '+r.status);else{fbLast=Date.now();const e=$('fbmsg');if(e)e.value='';toast('¡Gracias! Lo he recibido 🙌')}}
+   catch(_){toast('No se pudo enviar. Inténtalo de nuevo')}finally{fbBusy=false}},
  togwater:()=>{S.showWater=!S.showWater;save();render()},
  water:e=>{const t=today();S.water[t]=Math.max(0,Math.min(10000,(S.water[t]||0)+(+e.dataset.d)));save();render()},
  ftab:e=>{fTab=e.dataset.v;render()},
@@ -1514,6 +1532,7 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset?.actChange==='cynote'){const e=cyDayE(),v=t.value.replace(/[\u0000-\u001f<>]/g,' ').trim().slice(0,200);if(v)e.note=v;else delete e.note;cyClean();save();render();return}
   if(t.dataset?.actChange==='cyset'){const k=t.dataset.k,v=Math.round(num(t.value)||0),r=k==='len'?[21,45]:[2,10];if(v&&(v<r[0]||v>r[1])){toast('Tiene que estar entre '+r[0]+' y '+r[1]+' días');render();return}S.cycle.set={...S.cycle.set,[k]:v||0};save();toast(v?'Guardado ✓':'En automático');render();return}
   if(t.dataset?.actChange==='cycoach'){S.cycle.coach=t.checked;save();toast(t.checked?'El Coach verá tu ciclo':'El Coach ya no ve tu ciclo');return}
+  if(t.dataset?.actChange==='extra'){const f=A[t.dataset.k];if(f)f();return}
   if(t.dataset?.actChange==='pushopt'){const k=t.dataset.k;if(k==='sup')pushSave({sup:t.checked});else{const o=new Set(pushCfg().off);t.checked?o.delete(k):o.add(k);pushSave({off:[...o]})}pushResync();toast(t.checked?'Aviso activado ✓':'Aviso desactivado');return}
   if(t.dataset?.p){setPath(draft,t.dataset.p,t.value);if(t.dataset.rr)render()}
   if(t.id==='imf'&&t.files[0]){const f=t.files[0];t.value='';try{let d=await readBackupFile(f);if(d&&d.vitalisEnc){const pw=prompt('Esta copia está cifrada. Escribe su contraseña:');if(!pw)return;try{d=JSON.parse(await decryptObj(d,pw))}catch(_){return toast('Contraseña incorrecta o archivo dañado')}}
