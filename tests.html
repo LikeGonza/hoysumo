@@ -195,6 +195,9 @@ t('Coach apunta: no cambia calorías a menores de 18',E(`(()=>{const o=S.profile
  t('extras: cada función es un interruptor con su estado',E(`(()=>{const a=extraRow('togwater','💧','Contador de agua','x',true),b=extraRow('togcycle','🌸','Ciclo','x',false);return /type="checkbox" class="sw"/.test(a)&&/ checked/.test(a)&&!/ checked/.test(b)&&/data-k="togcycle"/.test(b)&&/role="switch"/.test(a)})()`));
  t('ajustes: los extras salen como interruptores y está la tarjeta de sugerencias',E(`(()=>{S=norm({});const h=V.datos();return (h.match(/class="sw"/g)||[]).length===2&&/Funciones extra/.test(h)&&/id="fbmsg"/.test(h)&&/data-act="fbsend"/.test(h)&&!/Ocultar el contador de agua/.test(h)})()`));
  t('ajustes: el interruptor del agua refleja el estado guardado',E(`(()=>{S=norm({showWater:true});const a=V.datos();S=norm({showWater:false});const b=V.datos();const w=h=>(h.match(/data-k="togwater"[^>]*>/)||[''])[0];return /checked/.test(w(a))&&!/checked/.test(w(b))})()`));
+ // selector de día de Comida
+ t('día: hoy, ayer y mañana se nombran y el resto sale con su fecha',E(`(()=>{const T=today();return dayLabel(T,T)==='Hoy'&&dayLabel(addDays(T,-1),T)==='Ayer'&&dayLabel(addDays(T,1),T)==='Mañana'&&/\\d/.test(dayLabel(addDays(T,-5),T))&&dayLabel(addDays(T,-5),T)[0]===dayLabel(addDays(T,-5),T)[0].toUpperCase()})()`));
+ t('día: el selector tiene flechas grandes con etiqueta y vuelve a hoy',E(`(()=>{foodDate=addDays(today(),-3);const h=dayNav();foodDate=today();const g=dayNav();return /aria-label="Día anterior"/.test(h)&&/aria-label="Día siguiente"/.test(h)&&/toca para volver a hoy/.test(h)&&/data-act="fgotoday"/.test(h)&&/<b>Hoy<\\/b>/.test(g)&&!/volver a hoy/.test(g.replace(/aria-label="[^"]*"/,''))})()`));
  // hm
  t('hm: 419,6 min = 7h 00m',E(`hm(419.6)`)==='7h 00m');
  out.textContent=L.join('\n')+`\n\n${ok} correctos · ${bad} fallos`;out.style.color=bad?'#c00':'#080'};

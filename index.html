@@ -119,6 +119,7 @@ nav[hidden],#gear[hidden]{display:none}
 .chip.on{background:var(--ac);color:#fff;font-weight:600}.onb h1{margin-bottom:4px}
 .ass{border-radius:12px;padding:12px 14px;margin-top:10px;background:var(--card);border-left:4px solid var(--mut)}.ass.g{border-color:var(--ok)}.ass.y{border-color:var(--warn)}.ass.r{border-color:var(--bad)}
 .ass ul{list-style:none;margin:8px 0 0;padding:0;font-size:14px}.ass li{padding:2px 0}
+.dnav{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:18px;padding:6px;margin:6px 0 14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}.dbtn{flex:none;width:46px;height:46px;border-radius:14px;background:var(--card2);color:var(--ac);font-size:28px;line-height:1;padding:0 0 3px;display:flex;align-items:center;justify-content:center}.dlab{flex:1;min-width:0;background:none;color:var(--tx);padding:2px 4px;display:flex;flex-direction:column;align-items:center;gap:1px;font-weight:400}.dlab b{font-size:18px;font-weight:700}.dlab small{font-size:12px;color:var(--mut);font-weight:400}.dlab.now{cursor:default}
 .swr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}.swr:first-of-type{border-top:0}.swt{display:flex;flex-direction:column;min-width:0}.swt small{color:var(--mut);font-size:12px;margin-top:2px}
 input.sw{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:51px;min-width:51px;height:31px;padding:0;margin:0;border-radius:16px;background:var(--card2);box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;transition:background .2s}
 input.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .2s}
@@ -651,6 +652,12 @@ async function clPull(){cl.busy=true;render();
     clApply(d,row,c.dek)}
   catch(e){toast(cErr(e,'No pude restaurar la copia'))}finally{cl.busy=false;render()}}
 const cloudOut=()=>{try{localStorage.removeItem(CK);localStorage.removeItem(CK+'_d')}catch(_){}clearTimeout(cTimer);Object.assign(cl,{step:'',busy:false,err:'',rk:'',srv:null,pending:null})};
+// Selector de día de Comida: tarjeta con flechas grandes y el día con su fecha. Si no es hoy, tocar el centro vuelve a hoy.
+function dayLabel(d,t){const diff=dd(t,d);return diff===0?'Hoy':diff===-1?'Ayer':diff===1?'Mañana':fmtDate(d).replace(/^./,c=>c.toUpperCase())}
+function dayNav(){const t=today(),d=foodDate,l=dayLabel(d,t),isT=d===t;
+  return '<div class="dnav"><button class="dbtn" data-act="fday" data-v="-1" aria-label="Día anterior">‹</button>'
+   +'<button class="dlab'+(isT?' now':'')+'" data-act="fgotoday" aria-label="'+(isT?'Hoy':'Volver a hoy')+'"><b>'+l+'</b><small>'+(isT?fmtDate(d):(l===fmtDate(d).replace(/^./,c=>c.toUpperCase())?'':fmtDate(d)+' · ')+'toca para volver a hoy')+'</small></button>'
+   +'<button class="dbtn" data-act="fday" data-v="1" aria-label="Día siguiente">›</button></div>'}
 const extraRow=(k,em,n,h,on)=>'<label class="swr"><span class="swt"><b>'+em+' '+n+'</b><small>'+h+'</small></span><input type="checkbox" class="sw" role="switch" data-act-change="extra" data-k="'+k+'"'+(on?' checked':'')+' aria-label="'+n+'"></label>';
 const FB_URL=CLOUD.url+'/functions/v1/feedback-send';
 const fbClean=s=>String(s==null?'':s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f<>]/g,'').replace(/\s+\n/g,'\n').trim().slice(0,500);
@@ -761,7 +768,7 @@ V.comida0=()=>{
   const meals=dayFood(foodDate).sort((a,b)=>a.time<b.time?-1:1);
   const log=meals.length?meals.map(m=>{const t=tot(m.items);return`<div class="item">${m.photo?`<img class="th" src="${m.photo}">`:''}<div class="t"><b>${MEALS.find(x=>x[0]===m.meal)?.[1]||m.meal}</b> <small>${m.time}${m.src==='ia'?' · IA':''}</small><br><small>${m.items.map(i=>esc(i.name)+(i.g?` ${r0(i.g)} g`:'')).join(', ')}</small></div><div style="text-align:right"><b>${r0(t.kcal)}</b><br><small>kcal</small></div><button class="sm ghost" data-act="fdelm" data-id="${m.id}">✕</button></div>`}).join(''):'<div class="sub">Nada registrado este día.</div>';
   return`<h1>Comida</h1>
-  <div class="row" style="margin:6px 0 14px"><button class="sm" data-act="fday" data-v="-1" style="flex:none">‹</button><div style="text-align:center;font-weight:600">${foodDate===today()?'Hoy':fmtDate(foodDate)}</div><button class="sm" data-act="fday" data-v="1" style="flex:none">›</button></div>
+  ${dayNav()}
   <div class="card"><div class="row" style="align-items:flex-end"><div><b style="font-size:30px">${r0(T.kcal)}</b> <small style="color:var(--mut)">/ ${G.kcal} kcal</small></div><div style="text-align:right;font-size:14px;color:${left<0?'var(--bad)':'var(--mut)'}">${left>=0?r0(left)+' restantes':r0(-left)+' de más'}</div></div>
   <div class="bar"><i style="width:${pct}%;${left<0?'background:var(--bad)':''}"></i></div>
   <div class="stats" style="margin-top:12px"><div class="stat"><b>${r0(T.p)}</b><small>prot / ${G.protein} g</small></div><div class="stat"><b>${r0(T.c)}</b><small>carb g</small></div><div class="stat"><b>${r0(T.f)}</b><small>grasa g</small></div></div></div>
@@ -1485,6 +1492,7 @@ Object.assign(A,{
  aisettings:()=>{tab='datos';render();$('#aiSettings').scrollIntoView()},
  fmode:e=>{fMode=e.dataset.v;render()},
  fday:e=>{foodDate=addDays(foodDate,+e.dataset.v);render()},
+ fgotoday:()=>{if(foodDate!==today()){foodDate=today();render()}},
  fpick:()=>$('#ffile').click(),
  fadd:()=>{fd.items.push({name:'',g:100,kcal:0,p:0,c:0,f:0});render()},
  fdel:e=>{fd.items.splice(+e.dataset.i,1);render()},
