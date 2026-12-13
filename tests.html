@@ -13,6 +13,12 @@ t('Avisos: un suplemento crea su aviso a la hora elegida',E(`(()=>{const r=pushR
  t('Avisos: los hábitos añaden 6 avisos',E(`pushReminders({supps:[]},{manana:'08:00',tarde:'15:00',noche:'22:00'},true).length===6`));
  t('Avisos: el texto no lleva el nombre del suplemento',E(`(()=>{const r=pushReminders({supps:[{slot:'noche',name:'Creatina'}]},{manana:'08:00',tarde:'15:00',noche:'22:00'},false)[0];return !(r.title+r.body).includes('Creatina')})()`));
  t('Avisos: la clave pública VAPID decodifica a 65 bytes',E(`b64u(PUSH_KEY).length===65`));
+t('Frase: hay 48 y ninguna deja {n} sin sustituir (con y sin nombre)',E(`(()=>{let ok=FRASES.length===48;for(let i=0;i<120;i++){const d=new Date(Date.UTC(2026,0,1+i)).toISOString().slice(0,10);for(const n of ['','Ana']){if(/[{}]/.test(fraseDelDia(d,n)))ok=false}}return ok})()`));
+ t('Frase: 48 días seguidos no se repite ninguna',E(`(()=>{const s=new Set();for(let i=0;i<48;i++)s.add(fraseDelDia(new Date(Date.UTC(2026,5,1+i)).toISOString().slice(0,10),''));return s.size===48})()`));
+ t('Frase: el mismo día da la misma frase',E(`fraseDelDia('2026-12-11','Ana')===fraseDelDia('2026-12-11','Ana')`));
+ t('Frase: con nombre sale el nombre en algunas y siempre empieza en mayúscula',E(`(()=>{let con=0,may=true;for(let i=0;i<48;i++){const d=new Date(Date.UTC(2026,5,1+i)).toISOString().slice(0,10),f=fraseDelDia(d,'Ana');if(f.includes('Ana'))con++;if(f[0]!==f[0].toLocaleUpperCase('es'))may=false}return con>=20&&con<=28&&may})()`));
+ t('Frase: sin nombre no queda coma suelta ni espacio doble',E(`FRASES.every((_,i)=>{const d=new Date(Date.UTC(2026,5,1+i)).toISOString().slice(0,10),f=fraseDelDia(d,'');return !/ ,|,\\.|\\s\\s/.test(f)&&f===f.trim()})`));
+ t('Nombre: norm limpia símbolos y limita a 20',E(`norm({userName:'<b>Ana</b> María de los Ángeles Pérez'}).userName.length<=20&&!norm({userName:'<b>Ana</b>'}).userName.includes('<')`));
  // norm
  t('Gemini: migra el modelo guardado',E("norm({ai:{gModel:'gemini-2.5-flash'}}).ai.gModel")==='gemini-3.5-flash-lite');
  t('Gemini: conserva un modelo personalizado',E("norm({ai:{gModel:'modelo-personalizado'}}).ai.gModel")==='modelo-personalizado');
