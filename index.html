@@ -1047,7 +1047,7 @@ function dayNav(){const t=today(),d=foodDate,l=dayLabel(d,t),isT=d===t;
   return '<div class="dnav"><button class="dbtn" data-act="fday" data-v="-1" aria-label="Día anterior">‹</button>'
    +'<button class="dlab'+(isT?' now':'')+'" data-act="fgotoday" aria-label="'+(isT?'Hoy':'Volver a hoy')+'"><b>'+l+'</b><small>'+(isT?fmtDate(d):(l===fmtDate(d).replace(/^./,c=>c.toUpperCase())?'':fmtDate(d)+' · ')+'toca para volver a hoy')+'</small></button>'
    +'<button class="dbtn" data-act="fday" data-v="1" aria-label="Día siguiente">›</button></div>'}
-const extraRow=(k,em,n,h,on)=>'<label class="swr"><span class="swt"><b>'+em+' '+n+'</b><small>'+h+'</small></span><input type="checkbox" class="sw" role="switch" data-act-change="extra" data-k="'+k+'"'+(on?' checked':'')+' aria-label="'+n+'"></label>';
+const extraRow=(k,em,n,h,on)=>'<label class="swr"><span class="swt"><b>'+em+' '+n+'</b>'+(h?'<small>'+h+'</small>':'')+'</span><input type="checkbox" class="sw" role="switch" data-act-change="extra" data-k="'+k+'"'+(on?' checked':'')+' aria-label="'+n+'"></label>';
 const FB_URL=CLOUD.url+'/functions/v1/feedback-send';
 const fbName=s=>String(s==null?'':s).replace(/[\u0000-\u001f<>]/g,' ').replace(/\s+/g,' ').trim().slice(0,40);
 const fbBody=(m,nm,plat)=>{const o={msg:m,plat};const n=fbName(nm);if(n)o.name=n;return o};
@@ -1066,9 +1066,8 @@ V.datos=()=>{
   return`<h1>Ajustes</h1><div class="card"><h2 data-notr>🌐 Idioma · Language</h2>${langPick()}</div><div class="sub">Tus datos se guardan solo en este móvil. ${n} ${n===1?'registro':'registros'}.</div>
   <div class="card"><h2>Pantalla y extras</h2><div class="seg">${[['auto','Automático'],['light','Claro'],['dark','Noche']].map(([k,n])=>`<button class="${th===k?'on':''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div>
   <div class="lab" style="margin-top:14px">Funciones extra</div>
-  ${extraRow('togwater','💧','Contador de agua','Muestra los vasos en Hoy',S.showWater)}
-  ${extraRow('togcycle','🌸','Seguimiento del ciclo','Opcional. Se guarda solo en este móvil',S.cycle.on)}
-  <div class="sub" style="margin-top:6px">Si apagas una función, tus datos se conservan.</div></div>
+  ${extraRow('togwater','💧','Contador de agua','',S.showWater)}
+  ${extraRow('togcycle','🌸','Seguimiento del ciclo','',S.cycle.on)}</div>
   ${profCard()}
   ${profileCard()}
   ${avisosCard()}
