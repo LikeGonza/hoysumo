@@ -126,7 +126,23 @@ html[dir=rtl] .onb.fwd .qs{animation-name:obinb}html[dir=rtl] .onb.bak .qs{anima
 .onb h1.q{font-size:30px;line-height:1.12;margin:8px 0 6px}.onb h1.hero{font-size:36px;line-height:1.08;margin:14px 0 8px}
 .perks{list-style:none;margin:14px 0 20px;padding:0}.perks li{display:flex;gap:10px;align-items:center;padding:9px 0;font-size:16px}
 .bigw{position:relative;margin:22px 0 10px}.bigin{width:100%;font-size:40px;font-weight:700;text-align:center;padding:16px 56px 16px 16px;border-radius:16px}
-.bigin{background:var(--card);box-shadow:var(--sh)}.unit{position:absolute;right:20px;top:50%;transform:translateY(-50%);font-size:18px;color:var(--mut);font-weight:600}html[dir=rtl] .unit{right:auto;left:20px}
+.bigin{background:var(--card);box-shadow:var(--sh)}
+.wtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.lpill{background:var(--card);box-shadow:var(--sh);border-radius:20px;padding:8px 14px;font-weight:600;color:var(--tx)}
+.hero.c,.sub.c{text-align:center}.lg2{text-align:center;margin:12px 0 4px}.lnk{background:none;color:var(--ac);font-weight:700;padding:0 4px}
+.phone{position:relative;width:206px;height:366px;margin:4px auto 12px;border:7px solid #1c1c1e;border-radius:34px;background:#fff;overflow:hidden;box-shadow:0 12px 34px rgba(0,0,0,.2);color:#1c1c1e}
+.pnotch{position:absolute;top:7px;left:50%;width:64px;height:17px;margin-left:-32px;border-radius:12px;background:#1c1c1e}.pscr{position:absolute;inset:0}
+.sc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:34px 12px 14px;text-align:center;opacity:0;animation:scn 12s infinite both}
+.s2{animation-delay:4s}.s3{animation-delay:8s}@keyframes scn{0%{opacity:0;transform:scale(.97)}4%,30%{opacity:1;transform:none}34%,100%{opacity:0}}
+.s1{background:linear-gradient(160deg,#7a5a42,#3b2a1f)}.plate{width:118px;height:118px;border-radius:50%;background:#f4f4f2;box-shadow:0 6px 16px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-size:40px}
+.cn{position:absolute;width:26px;height:26px;border:3px solid #fff;opacity:.9}.cn.a{left:30px;top:96px;border-right:0;border-bottom:0;border-radius:8px 0 0 0}.cn.b{right:30px;top:96px;border-left:0;border-bottom:0;border-radius:0 8px 0 0}.cn.c{left:30px;bottom:112px;border-right:0;border-top:0;border-radius:0 0 0 8px}.cn.d{right:30px;bottom:112px;border-left:0;border-top:0;border-radius:0 0 8px 0}
+.capw{position:absolute;bottom:62px;left:10px;right:10px;background:rgba(255,255,255,.92);color:#1c1c1e;border-radius:14px;padding:7px 8px;font-size:12px;font-weight:600}
+.shut{position:absolute;bottom:14px;width:38px;height:38px;border-radius:50%;border:3px solid #fff;background:rgba(255,255,255,.25);animation:pul 1.2s infinite}@keyframes pul{50%{transform:scale(1.12)}}
+.s2 .big{font-size:44px}.s2 .nm{font-size:13px;margin:6px 0 2px}.s2 .kc{font-size:30px;font-weight:800;color:#007aff;margin-bottom:10px}.mac{width:100%}.mac div{margin:7px 0;text-align:left}.mac small{font-size:11px;color:#6e6e73}
+.mac i{display:block;height:7px;border-radius:4px;background:#007aff;width:0;margin-top:3px;animation:fil 12s infinite both;animation-delay:4s}.mac div:nth-child(2) i{background:#ff9500}.mac div:nth-child(3) i{background:#34c759}
+@keyframes fil{0%,6%{width:0}16%,30%{width:var(--w)}34%,100%{width:0}}
+.ring{position:relative;width:132px;height:132px;border-radius:50%;background:conic-gradient(#007aff 0 62%,#e5e5ea 0);display:flex;flex-direction:column;align-items:center;justify-content:center}.ring::before{content:"";position:absolute;inset:13px;border-radius:50%;background:#fff}
+.ring b,.ring small{position:relative}.ring b{font-size:28px}.ring small{font-size:11px;color:#6e6e73}.capd{margin-top:16px;font-weight:700;font-size:14px}
+@media(prefers-reduced-motion:reduce){.sc{animation:none}.s1,.s3{display:none}.s2{opacity:1}.mac i{animation:none;width:var(--w)}.shut{animation:none}}.unit{position:absolute;right:20px;top:50%;transform:translateY(-50%);font-size:18px;color:var(--mut);font-weight:600}html[dir=rtl] .unit{right:auto;left:20px}
 .scale.big button{padding:16px 0;font-size:20px;font-weight:600}
 .who{display:inline-block;background:var(--card);padding:6px 12px;border-radius:14px;font-weight:600;margin-top:6px;box-shadow:var(--sh)}
 .calc{text-align:center;padding-top:30px}.spin{width:64px;height:64px;margin:0 auto 18px;border-radius:50%;border:5px solid var(--card2);border-top-color:var(--ac);animation:obspin .9s linear infinite}@keyframes obspin{to{transform:rotate(360deg)}}
@@ -1379,13 +1395,17 @@ function obValid(id){const d=ob.d,Y=new Date().getFullYear();id=id||obId();
 function obPostLogin(){if(!ob||obId()!=='acct')return;const st=cl.step||cloudLoad().stage||'';if(!st||st==='setup')A.obdone()}
 const obChoice=(on,k,v,t,sm,i)=>`<button class="choice ${on?'on':''}" style="--i:${i}" data-act="obpick" data-k="${k}" data-v="${v}"><b>${t}</b>${sm?`<small>${sm}</small>`:''}</button>`;
 const obBig=(k,ph,unit,mode,ml)=>`<div class="bigw"><input class="bigin" inputmode="${mode||'numeric'}" data-ob="${k}" value="${esc(ob.d[k])}" placeholder="${ph}"${ml?` maxlength="${ml}"`:''}${unit?'':' style="padding-right:16px"'}>${unit?`<span class="unit" data-notr>${unit}</span>`:''}</div>`;
+const demoPhone=()=>`<div class="phone" aria-hidden="true"><div class="pscr">
+  <div class="sc s1"><div class="plate"><span>🥪</span><span>🍟</span></div><i class="cn a"></i><i class="cn b"></i><i class="cn c"></i><i class="cn d"></i><div class="capw">📷 Haz una foto a tu comida</div><div class="shut"></div></div>
+  <div class="sc s2"><div class="big">🥪🍟</div><b class="nm">Sándwich de pavo con patatas</b><div class="kc">460 kcal</div><div class="mac"><div><small>Proteína</small><i style="--w:55%"></i></div><div><small>Carbohidratos</small><i style="--w:75%"></i></div><div><small>Grasa</small><i style="--w:40%"></i></div></div></div>
+  <div class="sc s3"><div class="ring"><b>1739</b><small>kcal restantes</small></div><div class="capd">Tu día, bajo control</div></div>
+ </div><div class="pnotch"></div></div>`;
 V.onb=()=>{const d=ob.d,id=obId(),q=OBSEQ(),qs=q.filter(x=>!['welcome','calc','plan','acct'].includes(x)),qi=qs.indexOf(id),an=ob.anim;ob.anim=0;
   const pr=qi>=0?Math.round((qi+1)/(qs.length+1)*100):100;
   const top=id==='welcome'?'':`<div class="obtop">${id==='calc'?'':'<button class="obback" data-act="obback" aria-label="Atrás">‹</button>'}<div class="obp"><i style="width:${pr}%"></i></div></div>`;
   let body='',nav='';const nx=(txt)=>`<button class="pri full" style="margin-top:14px" data-act="obnext">${txt||'Siguiente'}</button>`;
-  if(id==='welcome'){body=`<div class="card" style="padding-bottom:10px"><div class="lab" style="margin-top:0" data-notr>🌐 Idioma · Language</div>${langPick()}</div><svg class="marca lg" role="img" aria-label="HOYsumo" width="172" height="50" viewBox="0 0 344 100"><use href="logo-hoysumo.svg#marca"/></svg><h1 class="hero">Tu salud, un hábito al día</h1><div class="sub">Responde unas preguntas rápidas y te preparo tu plan personal de calorías, proteína y entreno. Tarda 1 minuto.</div>
-    <ul class="perks"><li>✅ <span>Plan a tu medida, calculado con tus datos</span></li><li>💪 <span>Entreno, comida, sueño y Coach en un solo sitio</span></li><li>🔒 <span>Gratis, y tus datos de salud se quedan en tu móvil</span></li></ul>
-    ${nx('Empezar')}<button class="ghost full" data-act="oblogin">Ya tengo cuenta</button><button class="ghost full" style="font-size:13px" data-act="legalopen">Términos y privacidad</button>`}
+  if(id==='welcome'){body=`<div class="wtop"><svg class="marca" role="img" aria-label="HOYsumo" width="120" height="35" viewBox="0 0 344 100"><use href="logo-hoysumo.svg#marca"/></svg><button class="lpill" data-act="oblang" data-notr aria-expanded="${!!ob.langOpen}">🌐 ${LANG.toUpperCase()}</button></div>${ob.langOpen?`<div class="card">${langPick()}</div>`:''}${demoPhone()}<h1 class="hero c">Tu salud, un hábito al día</h1><div class="sub c">Tu plan personal en 1 minuto. Gratis.</div>
+    ${nx('Empezar')}<div class="lg2"><span>¿Ya tienes cuenta?</span> <button class="lnk" data-act="oblogin">Iniciar sesión</button></div><button class="ghost full" style="font-size:13px" data-act="legalopen">Términos y privacidad</button>`}
   if(id==='name')body=`<h1 class="q">Empecemos por ti</h1><div class="sub">Así te saludo en tu plan y en tu frase del día. Es opcional.</div><div class="bigw"><input class="bigin" data-ob="name" maxlength="20" autocomplete="given-name" value="${esc(d.name)}" placeholder="¿Cómo te llamas?" style="padding-right:16px;font-size:30px"></div>`,nav=nx();
   if(id==='goal')body=`<h1 class="q">Tu objetivo</h1><div class="sub">¿Qué quieres conseguir?</div>${GOALS.map(([k,t,sm],i)=>obChoice(d.goal===k,'goal',k,t,sm,i)).join('')}`;
   if(id==='sex')body=`<h1 class="q">¿Cuál es tu sexo?</h1><div class="sub">Influye en el cálculo de calorías.</div>${[['m','Hombre'],['f','Mujer'],['x','Prefiero no decirlo']].map(([v,n],i)=>obChoice(d.sex===v,'sex',v,n,'',i)).join('')}`;
@@ -1745,9 +1765,10 @@ Object.assign(A,{
  obset:e=>{const k=e.dataset.k;ob.d[k]=e.dataset.v;if(k==='goal'&&!ob.d.pace)ob.d.pace='normal';render()},
  obday:e=>{const a=ob.d.trainDays,n=+e.dataset.i,i=a.indexOf(n);i>=0?a.splice(i,1):a.push(n);render()},
  obsport:e=>{const a=ob.d.sports,i=a.indexOf(e.dataset.id);i>=0?a.splice(i,1):a.push(e.dataset.id);render()},
- obback:()=>{if(ob.step>0)obGo(-1)},
+ obback:()=>{if(ob.login&&obId()==='acct'){ob.login=false;ob.step=0;ob.anim=-1;render();window.scrollTo(0,0);return}if(ob.step>0)obGo(-1)},
  obnext:()=>{const m=obValid();if(m)return toast(m);obGo(1)},
  obpick:e=>{const k=e.dataset.k;ob.d[k]=e.dataset.v;if(k==='goal'&&!ob.d.pace)ob.d.pace='normal';const at=ob.step;render();clearTimeout(ob.pt);ob.pt=setTimeout(()=>{if(ob&&ob.step===at)obGo(1)},320)},
+ oblang:()=>{ob.langOpen=!ob.langOpen;render()},
  oblogin:()=>{ob.login=true;const i=OBSEQ().indexOf('acct');if(i>0){ob.step=i-1;obGo(1)}},
  obdone:()=>{if(ob.login){ob.login=false;ob.step=OBSEQ().indexOf('name')-1;obGo(1)}else A.obfinish()},
  legalopen:()=>{legalFrom=tab;tab='legal';render();window.scrollTo(0,0)},
