@@ -109,6 +109,56 @@ t('Coach apunta: no cambia calorías a menores de 18',E(`(()=>{const o=S.profile
  t('agua: visible si ya había agua registrada',E(`norm({water:{'2026-12-01':500}}).showWater`)===true);
  t('agua: respeta la elección guardada',E(`norm({showWater:true}).showWater`)===true&&E(`norm({showWater:false,water:{'2026-12-01':500}}).showWater`)===false);
  t('menú: 5 pestañas y Peso/Sueño dentro de Cuerpo',E(`TABS.length`)===5&&E(`TABS.map(x=>x[0]).join()`)==='hoy,entreno,comida,cuerpo,coach');
+ // nube: cifrado de la copia
+ {const dek=await E(`(async()=>{const d=crypto.getRandomValues(new Uint8Array(32));const w=await cWrap(d,'clave-segura-1');const r=await cUnwrap(w,'clave-segura-1');return cb64(d)===cb64(r)})()`);
+ t('nube: la clave de cifrado se abre con la contraseña',dek===true);
+ let bad2=false;try{await E(`(async()=>{const d=crypto.getRandomValues(new Uint8Array(32));const w=await cWrap(d,'una');await cUnwrap(w,'otra')})()`)}catch(_){bad2=true}
+ t('nube: una contraseña incorrecta no abre la clave',bad2);
+ t('nube: la clave de recuperación se abre sin guiones ni minúsculas',await E(`(async()=>{const d=crypto.getRandomValues(new Uint8Array(32)),rk=cRecKey();const w=await cWrap(d,cNormRK(rk));const r=await cUnwrap(w,cNormRK(rk.toLowerCase().replace(/-/g,' ')));return cb64(d)===cb64(r)})()`)===true);
+ t('nube: la clave de recuperación tiene 20 caracteres en 5 grupos',E(`/^([A-Z2-9]{4}-){4}[A-Z2-9]{4}$/.test(cRecKey())`)===true&&E(`cRecKey()!==cRecKey()`)===true);
+ t('nube: ida y vuelta de la copia con acentos y emojis',await E(`(async()=>{const d=crypto.getRandomValues(new Uint8Array(32)),txt=JSON.stringify({a:'ñandú ✅',b:'x'.repeat(5000)});const e=await cEnc(txt,d);return (await cDec(e,d))===txt})()`)===true);
+ t('nube: el texto subido no contiene los datos en claro',await E(`(async()=>{const d=crypto.getRandomValues(new Uint8Array(32)),e=await cEnc(JSON.stringify({peso:'secreto-123'}),d);return !atob(e.ct).includes('secreto')})()`)===true);
+ let bad3=false;try{await E(`(async()=>{const d=crypto.getRandomValues(new Uint8Array(32)),e=await cEnc('hola',d);await cDec(e,crypto.getRandomValues(new Uint8Array(32)))})()`)}catch(_){bad3=true}
+ t('nube: otra clave no puede leer la copia',bad3);}
+ // nube: pantalla de cuenta
+ t('nube: sin sesión pide el correo',E(`localStorage.removeItem(CK);cl.step='';cloudCard()`).includes('Enviar código')&&E(`cloudCard()`).includes('id="cl-email"'));
+ t('nube: tras pedir el código se ve el campo del código',E(`cl.step='code';cl.email='a@b.co';cloudCard()`).includes('id="cl-code"'));
+ t('nube: la clave de recuperación se muestra para guardarla',E(`cl.step='rk';cl.rk='ABCD-EFGH-JKLM-NPQR-STUV';cloudCard()`).includes('ABCD-EFGH-JKLM-NPQR-STUV'));
+ t('nube: el correo escrito se escapa',!E(`cl.step='email';cl.email='"><img src=x>';cloudCard()`).includes('<img'));
+ t('nube: con la copia activa se ve el estado y no pide nada',E(`cl.step='';cl.err='';cloudSet({at:'x',exp:9e15,dek:'x',email:'yo@ej.com',last:Date.now()});cloudCard()`).includes('Copia activa'));
+ t('nube: el aviso de conflicto no sobrescribe sin elegir',E(`cloudSet({conflict:true});cloudCard()`).includes('Otro móvil ha guardado')&&!E(`cloudCard()`).includes('data-act="clnow"'));
+ // nube: flujo con servidor simulado
+ {const r=await E(`(async()=>{
+   const calls=[];let rows=[];const real=cApi;
+   cApi=async(path,o={})=>{calls.push((o.method||'GET')+' '+path.split('?')[0]);
+     if(path.startsWith('/auth/v1/otp'))return{};
+     if(path.startsWith('/auth/v1/verify'))return{access_token:'AT',refresh_token:'RT',expires_in:3600,user:{id:'u1'}};
+     if(path.startsWith('/rest/v1/backups')&&(o.method||'GET')==='GET')return rows.slice();
+     if(path.startsWith('/rest/v1/backups')&&o.method==='POST'){const r={...o.body};rows=[r];return [r]}
+     if(path.startsWith('/rest/v1/backups')&&o.method==='PATCH'){const m=/rev=eq\\.(\\d+)/.exec(path);if(!rows[0]||rows[0].rev!==+m[1])return [];rows[0]={...rows[0],...o.body};return [rows[0]]}
+     return {}};
+   localStorage.removeItem(CK);cloudOut();S=norm({weights:[{id:'a',date:'2026-12-01',kg:80}],workouts:[]});
+   // registro nuevo: entra, crea contraseña y sube
+   cl.email='yo@ej.com';document.body.insertAdjacentHTML('beforeend','<input id="cl-code" value="123456"><input id="cl-pw" value="contra-1234"><input id="cl-pw2" value="contra-1234">');
+   await clCode();const s1=cl.step;await clSetup();const s2=cl.step,rk=cl.rk;
+   const c=cloudLoad();const up=rows[0]&&rows[0].rev===1&&!!c.dek;
+   // segundo móvil: otra sesión sin datos locales
+   const dek1=c.dek;localStorage.removeItem(CK);cloudOut();S=norm({});
+   cl.email='yo@ej.com';await clCode();const s3=cl.step;
+   document.body.insertAdjacentHTML('beforeend','<input id="cl-unlock" value="mala">');await clUnlock();const wrong=cl.step;
+   document.getElementById('cl-unlock').value=rk.toLowerCase();await clUnlock();const s4=cl.step,pend=cl.pending&&cl.pending.d.weights.length;
+   // conflicto: otro móvil sube antes
+   cloudOut();localStorage.setItem(CK,JSON.stringify({email:'yo@ej.com',uid:'u1',at:'AT',rt:'RT',exp:Date.now()+9e6,dek:dek1,vault:rows[0].vault,rev:1}));
+   rows[0].rev=5;S=norm({weights:[{id:'b',date:'2026-12-02',kg:79}],workouts:[]});await cloudUpload();const conf=cloudLoad().conflict===true&&rows[0].rev===5;
+   cApi=real;
+   ['cl-code','cl-pw','cl-pw2','cl-unlock'].forEach(i=>{const e=document.getElementById(i);e&&e.remove()});
+   localStorage.removeItem(CK);cloudOut();
+   return JSON.stringify({s1,s2,up,rkOk:/^([A-Z2-9]{4}-){4}[A-Z2-9]{4}$/.test(rk),s3,wrong,s4,pend,conf})})()`);
+  const o=JSON.parse(r);
+  t('nube flujo: nuevo usuario entra con código y crea su contraseña',o.s1==='setup'&&o.s2==='rk'&&o.up&&o.rkOk);
+  t('nube flujo: segundo móvil pide contraseña y rechaza una mala',o.s3==='unlock'&&o.wrong==='unlock');
+  t('nube flujo: la clave de recuperación abre la copia y ofrece restaurar',o.s4==='restore'&&o.pend===1);
+  t('nube flujo: si otra copia es más reciente no la pisa',o.conf===true);}
  // hm
  t('hm: 419,6 min = 7h 00m',E(`hm(419.6)`)==='7h 00m');
  out.textContent=L.join('\n')+`\n\n${ok} correctos · ${bad} fallos`;out.style.color=bad?'#c00':'#080'};

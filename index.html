@@ -26,7 +26,7 @@ h2{font-size:13px;margin:0 0 8px 2px;color:var(--mut);font-weight:400;text-trans
 .card{background:var(--card);border-radius:12px;padding:14px 16px;margin-bottom:22px;box-shadow:var(--sh)}
 .card .card{box-shadow:none;margin-bottom:12px;border-radius:10px}
 .card>h2{margin:0 0 10px;font-size:17px;font-weight:700;color:var(--tx);text-transform:none;letter-spacing:-.01em}.card>h2 .te{font-size:18px;line-height:1}
-.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.wrap{flex-wrap:wrap}.segc4 button{font-size:12px;padding:7px 1px}.segc4 button:last-child{flex:1}.cyh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.cyh b{}.cyg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.cyw{font-size:11px;color:var(--mut);text-align:center;padding-bottom:2px}.cyc{position:relative;width:100%;padding:0;height:38px;border:0;border-radius:10px;background:none;color:var(--tx);font-size:14px;font-weight:500}.cyc.p{background:#ff2d55;color:#fff;font-weight:700}.cyc.pp{box-shadow:inset 0 0 0 1.5px #ff2d55;color:#ff2d55}.cyc.f{background:rgba(0,122,255,.16)}.cyc.today{box-shadow:inset 0 0 0 2px var(--ac)}.cyc.sel{box-shadow:inset 0 0 0 2px var(--tx)}.cyc i{position:absolute;bottom:3px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#ff9500}.cyc.p i{background:#fff}.cyc.off{opacity:.3;pointer-events:none}.cyl{font-size:20px;font-weight:700;margin-bottom:2px}.cyleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut);margin-top:8px}.cyleg span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}.cyleg .a::before{background:#ff2d55}.cyleg .b::before{box-shadow:inset 0 0 0 1.5px #ff2d55}.cyleg .c::before{background:rgba(0,122,255,.3)}.frase .fq{font-size:18px;line-height:1.45;font-weight:600;letter-spacing:-.01em}.card>input+.row,.card>select+.row,.card>.row+.row,.card>.seg+.row,.card>input+input,.card>input+select,.card>select+input,.card>.row+input,.card>.row+select{margin-top:10px}
+.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.wrap{flex-wrap:wrap}.rkey{font:700 19px/1.4 ui-monospace,Menlo,monospace;letter-spacing:1px;padding:12px;background:var(--card2);border-radius:10px;text-align:center;user-select:all;word-break:break-all}.warn{margin-top:8px;padding:10px 12px;border-radius:10px;background:rgba(255,149,0,.15);color:var(--tx);font-size:14px}.segc4 button{font-size:12px;padding:7px 1px}.segc4 button:last-child{flex:1}.cyh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.cyh b{}.cyg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.cyw{font-size:11px;color:var(--mut);text-align:center;padding-bottom:2px}.cyc{position:relative;width:100%;padding:0;height:38px;border:0;border-radius:10px;background:none;color:var(--tx);font-size:14px;font-weight:500}.cyc.p{background:#ff2d55;color:#fff;font-weight:700}.cyc.pp{box-shadow:inset 0 0 0 1.5px #ff2d55;color:#ff2d55}.cyc.f{background:rgba(0,122,255,.16)}.cyc.today{box-shadow:inset 0 0 0 2px var(--ac)}.cyc.sel{box-shadow:inset 0 0 0 2px var(--tx)}.cyc i{position:absolute;bottom:3px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#ff9500}.cyc.p i{background:#fff}.cyc.off{opacity:.3;pointer-events:none}.cyl{font-size:20px;font-weight:700;margin-bottom:2px}.cyleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut);margin-top:8px}.cyleg span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}.cyleg .a::before{background:#ff2d55}.cyleg .b::before{box-shadow:inset 0 0 0 1.5px #ff2d55}.cyleg .c::before{background:rgba(0,122,255,.3)}.frase .fq{font-size:18px;line-height:1.45;font-weight:600;letter-spacing:-.01em}.card>input+.row,.card>select+.row,.card>.row+.row,.card>.seg+.row,.card>input+input,.card>input+select,.card>select+input,.card>.row+input,.card>.row+select{margin-top:10px}
 input,select,textarea,button{font:inherit;color:var(--tx);letter-spacing:inherit}
 input,select,textarea{width:100%;background:var(--card2);border:none;border-radius:10px;padding:11px 12px;outline:none;min-width:0;-webkit-appearance:none;appearance:none}
 input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px var(--ac)}.ex input{background:var(--card);border:1px solid var(--line)}
@@ -217,7 +217,7 @@ function norm(d){d=(d&&typeof d==='object'&&!Array.isArray(d))?d:{};
 const blank=()=>norm({created:new Date().toISOString()});
 let S;
 {const raw=localStorage.getItem(KEY);try{S=norm(JSON.parse(raw||'{}'))}catch(e){try{localStorage.setItem('vitalis_corrupt_'+Date.now(),raw)}catch(_){}S=blank();setTimeout(()=>alert('⚠ No he podido leer tus datos guardados. Conservo una copia del contenido dañado y la app empieza en blanco.'),500)}}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));save.ok=true;return true}catch(e){save.ok=false;alert('⚠ No se pudo guardar: no hay espacio para guardar. Descarga ahora una copia en Datos y libera espacio en el iPhone.');return false}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));save.ok=true;try{cloudSchedule()}catch(_){}return true}catch(e){save.ok=false;alert('⚠ No se pudo guardar: no hay espacio para guardar. Descarga ahora una copia en Datos y libera espacio en el iPhone.');return false}};
 let tab='hoy',toastT;
 const applyTheme=()=>{const t=localStorage.getItem('vitalis_theme')||'auto';if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=t};applyTheme();
 const toast=m=>{if(/✓/.test(m)&&save.ok===false)return;clearTimeout(toastT);document.querySelectorAll('.toast').forEach(e=>e.remove());const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);toastT=setTimeout(()=>d.remove(),1800)};
@@ -469,6 +469,96 @@ function cyEnd(d){const t=today(),op=S.cycle.periods.filter(p=>!p.end).pop();if(
   op.end=d;save();toast('Periodo terminado ✅');render()}
 const cyDayE=()=>S.cycle.days[cyDay]||(S.cycle.days[cyDay]={});
 const cyClean=()=>{const e=S.cycle.days[cyDay];if(e&&!e.flow&&!e.pain&&!(e.sym&&e.sym.length))delete S.cycle.days[cyDay]};
+/* ---- cuenta y copia en la nube: cifrada en el móvil, solo tú la lees ---- */
+const CLOUD={url:'https://yourqtlqbqklhrtoedru.supabase.co',key:'sb_publishable_s3Z1RIz_s-CZAHWCc9aqcg_eix4HMdR'};
+const CK='hoysumo_cloud'+(ACT?'_'+ACT:''),CKDF=310000,RK_ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const cl={step:'',email:'',busy:false,err:'',rk:'',srv:null,pending:null,cool:0};
+let cTimer=0,cBusy=false,cNoSched=false;
+const cloudLoad=()=>{try{const o=JSON.parse(localStorage.getItem(CK)||'{}');return o&&typeof o==='object'?o:{}}catch(_){return{}}};
+const cloudSet=o=>{try{localStorage.setItem(CK,JSON.stringify({...cloudLoad(),...o}))}catch(_){}};
+const cb64=u=>{const a=u instanceof Uint8Array?u:new Uint8Array(u);let s='';for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s)};
+const cunb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const cNormRK=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+function cRecKey(){const b=crypto.getRandomValues(new Uint8Array(20));let s='';for(let i=0;i<20;i++){s+=RK_ABC[b[i]&31];if(i%4===3&&i<19)s+='-'}return s}
+async function cKek(secret,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:CKDF,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function cWrap(dek,secret){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),kek=await cKek(secret,salt);return{s:cb64(salt),i:cb64(iv),w:cb64(await crypto.subtle.encrypt({name:'AES-GCM',iv},kek,dek))}}
+async function cUnwrap(o,secret){const kek=await cKek(secret,cunb64(o.s));return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:cunb64(o.i)},kek,cunb64(o.w)))}
+const cDekKey=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+async function cEnc(txt,dek){let data=new TextEncoder().encode(txt),z=false;
+  if(typeof CompressionStream!=='undefined'){try{data=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());z=true}catch(_){}}
+  const iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await cDekKey(dek),data);return{iv:cb64(iv),ct:cb64(ct),z}}
+async function cDec(row,dek){let data=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:cunb64(row.iv)},await cDekKey(dek),cunb64(row.ct)));
+  if(row.z)data=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());return new TextDecoder().decode(data)}
+async function cApi(path,o={}){const h={apikey:CLOUD.key,'Content-Type':'application/json'};if(o.token)h.Authorization='Bearer '+o.token;if(o.prefer)h.Prefer=o.prefer;
+  const r=await fetch(CLOUD.url+path,{method:o.method||'GET',headers:h,body:o.body===undefined?undefined:JSON.stringify(o.body),signal:tmo(25000)});
+  const tx=await r.text();let j=null;try{j=tx?JSON.parse(tx):null}catch(_){}
+  if(!r.ok){const e=new Error((j&&(j.msg||j.message||j.error_description||j.error))||('HTTP '+r.status));e.status=r.status;throw e}return j}
+async function cToken(){const c=cloudLoad();if(!c.at)throw new Error('Sin sesión');if(c.exp-Date.now()>60000)return c.at;
+  try{const j=await cApi('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:c.rt}});cloudSet({at:j.access_token,rt:j.refresh_token,exp:Date.now()+j.expires_in*1000});return j.access_token}
+  catch(e){if(e.status>=400&&e.status<500){cloudSet({at:'',rt:''});cl.step=''}throw e}}
+const cErr=(e,fb)=>{const m=String(e&&e.message||e);if(/Failed to fetch|NetworkError|Load failed|aborted/i.test(m))return'Sin conexión. Inténtalo de nuevo con internet.';if(e&&e.status===429)return'Demasiados intentos. Espera un poco y vuelve a probar.';return fb};
+const cloudFetch=async tok=>{const r=await cApi('/rest/v1/backups?select=*',{token:tok});return Array.isArray(r)&&r[0]||null};
+async function cloudPut(tok,c,enc,vault,baseRev){const now=new Date().toISOString();
+  if(baseRev==null){const r=await cApi('/rest/v1/backups',{method:'POST',token:tok,prefer:'return=representation',body:{user_id:c.uid,vault,iv:enc.iv,ct:enc.ct,z:enc.z,rev:1,updated_at:now}});return r&&r[0]||null}
+  const r=await cApi('/rest/v1/backups?user_id=eq.'+c.uid+'&rev=eq.'+baseRev,{method:'PATCH',token:tok,prefer:'return=representation',body:{iv:enc.iv,ct:enc.ct,z:enc.z,rev:baseRev+1,updated_at:now}});return r&&r[0]||null}
+function cloudSchedule(){if(cNoSched)return;const c=cloudLoad();if(!c.at||!c.dek||c.conflict)return;try{localStorage.setItem(CK+'_d','1')}catch(_){}clearTimeout(cTimer);cTimer=setTimeout(()=>cloudUpload().catch(()=>{}),20000)}
+// Sube la copia cifrada. Si otro móvil guardó antes, no pisa nada: avisa y deja elegir.
+async function cloudUpload(){const c=cloudLoad();if(!c.at||!c.dek||c.conflict||cBusy)return;if(!navigator.onLine){cl.err='Sin conexión';return}
+  cBusy=true;try{const tok=await cToken(),{ai,...rest}=S,enc=await cEnc(JSON.stringify(rest),cunb64(c.dek));let row=await cloudPut(tok,c,enc,c.vault,c.rev==null?null:c.rev);
+    if(!row){const srv=await cloudFetch(tok);if(!srv&&c.vault)row=await cloudPut(tok,c,enc,c.vault,null);else if(srv){cloudSet({conflict:true,srvRev:srv.rev});cl.err='';return}}
+    if(row){cloudSet({rev:row.rev,last:Date.now(),conflict:false});cl.err='';try{localStorage.removeItem(CK+'_d')}catch(_){}}}
+  catch(e){cl.err=cErr(e,'No se pudo guardar')}finally{cBusy=false;if(tab==='datos')render()}}
+const cloudHasData=()=>!!(S.weights.length||S.workouts.length||S.food.length||S.sleep.length||S.supps.length||S.profile);
+function clApply(d,row,dekB64){try{localStorage.setItem('vitalis_prev',JSON.stringify(S))}catch(_){}const a=S.ai;cNoSched=true;S=norm(d);S.ai=a;const ok=save();cNoSched=false;
+  cloudSet({dek:dekB64,vault:row.vault,rev:row.rev,last:Date.now(),stage:'',conflict:false});cl.step='';cl.pending=null;cl.srv=null;toast(ok?'Copia restaurada ✓':'Restaurada, pero no se pudo guardar en este móvil');render()}
+const cloudWhen=ts=>ts?new Date(ts).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+const clSummary=d=>[[d.workouts,'entrenos'],[d.weights,'pesos'],[d.food,'comidas'],[d.sleep,'noches de sueño']].filter(x=>Array.isArray(x[0])&&x[0].length).map(x=>x[0].length+' '+x[1]).join(' · ')||'sin registros';
+function cloudCard(){const c=cloudLoad(),st=cl.step||(c.at?(c.dek?'active':(c.stage||'unlock')):'email'),dis=cl.busy?' disabled':'',go=(txt,act,cls)=>'<button class="'+(cls||'pri')+' full" style="margin-top:8px" data-act="'+act+'"'+dis+'>'+(cl.busy&&cls!=='ghost'?'Un momento…':txt)+'</button>';let b='';
+  const note='<div class="sub" style="margin-top:8px">Se cifra en tu móvil antes de subirse: ni HOYsumo ni nadie más puede leerla.</div>';
+  if(st==='email')b='<p>Entra con tu correo para guardar una copia en la nube y recuperarla si cambias de móvil.</p><label for="cl-email">Tu correo</label><input id="cl-email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="tucorreo@ejemplo.com" value="'+esc(cl.email)+'">'+go('Enviar código','clsend')+note;
+  else if(st==='code')b='<p>Te he enviado un código a <b>'+esc(cl.email)+'</b>. Mira también en spam.</p><label for="cl-code">Código</label><input id="cl-code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="123456">'+go('Entrar','clcode')+'<button class="ghost full" data-act="clchange">Cambiar correo o reenviar</button>';
+  else if(st==='setup')b='<p>Crea una <b>contraseña de cifrado</b> (mínimo 8). Es distinta de tu correo y no se puede cambiar de momento.</p><label for="cl-pw">Contraseña de cifrado</label><input id="cl-pw" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres"><input id="cl-pw2" type="password" autocomplete="new-password" placeholder="Repítela" style="margin-top:8px">'+go('Activar copia en la nube','clsetup')+note;
+  else if(st==='rk')b='<p><b>Guarda esta clave de recuperación</b> (foto, nota o gestor de contraseñas). Solo se muestra ahora. Si olvidas tu contraseña, es la única forma de recuperar tu copia.</p><div class="rkey">'+esc(cl.rk)+'</div><button class="full" style="margin-top:8px" data-act="clcopy">Copiar clave</button><button class="pri full" style="margin-top:8px" data-act="clrkdone">Ya la he guardado</button>';
+  else if(st==='unlock')b='<p>Ya tienes una copia en la nube'+(cl.srv?' (del '+esc(cloudWhen(cl.srv.updated_at))+')':'')+'. Escribe tu <b>contraseña de cifrado</b> o tu <b>clave de recuperación</b> para abrirla.</p><label for="cl-unlock">Contraseña o clave</label><input id="cl-unlock" type="password" autocomplete="current-password" placeholder="Tu contraseña o XXXX-XXXX-…">'+go('Abrir mi copia','clunlock')+'<button class="ghost full" data-act="cllogout">Cerrar sesión</button>';
+  else if(st==='restore'&&cl.pending)b='<p>Copia del <b>'+esc(cloudWhen(cl.pending.row.updated_at))+'</b>:<br>'+esc(clSummary(cl.pending.d))+'.</p>'+go('Restaurar en este móvil','clrestore')+'<div class="sub">Reemplaza los datos de este móvil. Antes guardo una copia de seguridad por si acaso.</div><button class="full" style="margin-top:8px" data-act="clkeep">Mantener este móvil y reemplazar la copia de la nube</button><button class="ghost full" data-act="clcancel">Cancelar</button>';
+  else if(st==='active'){const bits=['☁️ <b>Copia activa</b> · '+esc(c.email||'')];bits.push(c.last?'Última copia: '+esc(cloudWhen(c.last)):'Aún sin subir');
+    b='<p>'+bits.join('<br>')+'</p>'+(cl.err?'<div class="sub" style="color:#ff9500">'+esc(cl.err)+'. Se reintentará al guardar.</div>':'')
+    +(c.conflict?'<div class="warn">Otro móvil ha guardado una copia más reciente. Elige cuál conservar.</div><button class="pri full" style="margin-top:8px" data-act="clpull">Usar la copia de la nube (reemplaza este móvil)</button><button class="full" style="margin-top:8px" data-act="clforce">Sobrescribir la nube con este móvil</button>'
+      :'<button class="pri full" style="margin-top:8px" data-act="clnow"'+dis+'>'+(cl.busy?'Guardando…':'Guardar ahora')+'</button><button class="full" style="margin-top:8px" data-act="clpull">Restaurar desde la nube</button>')
+    +'<details style="margin-top:8px"><summary>Más opciones</summary><button class="full" style="margin-top:8px" data-act="cllogout">Cerrar sesión en este móvil</button><button class="full dng" style="margin-top:8px" data-act="cldel">Borrar mi copia de la nube</button><button class="full dng" style="margin-top:8px" data-act="cldelacct">Eliminar mi cuenta y todo lo de la nube</button></details>'+note}
+  return'<div class="card"><h2>Cuenta y copia en la nube</h2>'+b+'</div>'}
+async function clSend(){const email=(val('cl-email')||'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))return toast('Escribe un correo válido');
+  if(Date.now()<cl.cool&&cl.email===email)return toast('Espera unos segundos antes de pedir otro código');
+  cl.busy=true;cl.email=email;render();
+  try{await cApi('/auth/v1/otp',{method:'POST',body:{email,create_user:true}});cl.step='code';cl.cool=Date.now()+60000;toast('Código enviado ✉️')}catch(e){toast(cErr(e,'No pude enviar el código'))}finally{cl.busy=false;render()}}
+async function clCode(){const email=cl.email,code=(val('cl-code')||'').replace(/\D/g,'');if(code.length<6||code.length>10)return toast('El código tiene entre 6 y 10 cifras');
+  cl.busy=true;render();
+  try{let j;try{j=await cApi('/auth/v1/verify',{method:'POST',body:{type:'email',email,token:code}})}catch(e){if(e.status>=400&&e.status<500)j=await cApi('/auth/v1/verify',{method:'POST',body:{type:'signup',email,token:code}});else throw e}
+    const prev=cloudLoad(),same=prev.email===email&&prev.dek;
+    localStorage.setItem(CK,JSON.stringify({email,uid:j.user.id,at:j.access_token,rt:j.refresh_token,exp:Date.now()+j.expires_in*1000,...(same?{dek:prev.dek,rev:prev.rev,vault:prev.vault,last:prev.last}:{})}));
+    if(same){cl.step='';toast('Sesión iniciada ✓');cl.busy=false;render();cloudUpload().catch(()=>{});return}
+    const row=await cloudFetch(j.access_token);cl.srv=row;cl.step=row?'unlock':'setup';cloudSet({stage:cl.step});noKeep.add('cl-code')}
+  catch(e){toast(e&&e.status>=400&&e.status<500?'Código incorrecto o caducado':cErr(e,'No pude entrar'))}finally{cl.busy=false;render()}}
+async function clSetup(){const pw=val('cl-pw')||'',pw2=val('cl-pw2')||'';if(pw.length<8)return toast('La contraseña necesita al menos 8 caracteres');if(pw!==pw2)return toast('Las contraseñas no coinciden');if(!(crypto&&crypto.subtle))return toast('Tu navegador no permite cifrar');
+  cl.busy=true;render();
+  try{const c=cloudLoad(),tok=await cToken(),dek=crypto.getRandomValues(new Uint8Array(32)),rk=cRecKey(),vault={v:1,pw:await cWrap(dek,pw),rk:await cWrap(dek,cNormRK(rk))},{ai,...rest}=S,enc=await cEnc(JSON.stringify(rest),dek),row=await cloudPut(tok,c,enc,vault,null);
+    cloudSet({dek:cb64(dek),vault,rev:row.rev,last:Date.now(),stage:''});cl.rk=rk;cl.step='rk';noKeep.add('cl-pw');noKeep.add('cl-pw2')}
+  catch(e){toast(cErr(e,'No pude activar la copia'))}finally{cl.busy=false;render()}}
+async function clUnlock(){const sec=(val('cl-unlock')||'').trim(),row=cl.srv;if(!sec)return toast('Escribe tu contraseña o tu clave de recuperación');if(!row)return;
+  cl.busy=true;render();
+  try{let raw=null;try{raw=await cUnwrap(row.vault.pw,sec)}catch(_){}
+    if(!raw){const k=cNormRK(sec);if(k.length===20){try{raw=await cUnwrap(row.vault.rk,k)}catch(_){}}}
+    if(!raw){toast('Contraseña o clave incorrecta');return}
+    const d=JSON.parse(await cDec(row,raw));if(!Array.isArray(d.weights)||!Array.isArray(d.workouts))throw new Error('copia no válida');
+    cl.pending={d,row,dek:cb64(raw)};cl.step='restore';noKeep.add('cl-unlock')}
+  catch(e){toast(cErr(e,'No pude abrir la copia'))}finally{cl.busy=false;render()}}
+async function clPull(){cl.busy=true;render();
+  try{const c=cloudLoad(),tok=await cToken(),row=await cloudFetch(tok);if(!row){toast('No hay copia en la nube');return}
+    const d=JSON.parse(await cDec(row,cunb64(c.dek)));if(!Array.isArray(d.weights)||!Array.isArray(d.workouts))throw new Error('copia no válida');
+    if(cloudHasData()&&!confirm('Esto reemplazará los datos de este móvil por los de la nube ('+clSummary(d)+'). Antes guardo una copia por si acaso. ¿Continuar?'))return;
+    clApply(d,row,c.dek)}
+  catch(e){toast(cErr(e,'No pude restaurar la copia'))}finally{cl.busy=false;render()}}
+const cloudOut=()=>{try{localStorage.removeItem(CK);localStorage.removeItem(CK+'_d')}catch(_){}clearTimeout(cTimer);Object.assign(cl,{step:'',busy:false,err:'',rk:'',srv:null,pending:null})};
 V.datos=()=>{
   const th=localStorage.getItem('vitalis_theme')||'auto';
   const n=S.weights.length+S.workouts.length+S.sleep.length+S.checkins.length+S.food.length
@@ -480,6 +570,7 @@ V.datos=()=>{
   <div class="sub" style="margin-top:6px">El ciclo se guarda solo en este móvil: ni el Coach ni ningún servidor lo ven. Si lo ocultas, tus datos se conservan.</div></div>
   ${profCard()}
   ${profileCard()}
+  ${cloudCard()}
   <div class="card"><h2>Instalar la app en el iPhone</h2><ol class="steps"><li>Abre el enlace de HOYsumo en <b>Safari</b> (no vale Chrome).</li><li>Toca el botón <b>Compartir</b>: el cuadrado con una flecha hacia arriba, abajo en la pantalla.</li><li>Baja y toca <b>«Añadir a pantalla de inicio»</b>.</li><li>Toca <b>«Añadir»</b> arriba a la derecha. ¡Listo! Ya la tienes como una app más.</li></ol><div class="sub" style="margin-top:8px">En Android: en Chrome, toca los tres puntos y elige «Instalar app».</div></div>
   <div class="card"><h2>Copia de seguridad</h2><button class="pri full" data-act="exjson">Guardar copia de mis datos</button>
   <button class="full" style="margin-top:8px" data-act="exenc">🔒 Copia protegida con contraseña</button>
@@ -1119,7 +1210,7 @@ async function decryptObj(o,pw){const key=await encKey(pw,b64d(o.salt));return n
 const TABS=[['hoy','🏠','Hoy'],['entreno','🏋️','Entreno'],['comida','🍽️','Comida'],['cuerpo','⚖️','Cuerpo'],['coach','💬','Coach']];
 const segCuerpo=()=>{const cy=S.cycle&&S.cycle.on;return`<div class="seg segc${cy?' segc4':''}" style="margin:9px 46px 12px 0"><button class="${tab==='cuerpo'?'on':''}" data-act="go" data-t="cuerpo">⚖️ Peso</button><button class="${tab==='salud'?'on':''}" data-act="go" data-t="salud">😴 Sueño</button><button class="${tab==='supl'?'on':''}" data-act="go" data-t="supl">💊 Suplementos</button>${cy?`<button class="${tab==='ciclo'?'on':''}" data-act="go" data-t="ciclo">🌸 Ciclo</button>`:''}</div>`};
 let lastTab=tab;const noKeep=new Set();
-const TIT_EMOJI=[[/^Frase del día/,'💬'],[/^Tu ciclo/,'🌸'],[/^Ciclo/,'🌸'],[/^Registrar periodo/,'🩸'],[/^¿Cómo estab/,'🙂'],[/^Calendario/,'📆'],[/^Tus ciclos/,'🔁'],[/^¿Cómo voy/,'📊'],[/^Suplementos/,'💊'],[/^Recordatorios/,'⏰'],[/^Te falt/,'🥩'],[/^Últimas 2/,'📈'],[/^¿Dónde sale/,'🏷️'],[/^¿Cómo quieres/,'✏️'],[/^¿Cómo estás/,'🙂'],[/^Zona peligrosa/,'⚠️'],[/^Tus mejores/,'🏅'],[/^Tu semana/,'📅'],[/^Tu rutina/,'🗓️'],[/^Tu hora/,'🌙'],[/^Tu cuerpo/,'🧍'],[/^Sueño/,'😴'],[/^Resumen por/,'🗂️'],[/^Registro del/,'📝'],[/^Puedes cambiar/,'🎚️'],[/^Progreso por/,'📈'],[/^Por comprar/,'🛒'],[/^Pesos anotados/,'⚖️'],[/^Peso de hoy/,'⚖️'],[/^Personas en/,'👥'],[/^Personaliza/,'✨'],[/^Perfil y/,'🎯'],[/^Pantalla/,'🎨'],[/^Objetivos/,'🎯'],[/^Nuevo registro/,'➕'],[/^Logros/,'🏆'],[/^Lo más importante/,'💡'],[/^Inst[aá]l/,'📲'],[/^Hoy te toca/,'💪'],[/^Historial/,'🕘'],[/^Guarda una copia/,'💾'],[/^Evolución/,'📉'],[/^Esta comida/,'🍴'],[/^En el carro/,'🧺'],[/^Copia de seguridad/,'💾'],[/^Configura el Coach/,'🤖'],[/^Coach e IA/,'🤖'],[/^Compartir/,'🔗'],[/^Comida de hoy/,'🍽️'],[/^Añadir/,'➕'],[/^Avisos/,'🔔'],[/^Agua/,'💧'],[/^¿(Lo apunto|Guardo)/,'📝'],[/^Ojo/,'⚠️']];
+const TIT_EMOJI=[[/^Frase del día/,'💬'],[/^Cuenta y copia/,'☁️'],[/^Tu ciclo/,'🌸'],[/^Ciclo/,'🌸'],[/^Registrar periodo/,'🩸'],[/^¿Cómo estab/,'🙂'],[/^Calendario/,'📆'],[/^Tus ciclos/,'🔁'],[/^¿Cómo voy/,'📊'],[/^Suplementos/,'💊'],[/^Recordatorios/,'⏰'],[/^Te falt/,'🥩'],[/^Últimas 2/,'📈'],[/^¿Dónde sale/,'🏷️'],[/^¿Cómo quieres/,'✏️'],[/^¿Cómo estás/,'🙂'],[/^Zona peligrosa/,'⚠️'],[/^Tus mejores/,'🏅'],[/^Tu semana/,'📅'],[/^Tu rutina/,'🗓️'],[/^Tu hora/,'🌙'],[/^Tu cuerpo/,'🧍'],[/^Sueño/,'😴'],[/^Resumen por/,'🗂️'],[/^Registro del/,'📝'],[/^Puedes cambiar/,'🎚️'],[/^Progreso por/,'📈'],[/^Por comprar/,'🛒'],[/^Pesos anotados/,'⚖️'],[/^Peso de hoy/,'⚖️'],[/^Personas en/,'👥'],[/^Personaliza/,'✨'],[/^Perfil y/,'🎯'],[/^Pantalla/,'🎨'],[/^Objetivos/,'🎯'],[/^Nuevo registro/,'➕'],[/^Logros/,'🏆'],[/^Lo más importante/,'💡'],[/^Inst[aá]l/,'📲'],[/^Hoy te toca/,'💪'],[/^Historial/,'🕘'],[/^Guarda una copia/,'💾'],[/^Evolución/,'📉'],[/^Esta comida/,'🍴'],[/^En el carro/,'🧺'],[/^Copia de seguridad/,'💾'],[/^Configura el Coach/,'🤖'],[/^Coach e IA/,'🤖'],[/^Compartir/,'🔗'],[/^Comida de hoy/,'🍽️'],[/^Añadir/,'➕'],[/^Avisos/,'🔔'],[/^Agua/,'💧'],[/^¿(Lo apunto|Guardo)/,'📝'],[/^Ojo/,'⚠️']];
 function emojiTitulos(){document.querySelectorAll('#app .card>h2').forEach(h=>{const tx=h.textContent.trim();if(/\p{Extended_Pictographic}/u.test(tx))return;const m=TIT_EMOJI.find(([r])=>r.test(tx));if(!m)return;const s=document.createElement('span');s.className='te';s.setAttribute('aria-hidden','true');s.textContent=m[1];h.insertBefore(s,h.firstChild)})}
 function alineaGear(){const g=document.getElementById('gear'),f=document.getElementById('app').firstElementChild;if(!g||!f)return;
   if(f.tagName!=='H1'&&!f.classList.contains('seg')){g.style.top='';return}
@@ -1237,6 +1328,19 @@ Object.assign(A,{
  profdel:e=>{const id=e.dataset.id,p=PROF.find(x=>x.id===id);if(!p||id===ACT)return;if(!confirm(`¿Borrar el perfil de ${p.name} y todos sus datos? No se puede deshacer.`))return;try{localStorage.removeItem('vitalis_p_'+id);localStorage.setItem('vitalis_profiles',JSON.stringify(PROF.filter(x=>x.id!==id)))}catch(_){}location.reload()},
  noinst:()=>{try{localStorage.setItem('vitalis_noinst','1')}catch(_){}render()},
  shareapp:async()=>{const url=location.href.split('#')[0],text='HOYsumo: entrenos, peso, sueño, comida y coach de salud, gratis y privado.';try{if(navigator.share){await navigator.share({title:'HOYsumo',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(url);toast('Enlace copiado ✓')}catch(_){prompt('Copia este enlace:',url)}},
+ clsend:()=>clSend(),clcode:()=>clCode(),clsetup:()=>clSetup(),clunlock:()=>clUnlock(),clpull:()=>clPull(),
+ clchange:()=>{cl.step='email';render()},
+ clcancel:()=>{cl.pending=null;cl.step='unlock';render()},
+ clrkdone:()=>{cl.rk='';cl.step='';render()},
+ clcopy:async()=>{try{await navigator.clipboard.writeText(cl.rk);toast('Clave copiada ✓')}catch(_){toast('No pude copiar: anótala a mano')}},
+ clrestore:()=>{const p=cl.pending;if(!p)return;if(cloudHasData()&&!confirm('Esto reemplazará los datos de este móvil por los de la nube ('+clSummary(p.d)+'). Antes guardo una copia por si acaso. ¿Continuar?'))return;clApply(p.d,p.row,p.dek)},
+ clkeep:()=>{const p=cl.pending;if(!p)return;if(!confirm('La copia de la nube se reemplazará por los datos de este móvil. ¿Seguro?'))return;cloudSet({dek:p.dek,vault:p.row.vault,rev:p.row.rev,stage:''});cl.step='';cl.pending=null;cl.srv=null;render();cloudUpload().catch(()=>{})},
+ clnow:async()=>{cl.busy=true;render();clearTimeout(cTimer);cl.busy=false;await cloudUpload();toast(cl.err?cl.err:cloudLoad().conflict?'Hay una copia más reciente en la nube':'Copia guardada ☁️');render()},
+ clforce:async()=>{if(!confirm('La copia de la nube se reemplazará por los datos de este móvil. ¿Seguro?'))return;try{const tok=await cToken(),srv=await cloudFetch(tok);if(srv)cloudSet({rev:srv.rev});cloudSet({conflict:false});await cloudUpload()}catch(e){toast(cErr(e,'No pude guardar'))}render()},
+ cllogout:async()=>{if(!confirm('¿Cerrar sesión? Tus datos siguen en este móvil y la copia sigue en la nube.'))return;try{const tok=await cToken();await cApi('/auth/v1/logout?scope=local',{method:'POST',token:tok})}catch(_){}cloudOut();render()},
+ cldel:async()=>{if(!confirm('Se borrará tu copia de la nube. Tus datos de este móvil no se tocan. ¿Seguro?'))return;try{const c=cloudLoad(),tok=await cToken();await cApi('/rest/v1/backups?user_id=eq.'+c.uid,{method:'DELETE',token:tok});cloudSet({dek:'',vault:null,rev:null,last:0,conflict:false,stage:'setup'});cl.step='setup';toast('Copia de la nube borrada')}catch(e){toast(cErr(e,'No pude borrarla'))}render()},
+ cldelacct:async()=>{if((prompt('Se eliminará tu cuenta y tu copia de la nube para siempre. Tus datos de este móvil no se tocan. Escribe ELIMINAR para confirmar.')||'').trim().toUpperCase()!=='ELIMINAR')return;
+   try{const tok=await cToken();await cApi('/functions/v1/account-delete',{method:'POST',token:tok,body:{}});cloudOut();toast('Cuenta eliminada');render()}catch(e){toast(cErr(e,'No pude eliminar la cuenta'))}},
  togcycle:()=>{S.cycle.on=!S.cycle.on;save();render()},
  cystart:el=>cyStart((el&&el.dataset&&el.dataset.d)||val('cyd')||today()),
  cyend:el=>cyEnd((el&&el.dataset&&el.dataset.d)||val('cye')||today()),
@@ -1314,6 +1418,8 @@ document.addEventListener('change',async e=>{const t=e.target;
       if(!Array.isArray(d.weights)||!Array.isArray(d.workouts))throw 0;if(confirm('Esto reemplazará tus datos actuales. ¿Continuar?')){try{localStorage.setItem('vitalis_prev',JSON.stringify(S))}catch(_){}const a=S.ai;S=norm(d);S.ai=a;save();toast('Restaurado ✓');render()}}catch(_){toast('Archivo no válido')}}});
 if(!S.profile&&!S.weights.length&&!S.workouts.length&&!S.food.length&&!S.sleep.length&&!S.supps.length)obStart();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
+try{if(localStorage.getItem(CK+'_d')&&cloudLoad().dek)setTimeout(()=>cloudUpload().catch(()=>{}),8000)}catch(_){}
+window.addEventListener('online',()=>{try{if(localStorage.getItem(CK+'_d'))cloudSchedule()}catch(_){}});
 let lastDay=today();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&today()!==lastDay){if(foodDate===lastDay)foodDate=today();if(draft.date===lastDay)draft.date=today();lastDay=today();render()}});
 try{if(!Array.isArray(S.badgesSeen)){S.badgesSeen=badges().filter(b=>b[2]).map(b=>b[1]);save()}}catch(_){}
 render();
