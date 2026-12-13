@@ -431,10 +431,35 @@ const EXG=[
 {id:'zn',e:'🚶',n:'Zancadas',al:['zancada','lunge','estocada'],k:'Paso largo, torso recto y rodilla delantera sobre el pie.',m:'Que la rodilla se meta hacia dentro.',bar:'',R:0,
  A:exMk({hip:[80,56],lean:0,rel:[3,34],foot:[88,108],foot2:[72,108],as:1}),B:exMk({hip:[78,80],lean:0,rel:[3,34],foot:[104,108],foot2:[52,108],as:1})},
 {id:'pl',e:'🧘',n:'Plancha',al:['plancha','plank'],k:'Codos bajo los hombros, cuerpo recto y abdomen apretado.',m:'Subir o hundir la cadera.',bar:'',R:0,
- A:exMk({neck:[48,89],straight:1,hand:[64,106],foot:[128,106],as:1}),B:exMk({neck:[48,86],straight:1,hand:[64,106],foot:[128,106],as:1})}
+ A:exMk({neck:[48,89],straight:1,hand:[64,106],foot:[128,106],as:1}),B:exMk({neck:[48,86],straight:1,hand:[64,106],foot:[128,106],as:1})},
+{id:'cu',e:'💪',n:'Curl de bíceps',al:['curl de biceps','curl biceps','curl con mancuerna','curl con barra','curl martillo','curl alterno','hammer curl','bicep curl','biceps'],k:'Codos pegados al cuerpo, sube la mancuerna sin balancear y baja con control.',m:'Balancear el torso para subir el peso.',bar:'a',R:6,
+ A:exMk({hip:[80,56],lean:0,rel:[4,34],foot:[80,108],as:1}),B:exMk({hip:[80,56],lean:0,rel:[13,-3],foot:[80,108],as:1})},
+{id:'jn',e:'⬇️',n:'Jalón al pecho',al:['jalon','lat pulldown','pulldown'],k:'Pecho arriba, tira de la barra hacia la parte alta del pecho llevando los codos abajo.',m:'Tirar de la barra por detrás de la nuca.',bar:'a',R:5,
+ pr:'<rect x="54" y="88" width="32" height="7" rx="3" fill="currentColor" stroke="none" opacity=".25"/><path d="M62 95V108M80 95V108" stroke-width="3" opacity=".25"/>',
+ A:exMk({hip:[70,82],lean:-10,hand:[68,16],foot:[96,108],as:1}),B:exMk({hip:[70,82],lean:-10,hand:[78,54],foot:[96,108],as:1})},
+{id:'lp',e:'🦵',n:'Prensa de piernas',al:['prensa','leg press'],k:'Espalda y glúteos pegados al respaldo, baja hasta unos 90° y empuja con todo el pie.',m:'Bloquear las rodillas al subir del todo.',bar:'',R:0,
+ pr:'<path d="M20 64L52 94" stroke-width="7" opacity=".25"/><path d="M52 94V108" stroke-width="3" opacity=".25"/>',
+ A:exMk({hip:[52,84],lean:-50,hand:[56,80],foot:[96,52],as:1}),B:exMk({hip:[52,84],lean:-50,hand:[56,80],foot:[76,62],as:1})},
+{id:'tr',e:'💪',n:'Extensión de tríceps',al:['extension de triceps','extensiones de triceps','press frances','triceps con cuerda','triceps en polea','pushdown','patada de triceps'],k:'Codos apuntando arriba y quietos, baja la mancuerna tras la cabeza y estira del todo.',m:'Abrir los codos hacia los lados.',bar:'a',R:6,
+ A:exMk({hip:[80,56],lean:0,rel:[-6,-4],foot:[80,108],as:1}),B:exMk({hip:[80,56],lean:0,rel:[2,-34],foot:[80,108],as:1})},
+{id:'ht',e:'🍑',n:'Hip thrust',al:['hip thrust','puente de gluteos','puente gluteo','empuje de cadera','glute bridge'],k:'Barbilla al pecho, empuja con los talones y aprieta los glúteos arriba.',m:'Arquear la zona lumbar en lugar de subir la cadera.',bar:'a',R:9,
+ pr:'<rect x="18" y="94" width="34" height="8" rx="3" fill="currentColor" stroke="none" opacity=".25"/><path d="M26 102V108M44 102V108" stroke-width="3" opacity=".25"/>',
+ A:exMk({neck:[45,90],hip:[75,98],hand:[76,92],foot:[104,108],as:1}),B:exMk({neck:[45,90],hip:[75,80],hand:[76,74],foot:[104,108],as:1})},
+{id:'cr',e:'🧎',n:'Crunch abdominal',al:['crunch','abdominales','encogimientos'],k:'Zona lumbar pegada al suelo, sube el pecho hacia las rodillas y baja sin soltarte.',m:'Tirar del cuello con las manos.',bar:'',R:0,
+ A:exMk({hip:[80,102],lean:-90,rel:[-6,-3],foot:[108,106],as:1}),B:exMk({hip:[80,102],lean:-45,rel:[-6,-3],foot:[108,106],as:1})},
+{id:'gm',e:'🦶',n:'Elevación de talones',al:['gemelos','elevacion de talones','elevaciones de talones','talones','calf raise','pantorrillas','soleo'],k:'Sube de puntillas todo lo que puedas, pausa un segundo arriba y baja despacio.',m:'Rebotar sin completar el recorrido.',bar:'',R:0,
+ A:exMk({hip:[80,56],lean:0,rel:[3,34],foot:[80,108],as:1}),B:exMk({hip:[80,48],lean:0,rel:[3,34],foot:[80,100],as:1})},
+{id:'rm',e:'🚣',n:'Remo con mancuerna',al:['remo con mancuerna','remo unilateral','remo a una mano','remo mancuerna','dumbbell row','one arm row'],k:'Espalda recta y paralela al suelo, lleva el codo hacia la cadera y baja con control.',m:'Girar el torso para ayudarte a subir.',bar:'a',R:6,
+ pr:'<rect x="20" y="92" width="44" height="8" rx="3" fill="currentColor" stroke="none" opacity=".25"/><path d="M28 100V108M56 100V108" stroke-width="3" opacity=".25"/>',
+ A:exMk({hip:[62,66],lean:75,rel:[0,34],foot:[62,108],foot2:[32,88],as:1}),B:exMk({hip:[62,66],lean:75,hand:[78,68],foot:[62,108],foot2:[32,88],as:1})},
+{id:'es',e:'🧗',n:'Escaladores',al:['escalador','mountain climber'],k:'Manos bajo los hombros, cuerpo recto y lleva las rodillas al pecho de forma alterna.',m:'Subir la cadera mientras mueves las piernas.',bar:'',R:0,
+ A:exMk({neck:[48,70],hip:[76,82],hand:[48,106],foot:[124,104],foot2:[94,84],as:-1}),B:exMk({neck:[48,70],hip:[76,82],hand:[48,106],foot:[94,84],foot2:[124,104],as:-1})},
+{id:'ep',e:'🧗',n:'Elevación de piernas',al:['elevacion de piernas','elevaciones de piernas','leg raise','piernas colgado','rodillas al pecho'],k:'Cuelga con los hombros activos y sube las piernas con control sin balancearte.',m:'Balancearte para coger impulso.',bar:'',R:0,
+ pr:'<path d="M40 12V108M120 12V108" stroke-width="3" opacity=".2"/><path d="M34 12H126" stroke-width="5" opacity=".55"/>',
+ A:exMk({neck:[84,38],lean:0,hand:[84,12],foot:[86,118],as:-1}),B:exMk({neck:[84,38],lean:0,hand:[84,12],foot:[134,66],as:-1})}
 ];
 const exKey=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
-const exFind=name=>{const k=exKey(name);return k?(EXG.find(x=>x.al.some(a=>k.includes(a)))||null):null};
+const exFind=name=>{const k=exKey(name);if(!k)return null;let best=null,bl=0;for(const x of EXG)for(const a of x.al)if(k.includes(a)&&a.length>bl){best=x;bl=a.length}return best};
 const exBtn=name=>{const x=exFind(name);return x?`<button class="exh" data-act="exhelp" data-id="${x.id}" aria-label="Cómo se hace: ${esc(x.n)}">▶</button>`:''};
 function exFig(x,o={}){const red=o.still||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
  const pt=(Q,k)=>Q[k]?Q[k][0]+' '+Q[k][1]:'';
