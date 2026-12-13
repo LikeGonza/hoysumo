@@ -259,8 +259,8 @@ const PUSH_URL='https://yourqtlqbqklhrtoedru.supabase.co/functions/v1/push-subsc
 const HABITS=[['peso','⚖️ Pésate en ayunas','07:30'],['sueno','🌙 Anota cómo has dormido','07:45'],['agua1','💧 Bebe agua','11:00'],['agua2','💧 Bebe agua','16:00'],['agua3','💧 Bebe agua','20:00'],['comida','🍽️ Registra tu comida en HOYsumo','21:30']];
 const pushCfg=()=>{try{return{hab:true,...JSON.parse(localStorage.getItem('hoysumo_push')||'{}')}}catch(_){return{hab:true}}};
 const pushSave=o=>{try{localStorage.setItem('hoysumo_push',JSON.stringify({...pushCfg(),...o}))}catch(_){}};
-// Textos genéricos a propósito: al servidor no viaja ningún dato de salud ni nombres de suplementos.
-function pushReminders(st,T,hab){const r=[];SLOTS.forEach(([k,n])=>{if((st.supps||[]).some(x=>x.slot===k))r.push({id:'s-'+k,t:T[k],title:'💊 Suplementos · '+n,body:'Toca tomar tus suplementos'})});if(hab)HABITS.forEach(([k,ti,hm])=>r.push({id:'h-'+k,t:hm,title:ti,body:''}));return r}
+// El aviso lleva los nombres (y dosis) de lo que tomas en esa franja; al servidor solo viaja ese texto, sin historial ni otros datos de salud.
+function pushReminders(st,T,hab){const r=[];SLOTS.forEach(([k,n])=>{{const l=(st.supps||[]).filter(x=>x.slot===k);if(l.length)r.push({id:'s-'+k,t:T[k],title:'💊 Suplementos · '+n,body:('Toca tomar: '+l.map(x=>x.name+(x.dose?' '+x.dose:'')).join(', ')).slice(0,130)})}});if(hab)HABITS.forEach(([k,ti,hm])=>r.push({id:'h-'+k,t:hm,title:ti,body:''}));return r}
 const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent),isStandalone=()=>!!(navigator.standalone||matchMedia('(display-mode: standalone)').matches);
 let pushOn=false,pushTimer=0;
@@ -391,7 +391,7 @@ V.supl=()=>{
   <div class="sub" style="margin-bottom:6px">Elige la hora de cada toma y te llega un aviso al móvil, aunque la app esté cerrada.</div>
   ${SLOTS.map(([k,n])=>`<div class="item"><div class="t">${n}<br><small>${S.supps.filter(x=>x.slot===k).map(x=>esc(x.name)).join(', ')||'Sin suplementos'}</small></div><input type="time" style="width:120px;flex:none" data-act-change="rtime" data-k="${k}" value="${remTimes()[k]}"></div>`).join('')}
   ${pushBtn()}
-  <div class="sub" style="margin-top:8px;font-size:13px">Si cambias horas o suplementos, los avisos se actualizan solos. El aviso solo dice la franja («Suplementos · Mañana»): los nombres no salen de tu móvil.</div></div>`};
+  <div class="sub" style="margin-top:8px;font-size:13px">Si cambias horas o suplementos, los avisos se actualizan solos. El aviso dice lo que toca tomar («Creatina 5 g»), así que el servidor guarda esos nombres solo para escribirlo. Tu historial y el resto de datos no salen del móvil.</div></div>`};
 
 V.datos=()=>{
   const th=localStorage.getItem('vitalis_theme')||'auto';
