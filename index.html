@@ -170,7 +170,7 @@ function norm(d){d=(d&&typeof d==='object'&&!Array.isArray(d))?d:{};
     workouts:arr('workouts').filter(x=>ok(x)&&DATE_RE.test(x.date)).map(w=>{const o={...w,id:cid(w.id)};if(Array.isArray(w.exercises))o.exercises=w.exercises.filter(e=>ok(e)&&Array.isArray(e.sets)).map(e=>({...e,name:String(e.name||''),sets:e.sets.filter(ok).map(t=>({kg:isFinite(+t.kg)?+t.kg:0,reps:isFinite(+t.reps)?+t.reps:0}))}));['dur','dist','hr','rpe'].forEach(k=>{if(o[k]!=null)o[k]=isFinite(+o[k])?+o[k]:null});if(ok(o.mma))o.mma={focus:['tecnica','striking','grappling','sparring','fisico'].includes(o.mma.focus)?o.mma.focus:'tecnica',rounds:isFinite(+o.mma.rounds)?+o.mma.rounds:null};return o}),
     sleep:arr('sleep').filter(x=>ok(x)&&DATE_RE.test(x.date)&&TIME_RE.test(x.bed)&&TIME_RE.test(x.wake)).map(x=>({...x,id:cid(x.id),q:x.q!=null&&x.q!==''&&isFinite(+x.q)?+x.q:3})),
     checkins:arr('checkins').filter(x=>ok(x)&&DATE_RE.test(x.date)),
-    supps:arr('supps').filter(x=>ok(x)&&x.id&&['manana','tarde','noche'].includes(x.slot)).map(x=>({...x,id:cid(x.id),name:String(x.name||''),dose:String(x.dose||'')})),
+    supps:arr('supps').filter(x=>ok(x)&&x.id&&['manana','tarde','noche'].includes(x.slot)).map(x=>({...x,id:cid(x.id),name:String(x.name||''),dose:String(x.dose||''),form:['pastilla','polvo','liquido','gominola','otro'].includes(x.form)?x.form:'',unit:String(x.unit||'').slice(0,12),amt:isFinite(+x.amt)&&+x.amt>0?+x.amt:null})),
     food:arr('food').filter(m=>ok(m)&&DATE_RE.test(m.date)&&Array.isArray(m.items)).map(m=>({...m,id:cid(m.id),time:TIME_RE.test(m.time)?m.time:'',meal:['desayuno','comida','merienda','cena','snack'].includes(m.meal)?m.meal:'snack',items:m.items.filter(ok).map(i=>({...i,name:String(i.name||'Alimento'),g:isFinite(+i.g)?+i.g:0,kcal:isFinite(+i.kcal)?+i.kcal:0,p:isFinite(+i.p)?+i.p:0,c:isFinite(+i.c)?+i.c:0,f:isFinite(+i.f)?+i.f:0})),photo:typeof m.photo==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(m.photo)?m.photo:null})),
     suppLog:obj('suppLog'),remind:obj('remind'),goals:{kcal:2500,protein:150,...Object.fromEntries(Object.entries(obj('goals')).filter(([k,v])=>isFinite(+v)&&+v>=0).map(([k,v])=>[k,+v]).filter(([k,v])=>k!=='kcal'||(v>=800&&v<=6000)).filter(([k,v])=>k!=='protein'||(v>=30&&v<=400)))},ai:{vp:'ollama',cp:'ollama',url:'',model:'qwen2.5vl:3b',chatModel:'qwen2.5:3b',gKey:'',...obj('ai'),gModel:googleModel(obj('ai').gModel)},
     routine:normRoutine(d.routine),badgesSeen:Array.isArray(d.badgesSeen)?d.badgesSeen.filter(x=>typeof x==='string').slice(0,40):null,
@@ -254,6 +254,13 @@ function insights(){
 
 /* ============ vistas ============ */
 const SLOTS=[['manana','Mañana'],['tarde','Tarde'],['noche','Noche']];
+const SUP_FORMS=[['pastilla','💊','Pastillas',['pastillas','cápsulas','mg']],['polvo','🥄','Polvo',['g','cucharadas','cacitos','mg']],['liquido','💧','Líquido',['ml','gotas','cucharadas']],['gominola','🍬','Gominolas',['gominolas']],['otro','✨','Otro',['mg','g','ml','mcg','UI','unidades']]];
+const SUP_SING={pastillas:'pastilla',cápsulas:'cápsula',cucharadas:'cucharada',gominolas:'gominola',cacitos:'cacito',gotas:'gota',unidades:'unidad'};
+const supUnits=f=>(SUP_FORMS.find(x=>x[0]===f)||SUP_FORMS[4])[3];
+const supEmoji=f=>(SUP_FORMS.find(x=>x[0]===f)||[0,'💊'])[1];
+// Dosis completa («3 g», «1 pastilla»). '' si no hay cantidad; null si la cantidad no es válida.
+function supDose(amount,unit){const s=String(amount??'').trim();if(!s)return'';const n=num(s);if(n==null||n<=0||n>100000)return null;const u=n===1&&SUP_SING[unit]?SUP_SING[unit]:unit;return String(Math.round(n*100)/100).replace('.',',')+(u?' '+u:'')}
+let supD={form:'pastilla',unit:'pastillas',edit:''};
 // ── Avisos push (iPhone: solo con la app añadida a la pantalla de inicio) ──
 const PUSH_URL='https://yourqtlqbqklhrtoedru.supabase.co/functions/v1/push-subscribe',PUSH_KEY='BC_ii_TBs7iJuHF_UAZ1Ysrt9zOC7vqYctcJEiI2hfRaIb6zribKMH-nSjPcEezC9hv23mllJippZ7KScMcld7w';
 const HABITS=[['peso','⚖️ Pésate en ayunas','07:30'],['sueno','🌙 Anota cómo has dormido','07:45'],['agua1','💧 Bebe agua','11:00'],['agua2','💧 Bebe agua','16:00'],['agua3','💧 Bebe agua','20:00'],['comida','🍽️ Registra tu comida en HOYsumo','21:30']];
@@ -281,7 +288,7 @@ V.hoy=()=>{
   const t=today(),log=S.suppLog[t]||{},ck=S.checkins.find(c=>c.date===t)||{};
   const w=S.weights.find(x=>x.date===t),sl=S.sleep.find(x=>x.date===t),wk=S.workouts.filter(x=>x.date===t);
   const supHtml=S.supps.length?SLOTS.map(([k,n])=>{const l=S.supps.filter(s=>s.slot===k);if(!l.length)return'';
-    return`<div class="slot ${k===curSlot()?'now':''}">${n}${k===curSlot()?' · ahora':''}</div>`+l.map(s=>`<div class="chk ${log[s.id]?'done':''}" data-act="tog" data-id="${s.id}" role="checkbox" tabindex="0" aria-checked="${!!log[s.id]}"><div class="box">${log[s.id]?'✓':''}</div><div class="t nm" style="flex:1">${esc(s.name)}<small style="color:var(--mut)"> ${esc(s.dose||'')}</small></div></div>`).join('')}).join('')
+    return`<div class="slot ${k===curSlot()?'now':''}">${n}${k===curSlot()?' · ahora':''}</div>`+l.map(s=>`<div class="chk ${log[s.id]?'done':''}" data-act="tog" data-id="${s.id}" role="checkbox" tabindex="0" aria-checked="${!!log[s.id]}"><div class="box">${log[s.id]?'✓':''}</div><div class="t nm" style="flex:1">${supEmoji(s.form)} ${esc(s.name)}<small style="color:var(--mut)"> ${esc(s.dose||'')}</small></div></div>`).join('')}).join('')
     :'<div class="sub">Aún no has añadido suplementos. Ve a <b>Cuerpo</b> → Suplementos.</div>';
   const sc=(k)=>`<div class="scale">${[1,2,3,4,5].map(v=>`<button class="${ck[k]===v?'on':''}" data-act="ci" data-k="${k}" data-v="${v}">${v}</button>`).join('')}</div>`;
   return`<h1>Hoy</h1><div class="hello">${greet()} · ${fmtDate(t)}</div>${ringsCard()}${installCta()}${profileCta()}
@@ -382,11 +389,14 @@ V.salud=()=>{
   <div class="stats" style="margin-top:10px"><div class="stat"><b>${m?hm(m):'–'}</b><small>sueño medio de la semana</small></div><div class="stat"><b>${v!=null?'±'+Math.round(v):'–'}</b><small>variación al acostarte (min)</small></div><div class="stat"><b>${l7.length}/7</b><small>noches anotadas esta semana</small></div></div></div>
   <div class="card"><h2>Avisos de hábitos</h2><div class="sub" style="margin:0 0 8px">Un aviso al día para pesarte (7:30), anotar el sueño (7:45), beber agua (11:00, 16:00 y 20:00) y registrar la comida (21:30).</div>${pushOn?`<label class="shl" style="margin:6px 0"><input type="checkbox" data-act-change="pushhab" ${pushCfg().hab?'checked':''}> <span>Recibir estos avisos</span></label>`:''}${pushBtn()}</div>`};
 V.supl=()=>{
-  const sup=S.supps.map(s=>`<div class="item"><div class="t"><b>${esc(s.name)}</b> <small>${esc(s.dose||'')} · ${SLOTS.find(x=>x[0]===s.slot)[1]}</small></div><button class="sm ghost dng" data-act="delsup" data-id="${s.id}">✕</button></div>`).join('')||'<div class="sub">Sin suplementos todavía.</div>';
+  const sup=S.supps.map(s=>`<div class="item"><div class="t">${supEmoji(s.form)} <b>${esc(s.name)}</b> <small>${esc(s.dose||'')} · ${SLOTS.find(x=>x[0]===s.slot)[1]}</small>${/^\d+([.,]\d+)?$/.test(String(s.dose||'').trim())?'<br><small style="color:#ff9500">Falta la unidad (g, ml…). Toca ✎ para añadirla.</small>':''}</div><button class="sm ghost" data-act="supedit" data-id="${s.id}" aria-label="Editar ${esc(s.name)}">✎</button><button class="sm ghost dng" data-act="delsup" data-id="${s.id}" aria-label="Quitar ${esc(s.name)}">✕</button></div>`).join('')||'<div class="sub">Sin suplementos todavía.</div>';
   return`${segCuerpo()}<h1>Suplementos</h1><div class="sub">Lo que tomas y los avisos para no olvidarlo.</div>
   <div class="card"><h2>Suplementos</h2>${sup}
-  <label>Nuevo suplemento</label><input id="sn" placeholder="Nombre (ej. Creatina)"><div class="row"><input id="sdo" placeholder="Dosis (ej. 5 g)"><select id="ss">${SLOTS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></div>
-  <button class="full" data-act="addsup">+ Añadir</button></div>
+  <label>${supD.edit?'Editar suplemento':'Nuevo suplemento'}</label><input id="sn" placeholder="Nombre (ej. Creatina)">
+  <div class="lab">¿Qué es?</div><div class="chips">${SUP_FORMS.map(f=>`<button class="chip ${supD.form===f[0]?'on':''}" data-act="supform" data-v="${f[0]}">${f[1]} ${f[2]}</button>`).join('')}</div>
+  <div class="lab">¿Cuánto tomas cada vez?</div><div class="row"><input id="samt" inputmode="decimal" placeholder="Cantidad (ej. 3)" aria-label="Cantidad"><select id="su" aria-label="Unidad">${supUnits(supD.form).map(u=>`<option ${u===supD.unit?'selected':''}>${u}</option>`).join('')}</select></div>
+  <div class="lab">¿Cuándo?</div><select id="ss">${SLOTS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select>
+  <button class="pri full" style="margin-top:12px" data-act="addsup">${supD.edit?'Guardar cambios':'+ Añadir'}</button>${supD.edit?'<button class="ghost full" data-act="supcancel">Cancelar</button>':''}</div>
   <div class="card"><h2>Avisos de suplementos</h2>
   <div class="sub" style="margin-bottom:6px">Elige la hora de cada toma y te llega un aviso al móvil, aunque la app esté cerrada.</div>
   ${SLOTS.map(([k,n])=>`<div class="item"><div class="t">${n}<br><small>${S.supps.filter(x=>x.slot===k).map(x=>esc(x.name)).join(', ')||'Sin suplementos'}</small></div><input type="time" style="width:120px;flex:none" data-act-change="rtime" data-k="${k}" value="${remTimes()[k]}"></div>`).join('')}
@@ -1094,8 +1104,17 @@ const A={
  delwt:e=>{if(!confirm('¿Borrar este registro de peso?'))return;S.weights=S.weights.filter(x=>x.id!==e.dataset.id);save();render()},
  savesleep:()=>{const b=val('sb'),w=val('sw'),dt=val('sd');if(!TIME_RE.test(b||'')||!TIME_RE.test(w||''))return toast('Pon las dos horas');if(!DATE_RE.test(dt||''))return toast('Fecha no válida');
    if(b===w||sleepMins({bed:b,wake:w})>16*60)return toast('Revisa las horas: duración no válida');upsert(S.sleep,{id:uid(),date:dt,bed:b,wake:w,q:+val('sq')});save();felicita('Sueño guardado ✓');render()},
- addsup:()=>{const n=val('sn').trim();if(!n)return toast('Escribe un nombre');S.supps.push({id:uid(),name:n,dose:val('sdo').trim(),slot:val('ss'),added:today()});save();pushResync();noKeep.add('sn');noKeep.add('sdo');render()},
- delsup:e=>{if(confirm('¿Quitar este suplemento? (el historial se conserva)')){S.supps=S.supps.filter(x=>x.id!==e.dataset.id);save();pushResync();render()}},
+ supform:e=>{supD.form=e.dataset.v;supD.unit=supUnits(e.dataset.v)[0];noKeep.add('su');render()},
+ supedit:e=>{const s=S.supps.find(x=>x.id===e.dataset.id);if(!s)return;const f=s.form||'otro',us=supUnits(f);let a=s.amt,u=s.unit;
+   if(a==null){const m=String(s.dose||'').match(/^\s*(\d+(?:[.,]\d+)?)\s*(.*)$/);if(m){a=num(m[1]);u=m[2].trim()}}
+   supD={form:f,unit:us.includes(u)?u:us[0],edit:s.id};noKeep.add('sn');noKeep.add('samt');noKeep.add('ss');noKeep.add('su');render();
+   $('#sn').value=s.name;$('#samt').value=a!=null?String(a).replace('.',','):'';$('#ss').value=s.slot;$('#sn').scrollIntoView({block:'center'})},
+ supcancel:()=>{supD={...supD,edit:''};['sn','samt'].forEach(k=>noKeep.add(k));render()},
+ addsup:()=>{const n=val('sn').trim();if(!n)return toast('Escribe un nombre');const unit=val('su')||'',am=val('samt'),dose=supDose(am,unit);if(dose===null)return toast('La cantidad no es válida');
+   const rec={name:n,dose,form:supD.form,unit,amt:am.trim()?num(am):null,slot:val('ss')};
+   const ed=supD.edit&&S.supps.find(x=>x.id===supD.edit);if(ed)Object.assign(ed,rec);else S.supps.push({id:uid(),added:today(),...rec});
+   supD={...supD,edit:''};save();pushResync();['sn','samt'].forEach(k=>noKeep.add(k));toast(ed?'Cambios guardados':'Suplemento añadido');render()},
+ delsup:e=>{if(confirm('¿Quitar este suplemento? (el historial se conserva)')){S.supps=S.supps.filter(x=>x.id!==e.dataset.id);if(supD.edit===e.dataset.id)supD={...supD,edit:''};save();pushResync();render()}},
  theme:e=>{localStorage.setItem('vitalis_theme',e.dataset.v);applyTheme();render()},
  pushon:async()=>{if(!pushSupported())return toast(isIOS()&&!isStandalone()?'Primero añade la app a la pantalla de inicio':'Este navegador no admite avisos');
    try{const perm=await Notification.requestPermission();if(perm!=='granted')return toast('Sin permiso no puedo avisarte. Actívalo en Ajustes del iPhone');
