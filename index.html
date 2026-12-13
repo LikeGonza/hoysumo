@@ -821,11 +821,11 @@ V.supl=()=>{
   <div class="lab">¿Cuánto tomas cada vez?</div><div class="row"><input id="samt" inputmode="decimal" placeholder="Cantidad (ej. 3)" aria-label="Cantidad"><select id="su" aria-label="Unidad">${supUnits(supD.form).map(u=>`<option ${u===supD.unit?'selected':''}>${u}</option>`).join('')}</select></div>
   <div class="lab">¿Cuándo?</div><select id="ss">${SLOTS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select>
   <button class="pri full" style="margin-top:12px" data-act="addsup">${supD.edit?'Guardar cambios':'+ Añadir'}</button>${supD.edit?'<button class="ghost full" data-act="supcancel">Cancelar</button>':''}</div>
-  <div class="card"><h2>Avisos de suplementos</h2>
-  <div class="sub" style="margin-bottom:6px">Elige la hora de cada toma y te llega un aviso al móvil, aunque la app esté cerrada.</div>
+  <div class="card"><label class="swr"><span class="swt"><b>🔔 Avisos de suplementos</b></span><input type="checkbox" class="sw" role="switch" data-act-change="pushopt" data-k="sup"${pushCfg().sup!==false?' checked':''} aria-label="Avisos de suplementos"></label>${pushCfg().sup===false?'':`
+  <div class="sub" style="margin:8px 0 6px">Elige la hora de cada toma y te llega un aviso al móvil, aunque la app esté cerrada.</div>
   ${SLOTS.map(([k,n])=>`<div class="item"><div class="t">${n}<br><small>${S.supps.filter(x=>x.slot===k).map(x=>esc(x.name)).join(', ')||'Sin suplementos'}</small></div><input type="time" style="width:120px;flex:none" data-act-change="rtime" data-k="${k}" value="${remTimes()[k]}"></div>`).join('')}
   ${pushBtn()}
-  <div class="sub" style="margin-top:8px;font-size:13px">Si cambias horas o suplementos, los avisos se actualizan solos. El aviso dice lo que toca tomar («Creatina 5 g»), así que el servidor guarda esos nombres solo para escribirlo. Tu historial y el resto de datos no salen del móvil.</div></div>`};
+  <div class="sub" style="margin-top:8px;font-size:13px">Si cambias horas o suplementos, los avisos se actualizan solos. El aviso dice lo que toca tomar («Creatina 5 g»), así que el servidor guarda esos nombres solo para escribirlo. Tu historial y el resto de datos no salen del móvil.</div>`}</div>`};
 
 let cyM=today().slice(0,7),cyDay=today();
 const cyShort=d=>new Date(d+'T12:00:00').toLocaleDateString(LOC(),{day:'numeric',month:'short'});
