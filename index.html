@@ -26,7 +26,7 @@ h2{font-size:13px;margin:0 0 8px 2px;color:var(--mut);font-weight:400;text-trans
 .card{background:var(--card);border-radius:12px;padding:14px 16px;margin-bottom:22px;box-shadow:var(--sh)}
 .card .card{box-shadow:none;margin-bottom:12px;border-radius:10px}
 .card>h2{margin:0 0 10px;font-size:17px;font-weight:700;color:var(--tx);text-transform:none;letter-spacing:-.01em}.card>h2 .te{font-size:18px;line-height:1}
-.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.wrap{flex-wrap:wrap}.frase .fq{font-size:18px;line-height:1.45;font-weight:600;letter-spacing:-.01em}.card>input+.row,.card>select+.row,.card>.row+.row,.card>.seg+.row,.card>input+input,.card>input+select,.card>select+input,.card>.row+input,.card>.row+select{margin-top:10px}
+.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.wrap{flex-wrap:wrap}.segc4 button{font-size:12px;padding:7px 1px}.segc4 button:last-child{flex:1}.cyh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.cyh b{}.cyg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.cyw{font-size:11px;color:var(--mut);text-align:center;padding-bottom:2px}.cyc{position:relative;width:100%;padding:0;height:38px;border:0;border-radius:10px;background:none;color:var(--tx);font-size:14px;font-weight:500}.cyc.p{background:#ff2d55;color:#fff;font-weight:700}.cyc.pp{box-shadow:inset 0 0 0 1.5px #ff2d55;color:#ff2d55}.cyc.f{background:rgba(0,122,255,.16)}.cyc.today{box-shadow:inset 0 0 0 2px var(--ac)}.cyc.sel{box-shadow:inset 0 0 0 2px var(--tx)}.cyc i{position:absolute;bottom:3px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#ff9500}.cyc.p i{background:#fff}.cyc.off{opacity:.3;pointer-events:none}.cyl{font-size:20px;font-weight:700;margin-bottom:2px}.cyleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut);margin-top:8px}.cyleg span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}.cyleg .a::before{background:#ff2d55}.cyleg .b::before{box-shadow:inset 0 0 0 1.5px #ff2d55}.cyleg .c::before{background:rgba(0,122,255,.3)}.frase .fq{font-size:18px;line-height:1.45;font-weight:600;letter-spacing:-.01em}.card>input+.row,.card>select+.row,.card>.row+.row,.card>.seg+.row,.card>input+input,.card>input+select,.card>select+input,.card>.row+input,.card>.row+select{margin-top:10px}
 input,select,textarea,button{font:inherit;color:var(--tx);letter-spacing:inherit}
 input,select,textarea{width:100%;background:var(--card2);border:none;border-radius:10px;padding:11px 12px;outline:none;min-width:0;-webkit-appearance:none;appearance:none}
 input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px var(--ac)}.ex input{background:var(--card);border:1px solid var(--line)}
@@ -163,6 +163,36 @@ function googleModel(value){
   return !name||name===GOOGLE_MODEL.retired?GOOGLE_MODEL.current:name;
 }
 const cleanName=v=>typeof v==='string'?v.replace(/[^\p{L}\p{N} '\-]/gu,'').replace(/\s+/g,' ').trim().slice(0,20):'';
+/* ---- ciclo menstrual: opcional y solo en este móvil ---- */
+const CY_SYMS=[['bien','😊','Bien'],['cansada','😴','Cansancio'],['dolorcab','🤕','Dolor de cabeza'],['hinchazon','🎈','Hinchazón'],['antojos','🍫','Antojos'],['espalda','🔙','Dolor lumbar'],['pecho','💗','Pecho sensible'],['nauseas','🤢','Náuseas'],['acne','🔴','Acné'],['triste','😢','Tristeza'],['irritable','😠','Irritabilidad'],['ansiedad','😰','Ansiedad'],['libido','🔥','Libido alta']];
+const CY_FLOW=[[0,'Sin flujo'],[1,'Ligero'],[2,'Medio'],[3,'Abundante']],CY_PAIN=[[0,'Sin dolor'],[1,'Leve'],[2,'Medio'],[3,'Fuerte']];
+const CY_PH={menstruación:'🩸 Menstruación',folicular:'🌱 Fase folicular',fértil:'🌸 Ventana fértil (estimada)',lútea:'🌙 Fase lútea'};
+const dnum=s=>{const [y,m,d]=s.split('-').map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)};
+const dd=(a,b)=>dnum(b)-dnum(a);
+function normCycle(x){const o=x&&typeof x==='object'&&!Array.isArray(x)?x:{},sy=new Set(CY_SYMS.map(s=>s[0]));
+  const ps=(Array.isArray(o.periods)?o.periods:[]).filter(p=>p&&typeof p==='object'&&DATE_RE.test(p.start)).map(p=>({id:cid(p.id),start:p.start,end:DATE_RE.test(p.end)&&p.end>=p.start?p.end:''})).sort((a,b)=>a.start<b.start?-1:a.start>b.start?1:0);
+  const seen=new Set(),periods=ps.filter(p=>!seen.has(p.start)&&seen.add(p.start)).slice(-120),days={};
+  if(o.days&&typeof o.days==='object'&&!Array.isArray(o.days))for(const [k,v] of Object.entries(o.days)){if(!DATE_RE.test(k)||!v||typeof v!=='object')continue;const e={},f=Math.round(+v.flow),pa=Math.round(+v.pain);
+    if(f>=1&&f<=3)e.flow=f;if(pa>=1&&pa<=3)e.pain=pa;const sym=Array.isArray(v.sym)?[...new Set(v.sym.filter(s=>sy.has(s)))]:[];if(sym.length)e.sym=sym;if(Object.keys(e).length)days[k]=e}
+  return{on:!!o.on,periods,days}}
+// Medias de tus últimos ciclos (ignora huecos raros). Sin datos: 28 días de ciclo y 5 de periodo.
+function cycStats(c){const st=c.periods.map(p=>p.start),g=[];for(let i=1;i<st.length;i++){const x=dd(st[i-1],st[i]);if(x>=15&&x<=60)g.push(x)}
+  const lg=g.slice(-6),len=lg.length?Math.round(lg.reduce((a,b)=>a+b,0)/lg.length):28;
+  const pl=c.periods.filter(p=>p.end).map(p=>dd(p.start,p.end)+1).filter(x=>x>=1&&x<=10).slice(-6),plen=pl.length?Math.round(pl.reduce((a,b)=>a+b,0)/pl.length):5;
+  const sd=lg.length>1?Math.sqrt(lg.reduce((a,b)=>a+(b-len)**2,0)/lg.length):0;
+  return{len,plen,n:lg.length,vari:Math.round(sd*10)/10}}
+function cycInfo(c,date){const ps=c.periods.filter(p=>p.start<=date);if(!ps.length)return null;
+  const last=ps[ps.length-1],s=cycStats(c),day=dd(last.start,date)+1,ovu=Math.max(s.plen+3,s.len-14),inP=last.end?date<=last.end:day<=14;
+  const phase=inP?'menstruación':day<ovu-5?'folicular':day<=ovu+1?'fértil':'lútea',next=addDays(last.start,s.len),toNext=dd(date,next);
+  return{day,phase,inP,next,toNext,late:toNext<0?-toNext:0,s}}
+// '' | 'p' periodo apuntado | 'pp' periodo previsto | 'f' ventana fértil prevista
+function cycMark(c,date,t,s){
+  for(const p of c.periods){const e=p.end||(dd(p.start,t)<=13?t:addDays(p.start,13));if(date>=p.start&&date<=e)return'p'}
+  if(!c.periods.length||date<t)return'';
+  const last=c.periods[c.periods.length-1].start,ovu=Math.max(s.plen+3,s.len-14);
+  for(let k=0;k<3;k++){const b=addDays(last,s.len*k);if(k>=1&&date>=b&&date<=addDays(b,s.plen-1))return'pp';if(date>=addDays(b,ovu-6)&&date<=addDays(b,ovu))return'f'}
+  return''}
+const cycNext=i=>i.late>=35?'Hace mucho que no apuntas un periodo. Si se te pasó, añádelo con su fecha.':i.late>0?'Retraso de '+i.late+(i.late===1?' día':' días')+' respecto a lo previsto.':i.toNext===0?'Hoy sería el día previsto del próximo periodo.':'Próximo periodo previsto: en '+i.toNext+(i.toNext===1?' día':' días')+' ('+new Date(i.next+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'short'})+').';
 function norm(d){d=(d&&typeof d==='object'&&!Array.isArray(d))?d:{};
   const ok=x=>x&&typeof x==='object',arr=k=>Array.isArray(d[k])?d[k]:[],obj=k=>ok(d[k])&&!Array.isArray(d[k])?d[k]:{};
   return{...d,v:1,created:typeof d.created==='string'?d.created:new Date().toISOString(),
@@ -177,6 +207,7 @@ function norm(d){d=(d&&typeof d==='object'&&!Array.isArray(d))?d:{};
     profile:ok(d.profile)?{...d.profile,trainDays:Array.isArray(d.profile.trainDays)?[...new Set(d.profile.trainDays.map(Number).filter(n=>n>=1&&n<=7))]:[],level:['p','i','a'].includes(d.profile.level)?d.profile.level:'',...Object.fromEntries(['height','weight','birthYear','daysWeek','sleepGoal','targetKg'].filter(k=>d.profile[k]!=null).map(k=>[k,d.profile[k]===''||!isFinite(+d.profile[k])?null:+d.profile[k]]))}:null,
     coachName:cleanName(d.coachName),
     userName:cleanName(d.userName),
+    cycle:normCycle(d.cycle),
     showWater:d.showWater===undefined?Object.values(obj('water')).some(v=>+v>0):!!d.showWater,
     chat:arr('chat').filter(m=>ok(m)&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string').slice(-40),prod:obj('prod'),
     plan:d.plan&&typeof d.plan==='object'&&DATE_RE.test(d.plan.at)&&isFinite(+d.plan.seed)?{at:d.plan.at,seed:Math.max(1,Math.min(100000,Math.round(+d.plan.seed)))}:null,
@@ -294,7 +325,7 @@ V.hoy=()=>{
   return`<h1>Hoy</h1><div class="hello">${greet()} · ${fmtDate(t)}</div>${ringsCard()}${installCta()}${profileCta()}
   <div class="card"><h2>Suplementos</h2>${supHtml}</div>
   ${foodCard()}
-  ${S.showWater?waterCard():''}
+  ${S.showWater?waterCard():''}${S.cycle.on?cycleCard():''}
   <div class="card"><h2>Peso de hoy</h2><div class="row"><input id="qw" inputmode="decimal" placeholder="kg" aria-label="Peso de hoy en kg" value="${w?w.kg:''}"><button class="pri" data-act="qweight" style="flex:none">Guardar</button></div></div>
   <div class="card"><h2>¿Cómo estás hoy?</h2><div class="lab">Energía</div>${sc('energy')}<div class="lab">Ánimo</div>${sc('mood')}<div class="lab">Estrés (5 = mucho)</div>${sc('stress')}<div class="lab">Dolor/fatiga muscular (5 = mucho)</div>${sc('soreness')}</div>
   <div class="card"><h2>Sueño y entreno</h2>
@@ -403,15 +434,63 @@ V.supl=()=>{
   ${pushBtn()}
   <div class="sub" style="margin-top:8px;font-size:13px">Si cambias horas o suplementos, los avisos se actualizan solos. El aviso dice lo que toca tomar («Creatina 5 g»), así que el servidor guarda esos nombres solo para escribirlo. Tu historial y el resto de datos no salen del móvil.</div></div>`};
 
+let cyM=today().slice(0,7),cyDay=today();
+const cyShort=d=>new Date(d+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'short'});
+const cycleCard=()=>{const c=S.cycle,t=today(),i=cycInfo(c,t),open=c.periods.filter(p=>!p.end&&dd(p.start,t)<=14).pop();
+  const body=i?'<div class="cyl">Día '+i.day+'</div><div>'+CY_PH[i.phase]+'</div><div class="sub">'+cycNext(i)+'</div>':'<div class="sub">Apunta el primer día de tu último periodo y te digo en qué fase estás y cuándo te toca.</div>';
+  return'<div class="card"><h2>Ciclo</h2>'+body+'<div class="row" style="margin-top:10px">'+(open?'<button class="pri" data-act="cyend" data-d="'+t+'">✅ Ha terminado</button>':'<button class="pri" data-act="cystart" data-d="'+t+'">🩸 Me ha venido</button>')+'<button data-act="go" data-t="ciclo">Abrir ciclo</button></div></div>'};
+V.ciclo=()=>{const c=S.cycle,t=today(),i=cycInfo(c,t),s=cycStats(c),open=c.periods.filter(p=>!p.end).pop(),e=c.days[cyDay]||{};
+  const hoy=i?'<div class="cyl">Día '+i.day+'</div><div>'+CY_PH[i.phase]+'</div><div class="sub">'+cycNext(i)+(s.n<2?' Calculo con ciclos de 28 días; afinará cuando apuntes más periodos.':'')+'</div>':'<div class="sub">Aún no hay ningún periodo. Apunta el primer día del último y empiezo a calcular.</div>';
+  const chips=(list,cur,act)=>'<div class="chips">'+list.map(([v,n])=>'<button class="chip '+(cur===v||(v===0&&!cur)?'on':'')+'" data-act="'+act+'" data-v="'+v+'">'+n+'</button>').join('')+'</div>';
+  const [y,m]=cyM.split('-').map(Number),lead=(new Date(y,m-1,1).getDay()+6)%7,nd=new Date(y,m,0).getDate();
+  let cells='';for(let k=0;k<lead;k++)cells+='<div></div>';
+  for(let d=1;d<=nd;d++){const ds=y+'-'+pad(m)+'-'+pad(d),mk=cycMark(c,ds,t,s),dy=c.days[ds];cells+='<button class="cyc '+mk+(ds===t?' today':'')+(ds===cyDay?' sel':'')+(ds>t?' fut':'')+'" data-act="cyday" data-d="'+ds+'" aria-label="'+ds+'">'+d+(dy?'<i></i>':'')+'</button>'}
+  const hist=c.periods.slice(-8).reverse().map(p=>'<div class="item"><div class="t"><b>'+cyShort(p.start)+(p.end?' – '+cyShort(p.end):'')+'</b> <small>'+(p.end?(dd(p.start,p.end)+1)+' días':'en curso')+'</small></div><button class="sm ghost dng" data-act="cydel" data-id="'+p.id+'" aria-label="Quitar periodo">✕</button></div>').join('')||'<div class="sub">Todavía no hay periodos apuntados.</div>';
+  return`${segCuerpo()}<h1>Ciclo</h1><div class="sub">Se guarda solo en este móvil. Son estimaciones, no un método anticonceptivo.</div>
+  <div class="card"><h2>Tu ciclo hoy</h2>${hoy}</div>
+  <div class="card"><h2>Registrar periodo</h2><label>Primer día</label><input id="cyd" type="date" max="${t}" value="${t}"><button class="pri full" style="margin-top:8px" data-act="cystart">🩸 Me ha venido</button>
+  ${open?`<label>Último día</label><input id="cye" type="date" min="${open.start}" max="${t}" value="${t}"><button class="full" style="margin-top:8px" data-act="cyend">✅ Ha terminado</button>`:''}</div>
+  <div class="card"><h2>${cyDay===t?'¿Cómo estás hoy?':'¿Cómo estabas el '+cyShort(cyDay)+'?'}</h2>
+  <div class="lab">Flujo</div>${chips(CY_FLOW,e.flow||0,'cyflow')}<div class="lab">Dolor</div>${chips(CY_PAIN,e.pain||0,'cypain')}
+  <div class="lab">Síntomas</div><div class="chips">${CY_SYMS.map(([k,em,n])=>`<button class="chip ${(e.sym||[]).includes(k)?'on':''}" data-act="cysym" data-v="${k}">${em} ${n}</button>`).join('')}</div></div>
+  <div class="card"><h2>Calendario</h2><div class="cyh"><button class="sm ghost" data-act="cymonth" data-v="-1" aria-label="Mes anterior">‹</button><b>${(s=>s.charAt(0).toLocaleUpperCase('es')+s.slice(1))(new Date(y,m-1,1).toLocaleDateString('es-ES',{month:'long',year:'numeric'}))}</b><button class="sm ghost" data-act="cymonth" data-v="1" aria-label="Mes siguiente">›</button></div>
+  <div class="cyg">${['L','M','X','J','V','S','D'].map(x=>'<div class="cyw">'+x+'</div>').join('')}${cells}</div>
+  <div class="cyleg"><span class="a">Periodo</span><span class="b">Previsto</span><span class="c">Fértil (estimado)</span></div></div>
+  <div class="card"><h2>Tus ciclos</h2><div class="sub" style="margin:0 0 8px">Ciclo medio: <b>${s.len} días</b>${s.n?' (con '+s.n+' '+(s.n===1?'ciclo':'ciclos')+')':' (aún sin datos)'} · Periodo medio: <b>${s.plen} días</b>${s.vari>=4?'<br>Tus ciclos varían bastante (±'+s.vari+' días): las previsiones son menos fiables.':''}</div>${hist}
+  <div class="sub" style="margin-top:10px">Si tus ciclos son muy irregulares, te duelen mucho o llevas 3 meses sin periodo, consúltalo con tu médico.</div></div>`};
+const minStr=(a,b)=>a<b?a:b;
+function cyStart(d){const t=today(),c=S.cycle;if(!DATE_RE.test(d)||d>t)return toast('Elige un día que ya haya pasado');
+  if(c.periods.some(p=>p.start<=d&&(p.end?d<=p.end:dd(p.start,d)<=14)))return toast('Ese día ya está dentro de un periodo');
+  const s=cycStats(c);for(const p of c.periods)if(!p.end&&p.start<d)p.end=minStr(addDays(p.start,s.plen-1),addDays(d,-1));
+  const nx=c.periods.find(p=>p.start>d);c.periods.push({id:uid(),start:d,end:nx?minStr(addDays(d,s.plen-1),addDays(nx.start,-1)):''});c.periods.sort((a,b)=>a.start<b.start?-1:1);
+  save();toast('Periodo apuntado 🩸');render()}
+function cyEnd(d){const t=today(),op=S.cycle.periods.filter(p=>!p.end).pop();if(!op)return toast('No hay un periodo en curso');
+  if(!DATE_RE.test(d)||d<op.start||d>t)return toast('Ese día no vale: tiene que estar entre el inicio y hoy');
+  op.end=d;save();toast('Periodo terminado ✅');render()}
+const cyDayE=()=>S.cycle.days[cyDay]||(S.cycle.days[cyDay]={});
+const cyClean=()=>{const e=S.cycle.days[cyDay];if(e&&!e.flow&&!e.pain&&!(e.sym&&e.sym.length))delete S.cycle.days[cyDay]};
 V.datos=()=>{
   const th=localStorage.getItem('vitalis_theme')||'auto';
   const n=S.weights.length+S.workouts.length+S.sleep.length+S.checkins.length+S.food.length
     +Object.values(S.water).filter(ml=>ml>0).length+S.tpl.length+S.shop.items.length;
   return`<h1>Ajustes</h1><div class="sub">Tus datos se guardan solo en este móvil. ${n} ${n===1?'registro':'registros'}.</div>
-  <div class="card"><h2>Pantalla</h2><div class="seg">${[['auto','Automático'],['light','Claro'],['dark','Noche']].map(([k,n])=>`<button class="${th===k?'on':''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div>
-  <button class="full" style="margin-top:10px" data-act="togwater">${S.showWater?'Ocultar el contador de agua':'Mostrar el contador de agua en Hoy'}</button></div>
+  <div class="card"><h2>Pantalla y extras</h2><div class="seg">${[['auto','Automático'],['light','Claro'],['dark','Noche']].map(([k,n])=>`<button class="${th===k?'on':''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div>
+  <button class="full" style="margin-top:10px" data-act="togwater">${S.showWater?'Ocultar el contador de agua':'Mostrar el contador de agua en Hoy'}</button>
+  <button class="full" style="margin-top:8px" data-act="togcycle">${S.cycle.on?'Ocultar el seguimiento del ciclo':'🌸 Activar seguimiento del ciclo (opcional)'}</button>
+  <div class="sub" style="margin-top:6px">El ciclo se guarda solo en este móvil: ni el Coach ni ningún servidor lo ven. Si lo ocultas, tus datos se conservan.</div></div>
   ${profCard()}
   ${profileCard()}
+  <div class="card"><h2>Instalar la app en el iPhone</h2><ol class="steps"><li>Abre el enlace de HOYsumo en <b>Safari</b> (no vale Chrome).</li><li>Toca el botón <b>Compartir</b>: el cuadrado con una flecha hacia arriba, abajo en la pantalla.</li><li>Baja y toca <b>«Añadir a pantalla de inicio»</b>.</li><li>Toca <b>«Añadir»</b> arriba a la derecha. ¡Listo! Ya la tienes como una app más.</li></ol><div class="sub" style="margin-top:8px">En Android: en Chrome, toca los tres puntos y elige «Instalar app».</div></div>
+  <div class="card"><h2>Copia de seguridad</h2><button class="pri full" data-act="exjson">Guardar copia de mis datos</button>
+  <button class="full" style="margin-top:8px" data-act="exenc">🔒 Copia protegida con contraseña</button>
+  <button class="full" data-act="imjson">Recuperar mis datos desde una copia…</button><input type="file" id="imf" accept="application/json,.json" hidden>
+  <div class="sub" style="margin-top:8px">Guarda la copia en Archivos o iCloud. Si cambias de móvil o borras los datos de Safari, la recuperas aquí.</div>
+  <details style="margin-top:6px"><summary>Más opciones</summary>
+  <button class="full" data-act="imcsv" style="margin-top:8px">Traer entrenos de otras apps (Hevy, Strong)</button><input type="file" id="imc" accept=".csv,text/csv" hidden>
+  <div class="sub" style="margin:10px 0 6px">Descargar para Excel</div><div class="row wrap"><button data-act="excsv" data-v="weights">Peso</button><button data-act="excsv" data-v="workouts">Entrenos</button><button data-act="excsv" data-v="sleep">Sueño</button></div>
+  <button class="full" style="margin-top:8px" data-act="exai">Copiar resumen para otra IA</button></details></div>
+  <div class="card"><h2>Compartir HOYsumo</h2><button class="full" data-act="shareapp">Compartir enlace con amigos</button>
+  <div class="sub" style="margin-top:8px">Cada persona tiene sus propios datos: nadie ve los tuyos. Tus datos solo salen del móvil si activas Gemini o buscas un producto.</div></div>
   <div class="card" id="aiSettings"><h2>Coach e IA</h2>
   <p>Fotos: ${aiLabel('v')} · Coach: ${aiLabel('c')}</p>
   <details id="aiGoogle"><summary>Activar con mi clave de Google (gratis)</summary>
@@ -425,17 +504,6 @@ V.datos=()=>{
   <details id="aiComputer"><summary>Usar mi ordenador (Ollama)</summary><p>Tu ordenador analiza las fotos y responde al Coach. Debe estar encendido y conectado.</p>
   <label for="pcUrl">Dirección de tu ordenador</label><input id="pcUrl" value="${esc(S.ai.url)}"><button class="pri full" data-act="pcactivate">Conectar con mi ordenador</button><button class="full" data-act="aitest">Probar conexión</button></details>
   </details></div>
-  <div class="card"><h2>Instalar la app en el iPhone</h2><ol class="steps"><li>Abre el enlace de HOYsumo en <b>Safari</b> (no vale Chrome).</li><li>Toca el botón <b>Compartir</b>: el cuadrado con una flecha hacia arriba, abajo en la pantalla.</li><li>Baja y toca <b>«Añadir a pantalla de inicio»</b>.</li><li>Toca <b>«Añadir»</b> arriba a la derecha. ¡Listo! Ya la tienes como una app más.</li></ol><div class="sub" style="margin-top:8px">En Android: en Chrome, toca los tres puntos y elige «Instalar app».</div></div>
-  <div class="card"><h2>Copia de seguridad</h2><button class="pri full" data-act="exjson">Guardar copia de mis datos</button>
-  <button class="full" style="margin-top:8px" data-act="exenc">🔒 Copia protegida con contraseña</button>
-  <button class="full" data-act="imjson">Recuperar mis datos desde una copia…</button><input type="file" id="imf" accept="application/json,.json" hidden>
-  <div class="sub" style="margin-top:8px">Guarda la copia en Archivos o iCloud. Si cambias de móvil o borras los datos de Safari, la recuperas aquí.</div>
-  <details style="margin-top:6px"><summary>Más opciones</summary>
-  <button class="full" data-act="imcsv" style="margin-top:8px">Traer entrenos de otras apps (Hevy, Strong)</button><input type="file" id="imc" accept=".csv,text/csv" hidden>
-  <div class="sub" style="margin:10px 0 6px">Descargar para Excel</div><div class="row wrap"><button data-act="excsv" data-v="weights">Peso</button><button data-act="excsv" data-v="workouts">Entrenos</button><button data-act="excsv" data-v="sleep">Sueño</button></div>
-  <button class="full" style="margin-top:8px" data-act="exai">Copiar resumen para otra IA</button></details></div>
-  <div class="card"><h2>Compartir HOYsumo</h2><button class="full" data-act="shareapp">Compartir enlace con amigos</button>
-  <div class="sub" style="margin-top:8px">Cada persona tiene sus propios datos: nadie ve los tuyos. Tus datos solo salen del móvil si activas Gemini o buscas un producto.</div></div>
   <div class="card"><h2>Zona peligrosa</h2><button class="full dng" data-act="wipe">Borrar todo (no se puede deshacer)</button></div>`};
 
 /* ============ comida ============ */
@@ -1049,18 +1117,18 @@ async function encKey(pw,salt){const k=await crypto.subtle.importKey('raw',new T
 async function encryptText(txt,pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),key=await encKey(pw,salt),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(txt)));return JSON.stringify({vitalisEnc:1,salt:b64e(salt),iv:b64e(iv),data:b64e(ct)})}
 async function decryptObj(o,pw){const key=await encKey(pw,b64d(o.salt));return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(o.iv)},key,b64d(o.data)))}
 const TABS=[['hoy','🏠','Hoy'],['entreno','🏋️','Entreno'],['comida','🍽️','Comida'],['cuerpo','⚖️','Cuerpo'],['coach','💬','Coach']];
-const segCuerpo=()=>`<div class="seg segc" style="margin:9px 46px 12px 0"><button class="${tab==='cuerpo'?'on':''}" data-act="go" data-t="cuerpo">⚖️ Peso</button><button class="${tab==='salud'?'on':''}" data-act="go" data-t="salud">😴 Sueño</button><button class="${tab==='supl'?'on':''}" data-act="go" data-t="supl">💊 Suplementos</button></div>`;
+const segCuerpo=()=>{const cy=S.cycle&&S.cycle.on;return`<div class="seg segc${cy?' segc4':''}" style="margin:9px 46px 12px 0"><button class="${tab==='cuerpo'?'on':''}" data-act="go" data-t="cuerpo">⚖️ Peso</button><button class="${tab==='salud'?'on':''}" data-act="go" data-t="salud">😴 Sueño</button><button class="${tab==='supl'?'on':''}" data-act="go" data-t="supl">💊 Suplementos</button>${cy?`<button class="${tab==='ciclo'?'on':''}" data-act="go" data-t="ciclo">🌸 Ciclo</button>`:''}</div>`};
 let lastTab=tab;const noKeep=new Set();
-const TIT_EMOJI=[[/^Frase del día/,'💬'],[/^¿Cómo voy/,'📊'],[/^Suplementos/,'💊'],[/^Recordatorios/,'⏰'],[/^Te falt/,'🥩'],[/^Últimas 2/,'📈'],[/^¿Dónde sale/,'🏷️'],[/^¿Cómo quieres/,'✏️'],[/^¿Cómo estás/,'🙂'],[/^Zona peligrosa/,'⚠️'],[/^Tus mejores/,'🏅'],[/^Tu semana/,'📅'],[/^Tu rutina/,'🗓️'],[/^Tu hora/,'🌙'],[/^Tu cuerpo/,'🧍'],[/^Sueño/,'😴'],[/^Resumen por/,'🗂️'],[/^Registro del/,'📝'],[/^Puedes cambiar/,'🎚️'],[/^Progreso por/,'📈'],[/^Por comprar/,'🛒'],[/^Pesos anotados/,'⚖️'],[/^Peso de hoy/,'⚖️'],[/^Personas en/,'👥'],[/^Personaliza/,'✨'],[/^Perfil y/,'🎯'],[/^Pantalla/,'🎨'],[/^Objetivos/,'🎯'],[/^Nuevo registro/,'➕'],[/^Logros/,'🏆'],[/^Lo más importante/,'💡'],[/^Inst[aá]l/,'📲'],[/^Hoy te toca/,'💪'],[/^Historial/,'🕘'],[/^Guarda una copia/,'💾'],[/^Evolución/,'📉'],[/^Esta comida/,'🍴'],[/^En el carro/,'🧺'],[/^Copia de seguridad/,'💾'],[/^Configura el Coach/,'🤖'],[/^Coach e IA/,'🤖'],[/^Compartir/,'🔗'],[/^Comida de hoy/,'🍽️'],[/^Añadir/,'➕'],[/^Avisos/,'🔔'],[/^Agua/,'💧'],[/^¿(Lo apunto|Guardo)/,'📝'],[/^Ojo/,'⚠️']];
+const TIT_EMOJI=[[/^Frase del día/,'💬'],[/^Tu ciclo/,'🌸'],[/^Ciclo/,'🌸'],[/^Registrar periodo/,'🩸'],[/^¿Cómo estab/,'🙂'],[/^Calendario/,'📆'],[/^Tus ciclos/,'🔁'],[/^¿Cómo voy/,'📊'],[/^Suplementos/,'💊'],[/^Recordatorios/,'⏰'],[/^Te falt/,'🥩'],[/^Últimas 2/,'📈'],[/^¿Dónde sale/,'🏷️'],[/^¿Cómo quieres/,'✏️'],[/^¿Cómo estás/,'🙂'],[/^Zona peligrosa/,'⚠️'],[/^Tus mejores/,'🏅'],[/^Tu semana/,'📅'],[/^Tu rutina/,'🗓️'],[/^Tu hora/,'🌙'],[/^Tu cuerpo/,'🧍'],[/^Sueño/,'😴'],[/^Resumen por/,'🗂️'],[/^Registro del/,'📝'],[/^Puedes cambiar/,'🎚️'],[/^Progreso por/,'📈'],[/^Por comprar/,'🛒'],[/^Pesos anotados/,'⚖️'],[/^Peso de hoy/,'⚖️'],[/^Personas en/,'👥'],[/^Personaliza/,'✨'],[/^Perfil y/,'🎯'],[/^Pantalla/,'🎨'],[/^Objetivos/,'🎯'],[/^Nuevo registro/,'➕'],[/^Logros/,'🏆'],[/^Lo más importante/,'💡'],[/^Inst[aá]l/,'📲'],[/^Hoy te toca/,'💪'],[/^Historial/,'🕘'],[/^Guarda una copia/,'💾'],[/^Evolución/,'📉'],[/^Esta comida/,'🍴'],[/^En el carro/,'🧺'],[/^Copia de seguridad/,'💾'],[/^Configura el Coach/,'🤖'],[/^Coach e IA/,'🤖'],[/^Compartir/,'🔗'],[/^Comida de hoy/,'🍽️'],[/^Añadir/,'➕'],[/^Avisos/,'🔔'],[/^Agua/,'💧'],[/^¿(Lo apunto|Guardo)/,'📝'],[/^Ojo/,'⚠️']];
 function emojiTitulos(){document.querySelectorAll('#app .card>h2').forEach(h=>{const tx=h.textContent.trim();if(/\p{Extended_Pictographic}/u.test(tx))return;const m=TIT_EMOJI.find(([r])=>r.test(tx));if(!m)return;const s=document.createElement('span');s.className='te';s.setAttribute('aria-hidden','true');s.textContent=m[1];h.insertBefore(s,h.firstChild)})}
 function alineaGear(){const g=document.getElementById('gear'),f=document.getElementById('app').firstElementChild;if(!g||!f)return;
   if(f.tagName!=='H1'&&!f.classList.contains('seg')){g.style.top='';return}
   let el=f,top=0;while(el&&el!==document.body){top+=el.offsetTop;el=el.offsetParent}
   g.style.top=Math.max(0,Math.round(top+f.offsetHeight/2-g.offsetHeight/2))+'px'}
 addEventListener('resize',alineaGear);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(alineaGear);
-const FINTABS=['hoy','entreno','comida','cuerpo','salud','supl','datos'],FIN='<div class="fin"><svg class="marca" role="img" aria-label="HOYsumo" width="120" height="35" viewBox="0 0 344 100"><use href="logo-hoysumo.svg#marca"/></svg></div>';
+const FINTABS=['hoy','entreno','comida','cuerpo','salud','supl','ciclo','datos'],FIN='<div class="fin"><svg class="marca" role="img" aria-label="HOYsumo" width="120" height="35" viewBox="0 0 344 100"><use href="logo-hoysumo.svg#marca"/></svg></div>';
 function render(){const same=lastTab===tab;lastTab=tab;const keep={};if(same)document.querySelectorAll('#app [id]').forEach(e=>{if(e.matches('input,select,textarea')&&e.type!=='file')keep[e.id]=e.value});const aid=document.activeElement?.id;
-  $('#nav').innerHTML=TABS.map(([k,i,n])=>`<button class="${tab===k||(k==='cuerpo'&&(tab==='salud'||tab==='supl'))?'on':''}" data-act="go" data-t="${k}"${tab===k||(k==='cuerpo'&&(tab==='salud'||tab==='supl'))?' aria-current="page"':''}><span>${ICON[k]||i}</span>${n}</button>`).join('');
+  $('#nav').innerHTML=TABS.map(([k,i,n])=>`<button class="${tab===k||(k==='cuerpo'&&(tab==='salud'||tab==='supl'||tab==='ciclo'))?'on':''}" data-act="go" data-t="${k}"${tab===k||(k==='cuerpo'&&(tab==='salud'||tab==='supl'||tab==='ciclo'))?' aria-current="page"':''}><span>${ICON[k]||i}</span>${n}</button>`).join('');
   const openAiSections=same&&tab==='datos'?[...document.querySelectorAll('#aiSettings details[open]')].map(section=>section.id):[];
   $('#app').innerHTML=V[tab]()+(FINTABS.includes(tab)?FIN:'');emojiTitulos();alineaGear();
   for(const id of openAiSections)document.getElementById(id).open=true;
@@ -1169,6 +1237,15 @@ Object.assign(A,{
  profdel:e=>{const id=e.dataset.id,p=PROF.find(x=>x.id===id);if(!p||id===ACT)return;if(!confirm(`¿Borrar el perfil de ${p.name} y todos sus datos? No se puede deshacer.`))return;try{localStorage.removeItem('vitalis_p_'+id);localStorage.setItem('vitalis_profiles',JSON.stringify(PROF.filter(x=>x.id!==id)))}catch(_){}location.reload()},
  noinst:()=>{try{localStorage.setItem('vitalis_noinst','1')}catch(_){}render()},
  shareapp:async()=>{const url=location.href.split('#')[0],text='HOYsumo: entrenos, peso, sueño, comida y coach de salud, gratis y privado.';try{if(navigator.share){await navigator.share({title:'HOYsumo',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(url);toast('Enlace copiado ✓')}catch(_){prompt('Copia este enlace:',url)}},
+ togcycle:()=>{S.cycle.on=!S.cycle.on;save();render()},
+ cystart:el=>cyStart((el&&el.dataset&&el.dataset.d)||val('cyd')||today()),
+ cyend:el=>cyEnd((el&&el.dataset&&el.dataset.d)||val('cye')||today()),
+ cydel:el=>{if(confirm('¿Quitar este periodo?')){S.cycle.periods=S.cycle.periods.filter(p=>p.id!==el.dataset.id);save();render()}},
+ cyday:el=>{if(el.dataset.d>today())return toast('Todavía no ha llegado ese día');cyDay=el.dataset.d;render()},
+ cymonth:el=>{const [y,m]=cyM.split('-').map(Number),d=new Date(y,m-1+(+el.dataset.v),1);cyM=d.getFullYear()+'-'+pad(d.getMonth()+1);render()},
+ cyflow:el=>{const v=+el.dataset.v,e=cyDayE();if(!v||e.flow===v)delete e.flow;else e.flow=v;cyClean();save();render()},
+ cypain:el=>{const v=+el.dataset.v,e=cyDayE();if(!v||e.pain===v)delete e.pain;else e.pain=v;cyClean();save();render()},
+ cysym:el=>{const e=cyDayE(),k=el.dataset.v,a=e.sym||[];e.sym=a.includes(k)?a.filter(x=>x!==k):[...a,k];if(!e.sym.length)delete e.sym;cyClean();save();render()},
  togwater:()=>{S.showWater=!S.showWater;save();render()},
  water:e=>{const t=today();S.water[t]=Math.max(0,Math.min(10000,(S.water[t]||0)+(+e.dataset.d)));save();render()},
  ftab:e=>{fTab=e.dataset.v;render()},
