@@ -16,3 +16,18 @@ self.addEventListener('fetch',e=>{
     }
   })());
 });
+
+// Avisos push: el servidor manda {title, body, tag, url} y aquí se enseñan como notificación.
+self.addEventListener('push',e=>{
+  let d={};try{d=e.data?e.data.json():{}}catch(_){d={title:e.data?e.data.text():''}}
+  const title=String(d.title||'HOYsumo').slice(0,80);
+  e.waitUntil(self.registration.showNotification(title,{body:String(d.body||'').slice(0,140),tag:String(d.tag||'hoysumo'),icon:'./icon-192.png',badge:'./icon-192.png',data:{url:'./'}}));
+});
+self.addEventListener('notificationclick',e=>{
+  e.notification.close();
+  e.waitUntil((async()=>{
+    const all=await clients.matchAll({type:'window',includeUncontrolled:true});
+    for(const c of all){if('focus' in c)return c.focus()}
+    return clients.openWindow('./');
+  })());
+});

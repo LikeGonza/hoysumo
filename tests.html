@@ -8,6 +8,11 @@
 const out=document.getElementById('out'),f=document.getElementById('f');
 f.onload=async()=>{const W=f.contentWindow,E=s=>W.eval(s);let ok=0,bad=0;const L=[];
  const t=(n,c)=>{if(c){ok++;L.push('✅ '+n)}else{bad++;L.push('❌ '+n)}};
+t('Avisos: un suplemento crea su aviso a la hora elegida',E(`(()=>{const r=pushReminders({supps:[{slot:'manana',name:'Creatina'}]},{manana:'08:30',tarde:'15:00',noche:'22:00'},false);return r.length===1&&r[0].id==='s-manana'&&r[0].t==='08:30'})()`));
+ t('Avisos: sin suplementos ni hábitos no hay avisos',E(`pushReminders({supps:[]},{manana:'08:00',tarde:'15:00',noche:'22:00'},false).length===0`));
+ t('Avisos: los hábitos añaden 6 avisos',E(`pushReminders({supps:[]},{manana:'08:00',tarde:'15:00',noche:'22:00'},true).length===6`));
+ t('Avisos: el texto no lleva el nombre del suplemento',E(`(()=>{const r=pushReminders({supps:[{slot:'noche',name:'Creatina'}]},{manana:'08:00',tarde:'15:00',noche:'22:00'},false)[0];return !(r.title+r.body).includes('Creatina')})()`));
+ t('Avisos: la clave pública VAPID decodifica a 65 bytes',E(`b64u(PUSH_KEY).length===65`));
  // norm
  t('Gemini: migra el modelo guardado',E("norm({ai:{gModel:'gemini-2.5-flash'}}).ai.gModel")==='gemini-3.5-flash-lite');
  t('Gemini: conserva un modelo personalizado',E("norm({ai:{gModel:'modelo-personalizado'}}).ai.gModel")==='modelo-personalizado');

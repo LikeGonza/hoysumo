@@ -253,6 +253,24 @@ function insights(){
 
 /* ============ vistas ============ */
 const SLOTS=[['manana','Mañana'],['tarde','Tarde'],['noche','Noche']];
+// ── Avisos push (iPhone: solo con la app añadida a la pantalla de inicio) ──
+const PUSH_URL='https://yourqtlqbqklhrtoedru.supabase.co/functions/v1/push-subscribe',PUSH_KEY='BC_ii_TBs7iJuHF_UAZ1Ysrt9zOC7vqYctcJEiI2hfRaIb6zribKMH-nSjPcEezC9hv23mllJippZ7KScMcld7w';
+const HABITS=[['peso','⚖️ Pésate en ayunas','07:30'],['sueno','🌙 Anota cómo has dormido','07:45'],['agua1','💧 Bebe agua','11:00'],['agua2','💧 Bebe agua','16:00'],['agua3','💧 Bebe agua','20:00'],['comida','🍽️ Registra tu comida en HOYsumo','21:30']];
+const pushCfg=()=>{try{return{hab:true,...JSON.parse(localStorage.getItem('hoysumo_push')||'{}')}}catch(_){return{hab:true}}};
+const pushSave=o=>{try{localStorage.setItem('hoysumo_push',JSON.stringify({...pushCfg(),...o}))}catch(_){}};
+// Textos genéricos a propósito: al servidor no viaja ningún dato de salud ni nombres de suplementos.
+function pushReminders(st,T,hab){const r=[];SLOTS.forEach(([k,n])=>{if((st.supps||[]).some(x=>x.slot===k))r.push({id:'s-'+k,t:T[k],title:'💊 Suplementos · '+n,body:'Toca tomar tus suplementos'})});if(hab)HABITS.forEach(([k,ti,hm])=>r.push({id:'h-'+k,t:hm,title:ti,body:''}));return r}
+const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent),isStandalone=()=>!!(navigator.standalone||matchMedia('(display-mode: standalone)').matches);
+let pushOn=false,pushTimer=0;
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+async function pushPost(sub,action){const k=sub.toJSON().keys||{};const body=action==='unsubscribe'?{action,endpoint:sub.endpoint}:{action,endpoint:sub.endpoint,p256dh:k.p256dh,auth:k.auth,tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Madrid',reminders:pushReminders(S,remTimes(),pushCfg().hab)};
+  const r=await fetch(PUSH_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:tmo(15000)});if(!r.ok)throw new Error('push '+r.status);pushSave({sync:today()})}
+function pushResync(){clearTimeout(pushTimer);if(!pushOn)return;pushTimer=setTimeout(async()=>{try{const s=await(await navigator.serviceWorker.ready).pushManager.getSubscription();if(s)await pushPost(s,'subscribe')}catch(_){}},1500)}
+const pushBtn=()=>!pushSupported()?`<div class="sub" style="margin-top:10px">${isIOS()&&!isStandalone()?'Para recibir avisos, primero añade HOYsumo a la pantalla de inicio (Ajustes → Instalar la app) y ábrela desde ahí.':'Este navegador no permite avisos.'}</div>`
+  :pushOn?`<div class="sub" style="margin:10px 0 8px">✅ Avisos activados en este móvil.</div><button class="full" data-act="pushoff">Desactivar avisos</button>`
+  :`<button class="pri full" data-act="pushon" style="margin-top:10px">🔔 Activar avisos en el móvil</button>`;
+if(pushSupported()&&location.protocol.startsWith('http'))navigator.serviceWorker.ready.then(r=>r.pushManager.getSubscription()).then(s=>{pushOn=!!s&&Notification.permission==='granted';if(pushOn&&pushCfg().sync!==today())pushPost(s,'subscribe').catch(()=>{});if(pushOn&&(tab==='supl'||tab==='salud'))render()}).catch(()=>{});
 const curSlot=()=>{const h=new Date().getHours();return h<13?'manana':h<19?'tarde':'noche'};
 let draft;
 function newDraft(){return{sport:mySports()[0]||'gym',type:'gym',dist:'',hr:'',date:today(),name:'',dur:'',rpe:'',notes:'',exercises:[{name:'',sets:[{kg:'',reps:''}]}],mma:{rounds:'',focus:'tecnica',sparring:false}}}
@@ -360,18 +378,18 @@ V.salud=()=>{
   ${bedTip()}
   <div class="card"><h2>Últimas 2 semanas</h2>${sleepChart()}
   <div class="stats" style="margin-top:10px"><div class="stat"><b>${m?hm(m):'–'}</b><small>sueño medio de la semana</small></div><div class="stat"><b>${v!=null?'±'+Math.round(v):'–'}</b><small>variación al acostarte (min)</small></div><div class="stat"><b>${l7.length}/7</b><small>noches anotadas esta semana</small></div></div></div>
-  <div class="card"><h2>Avisos de hábitos</h2><div class="sub" style="margin:0 0 8px">Avisos diarios en el Calendario: pesarte (7:30), anotar el sueño (7:45), beber agua (11:00, 16:00 y 20:00) y registrar la comida (21:30). Después puedes cambiar las horas o borrar los que no quieras desde el Calendario.</div><button class="full" data-act="exhabits">Crear recordatorios diarios (pesarme, agua, comida…)</button></div>`};
+  <div class="card"><h2>Avisos de hábitos</h2><div class="sub" style="margin:0 0 8px">Un aviso al día para pesarte (7:30), anotar el sueño (7:45), beber agua (11:00, 16:00 y 20:00) y registrar la comida (21:30).</div>${pushOn?`<label class="shl" style="margin:6px 0"><input type="checkbox" data-act-change="pushhab" ${pushCfg().hab?'checked':''}> <span>Recibir estos avisos</span></label>`:''}${pushBtn()}</div>`};
 V.supl=()=>{
   const sup=S.supps.map(s=>`<div class="item"><div class="t"><b>${esc(s.name)}</b> <small>${esc(s.dose||'')} · ${SLOTS.find(x=>x[0]===s.slot)[1]}</small></div><button class="sm ghost dng" data-act="delsup" data-id="${s.id}">✕</button></div>`).join('')||'<div class="sub">Sin suplementos todavía.</div>';
   return`${segCuerpo()}<h1>Suplementos</h1><div class="sub">Lo que tomas y los avisos para no olvidarlo.</div>
   <div class="card"><h2>Suplementos</h2>${sup}
   <label>Nuevo suplemento</label><input id="sn" placeholder="Nombre (ej. Creatina)"><div class="row"><input id="sdo" placeholder="Dosis (ej. 5 g)"><select id="ss">${SLOTS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></div>
   <button class="full" data-act="addsup">+ Añadir</button></div>
-  <div class="card"><h2>Recordatorios de suplementos</h2>
-  <div class="sub" style="margin-bottom:6px">Elige las horas y añade los avisos al Calendario del iPhone: suenan solos, aunque la app esté cerrada.</div>
+  <div class="card"><h2>Avisos de suplementos</h2>
+  <div class="sub" style="margin-bottom:6px">Elige la hora de cada toma y te llega un aviso al móvil, aunque la app esté cerrada.</div>
   ${SLOTS.map(([k,n])=>`<div class="item"><div class="t">${n}<br><small>${S.supps.filter(x=>x.slot===k).map(x=>esc(x.name)).join(', ')||'Sin suplementos'}</small></div><input type="time" style="width:120px;flex:none" data-act-change="rtime" data-k="${k}" value="${remTimes()[k]}"></div>`).join('')}
-  <button class="pri full" data-act="exics">Crear recordatorios en el Calendario</button>
-  <div class="sub" style="margin-top:8px;font-size:13px">Si cambias horas o suplementos, vuelve a pulsar: se actualizan los mismos avisos, no se duplican.</div></div>`};
+  ${pushBtn()}
+  <div class="sub" style="margin-top:8px;font-size:13px">Si cambias horas o suplementos, los avisos se actualizan solos. El aviso solo dice la franja («Suplementos · Mañana»): los nombres no salen de tu móvil.</div></div>`};
 
 V.datos=()=>{
   const th=localStorage.getItem('vitalis_theme')||'auto';
@@ -1068,22 +1086,14 @@ const A={
  delwt:e=>{if(!confirm('¿Borrar este registro de peso?'))return;S.weights=S.weights.filter(x=>x.id!==e.dataset.id);save();render()},
  savesleep:()=>{const b=val('sb'),w=val('sw'),dt=val('sd');if(!TIME_RE.test(b||'')||!TIME_RE.test(w||''))return toast('Pon las dos horas');if(!DATE_RE.test(dt||''))return toast('Fecha no válida');
    if(b===w||sleepMins({bed:b,wake:w})>16*60)return toast('Revisa las horas: duración no válida');upsert(S.sleep,{id:uid(),date:dt,bed:b,wake:w,q:+val('sq')});save();felicita('Sueño guardado ✓');render()},
- addsup:()=>{const n=val('sn').trim();if(!n)return toast('Escribe un nombre');S.supps.push({id:uid(),name:n,dose:val('sdo').trim(),slot:val('ss'),added:today()});save();noKeep.add('sn');noKeep.add('sdo');render()},
- delsup:e=>{if(confirm('¿Quitar este suplemento? (el historial se conserva)')){S.supps=S.supps.filter(x=>x.id!==e.dataset.id);save();render()}},
+ addsup:()=>{const n=val('sn').trim();if(!n)return toast('Escribe un nombre');S.supps.push({id:uid(),name:n,dose:val('sdo').trim(),slot:val('ss'),added:today()});save();pushResync();noKeep.add('sn');noKeep.add('sdo');render()},
+ delsup:e=>{if(confirm('¿Quitar este suplemento? (el historial se conserva)')){S.supps=S.supps.filter(x=>x.id!==e.dataset.id);save();pushResync();render()}},
  theme:e=>{localStorage.setItem('vitalis_theme',e.dataset.v);applyTheme();render()},
- exics:()=>{const T=remTimes(),CRLF=String.fromCharCode(13,10),st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',dd=dstr(new Date()).replace(/-/g,''),url=location.protocol.startsWith('http')?location.href.split('#')[0]:'';
-   const ics=t=>String(t).replace(/\\/g,'\\\\').replace(/[;,]/g,'\\$&').replace(/\r?\n/g,'\\n');
-   const ev=[];SLOTS.forEach(([k,n])=>{const l=S.supps.filter(x=>x.slot===k);if(!l.length)return;const [h,m]=T[k].split(':');
-     ev.push(['BEGIN:VEVENT',`UID:vitalis-${k}@vitalis-app`,'SEQUENCE:'+Math.floor(Date.now()/1000),`DTSTAMP:${st}`,`DTSTART:${dd}T${h}${m}00`,'DURATION:PT15M','RRULE:FREQ=DAILY',`SUMMARY:${ics('💊 Suplementos · '+n)}`,`DESCRIPTION:${ics(l.map(x=>x.name+(x.dose?' '+x.dose:'')).join(', '))}`,url?`URL:${url}`:'','BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${ics('Toca tomar: '+l.map(x=>x.name).join(', '))}`,'TRIGGER:PT0S','END:VALARM','END:VEVENT'].filter(Boolean).join(CRLF))});
-   if(!ev.length)return toast('Añade suplementos primero');
-   const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Vitalis//ES','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].join(CRLF)+CRLF;
-   const file=new File([txt],'hoysumo-recordatorios.ics',{type:'text/calendar'});
-   if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:'Recordatorios HOYsumo'}).catch(()=>{});else download('hoysumo-recordatorios.ics',txt,'text/calendar')},
- exhabits:()=>{const CRLF=String.fromCharCode(13,10),st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',dd=dstr(new Date()).replace(/-/g,''),url=location.protocol.startsWith('http')?location.href.split('#')[0]:'';
-   const H=[['peso','⚖️ Pésate en ayunas','0730'],['sueno','🌙 Anota cómo has dormido','0745'],['agua1','💧 Bebe agua','1100'],['agua2','💧 Bebe agua','1600'],['agua3','💧 Bebe agua','2000'],['comida','🍽️ Registra tu comida en HOYsumo','2130']];
-   const ev=H.map(([k,t,hm])=>['BEGIN:VEVENT',`UID:vitalis-h-${k}@vitalis-app`,'SEQUENCE:'+Math.floor(Date.now()/1000),`DTSTAMP:${st}`,`DTSTART:${dd}T${hm}00`,'DURATION:PT10M','RRULE:FREQ=DAILY',`SUMMARY:${t}`,url?`URL:${url}`:'','BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${t}`,'TRIGGER:PT0S','END:VALARM','END:VEVENT'].filter(Boolean).join(CRLF));
-   const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Vitalis//ES','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].join(CRLF)+CRLF,file=new File([txt],'hoysumo-habitos.ics',{type:'text/calendar'});
-   if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:'Hábitos HOYsumo'}).catch(()=>{});else download('hoysumo-habitos.ics',txt,'text/calendar')},
+ pushon:async()=>{if(!pushSupported())return toast(isIOS()&&!isStandalone()?'Primero añade la app a la pantalla de inicio':'Este navegador no admite avisos');
+   try{const perm=await Notification.requestPermission();if(perm!=='granted')return toast('Sin permiso no puedo avisarte. Actívalo en Ajustes del iPhone');
+     const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(PUSH_KEY)});
+     await pushPost(sub,'subscribe');pushOn=true;toast('Avisos activados 🔔');render()}catch(e){toast('No se pudieron activar los avisos. Inténtalo otra vez')}},
+ pushoff:async()=>{try{const s=await(await navigator.serviceWorker.ready).pushManager.getSubscription();if(s){await pushPost(s,'unsubscribe').catch(()=>{});await s.unsubscribe()}}catch(_){}pushOn=false;toast('Avisos desactivados');render()},
  exenc:async()=>{if(!(crypto&&crypto.subtle))return toast('Tu navegador no permite cifrar');const pw=prompt('Elige una contraseña para cifrar la copia. Si la olvidas, NO se puede recuperar.');if(!pw)return;if(pw.length<6)return toast('Mínimo 6 caracteres');const pw2=prompt('Repite la contraseña');if(pw!==pw2)return toast('Las contraseñas no coinciden');
    const {ai,...rest}=S;let txt;try{txt=await encryptText(JSON.stringify(rest),pw)}catch(_){return toast('No se pudo cifrar')}const name=`hoysumo-cifrada-${today()}.json`;let ok=false;
    try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Copia cifrada de HOYsumo'});ok=true}}catch(e){if(e&&e.name==='AbortError')return}
@@ -1192,7 +1202,8 @@ document.addEventListener('change',async e=>{const t=e.target;
   
   if(t.dataset?.actChange==='shprice'){const i=S.shop.items.find(x=>x.id===t.dataset.id);if(i){if(t.value.trim()&&num(t.value)==null){toast('Precio no válido');render();return}setPrice(i,num(t.value)||0);setTimeout(()=>{const a=document.activeElement;if(!a||!/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))render()},350)}return}
   if(t.dataset?.actChange==='shstore'){S.shop.store=t.value;save();render();return}
-  if(t.dataset?.actChange==='rtime'&&t.value){S.remind={...remTimes(),[t.dataset.k]:t.value};save();toast('Hora guardada');return}
+  if(t.dataset?.actChange==='rtime'&&t.value){S.remind={...remTimes(),[t.dataset.k]:t.value};save();pushResync();toast('Hora guardada');return}
+  if(t.dataset?.actChange==='pushhab'){pushSave({hab:t.checked});pushResync();toast(t.checked?'Avisos de hábitos activados':'Avisos de hábitos desactivados');return}
   if(t.dataset?.p){setPath(draft,t.dataset.p,t.value);if(t.dataset.rr)render()}
   if(t.id==='imf'&&t.files[0]){const f=t.files[0];t.value='';try{let d=await readBackupFile(f);if(d&&d.vitalisEnc){const pw=prompt('Esta copia está cifrada. Escribe su contraseña:');if(!pw)return;try{d=JSON.parse(await decryptObj(d,pw))}catch(_){return toast('Contraseña incorrecta o archivo dañado')}}
       if(!Array.isArray(d.weights)||!Array.isArray(d.workouts))throw 0;if(confirm('Esto reemplazará tus datos actuales. ¿Continuar?')){try{localStorage.setItem('vitalis_prev',JSON.stringify(S))}catch(_){}const a=S.ai;S=norm(d);S.ai=a;save();toast('Restaurado ✓');render()}}catch(_){toast('Archivo no válido')}}});
