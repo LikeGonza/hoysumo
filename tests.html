@@ -206,6 +206,14 @@ t('Coach apunta: no cambia calorías a menores de 18',E(`(()=>{const o=S.profile
  t('horas: el aviso de suplementos usa la hora de su toma',E(`(()=>{S=norm({remind:{tarde:'16:20'}});const r=pushReminders({supps:[{slot:'tarde',name:'Zinc'}]},remTimes(),false);return r.length===1&&r[0].t==='16:20'})()`));
  t('horas: la tarjeta de Avisos tiene una hora por cada aviso',E(`(()=>{S=norm({});const h=avisosCard();return (h.match(/type="time"/g)||[]).length===9&&!/Restablecer las horas/.test(h)})()`));
  t('horas: si cambias una hora aparece «Restablecer las horas»',E(`(()=>{S=norm({remind:{comida:'20:00'}});return /Restablecer las horas/.test(avisosCard())&&/value="20:00"/.test(avisosCard())})()`));
+ // entreno: duración y esfuerzo
+ t('duración: la rueda va de 1 a 60 min de uno en uno y luego de 5 en 5',E(`(()=>{const h=durOpts('');const v=[...h.matchAll(/value="(\\d+)"/g)].map(x=>+x[1]);return v[0]===1&&v[59]===60&&v[60]===65&&v[v.length-1]===240&&v.length===60+36})()`));
+ t('duración: se marca la duración actual y por defecto no hay ninguna',E(`(()=>/value="45" selected/.test(durOpts('45'))&&!/value="\\d+" selected/.test(durOpts(''))&&/value="" selected/.test(durOpts('')))()`));
+ t('duración: una duración que no está en la rueda se conserva',E(`(()=>{const h=durOpts('63');return /value="63" selected/.test(h)&&/value="60"/.test(h)&&/value="65"/.test(h)})()`));
+ t('duración: se escribe en minutos y, de más de una hora, en horas',E(`durLabel(45)==='45 min'&&durLabel(60)==='60 min'&&durLabel(75)==='1 h 15 min'&&durLabel(120)==='2 h'`));
+ t('esfuerzo: cada tramo tiene su palabra',E(`rpeText(0)==='Desliza para indicarlo'&&rpeText(2)==='Muy suave'&&rpeText(4)==='Suave'&&rpeText(6)==='Moderado'&&rpeText(8)==='Duro'&&rpeText(9)==='Muy duro'&&rpeText(10)==='Máximo'&&rpeText('')==='Desliza para indicarlo'`));
+ t('entreno: el formulario trae la rueda de duración y la barra de esfuerzo',E(`(()=>{S=norm({});draft=newDraft();const h=V.entreno();return /<select data-p="dur"/.test(h)&&/type="range" min="0" max="10"/.test(h)&&/data-out="rpe"/.test(h)&&/Desliza para indicarlo/.test(h)&&!/Duración \\(min\\)/.test(h)})()`));
+ t('entreno: la barra enseña el esfuerzo ya elegido',E(`(()=>{S=norm({});draft=newDraft();draft.rpe='7';const h=V.entreno();return /id="rpeval">7</.test(h)&&/id="rpetxt">Duro</.test(h)&&/min="0" max="10" step="1" aria-label="Esfuerzo del entreno de 0 a 10" value="7"/.test(h)})()`));
  // hm
  t('hm: 419,6 min = 7h 00m',E(`hm(419.6)`)==='7h 00m');
  out.textContent=L.join('\n')+`\n\n${ok} correctos · ${bad} fallos`;out.style.color=bad?'#c00':'#080'};
