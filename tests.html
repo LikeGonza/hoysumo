@@ -19,6 +19,11 @@ t('Frase: hay 48 y ninguna deja {n} sin sustituir (con y sin nombre)',E(`(()=>{l
  t('Frase: con nombre sale el nombre en algunas y siempre empieza en mayúscula',E(`(()=>{let con=0,may=true;for(let i=0;i<48;i++){const d=new Date(Date.UTC(2026,5,1+i)).toISOString().slice(0,10),f=fraseDelDia(d,'Ana');if(f.includes('Ana'))con++;if(f[0]!==f[0].toLocaleUpperCase('es'))may=false}return con>=20&&con<=28&&may})()`));
  t('Frase: sin nombre no queda coma suelta ni espacio doble',E(`FRASES.every((_,i)=>{const d=new Date(Date.UTC(2026,5,1+i)).toISOString().slice(0,10),f=fraseDelDia(d,'');return !/ ,|,\\.|\\s\\s/.test(f)&&f===f.trim()})`));
  t('Nombre: norm limpia símbolos y limita a 20',E(`norm({userName:'<b>Ana</b> María de los Ángeles Pérez'}).userName.length<=20&&!norm({userName:'<b>Ana</b>'}).userName.includes('<')`));
+t('Dosis: junta cantidad y unidad',E(`supDose('3','g')==='3 g'&&supDose('2,5','ml')==='2,5 ml'&&supDose(' 400 ','mg')==='400 mg'`));
+ t('Dosis: 1 va en singular y varios en plural',E(`supDose('1','pastillas')==='1 pastilla'&&supDose('2','cápsulas')==='2 cápsulas'&&supDose('1','g')==='1 g'`));
+ t('Dosis: sin cantidad queda vacía; una cantidad rara es inválida',E(`supDose('','g')===''&&supDose('abc','g')===null&&supDose('0','g')===null&&supDose('-2','g')===null`));
+ t('Suplementos: norm conserva forma/cantidad/unidad y limpia lo raro',E(`(()=>{const s=norm({supps:[{id:'a',slot:'noche',name:'Creatina',dose:'3 g',form:'polvo',unit:'g',amt:3},{id:'b',slot:'noche',name:'X',form:'veneno',amt:'x'}]}).supps;return s[0].form==='polvo'&&s[0].amt===3&&s[0].unit==='g'&&s[1].form===''&&s[1].amt===null})()`));
+ t('Avisos: el aviso lleva la dosis con unidad',E(`pushReminders({supps:[{slot:'manana',name:'Creatina',dose:supDose('3','g')}]},{manana:'08:00',tarde:'15:00',noche:'22:00'},false)[0].body==='Toca tomar: Creatina 3 g'`));
  // norm
  t('Gemini: migra el modelo guardado',E("norm({ai:{gModel:'gemini-2.5-flash'}}).ai.gModel")==='gemini-3.5-flash-lite');
  t('Gemini: conserva un modelo personalizado',E("norm({ai:{gModel:'modelo-personalizado'}}).ai.gModel")==='modelo-personalizado');
