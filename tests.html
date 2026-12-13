@@ -1,12 +1,16 @@
 <!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HOYsumo · tests</title>
 <body style="font:15px system-ui;padding:16px;max-width:720px;margin:auto">
 <h1>Tests de HOYsumo</h1>
-<p>Solo ejecutan funciones puras (no guardan nada). Abre esta página y mira si todo sale en verde.</p>
+<p>Se ejecutan sobre una copia aislada en memoria: no leen ni cambian tus datos reales. Abre esta página y mira si todo sale en verde.</p>
 <pre id="out">Cargando…</pre>
 <iframe id="f" src="index.html" style="display:none"></iframe>
 <script>
 const out=document.getElementById('out'),f=document.getElementById('f');
 f.onload=async()=>{const W=f.contentWindow,E=s=>W.eval(s);let ok=0,bad=0;const L=[];
+ // Aislamiento: las pruebas usan un almacenamiento en memoria, nunca el localStorage real de la app.
+ const mem={};const fake={getItem:k=>Object.prototype.hasOwnProperty.call(mem,k)?mem[k]:null,setItem:(k,v)=>{mem[k]=String(v)},removeItem:k=>{delete mem[k]},clear:()=>{for(const k of Object.keys(mem))delete mem[k]},key:i=>Object.keys(mem)[i]??null,get length(){return Object.keys(mem).length}};
+ try{Object.defineProperty(W,'localStorage',{value:fake,configurable:true})}catch(e){out.textContent='No se pudo aislar el almacenamiento; no ejecuto las pruebas para no tocar tus datos.';return}
+ if(W.localStorage!==fake){out.textContent='No se pudo aislar el almacenamiento; no ejecuto las pruebas para no tocar tus datos.';return}
  const t=(n,c)=>{if(c){ok++;L.push('✅ '+n)}else{bad++;L.push('❌ '+n)}};
 t('Avisos: un suplemento crea su aviso a la hora elegida',E(`(()=>{const r=pushReminders({supps:[{slot:'manana',name:'Creatina'}]},{manana:'08:30',tarde:'15:00',noche:'22:00'},false);return r.length===1&&r[0].id==='s-manana'&&r[0].t==='08:30'})()`));
  t('Avisos: sin suplementos ni hábitos no hay avisos',E(`pushReminders({supps:[]},{manana:'08:00',tarde:'15:00',noche:'22:00'},false).length===0`));
@@ -166,7 +170,7 @@ t('Coach apunta: no cambia calorías a menores de 18',E(`(()=>{const o=S.profile
  t('Avisos: apagar suplementos quita los de suplementos y deja los hábitos',E(`(()=>{const r=pushReminders({supps:[{slot:'manana',name:'Creatina'}]},{manana:'08:00',tarde:'15:00',noche:'22:00'},true,{sup:false});return r.length===6&&!r.some(x=>x.id.startsWith('s-'))})()`));
  t('Avisos: sin configuración todo sigue activo',E(`pushReminders({supps:[{slot:'manana',name:'Zinc'}]},{manana:'08:00',tarde:'15:00',noche:'22:00'},true).length===7`));
  t('Avisos: el interruptor antiguo apagado se traduce a todos los hábitos apagados',E(`(()=>{localStorage.setItem('hoysumo_push',JSON.stringify({hab:false}));const c=pushCfg();localStorage.removeItem('hoysumo_push');return c.hab===true&&c.off.length===4})()`));
- t('Avisos: la tarjeta de Ajustes tiene 5 interruptores, todos activos por defecto',E(`(()=>{localStorage.removeItem('hoysumo_push');const h=avisosCard();return (h.match(/data-act-change="pushopt"/g)||[]).length===5&&(h.match(/ checked>/g)||[]).length===5})()`));
+ t('Avisos: la tarjeta de Ajustes tiene 5 interruptores, todos activos por defecto',E(`(()=>{localStorage.removeItem('hoysumo_push');const h=avisosCard();return (h.match(/data-act-change="pushopt"/g)||[]).length===5&&(h.match(/class="sw" role="switch" data-act-change="pushopt"[^>]* checked/g)||[]).length===5&&(h.match(/type="time"/g)||[]).length===9})()`));
  // ciclo ampliado
  const CYX=`(()=>{const T=today(),a=n=>addDays(T,-n);return {on:true,coach:true,periods:[{id:'a',start:a(84),end:a(80)},{id:'b',start:a(56),end:a(52)},{id:'c',start:a(28),end:a(24)}],days:{}}})()`;
  t('ciclo: ajuste manual de la duración manda sobre la media',E(`(()=>{const s=cycStats({periods:[],days:{},set:{len:30,plen:6}});return s.len===30&&s.plen===6&&s.man===true})()`));
@@ -193,7 +197,7 @@ t('Coach apunta: no cambia calorías a menores de 18',E(`(()=>{const o=S.profile
  t('sugerencias: un texto casi vacío queda por debajo del mínimo',E(`(()=>fbClean('   ho  ').length<5&&fbClean(null)===''&&fbClean(undefined)==='')()`));
  t('sugerencias: se conservan los saltos de línea y los acentos',E(`(()=>fbClean('Más'+String.fromCharCode(10)+'rápido, por favor ñ').includes(String.fromCharCode(10))&&fbClean('Más rápido ñ')==='Más rápido ñ')()`));
  t('extras: cada función es un interruptor con su estado',E(`(()=>{const a=extraRow('togwater','💧','Contador de agua','x',true),b=extraRow('togcycle','🌸','Ciclo','x',false);return /type="checkbox" class="sw"/.test(a)&&/ checked/.test(a)&&!/ checked/.test(b)&&/data-k="togcycle"/.test(b)&&/role="switch"/.test(a)})()`));
- t('ajustes: los extras salen como interruptores y está la tarjeta de sugerencias',E(`(()=>{S=norm({});const h=V.datos();return (h.match(/class="sw"/g)||[]).length===2&&/Funciones extra/.test(h)&&/id="fbmsg"/.test(h)&&/data-act="fbsend"/.test(h)&&!/Ocultar el contador de agua/.test(h)})()`));
+ t('ajustes: los extras salen como interruptores y está la tarjeta de sugerencias',E(`(()=>{S=norm({});const h=V.datos();return (h.match(/data-act-change="extra"/g)||[]).length===2&&/Funciones extra/.test(h)&&/id="fbmsg"/.test(h)&&/data-act="fbsend"/.test(h)&&!/Ocultar el contador de agua/.test(h)})()`));
  t('ajustes: el interruptor del agua refleja el estado guardado',E(`(()=>{S=norm({showWater:true});const a=V.datos();S=norm({showWater:false});const b=V.datos();const w=h=>(h.match(/data-k="togwater"[^>]*>/)||[''])[0];return /checked/.test(w(a))&&!/checked/.test(w(b))})()`));
  // selector de día de Comida
  t('día: hoy, ayer y mañana se nombran y el resto sale con su fecha',E(`(()=>{const T=today();return dayLabel(T,T)==='Hoy'&&dayLabel(addDays(T,-1),T)==='Ayer'&&dayLabel(addDays(T,1),T)==='Mañana'&&/\\d/.test(dayLabel(addDays(T,-5),T))&&dayLabel(addDays(T,-5),T)[0]===dayLabel(addDays(T,-5),T)[0].toUpperCase()})()`));
@@ -231,6 +235,15 @@ t('Coach apunta: no cambia calorías a menores de 18',E(`(()=>{const o=S.profile
  t('rutina: al guardar se quitan filas vacías y se ajustan los valores',E(`(()=>{const r=normRoutine([{day:2,name:'',exercises:[{name:'   ',sets:3,reps:10},{name:'Sentadilla',sets:'4',reps:'8'}]},{day:3,name:'X',exercises:[{name:'',sets:3,reps:10}]},{day:9,name:'Y',exercises:[{name:'A',sets:1,reps:1}]}]);return r.length===1&&r[0].day===2&&r[0].name==='Entreno'&&r[0].exercises.length===1&&r[0].exercises[0].sets===4&&r[0].exercises[0].reps===8})()`));
  t('rutina: sin rutina la tarjeta de Registro ofrece crearla',E(`(()=>{try{S=norm({});S.routine=[];eTab='reg';const h=V.entreno();return h.includes('Crear la mía')&&h.includes('Con el Coach')}finally{eTab='reg'}})()`));
  t('rutina: «Descartar» y el aviso están ocultos hasta que haya cambios',E(`(()=>{try{S=norm({});S.routine=[{day:2,name:'A',exercises:[{name:'Remo',sets:3,reps:10}]}];RD=null;eTab='rut';let h=V.entreno();const limpio=h.includes('id="rdbtn" data-act="rdreset" hidden')&&h.includes('id="rdhint" style="text-align:center" hidden');RD.dirty=true;h=V.entreno();return limpio&&!h.includes('id="rdbtn" data-act="rdreset" hidden')&&h.includes('class="chips dias"')}finally{eTab='reg';RD=null}})()`));
+ // avisos con interruptor, sugerencias con nombre, Coach desde abajo
+ t('avisos: la hora solo aparece cuando el aviso está activado',E(`(()=>{localStorage.setItem('hoysumo_push',JSON.stringify({off:['agua','sueno'],sup:false}));S=norm({});const h=avisosCard();localStorage.removeItem('hoysumo_push');const t=(h.match(/type="time"/g)||[]).length;return (h.match(/class="sw" role="switch" data-act-change="pushopt"/g)||[]).length===5&&(h.match(/class="sw" role="switch" data-act-change="pushopt"[^>]* checked/g)||[]).length===2&&t===2&&!h.includes('rtime" data-k="agua1"')&&!h.includes('rtime" data-k="sueno"')&&!h.includes('rtime" data-k="manana"')&&h.includes('rtime" data-k="peso"')&&h.includes('rtime" data-k="comida"')})()`));
+ t('avisos: con todos activos salen las 9 horas y sin la casilla antigua',E(`(()=>{localStorage.removeItem('hoysumo_push');S=norm({});const h=avisosCard();return (h.match(/type="time"/g)||[]).length===9&&!h.includes('type="checkbox" data-act-change="pushopt"')&&h.includes('class="swr"')})()`));
+ t('sugerencias: el nombre quita símbolos y espacios dobles',E(`(()=>{const n=fbName('  Ana   <b>María</b>  ');return n==='Ana b María /b'&&!n.includes('<')&&!n.includes('>')&&!n.includes('  ')})()`));
+ t('sugerencias: el nombre se limita a 40 letras y vacío queda vacío',E(`fbName('x'.repeat(80)).length===40&&fbName('   ')===''&&fbName(null)===''&&fbName(undefined)===''&&fbName('Ñandú Peña')==='Ñandú Peña'`));
+ t('sugerencias: sin nombre el envío es anónimo y con nombre lo lleva',E(`(()=>{const a=fbBody('Hola mundo','','ios'),b=fbBody('Hola mundo','  Gonza ','android');return !('name' in a)&&a.msg==='Hola mundo'&&a.plat==='ios'&&b.name==='Gonza'&&b.plat==='android'})()`));
+ t('sugerencias: la tarjeta tiene el nombre opcional',E(`(()=>{const h=fbCard();return h.includes('id="fbname"')&&h.includes('Tu nombre (opcional)')&&h.includes('maxlength="40"')&&h.includes('es anónimo')})()`));
+ t('coach: dibujar la pestaña con una conversación larga no da error',E(`(()=>{try{S=norm({});S.chat=[];for(let i=0;i<10;i++){S.chat.push({role:'user',content:'pregunta '+i});S.chat.push({role:'assistant',content:'respuesta '+i})}tab='hoy';render();tab='coach';render();const h=document.getElementById('app').innerHTML;tab='hoy';render();return h.includes('class="msgs"')&&h.includes('respuesta 9')}finally{tab='hoy';S=norm({})}})()`));
+ t('sugerencias: tras enviar se vacía el cuadro de texto (selector con #)',E(`(()=>{const s=String(A.fbsend);return s.includes("$('#fbmsg')")&&!s.includes("$('fbmsg')")})()`));
  // hm
  t('hm: 419,6 min = 7h 00m',E(`hm(419.6)`)==='7h 00m');
  out.textContent=L.join('\n')+`\n\n${ok} correctos · ${bad} fallos`;out.style.color=bad?'#c00':'#080'};
