@@ -1268,7 +1268,7 @@ const GBASE='https://generativelanguage.googleapis.com/v1beta/models/';
 const aiNeed=()=>{toast(cloudLoad().at?'Activa el Coach para usarlo 🙌':'Crea tu cuenta gratis para usar el Coach 🙌');tab='coach';render()};
 function aiEnable(){
   if(!cloudLoad().at){tab='datos';grpOpen.cuenta=true;render();toast('Primero crea tu cuenta gratis');return}
-  S.ai.srv=true;S.ai.cp='srv';S.ai.vp='srv';save();render();toast('Coach activado ✓')}
+  S.ai.srv=true;S.ai.cp='srv';S.ai.vp='srv';try{localStorage.setItem('hoysumo_coach_ok',new Date().toISOString().slice(0,10))}catch(_){}save();render();toast('Coach activado ✓')}
 async function srvAi(kind,req,signal){
   const tk=await cToken();
   const r=await fetch(CLOUD.url+'/functions/v1/coach-ai',{method:'POST',signal,redirect:'error',headers:{apikey:CLOUD.key,Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify({kind,req})});
@@ -1453,7 +1453,7 @@ const setChatBusy=b=>{const s=$('#csend');if(s)s.textContent=b?'■':'↑'};
 V.coach=()=>{
   const ready=aiReady('c'),msgs=S.chat.map((m,i)=>`<div class="msg ${m.role==='user'?'u':'a'}"${i===S.chat.length-1&&m.role==='assistant'?' id="lastmsg"':''}>${fmtMsg(m.content)||'…'}</div>`).join('');
   const chips=!S.chat.length?`<div class="chips" style="margin-top:8px">${CHIPS.map((c,i)=>`<button class="chip" data-act="cchip" data-i="${i}">${esc(c)}</button>`).join('')}</div>`:'';
-  const note=!ready?(cloudLoad().at?`<div class="card"><h2>Activa tu Coach 🙌</h2><div class="sub" style="margin:0 0 10px">Tu entrenador de salud, gratis. Responde con tus datos y te propone cambios que tú confirmas.</div><div class="sub" style="margin:0 0 10px;font-size:13px">Al activarlo, tus preguntas y un resumen de tus datos de salud se envían a Google (Gemini). Más en Términos y privacidad.</div><button class="full" data-act="aion">Activar el Coach</button></div>`:`<div class="card"><h2>Tu Coach te espera 🙌</h2><div class="sub" style="margin:0 0 10px">Crea tu cuenta gratis y actívalo. Solo tarda un minuto.</div><button class="full" data-act="aigo">Crear mi cuenta</button></div>`):'';
+  const note=!ready?(cloudLoad().at?`<div class="card"><h2>Activa tu Coach 🙌</h2><div class="sub" style="margin:0 0 10px">Tu entrenador de salud, gratis. Responde con tus datos y te propone cambios que tú confirmas.</div><div class="sub" style="margin:0 0 10px;font-size:13px">Para responderte, el Coach envía a Google (Gemini), a través de nuestro servidor, tus preguntas, un resumen de tus datos de salud y de tu perfil, y las fotos que analices. No enviamos tu correo. Puedes desactivarlo cuando quieras en Ajustes.</div><button class="full" data-act="aion">Acepto y activar el Coach</button><button class="ghost full" data-act="legalopen">Leer términos y privacidad</button></div>`:`<div class="card"><h2>Tu Coach te espera 🙌</h2><div class="sub" style="margin:0 0 10px">Crea tu cuenta gratis y actívalo. Solo tarda un minuto.</div><button class="full" data-act="aigo">Crear mi cuenta</button></div>`):'';
   const nameCard=S.coachName?'':`<div class="card"><h2>¿Cómo quieres llamar a tu coach?</h2><div class="sub" style="margin:0 0 8px">Ponle el nombre que quieras. Lo usará para hablarte.</div><input id="cname" maxlength="20" placeholder="Por ejemplo: Leo" autocomplete="off"><div class="row" style="margin-top:10px;gap:8px"><button class="pri" data-act="csavename" style="margin-top:0">Guardar</button><button class="sm ghost" data-act="cskipname">Dejarlo como «Coach»</button></div></div>`;
   return`<h1 class="hcoach"><svg role="img" aria-label="HOYsumo" viewBox="0 0 100 100"><use href="logo-icono.svg#icono"/></svg>${esc(S.coachName||'Coach')}</h1><div class="sub">Tu coach de salud: directo y sin rodeos. Usa tus datos de HOYsumo. No sustituye a un médico.</div>${nameCard}${note}<div class="msgs">${msgs}</div>${propCard()}${chips}${S.chat.length?'<button class="sm ghost" data-act="cclear" style="margin-top:12px">Borrar conversación</button>':''}${S.coachName?'<button class="sm ghost" data-act="crename" style="margin-top:12px">Cambiar nombre del coach</button>':''}<div style="height:90px"></div>`};
 
@@ -1554,6 +1554,7 @@ function calcPlan(p){
   const base={sed:1.2,light:1.3,mod:1.4}[p.activity]||1.2,pal=base+Math.min(.35,(p.daysWeek||0)*.05),tdee=bmr*pal;
   const bmi=w/((h/100)**2),minK=p.sex==='f'?1200:1500;let kcal=tdee,rate=0;
   if(age<18){notes.push('Eres menor de 18 años: te muestro tu gasto estimado, pero no recomiendo déficits ni superávits sin un profesional.')}
+  else if(p.goal==='lose'&&bmi<18.5){notes.push('Tu IMC actual ya está en el límite bajo: no recomiendo perder peso. Te muestro tu gasto estimado.')}
   else if(p.goal==='lose'){
     const wk=p.paceV!=null?.25+.5*p.paceV:({soft:.25,normal:.5,fast:.75}[p.pace]||.5);rate=Math.min(wk,w*.01);let def=Math.min(rate*7700/7,tdee*.25);
     const floor=Math.max(minK,bmr);kcal=Math.max(tdee-def,floor);if(tdee-def<floor)notes.push('He subido un poco las calorías para no bajar de un mínimo seguro.');
@@ -1632,6 +1633,7 @@ function obValid(id){const d=ob.d,Y=new Date().getFullYear();id=id||obId();
   if(id==='height'){const h=num(d.height);if(!h||h<120||h>230)return'Altura no válida (en cm)'}
   if(id==='weight'){const w=num(d.weight);if(!w||w<30||w>300)return'Peso no válido (en kg)'}
   if(id==='target'&&String(d.targetKg).trim()!==''&&(num(d.targetKg)==null||num(d.targetKg)<30||num(d.targetKg)>300))return'Peso objetivo no válido';
+  if(id==='target'&&d.goal==='lose'&&num(d.targetKg)&&num(d.height)&&num(d.targetKg)/((num(d.height)/100)**2)<18.5)return'Ese peso objetivo queda por debajo de un IMC saludable (18,5). Elige uno más alto.';
   if(id==='act'&&!d.activity)return'Elige tu actividad diaria';
   if(id==='days'&&d.daysWeek==='')return'Elige cuántos días entrenas';
   if(id==='sports'&&!d.sports.length)return'Elige al menos un deporte (o «Otro»)';
@@ -2274,7 +2276,7 @@ cysum:async()=>{const a=cycAnalysis(),s=a.s,c=S.cycle,L=['Resumen de ciclo · HO
  gtest:()=>checkGoogle(),
  gactivate:()=>checkGoogle('both'),
  pcactivate:()=>checkComputer(true),
- aioff:()=>{S.ai.vp=S.ai.cp='none';save();render()},
+ aioff:()=>{S.ai.vp=S.ai.cp='none';try{localStorage.removeItem('hoysumo_coach_ok')}catch(_){}save();render()},
  aisettings:()=>{tab='datos';grpOpen.cuenta=true;render();$('#aiSettings').scrollIntoView()},
  fmode:e=>{fMode=e.dataset.v;render()},
  fday:e=>{foodDate=addDays(foodDate,+e.dataset.v);render()},
