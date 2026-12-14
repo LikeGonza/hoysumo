@@ -374,7 +374,7 @@ function cycMark(c,date,t,s){
   const last=c.periods[c.periods.length-1].start,ovu=Math.max(s.plen+3,s.len-14);
   for(let k=0;k<3;k++){const b=addDays(last,s.len*k);if(k>=1&&date>=b&&date<=addDays(b,s.plen-1))return'pp';if(date>=addDays(b,ovu-6)&&date<=addDays(b,ovu))return'f'}
   return''}
-const cycNext=i=>i.late>=35?'Hace mucho que no apuntas un periodo. Si se te pasó, añádelo con su fecha.':i.late>0?'Retraso de '+i.late+(i.late===1?' día':' días')+' respecto a lo previsto.':i.toNext===0?'Hoy sería el día previsto del próximo periodo.':'Próximo periodo previsto: en '+i.toNext+(i.toNext===1?' día':' días')+' ('+new Date(i.next+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'short'})+').';
+const cycNext=i=>i.late>=35?'Hace mucho que no apuntas un periodo. Si se te pasó, añádelo con su fecha.':i.late>0?'<span>Retraso de '+i.late+(i.late===1?' día':' días')+' respecto a lo previsto.</span>':i.toNext===0?'Hoy sería el día previsto del próximo periodo.':'<span>Próximo periodo previsto: en '+i.toNext+(i.toNext===1?' día':' días')+' (</span><span>'+new Date(i.next+'T12:00:00').toLocaleDateString(LOC(),{day:'numeric',month:'short'})+'</span>).';
 function norm(d){d=(d&&typeof d==='object'&&!Array.isArray(d))?d:{};
   const ok=x=>x&&typeof x==='object',arr=k=>Array.isArray(d[k])?d[k]:[],obj=k=>ok(d[k])&&!Array.isArray(d[k])?d[k]:{};
   return{...d,v:1,created:typeof d.created==='string'?d.created:new Date().toISOString(),
@@ -895,7 +895,7 @@ function cycInsights(a){const o=[],s=a.s,t=today(),i=cycInfo(S.cycle,t),add=(k,x
 function cycCoachLine(){const c=S.cycle;if(!c||!c.on||!c.coach)return'';const t=today(),i=cycInfo(c,t);if(!i)return'Ciclo menstrual (la usuaria lo comparte): aún no ha apuntado ningún periodo.';
   const rec=Object.entries(c.days).filter(([d])=>d>=addDays(t,-6)&&d<=t),sy={};rec.forEach(([d,e])=>(e.sym||[]).forEach(k=>sy[k]=(sy[k]||0)+1));
   const sn=Object.entries(sy).sort((x,y)=>y[1]-x[1]).slice(0,4).map(([k])=>(CY_SYMS.find(x=>x[0]===k)||[0,'',k])[2]).join(', '),ins=cycInsights(cycAnalysis()).slice(0,3).map(x=>x.t).join(' ');
-  return('Ciclo menstrual (la usuaria lo comparte): día '+i.day+', '+CY_PHN[i.phase]+'; ciclo medio '+i.s.len+' días (±'+i.s.vari+'), periodo medio '+i.s.plen+' días; '+cycNext(i)+(sn?' Síntomas de los últimos 7 días: '+sn+'.':'')+(ins?' Observaciones de la app: '+ins:'')).slice(0,900)}
+  return('Ciclo menstrual (la usuaria lo comparte): día '+i.day+', '+CY_PHN[i.phase]+'; ciclo medio '+i.s.len+' días (±'+i.s.vari+'), periodo medio '+i.s.plen+' días; '+cycNext(i).replace(/<[^>]+>/g,'')+(sn?' Síntomas de los últimos 7 días: '+sn+'.':'')+(ins?' Observaciones de la app: '+ins:'')).slice(0,900)}
 // Temperatura basal: subida sostenida (3 días por encima de los 6 anteriores, el tercero ≥0,2 °C sobre su máximo). Estimación orientativa.
 function cycTemps(n){const t=today(),lo=addDays(t,-(n||60)),o=[];for(const[k,v]of Object.entries(S.cycle.days))if(v&&v.temp!=null&&k>=lo&&k<=t)o.push({date:k,temp:v.temp});return o.sort((a,b)=>a.date<b.date?-1:1)}
 function cycOvu(a){for(let i=6;i+2<a.length;i++){const prev=a.slice(i-6,i),mx=Math.max(...prev.map(x=>x.temp));
@@ -1902,11 +1902,11 @@ function parseCSV(t){t=t.replace(/^\uFEFF/,'');const first=t.split(/\r?\n/)[0]||
   if(c!==''||r.length){r.push(c);rows.push(r)}return rows}
 function importWorkoutsCSV(txt){const rows=parseCSV(txt);if(rows.length<2)throw new Error('vacío');const H=rows[0].map(h=>h.trim().toLowerCase());
   const col=(...n)=>{for(const x of n){const i=H.indexOf(x);if(i>=0)return i}return-1};
-  const cD=col('start_time','date','fecha'),cT=col('title','workout name','workout_name','nombre'),cE=col('exercise_title','exercise name','exercise','ejercicio'),cW=col('weight_kg','weight','kg','peso'),cR=col('reps','repeticiones');
+  const cD=col('start_time','date','fecha'),cT=col('title','workout name','workout_name','nombre'),cE=col('exercise_title','exercise name','exercise','ejercicio'),cW=col('weight_kg','weight_lbs','weight_lb','weight (kg)','weight (lbs)','weight (lb)','weight','kg','lbs','lb','peso'),cR=col('reps','repeticiones'),cU=col('weight unit','weight_unit','unit','unidad'),LBH=cW>=0&&/lb/.test(H[cW]);
   if(cD<0||cE<0||cR<0)throw new Error('formato');const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12,ene:1,abr:4,ago:8,dic:12};
   const dt=v=>{let m=String(v).match(/(\d{4})-(\d\d)-(\d\d)/);if(m)return m[0];m=String(v).match(/(\d{1,2})\s+([A-Za-z]{3})\w*\.?,?\s+(\d{4})/);if(m&&MON[m[2].toLowerCase()])return`${m[3]}-${pad(MON[m[2].toLowerCase()])}-${pad(+m[1])}`;return null};
   const map=new Map();let skipped=0;
-  for(const r of rows.slice(1)){const d=dt(r[cD]),ex=(r[cE]||'').trim().slice(0,60),kg=num(cW>=0?r[cW]:0)||0,reps=num(r[cR])||0;if(!d||!ex||(!kg&&!reps)){skipped++;continue}
+  for(const r of rows.slice(1)){const d=dt(r[cD]),ex=(r[cE]||'').trim().slice(0,60),kg=round1((num(cW>=0?r[cW]:0)||0)*((LBH||(cU>=0&&/lb|libra/i.test(r[cU]||'')))?0.45359237:1)),reps=num(r[cR])||0;if(!d||!ex||(!kg&&!reps)){skipped++;continue}
     const nm=((cT>=0?r[cT]:'')||'Entreno').trim().slice(0,40),k=d+'|'+nm+'|'+(cD>=0?r[cD]:''),w=map.get(k)||{id:uid(),date:d,type:'gym',sport:'gym',name:nm,exercises:[]};
     let e=w.exercises.find(x=>x.name===ex);if(!e){e={name:ex,sets:[]};w.exercises.push(e)}e.sets.push({kg,reps});map.set(k,w)}
   let add=0,dup=0;for(const w of map.values()){if(S.workouts.some(x=>x.date===w.date&&String(x.name||'')===w.name&&(x.exercises||[]).length===w.exercises.length)){dup++;continue}S.workouts.push(w);add++}
