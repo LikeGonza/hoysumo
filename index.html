@@ -386,7 +386,7 @@ function norm(d){d=(d&&typeof d==='object'&&!Array.isArray(d))?d:{};
     userName:cleanName(d.userName),
     cycle:normCycle(d.cycle),
     allergies:Array.isArray(d.allergies)?[...new Set(d.allergies.filter(a=>['gluten','lacteos','huevo','frutos_secos','cacahuete','pescado','marisco','soja','sesamo'].includes(a)))]:[],
-showWater:d.showWater===undefined?Object.values(obj('water')).some(v=>+v>0):!!d.showWater,
+burnAdd:d.burnAdd===true,showWater:d.showWater===undefined?Object.values(obj('water')).some(v=>+v>0):!!d.showWater,
     chat:arr('chat').filter(m=>ok(m)&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string').slice(-40),prod:obj('prod'),
     plan:d.plan&&typeof d.plan==='object'&&DATE_RE.test(d.plan.at)&&isFinite(+d.plan.seed)?{at:d.plan.at,seed:Math.max(1,Math.min(100000,Math.round(+d.plan.seed)))}:null,
     tpl:(Array.isArray(d.tpl)?d.tpl:[]).filter(t=>t&&typeof t==='object'&&typeof t.name==='string'&&Array.isArray(t.exercises)).slice(0,30).map(t=>({id:cid(t.id),name:t.name.slice(0,40),sport:spOk(t.sport)?t.sport:'gym',exercises:t.exercises.filter(e=>e&&typeof e==='object').slice(0,30).map(e=>({name:String(e.name||'').slice(0,60),sets:Array.isArray(e.sets)?e.sets.filter(x=>x&&typeof x==='object').slice(0,15).map(x=>({kg:isFinite(+x.kg)?+x.kg:0,reps:isFinite(+x.reps)?+x.reps:0})):[]}))})),
@@ -756,7 +756,7 @@ V.entreno=()=>{
     <div class="row"><div><label>Rondas</label><input inputmode="numeric" data-p="mma.rounds" value="${esc(d.mma.rounds)}"></div></div>`}
   else if(kind==='endurance'){body=`<div class="row"><div><label>Distancia (km)</label><input inputmode="decimal" data-p="dist" value="${esc(d.dist)}"></div><div><label>Pulsaciones por minuto (si lo sabes)</label><input inputmode="numeric" data-p="hr" value="${esc(d.hr)}"></div></div>`}
   const hdet=w=>{const sp=wSport(w),k=sp.k;return k==='strength'?`${(w.exercises||[]).length} ejercicios · ${setsOf(w).length} series · ${Math.round(volume(w))} kg volumen`:k==='combat'?`${w.mma?.focus||''}${w.mma?.rounds?' · '+w.mma.rounds+' rounds':''}`:k==='endurance'&&w.dist?`${r1(w.dist)} km${w.dur?' · '+(sp.id==='cycling'?r1(w.dist/(w.dur/60))+' km/h':fmtPace(w.dur/w.dist)):''}${w.hr?' · '+w.hr+' ppm':''}`:''};
-  const hist=sortD(S.workouts).reverse().slice(0,15).map(w=>`<div class="item"><div class="t"><b>${esc(w.name||wSport(w).n)}</b> <small>${wSport(w).e} ${wSport(w).n} · ${fmtDate(w.date)}</small><br><small>${[hdet(w),w.dur?w.dur+' min':'',w.rpe?'RPE '+w.rpe:''].filter(Boolean).join(' · ')}</small></div><button class="sm ghost" data-act="delw" data-id="${w.id}">✕</button></div>`).join('')||'<div class="sub">Todavía no hay entrenos.</div>';
+  const hist=sortD(S.workouts).reverse().slice(0,15).map(w=>`<div class="item"><div class="t"><b>${esc(w.name||wSport(w).n)}</b> <small>${wSport(w).e} ${wSport(w).n} · ${fmtDate(w.date)}</small><br><small>${[hdet(w),w.dur?w.dur+' min':'',burnW(w)?'≈ '+burnW(w)+' kcal':'',w.rpe?'RPE '+w.rpe:''].filter(Boolean).join(' · ')}</small></div><button class="sm ghost" data-act="delw" data-id="${w.id}">✕</button></div>`).join('')||'<div class="sub">Todavía no hay entrenos.</div>';
   const hoyR=(S.routine||[]).find(r=>r.day===diaHoy()),conSes=!!hoyR;
   return`${entSeg()}${rutinaCard()}
   ${conSes?`<details id="extra" class="extra"${extraOpen?' open':''}><summary>➕ Algo más: ejercicio extra u otro deporte</summary>`:''}<div class="card"><div class="seg">${seg}</div>
@@ -1071,7 +1071,8 @@ V.datos=()=>{
   <div class="card"><h2>Pantalla y extras</h2><div class="seg">${[['auto','Automático'],['light','Claro'],['dark','Noche']].map(([k,n])=>`<button class="${th===k?'on':''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div>
   <div class="lab" style="margin-top:14px">Funciones extra</div>
   ${extraRow('togwater','💧','Contador de agua','',S.showWater)}
-  ${extraRow('togcycle','🌸','Seguimiento del ciclo','',S.cycle.on)}</div>
+  ${extraRow('togcycle','🌸','Seguimiento del ciclo','',S.cycle.on)}
+  ${extraRow('togburn','🔥','Sumar lo que quemo al objetivo','Suma la mitad de las kcal estimadas de tus entrenos.',S.burnAdd)}</div>
   ${profCard()}
   ${profileCard()}
   ${gC()}
@@ -1149,13 +1150,13 @@ async function offSearch(q){q=q.trim();if(!q)return[];
   const r=await fetch('https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=10&fields=product_name,brands,nutriments,nutriscore_grade,nova_group,serving_quantity&search_terms='+encodeURIComponent(q),{signal:tmo(15000)}),j=await r.json();
   return(j.products||[]).map(mk).filter(x=>x.kcal!=null)}
 
-const foodCard=()=>{const T=dayTot(today()),G=S.goals,pct=Math.min(100,G.kcal?T.kcal/G.kcal*100:0);
+const foodCard=()=>{const T=dayTot(today()),G={...S.goals,kcal:kcalGoal(today())},pct=Math.min(100,G.kcal?T.kcal/G.kcal*100:0);
   return`<div class="card"><h2>Comida de hoy</h2><div class="row" style="align-items:flex-end"><div><b style="font-size:28px">${r0(T.kcal)}</b> <small style="color:var(--mut)">/ ${G.kcal} kcal</small></div><div style="text-align:right;color:var(--mut);font-size:14px">${r0(T.p)} / ${G.protein} g prot.</div></div>
   <div class="bar"><i style="width:${pct}%"></i></div><button class="full" data-act="go" data-t="comida">Registrar comida</button></div>`};
 
 V.comida=()=>segComida(fTab==='compra'?'plan':fTab)+(fTab==='compra'||fTab==='plan'?planHtml()+gO('compra','🛒','Lista de la compra')+shopHtml(true)+gC():V.comida0()+needCard());
 V.comida0=()=>{
-  const T=dayTot(foodDate),G=S.goals,pct=Math.min(100,G.kcal?T.kcal/G.kcal*100:0),left=G.kcal-T.kcal,dt=tot(fd.items);
+  const T=dayTot(foodDate),G={...S.goals,kcal:kcalGoal(foodDate)},pct=Math.min(100,G.kcal?T.kcal/G.kcal*100:0),left=G.kcal-T.kcal,dt=tot(fd.items);
   const cnt={};S.food.filter(m=>m.date>=addDays(today(),-60)).forEach(m=>m.items.forEach(i=>{const k=i.name.toLowerCase();cnt[k]=cnt[k]||{n:0,i};cnt[k].n++;cnt[k].i=i}));
   recents=Object.values(cnt).sort((a,b)=>b.n-a.n).slice(0,8).map(x=>x.i);
   const modes=[['foto','📷 Foto del plato'],['buscar','🔎 Buscar o escanear producto'],['manual','✏️ Escribir yo']].map(([k,n])=>`<button class="${fMode===k?'on':''}" data-act="fmode" data-v="${k}">${n}</button>`).join('');
@@ -1177,7 +1178,7 @@ V.comida0=()=>{
   ${dayNav()}
   <div class="card"><div class="row" style="align-items:flex-end"><div><b style="font-size:30px">${r0(T.kcal)}</b> <small style="color:var(--mut)">/ ${G.kcal} kcal</small></div><div style="text-align:right;font-size:14px;color:${left<0?'var(--bad)':'var(--mut)'}">${left>=0?r0(left)+' restantes':r0(-left)+' de más'}</div></div>
   <div class="bar"><i style="width:${pct}%;${left<0?'background:var(--bad)':''}"></i></div>
-  <div class="stats" style="margin-top:12px"><div class="stat"><b>${r0(T.p)}</b><small>prot / ${G.protein} g</small></div><div class="stat"><b>${r0(T.c)}</b><small>carb g</small></div><div class="stat"><b>${r0(T.f)}</b><small>grasa g</small></div></div></div>
+  ${burnAdd(foodDate)>0?'<div class="sub" style="margin:8px 0 0;font-size:13px">🔥 Incluye lo que quemaste entrenando</div>':''}<div class="stats" style="margin-top:12px"><div class="stat"><b>${r0(T.p)}</b><small>prot / ${G.protein} g</small></div><div class="stat"><b>${r0(T.c)}</b><small>carb g</small></div><div class="stat"><b>${r0(T.f)}</b><small>grasa g</small></div></div></div>
   <div class="card"><h2>Añadir</h2><div class="seg">${modes}</div><div style="margin-top:12px">${area}</div>${rec}</div>
   ${draft_}
   <div class="card"><h2>Registro del día</h2>${log}</div>
@@ -1230,7 +1231,7 @@ salud:'<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 
 datos:'<svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>'};
 function ring(p,col,val,lab){const C=2*Math.PI*18,d=Math.min(1,Math.max(0,p||0))*C;return`<div class="rg"><div class="rw"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="rt"/><circle cx="22" cy="22" r="18" class="rp" style="stroke:${col};stroke-dasharray:${d.toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 22 22)"/></svg><b>${val}</b></div><small>${lab}</small></div>`}
 function ringsCard(){const t=today(),log=S.suppLog[t]||{},n=S.supps.length,done=S.supps.filter(x=>log[x.id]).length,
-  kc=dayTot(t).kcal,G=S.goals.kcal||1,sl=S.sleep.find(x=>x.date===t),sh=sl?sleepMins(sl)/60:0,ss=within(S.workouts,7).length;
+  kc=dayTot(t).kcal,G=kcalGoal(t)||1,sl=S.sleep.find(x=>x.date===t),sh=sl?sleepMins(sl)/60:0,ss=within(S.workouts,7).length;
   return`<div class="card"><div class="rings">${ring(n?done/n:0,'var(--ok)',n?done+'/'+n:'–','Suplementos')}${ring(kc/G,'var(--warn)',kc?r0(kc):'–','Calorías')}${ring(sh/(S.profile&&S.profile.sleepGoal||8),'var(--ac)',sl?r1(sh):'–','Sueño (h)')}${ring(ss/(S.profile&&S.profile.daysWeek>0?S.profile.daysWeek:S.profile&&S.profile.daysWeek===0?Math.max(ss,1):4),'var(--pur)',(S.profile&&S.profile.daysWeek===0)?String(ss):ss+'/'+(S.profile&&S.profile.daysWeek>0?S.profile.daysWeek:4),'Entreno 7d')}</div></div>`}
 const userName=()=>cleanName(S.userName||(S.profile&&S.profile.name)||'');
 const FRASES=["{n}, hoy suma. Un paso pequeño, pero hoy.", "{n}, no hace falta que sea perfecto: hace falta que cuente.", "{n}, las ganas llegan después de empezar, no antes.", "{n}, lo que hagas hoy es lo que notarás dentro de unos meses.", "{n}, la constancia le gana a la motivación. Aparece hoy.", "{n}, tu cuerpo te escucha: háblale bien y cuídalo mejor 💪", "{n}, un entreno corto sigue siendo un entreno.", "{n}, hoy es un buen día para sumar algo bueno.", "{n}, tu yo de dentro de seis meses te lo agradecerá.", "{n}, comer bien también es entrenar 🥗", "{n}, descansar bien es parte del plan, no una pausa.", "{n}, si hoy cuesta, hoy vale el doble.", "{n}, compárate solo con quien eras ayer.", "{n}, una buena noche de sueño hoy es un mejor entreno mañana 😴", "{n}, bebe agua, muévete y sonríe. Lo básico funciona 💧", "{n}, el progreso casi nunca se nota en un día, pero se construye en uno.", "Cada día cuenta, {n} 🔥", "Hoy te toca a ti, {n}.", "Tú puedes con esto, {n}.", "Me alegra que sigas aquí, {n} 😊", "Sigue así, {n}: lo estás haciendo mejor de lo que crees.", "Respira, {n}: vas a tu ritmo y eso está bien.", "Un día más sumando, {n} ✨", "No esperes a sentirte listo para empezar, {n}.", "Hoy suma.", "Pequeños hábitos, grandes resultados.", "El progreso se construye en los días normales.", "La mejor rutina es la que puedes mantener.", "Un mal día no borra una semana buena.", "Mide el progreso en meses, no en horas.", "Come para rendir, entrena para durar.", "Hazlo imperfecto, pero hazlo.", "Lo que repites cada día termina siendo lo que eres.", "Más sueño, mejor mañana 😴", "Moverte hoy es regalarle energía a tu yo de mañana.", "No necesitas motivación: necesitas un primer paso.", "Cuidarte no es un castigo, es un regalo.", "Empieza donde estás, con lo que tienes.", "Descansar también es avanzar.", "La disciplina es hacerlo incluso cuando no apetece.", "Cada comida es una nueva oportunidad de cuidarte 🍽️", "Tu cuerpo es el único lugar en el que vas a vivir siempre. Trátalo bien.", "Un poco cada día pesa más que mucho un solo día.", "Sé constante, no perfecto.", "Respira hondo. Ya has hecho lo más difícil: empezar.", "Lo importante no es la velocidad, es no parar.", "Hoy es un buen día para sentirte bien.", "Cuando dudes, camina diez minutos. Casi siempre ayuda 🚶"];
@@ -1339,7 +1340,7 @@ async function streamLines(resp,onLine){const rd=resp.body.getReader(),dec=new T
 /* ---- Coach ---- */
 function coachContext(){
   const t=today(),L=[],P7=periodStats(7),P30=periodStats(30),P90=periodStats(90),w=x=>x==null?'–':(x>0?'+':'')+r1(x);
-  L.push(`Hoy es ${t} (${new Date().toLocaleDateString('es-ES',{weekday:'long'})}).`,`Objetivos diarios: ${S.goals.kcal} kcal y ${S.goals.protein} g de proteína.`);
+  L.push(`Hoy es ${t} (${new Date().toLocaleDateString('es-ES',{weekday:'long'})}).`,`Objetivos diarios: ${S.goals.kcal} kcal y ${S.goals.protein} g de proteína.`+(S.burnAdd&&burnDay(t)?` Hoy se suman ${burnAdd(t)} kcal por el entreno (estimado).`:''));
   profileLine(L);
   {const wd=Array.from({length:7},(_,i)=>S.water[addDays(today(),-i)]||0).filter(x=>x>0);if(wd.length)L.push(`Agua: media ${r1(avg(wd)/1000)} L/día en ${wd.length} de los últimos 7 días (recomendado ${r1(waterGoal()/1000)} L).`)}
   const ws=sortD(S.weights);
@@ -1464,6 +1465,13 @@ const SPORTS=[
  {id:'yoga',n:'Yoga / Pilates',k:'other',e:'🧘'},{id:'other',n:'Otro',k:'other',e:'⭐'}];
 const sportOf=id=>SPORTS.find(x=>x.id===id)||SPORTS[SPORTS.length-1];
 const wSport=w=>sportOf(w.sport||(w.type==='gym'?'gym':w.type==='mma'?'mma':'cardio'));
+const MET={gym:4.5,calis:5,crossfit:8,mma:9,boxing:9,muaythai:9,bjj:8,running:9.8,cycling:7.5,swimming:7,walking:3.8,football:8,basket:7,padel:6,yoga:2.8,other:5};
+const bodyKg=()=>{const w=S.weights.length?sortD(S.weights).at(-1).kg:+(S.profile&&S.profile.weight);return w>=30&&w<=300?w:70};
+const wMin=w=>{if(w.dur>0)return Math.min(600,w.dur);const n=(w.exercises||[]).reduce((a,e)=>a+((e.sets||[]).length),0);return n?Math.min(120,n*3+5):0};
+const burnW=w=>{const m=wMin(w);return m?Math.round(((MET[wSport(w).id]||5)-1)*bodyKg()*m/60):0};
+const burnDay=d=>S.workouts.filter(w=>w.date===d).reduce((a,w)=>a+burnW(w),0);
+const burnAdd=d=>S.burnAdd?Math.round(burnDay(d)/2):0;
+const kcalGoal=d=>(S.goals.kcal||0)+burnAdd(d);
 const mySports=()=>S.profile&&Array.isArray(S.profile.sports)&&S.profile.sports.length?S.profile.sports:['gym','mma','cardio'];
 draft=newDraft();
 const sportSummary=ws=>{const c={};ws.forEach(w=>{const n=wSport(w).n;c[n]=(c[n]||0)+1});return Object.entries(c).map(([n,v])=>`${v} ${n}`).join(' · ')};
@@ -1778,7 +1786,7 @@ function weekCard(){
   ${wd.length?row('💧','Agua media',r1(avg(wd)/1000)+' L'):''}
   <button class="full" style="margin-top:10px" data-act="askweek">Pedir al Coach un análisis de mi semana</button></div>`}
 const IDEAS=[['Pechuga de pollo',110,23],['Atún al natural',116,26],['Claras de huevo',52,11],['Yogur griego 0 %',57,10],['Queso fresco batido 0 %',46,8],['Huevos',143,12.6],['Merluza',80,17],['Pavo en lonchas',105,18],['Lentejas cocidas',116,9],['Garbanzos cocidos',139,8.5]];
-function needCard(){const G=S.goals,T=dayTot(foodDate),rk=G.kcal-T.kcal,rp=G.protein-T.p;
+function needCard(){const G=S.goals,T=dayTot(foodDate),rk=kcalGoal(foodDate)-T.kcal,rp=G.protein-T.p;
   if(!(G.kcal>0)||!(G.protein>0))return'';
   if(rp<=5||rk<=50)return`<div class="card"><h2>${foodDate===today()?'Te falta hoy':'Te faltó ese día'}</h2><div class="sub" style="margin:0">¡Proteína del día cubierta! ${rk>150?`Te quedan ~${r0(rk)} kcal: prioriza verdura, fruta o hidratos según lo que entrenes.`:'Ya has cubierto también las calorías.'}</div></div>`;
   const opts=IDEAS.map(([n,k,p])=>{let g=rp/p*100;if(rk>0)g=Math.min(g,rk/k*100);g=Math.min(250,Math.round(g/10)*10);return{n,g,k:g*k/100,p:g*p/100}}).filter(o=>o.g>=30&&o.p>=Math.min(rp,10)*.6).sort((a,b)=>b.p/Math.max(b.k,1)-a.p/Math.max(a.k,1)).slice(0,4);
@@ -2159,6 +2167,7 @@ Object.assign(A,{
    catch(_){toast('No se pudo enviar. Inténtalo de nuevo')}finally{fbBusy=false}},
  retimes:()=>{S.remind={};save();pushResync();toast('Horas restablecidas');render()},
  togwater:()=>{S.showWater=!S.showWater;save();render()},
+ togburn:()=>{S.burnAdd=!S.burnAdd;save();render()},
  water:e=>{const t=today();S.water[t]=Math.max(0,Math.min(10000,(S.water[t]||0)+(+e.dataset.d)));save();render()},
  ftab:e=>{const v=e.dataset.v;if(v==='supl')tab='supl';else{fTab=v;tab='comida'}render();window.scrollTo(0,0)},
  ...shopActs,...planActs,
