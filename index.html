@@ -673,8 +673,8 @@ function entRecs(st,pr){
   if(pr>0)R.push({e:'🏆',t:'Has batido '+pr+' marca'+s(pr)+' en 2 semanas. ¡Sigue así!'});
   if(!R.length)R.push({e:'💪',t:'Todo en orden. Sigue con tu ritmo y apunta cada entreno.'});
   return R.slice(0,4)}
-const ENT_SUB={reg:'Apunta lo que has entrenado hoy.',ana:'Cómo vas: constancia, volumen y récords.',rut:'Tu semana de entrenos.'};
-const entSeg=()=>`<div class="seg" style="margin:9px 46px 12px 0">${[['reg','🏋️ Registro'],['ana','📈 Análisis'],['rut','📋 Rutina']].map(([k,n])=>`<button aria-pressed="${eTab===k}" class="${eTab===k?'on':''}" data-act="etab" data-v="${k}">${n}</button>`).join('')}</div><h1>Entreno</h1><div class="sub">${ENT_SUB[eTab]||ENT_SUB.reg}</div>`;
+const ENT_SUB={reg:'',ana:'Cómo vas: constancia, volumen y récords.',rut:'Tu semana de entrenos.'};
+const entSeg=()=>`<div class="seg" style="margin:9px 46px 12px 0">${[['reg','🏋️ Registro'],['ana','📈 Análisis'],['rut','📋 Rutina']].map(([k,n])=>`<button aria-pressed="${eTab===k}" class="${eTab===k?'on':''}" data-act="etab" data-v="${k}">${n}</button>`).join('')}</div><h1>Entreno</h1>${ENT_SUB[eTab]?`<div class="sub">${ENT_SUB[eTab]}</div>`:''}`;
 function anaCard(){
   if(!S.workouts.length)return`<div class="card"><h2>📈 Tu análisis</h2><div class="sub" style="margin:0">Aquí verás tu constancia, la duración de tus entrenos y recomendaciones. Empieza apuntando tu primer entreno.</div><button class="pri full" data-act="etab" data-v="reg" style="margin-top:10px">Ir a Registro</button></div>`;
   const t=today(),goal=((S.profile&&S.profile.trainDays)||[]).length||(S.routine||[]).length||3,st=entStats(S.workouts,goal,t,S.sleep);
@@ -705,7 +705,7 @@ const rutinaCard=()=>{const R=S.routine||[];
   if(!R.length)return`<div class="card"><h2>Tu rutina semanal</h2><div class="sub" style="margin:0 0 8px">Crea la tuya o pídele una al Coach según tu objetivo, tu nivel y tus días.</div><div class="row"><button class="pri" data-act="etab" data-v="rut">✍️ Crear la mía</button><button data-act="askroutine">🤖 Con el Coach</button></div></div>`;
   const hoy=R.find(r=>r.day===diaHoy());
   const sem=`<details style="margin-top:8px"><summary>Ver mi semana</summary>${R.map(r=>{const s=sportOf(r.sport);return`<div class="item"><div class="t"><b>${DIAS[r.day-1]} · ${esc(r.name)}</b> <small>${s.e} ${s.n}</small>${r.exercises.length?`<br><small>${r.exercises.map(e=>esc(e.name)).join(' · ')}</small>`:''}</div></div>`}).join('')}<button class="sm" data-act="etab" data-v="rut" style="margin-top:8px">✏️ Editar mi rutina</button></details>`;
-  if(!hoy)return`<div class="card"><h2>Hoy toca descansar 😌</h2><div class="sub" style="margin:0">Recuperar también es entrenar.</div>${sem}</div>`;
+  if(!hoy)return`<div class="card"><h2>Hoy toca descansar 😌</h2>${sem}</div>`;
   if((S.skips||[]).includes(today()))return`<div class="card"><h2>Hoy descansas 😌</h2><div class="sub" style="margin:0 0 8px">Anotado. Mañana seguimos.</div><button class="sm ghost" data-act="sesunskip">Deshacer</button>${sem}</div>`;
   if(S.workouts.some(w=>w.date===today()&&w.name===hoy.name))return`<div class="card"><h2>Hoy: ${esc(hoy.name)} ✅</h2><div class="sub" style="margin:0">Entreno guardado. ¡Buen trabajo!</div>${sem}</div>`;
   const sp=sportOf(hoy.sport);
@@ -791,7 +791,7 @@ V.cuerpo=()=>{
   const list=sortD(S.weights).reverse().slice(0,12).map(w=>`<div class="item"><div class="t"><b>${wShow(w.kg)} ${uW()}</b> <small>${fmtDate(w.date)}${w.waist?` · cintura ${r1(w.waist)} cm`:''}${w.bf?` · ${r1(w.bf)}% grasa`:''}</small></div><button class="sm ghost" data-act="delwt" data-id="${w.id}">✕</button></div>`).join('')||'<div class="sub">Sin registros.</div>';
   const last=ws.at(-1);
   const st=last?`<div class="stats"><div class="stat"><b>${wShow(last.kg)}</b><small>último (${uW()})</small></div><div class="stat"><b>${wShow(last.ma)}</b><small>media 7d (${uW()})</small></div><div class="stat"><b>${wD(ws[0].ma-last.ma>0?-(ws[0].ma-last.ma):last.ma-ws[0].ma)}</b><small>cambio 60d (${uW()})</small></div></div>`:'';
-  return`${segCuerpo()}<h1>Mi peso</h1><div class="sub">Apunta tu peso cuando quieras (mejor por la mañana). El peso sube y baja cada día, por eso miro la media de los últimos 7 días.</div>
+  return`${segCuerpo()}<h1>Mi peso</h1><div class="sub">Mejor por la mañana. Miro la media de 7 días.</div>
   ${weightVerdict()}
   <div class="card"><h2>Nuevo registro</h2><div class="row"><div><label>Fecha</label><input type="date" id="wd" value="${today()}"></div><div><label>Peso (${uW()})</label><input id="wk" inputmode="decimal"></div></div>
   <div class="row" style="align-items:flex-end"><div><label for="ww">Cintura (cm)</label><input id="ww" inputmode="decimal" placeholder="Opcional"></div><div><label for="wb">% de grasa</label><input id="wb" inputmode="decimal" placeholder="Opcional"></div></div>
@@ -805,7 +805,7 @@ V.salud=()=>{
   const sl=sortD(S.sleep).reverse().slice(0,8);const l7=within(S.sleep,7);
   const m=l7.length?avg(l7.map(sleepMins)):null,v=l7.length>2?sd(l7.map(bedNorm)):null;
   const ex=S.sleep.find(x=>x.date===today());
-  return`${segCuerpo()}<h1>Sueño</h1><div class="sub">Anota a qué hora te acuestas y te levantas.</div>
+  return`${segCuerpo()}<h1>Sueño</h1>
   <div class="card"><h2>Sueño</h2><div class="row"><div><label>Día en que te despertaste</label><input type="date" id="sd" value="${today()}"></div></div>
   <div class="row"><div><label>Me acosté</label><input type="time" id="sb" value="${ex?.bed||'23:30'}"></div><div><label>Me levanté</label><input type="time" id="sw" value="${ex?.wake||'07:30'}"></div></div>
   <label>Cómo dormiste</label>${(q=>`<div class="rpe rev"><div class="rpev"><b id="sqv">${q}</b><span id="sqt">${sqText(q)}</span></div><input type="range" id="sq" min="1" max="5" step="1" value="${q}" aria-label="Cómo dormiste, de 1 a 5" data-sl="sq"><div class="rpel"><small>Mal</small><small>Genial</small></div></div>`)(ex?.q>=1&&ex?.q<=5?ex.q:4)}
@@ -815,7 +815,7 @@ V.salud=()=>{
   <div class="stats" style="margin-top:10px"><div class="stat"><b>${m?hm(m):'–'}</b><small>sueño medio de la semana</small></div><div class="stat"><b>${v!=null?'±'+Math.round(v):'–'}</b><small>variación al acostarte (min)</small></div><div class="stat"><b>${l7.length}/7</b><small>noches anotadas esta semana</small></div></div></div>`};
 V.supl=()=>{
   const sup=S.supps.map(s=>`<div class="item"><div class="t">${supEmoji(s.form)} <b>${esc(s.name)}</b> <small>${esc(s.dose||'')} · ${SLOTS.find(x=>x[0]===s.slot)[1]}</small>${/^\d+([.,]\d+)?$/.test(String(s.dose||'').trim())?'<br><small style="color:#ff9500">Falta la unidad (g, ml…). Toca ✎ para añadirla.</small>':''}</div><button class="sm ghost" data-act="supedit" data-id="${s.id}" aria-label="Editar ${esc(s.name)}">✎</button><button class="sm ghost dng" data-act="delsup" data-id="${s.id}" aria-label="Quitar ${esc(s.name)}">✕</button></div>`).join('')||'<div class="sub">Sin suplementos todavía.</div>';
-  return`${segComida('supl')}<h1>Suplementos</h1><div class="sub">Lo que tomas y los avisos para no olvidarlo.</div>
+  return`${segComida('supl')}<h1>Suplementos</h1>
   <div class="card"><h2>Suplementos</h2>${sup}
   <label>${supD.edit?'Editar suplemento':'Nuevo suplemento'}</label><input id="sn" placeholder="Nombre (ej. Creatina)">
   <div class="lab">¿Qué es?</div><div class="chips">${SUP_FORMS.map(f=>`<button class="chip ${supD.form===f[0]?'on':''}" data-act="supform" data-v="${f[0]}">${f[1]} ${f[2]}</button>`).join('')}</div>
@@ -823,7 +823,6 @@ V.supl=()=>{
   <div class="lab">¿Cuándo?</div><select id="ss">${SLOTS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select>
   <button class="pri full" style="margin-top:12px" data-act="addsup">${supD.edit?'Guardar cambios':'+ Añadir'}</button>${supD.edit?'<button class="ghost full" data-act="supcancel">Cancelar</button>':''}</div>
   <div class="card"><label class="swr"><span class="swt"><b>🔔 Avisos de suplementos</b></span><input type="checkbox" class="sw" role="switch" data-act-change="pushopt" data-k="sup"${pushCfg().sup!==false?' checked':''} aria-label="Avisos de suplementos"></label>${pushCfg().sup===false?'':`
-  <div class="sub" style="margin:8px 0 6px">Elige la hora de cada toma y te llega un aviso al móvil, aunque la app esté cerrada.</div>
   ${SLOTS.map(([k,n])=>`<div class="item"><div class="t">${n}<br><small>${S.supps.filter(x=>x.slot===k).map(x=>esc(x.name)).join(', ')||'Sin suplementos'}</small></div><input type="time" style="width:120px;flex:none" data-act-change="rtime" data-k="${k}" value="${remTimes()[k]}"></div>`).join('')}
   ${pushBtn()}
   <div class="sub" style="margin-top:8px;font-size:13px">Si cambias horas o suplementos, los avisos se actualizan solos. El aviso dice lo que toca tomar («Creatina 5 g»), así que el servidor guarda esos nombres solo para escribirlo. Tu historial y el resto de datos no salen del móvil.</div>`}</div>`};
