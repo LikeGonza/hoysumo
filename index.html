@@ -872,7 +872,7 @@ let cyM=today().slice(0,7),cyDay=today();
 const cyShort=d=>new Date(d+'T12:00:00').toLocaleDateString(LOC(),{day:'numeric',month:'short'});
 const cycleCard=()=>{const c=S.cycle,t=today(),i=cycInfo(c,t),open=c.periods.filter(p=>!p.end&&dd(p.start,t)<=14).pop();
   if(!c.periods.length)return'<div class="card"><h2>Ciclo</h2><div class="sub" style="margin:0 0 10px">¿Cuándo empezó tu último periodo?</div><div class="row" style="align-items:stretch"><button class="pri" data-act="cystart" data-d="'+t+'">Hoy</button><button data-act="cystart" data-d="'+addDays(t,-1)+'">Ayer</button><button data-act="go" data-t="ciclo">Otro día</button></div></div>';
-  const body=i?'<div class="cyl">Día '+i.day+'</div><div>'+CY_PH[i.phase]+'</div><div class="sub">'+cycNext(i)+'</div>':'';
+  const body=i?'<div class="cyl"><span>Día</span> '+i.day+'</div><div>'+CY_PH[i.phase]+'</div><div class="sub">'+cycNext(i)+'</div>':'';
   return'<div class="card"><h2>Ciclo</h2>'+body+'<div class="row" style="margin-top:10px">'+(open?'<button class="pri" data-act="cyend" data-d="'+t+'">✅ Ha terminado</button>':'<button class="pri" data-act="cystart" data-d="'+t+'">🩸 Apuntar periodo</button>')+'<button data-act="go" data-t="ciclo">Abrir ciclo</button></div></div>'};
 let cyTab='hoy';
 const PHN={menstruación:'la menstruación',folicular:'la fase folicular',fértil:'la ventana fértil',lútea:'la fase lútea'},CY_PHN={menstruación:'menstruación',folicular:'fase folicular',fértil:'ventana fértil estimada',lútea:'fase lútea'};
@@ -953,7 +953,7 @@ V.ciclo=()=>{const c=S.cycle,t=today(),i=cycInfo(c,t),s=cycStats(c),open=c.perio
   const tabs=[['hoy','Hoy'],['cal','Calendario'],['ana','Análisis'],['aju','Ajustes']].map(([k,n])=>'<button class="chip '+(cyTab===k?'on':'')+'" data-act="cytab" data-v="'+k+'">'+n+'</button>').join('');
   let body='';
   if(cyTab==='hoy'){
-    const hoy=i?'<div class="cyl">Día '+i.day+'</div><div>'+CY_PH[i.phase]+'</div><div class="sub">'+cycNext(i)+(s.n<2&&!s.man?' Calculo con ciclos de 28 días; afinará cuando apuntes más periodos.':'')+'</div>':'<div class="sub">Aún no hay ningún periodo. Apunta el primer día del último y empiezo a calcular.</div>';
+    const hoy=i?'<div class="cyl"><span>Día</span> '+i.day+'</div><div>'+CY_PH[i.phase]+'</div><div class="sub">'+cycNext(i)+(s.n<2&&!s.man?' Calculo con ciclos de 28 días; afinará cuando apuntes más periodos.':'')+'</div>':'<div class="sub">Aún no hay ningún periodo. Apunta el primer día del último y empiezo a calcular.</div>';
     body='<div class="card"><h2>Tu ciclo hoy</h2>'+hoy+'</div>'
     +'<div class="card"><h2>Registrar periodo</h2><label>Primer día</label><input id="cyd" type="date" max="'+t+'" value="'+t+'"><button class="pri full" style="margin-top:8px" data-act="cystart">🩸 Me ha venido</button>'
     +(open?'<label>Último día</label><input id="cye" type="date" min="'+open.start+'" max="'+t+'" value="'+t+'"><button class="full" style="margin-top:8px" data-act="cyend">✅ Ha terminado</button>':'')+'</div>'
@@ -967,14 +967,14 @@ V.ciclo=()=>{const c=S.cycle,t=today(),i=cycInfo(c,t),s=cycStats(c),open=c.perio
     +'<div class="cyg">'+['L','M','X','J','V','S','D'].map(x=>'<div class="cyw">'+x+'</div>').join('')+cells+'</div><div class="cyleg"><span class="a">Periodo</span><span class="b">Previsto</span><span class="c">Fértil (estimado)</span></div><div class="sub" style="margin-top:8px">Toca un día para ver o apuntar cómo estabas.</div></div>'+cyDayCard()
   }else if(cyTab==='ana'){
     const a=cycAnalysis(),ins=cycInsights(a),has=a.lens.length>0,ic={ok:'✅',w:'⚠️',i:'💡'};
-    const hist=c.periods.slice(-8).reverse().map(p=>'<div class="item"><div class="t"><b>'+cyShort(p.start)+(p.end?' – '+cyShort(p.end):'')+'</b> <small>'+(p.end?(dd(p.start,p.end)+1)+' días':'en curso')+'</small></div><button class="sm ghost dng" data-act="cydel" data-id="'+p.id+'" aria-label="Quitar periodo">✕</button></div>').join('')||'<div class="sub">Todavía no hay periodos apuntados.</div>';
+    const hist=c.periods.slice(-8).reverse().map(p=>'<div class="item"><div class="t"><b>'+cyShort(p.start)+(p.end?' – '+cyShort(p.end):'')+'</b> <small>'+(p.end?(dd(p.start,p.end)+1)+' <span>días</span>':'en curso')+'</small></div><button class="sm ghost dng" data-act="cydel" data-id="'+p.id+'" aria-label="Quitar periodo">✕</button></div>').join('')||'<div class="sub">Todavía no hay periodos apuntados.</div>';
     const mx=Math.max(...a.lens.slice(-10),1),bars=a.cycles.slice(-10).map(x=>'<div class="cyb"><b>'+x.len+'</b><i class="'+(Math.abs(x.len-s.autoLen)>4?'o':'')+'" style="height:'+Math.max(12,Math.round(x.len/mx*86))+'%"></i><small>'+cyShort(x.start)+'</small></div>').join('');
     const nph=Object.entries(a.ph).filter(([k,v])=>v.days>0),f=(v,u)=>v==null?'–':r1(v)+u;
     body='<div class="card"><h2>Resumen</h2><div class="stats"><div class="stat"><b>'+(has?s.autoLen:'–')+'</b><small>ciclo medio (días)</small></div><div class="stat"><b>'+(has?a.min+'–'+a.max:'–')+'</b><small>rango</small></div><div class="stat"><b>'+(a.plen!=null?r1(a.plen):'–')+'</b><small>periodo (días)</small></div></div>'
     +'<div class="sub" style="margin-top:8px">'+(a.reg?'Regularidad: <b>'+a.reg+'</b>'+(s.vari?' (±'+s.vari+' días)':'')+'. ':'')+(i?cycNext(i):'')+'</div></div>'
     +(a.lens.length>=2?'<div class="card"><h2>Duración de tus ciclos</h2><div class="sub" style="margin:0">Días entre un periodo y el siguiente. En naranja, los que se alejan más de 4 días de tu media.</div><div class="cybars">'+bars+'</div></div>':'')
     +'<div class="card"><h2>Cómo lo veo</h2>'+ins.map(x=>'<div class="item"><div class="t">'+ic[x.k]+' '+esc(x.t)+'</div></div>').join('')+'<button class="pri full" style="margin-top:10px" data-act="cyask">🤖 Pedir al Coach que lo analice</button><div class="sub" style="margin-top:8px">Son pautas orientativas a partir de tus datos, no un diagnóstico.</div></div>'
-    +(nph.length?'<div class="card"><h2>Por fase</h2><div class="sub" style="margin:0 0 6px">Media de cada fase con lo que has apuntado. Necesito varios días para que salga.</div>'+nph.map(([k,v])=>'<div class="item"><div class="t"><b>'+CY_PH[k]+'</b><br><small>Dolor '+f(v.pain,'/3')+' · energía '+f(v.energy,'/5')+' · ánimo '+f(v.mood,'/5')+' · sueño '+f(v.sleep,' h')+' · entrenos '+f(v.week,'/sem')+(v.top.length?'<br>Síntomas: '+v.top.map(x=>(CY_SYMS.find(y=>y[0]===x[0])||[0,'',x[0]])[2].toLowerCase()+' ('+x[1]+')').join(', '):'')+'</small></div></div>').join('')+'</div>':'')
+    +(nph.length?'<div class="card"><h2>Por fase</h2><div class="sub" style="margin:0 0 6px">Media de cada fase con lo que has apuntado. Necesito varios días para que salga.</div>'+nph.map(([k,v])=>'<div class="item"><div class="t"><b>'+CY_PH[k]+'</b><br><small>Dolor '+f(v.pain,'/3')+' · energía '+f(v.energy,'/5')+' · ánimo '+f(v.mood,'/5')+' · sueño '+f(v.sleep,' h')+' · entrenos '+f(v.week,'/'+trStr('sem'))+(v.top.length?'<br>Síntomas: '+v.top.map(x=>(CY_SYMS.find(y=>y[0]===x[0])||[0,'',x[0]])[2].toLowerCase()+' ('+x[1]+')').join(', '):'')+'</small></div></div>').join('')+'</div>':'')
     +cyTempCard()+cySumCard()
     +'<div class="card"><h2>Tus ciclos</h2>'+hist+'<div class="sub" style="margin-top:10px">Si tus ciclos son muy irregulares, te duelen mucho o llevas 3 meses sin periodo, consúltalo con tu médico.</div></div>'
   }else{
@@ -1882,11 +1882,11 @@ function weekCard(){
   const wd=days.filter(d=>(S.water[d]||0)>0).map(d=>S.water[d]);
   const row=(e,t,v,tone,go)=>`<div class="item${go?' slnk':''}"${go?` data-act="go" data-t="${go}" role="button" tabindex="0"`:''}><div class="t">${e} ${t}</div><b${tone?` style="color:var(--${tone})"`:''}>${v}</b>${go?'<span class="chev" aria-hidden="true">›</span>':''}</div>`;
   return`<div class="card"><h2>Tu semana</h2>
-  ${streak()>=2?row('🔥','Racha de días registrando',streak()+' días','ok'):''}
-  ${row('🏋️','Entrenos',`${P.sessions}${goalD?' de '+goalD:''}`,goalD&&P.sessions>=goalD?'ok':'','entreno')}
+  ${streak()>=2?row('🔥','Racha de días registrando',streak()+' <span>días</span>','ok'):''}
+  ${row('🏋️','Entrenos',`${P.sessions}${goalD?' / '+goalD:''}`,goalD&&P.sessions>=goalD?'ok':'','entreno')}
   ${sm!=null?row('🌙','Sueño medio',hm(sm),S.profile&&S.profile.sleepGoal&&sm/60>=S.profile.sleepGoal-.5?'ok':sm/60<6.5?'warn':'','salud'):''}
   ${P.kcal?row('🍽️','Calorías medias al día',`${r0(P.kcal)} kcal`,'','comida'):''}
-  ${P.wkg!=null?row('⚖️','Peso',`${P.wkg>0?'+':''}${r1(P.wkg)} kg/sem`,'','cuerpo'):''}
+  ${P.wkg!=null?row('⚖️','Peso',`${P.wkg>0?'+':''}${r1(P.wkg)} kg/${trStr('sem')}`,'','cuerpo'):''}
   ${ss!=null?row('💊','Suplementos tomados',ss+' %',ss>=80?'ok':ss<50?'warn':'','supl'):''}
   ${wd.length?row('💧','Agua media',r1(avg(wd)/1000)+' L'):''}
   <button class="full" style="margin-top:10px" data-act="askweek">Pedir al Coach un análisis de mi semana</button></div>`}
@@ -2282,9 +2282,9 @@ Object.assign(A,{
  cymonth:el=>{const [y,m]=cyM.split('-').map(Number),d=new Date(y,m-1+(+el.dataset.v),1);cyM=d.getFullYear()+'-'+pad(d.getMonth()+1);render()},
  cytab:el=>{cyTab=el.dataset.v;if(cyTab==='hoy')cyDay=today();render()},
  cydisc:el=>cyTog('disc',el.dataset.v),cyovt:el=>cyTog('ovt',el.dataset.v),cysex:el=>cyTog('sex',el.dataset.v),
-cysum:async()=>{const a=cycAnalysis(),s=a.s,c=S.cycle,L=['Resumen de ciclo · HOYsumo · '+today(),'Ciclo medio: '+s.autoLen+' días'+(a.min!=null?' (de '+a.min+' a '+a.max+')':'')+(a.reg?', '+a.reg:''),'Duración del periodo: '+(a.plen!=null?r1(a.plen):s.autoPlen)+' días de media','Últimos periodos: '+c.periods.slice(-6).map(p=>p.start+(p.end?' a '+p.end:'')).join('; ')];
-   for(const[k,v]of Object.entries(a.ph)){const parts=[];if(v.top.length)parts.push('síntomas: '+v.top.map(x=>((CY_SYMS.find(y=>y[0]===x[0])||[0,'',x[0]])[2]).toLowerCase()+' ('+x[1]+')').join(', '));if(v.pain!=null)parts.push('dolor medio '+r1(v.pain)+'/3');if(parts.length)L.push(CY_PHN[k]+': '+parts.join(' · '))}
-   L.push('Datos apuntados por la persona en HOYsumo. Son orientativos.');const txt=L.join('\n');
+cysum:async()=>{const a=cycAnalysis(),s=a.s,c=S.cycle,T=trStr,D=' '+T('días'),U=s=>s.charAt(0).toUpperCase()+s.slice(1),lo=s=>LANG==='de'?s:s.toLowerCase(),L=[T('Resumen de ciclo')+' — HOYsumo — '+today(),T('Ciclo medio:')+' '+s.autoLen+D+(a.min!=null?' ('+a.min+'–'+a.max+')':'')+(a.reg?', '+T(a.reg):''),T('Duración media del periodo:')+' '+(a.plen!=null?r1(a.plen):s.autoPlen)+D,T('Últimos periodos:')+' '+c.periods.slice(-6).map(p=>p.start+(p.end?' → '+p.end:'')).join('; ')];
+   for(const[k,v]of Object.entries(a.ph)){const parts=[];if(v.top.length)parts.push(T('síntomas:')+' '+v.top.map(x=>lo(T((CY_SYMS.find(y=>y[0]===x[0])||[0,'',x[0]])[2]))+' ('+x[1]+')').join(', '));if(v.pain!=null)parts.push(T('dolor medio')+' '+r1(v.pain)+'/3');if(parts.length)L.push(U(T(CY_PHN[k]))+': '+parts.join(' · '))}
+   L.push(T('Datos apuntados por la persona en HOYsumo. Son orientativos.'));const txt=L.join('\n');
    try{await navigator.clipboard.writeText(txt);toast('Resumen copiado ✓')}catch(_){download('hoysumo-ciclo.txt',txt)}},
  cyask:()=>{if(!aiReady('c')){aiNeed();return}
    if(!S.cycle.coach){if(!confirm('Voy a compartir un resumen de tu ciclo (fase, medias y síntomas de la última semana) con el Coach. Si usas Gemini, se envía a Google junto a tu pregunta. ¿Continuar?'))return;S.cycle.coach=true;save()}
