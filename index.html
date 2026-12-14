@@ -208,7 +208,7 @@ input.sw:checked{background:var(--ok);box-shadow:none}input.sw:checked::after{tr
 .segu button,.dias .chip,.lnk{min-height:44px}.lpill{min-height:44px;display:inline-flex;align-items:center}
 h1+.card,h1+details,h1+.seg{margin-top:14px}h1+.chips{margin-top:10px}
 summary:active,.item[data-act]:active,[data-act].item:active{opacity:.6}
-.scph{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin:0 16px 10px;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;font-weight:600;cursor:pointer}.scman{display:flex;gap:8px;padding:0 16px calc(16px + env(safe-area-inset-bottom))}.scman input{flex:1;min-width:0;min-height:44px;font-size:16px;border-radius:10px;border:0;padding:0 12px}.scman button{min-height:44px;padding:0 16px}#scanov .sch{padding-bottom:10px}
+#newprod{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:60;display:flex;align-items:flex-end;justify-content:center;padding:16px}#newprod .npc{width:100%;max-width:420px;margin:0;max-height:92vh;overflow:auto}.scbig{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;height:100%;color:#fff}.scbig span{opacity:.75}.scbig b{font:700 30px/1.2 ui-monospace,Menlo,monospace;letter-spacing:2px}button.scph{border:0;width:calc(100% - 32px)}.scph{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin:0 16px 10px;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;font-weight:600;cursor:pointer}.scman{display:flex;gap:8px;padding:0 16px calc(16px + env(safe-area-inset-bottom))}.scman input{flex:1;min-width:0;min-height:44px;font-size:16px;border-radius:10px;border:0;padding:0 12px}.scman button{min-height:44px;padding:0 16px}#scanov .sch{padding-bottom:10px}
 </style>
 </head>
 <body>
@@ -1460,11 +1460,24 @@ V.coach=()=>{
 /* ---- Escáner de códigos de barras ---- */
 const loadScript=src=>new Promise((res,rej)=>{if(window.Html5Qrcode)return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('lector'));document.head.appendChild(s)});
 let scanner=null;
+async function lookupCode(code){const c=S.prod[code];if(c)return c;
+  const r=await offSearch(code),p=r[0];if(!p)return null;
+  S.prod[code]={name:p.name,...nutOf(p)};const ks=Object.keys(S.prod);if(ks.length>200)delete S.prod[ks[0]];save();return p}
+function askNewProduct(code){return new Promise(res=>{
+  const ov=document.createElement('div');ov.id='newprod';
+  ov.innerHTML=`<div class="card npc"><h2>Este código no aparece registrado</h2><div class="sub" style="margin:0 0 4px"><b>${esc(code)}</b></div><div class="sub" style="margin:0 0 10px">Guárdalo tú y la próxima vez saldrá solo. Valores por cada 100 g.</div><label for="npn">Nombre</label><input id="npn" maxlength="80" autocomplete="off" placeholder="Ej.: Jamón cocido"><div class="row" style="margin-top:8px"><div><label for="npk">kcal</label><input id="npk" inputmode="decimal"></div><div><label for="npp">Prot. g</label><input id="npp" inputmode="decimal"></div></div><div class="row" style="margin-top:8px"><div><label for="npc">Carb. g</label><input id="npc" inputmode="decimal"></div><div><label for="npf">Grasa g</label><input id="npf" inputmode="decimal"></div></div><button class="pri full" id="npok" style="margin-top:14px">Guardar y añadir</button><button class="ghost full" id="npno">Ahora no</button></div>`;
+  document.body.appendChild(ov);
+  const end=v=>{ov.remove();res(v)};
+  $('#npno').onclick=()=>end(null);
+  $('#npok').onclick=()=>{const name=($('#npn').value||'').trim().slice(0,80);if(!name)return toast('Ponle un nombre');
+    const g=id=>Math.max(0,Math.min(900,num($(id).value)||0));const p={name,kcal:g('#npk'),p:g('#npp'),c:g('#npc'),f:g('#npf')};
+    if(p.kcal<=0&&p.p+p.c+p.f<=0)return toast('Pon al menos las calorías');
+    S.prod[code]=p;const ks=Object.keys(S.prod);if(ks.length>200)delete S.prod[ks[0]];save();end(p)};
+  setTimeout(()=>{const n=$('#npn');if(n)n.focus()},50)})}
 async function handleCode(code){fMode='buscar';lastQ=code;offBusy=true;offRes=[];render();
-  try{const r=S.prod[code]?[S.prod[code]]:await offSearch(code);
-    if(r.length){const p=r[0];S.prod[code]={name:p.name,...nutOf(p)};const ks=Object.keys(S.prod);if(ks.length>200)delete S.prod[ks[0]];save();
-      fd.items.push({name:p.name,g:100,kcal:r0(p.kcal),p:round1(p.p),c:round1(p.c),f:round1(p.f),n100:nutOf(p)});if(fd.src==='manual')fd.src='off';toast('Producto añadido · ajusta los gramos')}
-    else toast('No lo encuentro. Puedes escribirlo tú')
+  try{let p=await lookupCode(code);
+    if(!p){offBusy=false;render();p=await askNewProduct(code);if(!p){toast('No aparece registrado. Puedes escribirlo tú');return}offBusy=true}
+    fd.items.push({name:p.name,g:100,kcal:r0(p.kcal),p:round1(p.p),c:round1(p.c),f:round1(p.f),n100:nutOf(p)});if(fd.src==='manual')fd.src='off';toast('Producto añadido · ajusta los gramos')
   }catch(e){toast('No pude buscar el producto. Prueba más tarde')}
   offBusy=false;render()}
 let scanBusy=false;
@@ -1472,32 +1485,43 @@ const scanSleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function scanBarcode(cb){
   if(scanBusy||document.getElementById('scanov'))return;scanBusy=true;
   try{await loadScript('html5-qrcode.min.js')}catch(e){scanBusy=false;return toast('Sin conexión: no puedo abrir el escáner')}
-  const ov=document.createElement('div');ov.id='scanov';ov.innerHTML='<div class="scbar"><b>Escanea el código de barras</b><button id="scx">Cerrar</button></div><div id="qr-reader"></div><div class="sch">Apunta al código dentro del recuadro</div><label class="scph">📷 <span>Hacer foto del código</span><input id="scpic" type="file" accept="image/*" capture="environment" hidden></label><form class="scman" id="scman"><input id="scnum" inputmode="numeric" autocomplete="off" placeholder="¿No lo lee? Escribe el número" aria-label="Número del código de barras"><button class="pri" type="submit">Buscar</button></form><div id="qr-file" style="display:none"></div>';document.body.appendChild(ov);
-  let closed=false,done=false,cur=null,hint=null;
+  const ov=document.createElement('div');ov.id='scanov';ov.innerHTML='<div class="scbar"><b>Escanea el código de barras</b><button id="scx">Cerrar</button></div><div id="qr-reader"></div><div class="sch">Apunta al código dentro del recuadro</div><button type="button" class="scph" id="scagain" style="display:none">Escanear otra vez</button><label class="scph">📷 <span>Hacer foto del código</span><input id="scpic" type="file" accept="image/*" capture="environment" hidden></label><form class="scman" id="scman"><input id="scnum" inputmode="numeric" autocomplete="off" placeholder="¿No lo lee? Escribe el número" aria-label="Número del código de barras"><button class="pri" type="submit">Buscar</button></form><div id="qr-file" style="display:none"></div>';document.body.appendChild(ov);
+  let closed=false,done=false,cur=null,hint=null,got=null,grabT=null,fileSc=null,grabBusy=false;
   const F=Html5QrcodeSupportedFormats,FM=[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.CODE_128];
   const stopCur=async()=>{const sc=cur;cur=null;if(scanner===sc)scanner=null;if(sc){try{await sc.stop()}catch(_){}try{await sc.clear()}catch(_){}}};
-  const close=async()=>{if(closed)return;closed=true;clearTimeout(hint);await stopCur();
+  const close=async()=>{if(closed)return;closed=true;clearTimeout(hint);clearInterval(grabT);await stopCur();
     ov.querySelectorAll('video').forEach(v=>{try{const s=v.srcObject;if(s&&s.getTracks)s.getTracks().forEach(x=>x.stop());v.srcObject=null}catch(_){}});
     ov.remove();await scanSleep(600);scanBusy=false};
   const fin=async code=>{if(done)return;done=true;await close();cb?cb(code):handleCode(code)};
+  const onRead=async code=>{code=String(code||'').replace(/\D/g,'');if(closed||done||got||!/^\d{6,14}$/.test(code))return;got=code;clearInterval(grabT);clearTimeout(hint);await stopCur();
+    const n=$('#scnum');if(n)n.value=code;const q=ov.querySelector('#qr-reader');if(q)q.innerHTML='<div class="scbig"><span>Código leído:</span><b>'+esc(code)+'</b></div>';
+    const h=ov.querySelector('.sch');if(h)h.textContent='Pulsa Buscar para comprobarlo.';const ag=$('#scagain');if(ag)ag.style.display='flex'};
   $('#scx').onclick=close;
   $('#scman').onsubmit=e=>{e.preventDefault();const v=($('#scnum').value||'').replace(/\D/g,'');if(!/^\d{6,14}$/.test(v))return toast('Escribe entre 6 y 14 cifras');fin(v)};
   $('#scpic').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;toast('Leyendo el código…');
-    try{const t=new Html5Qrcode('qr-file',{formatsToSupport:FM,verbose:false});const code=await t.scanFile(f,false);try{t.clear()}catch(_){}if(!code)throw 0;fin(String(code))}
+    try{const t=new Html5Qrcode('qr-file',{formatsToSupport:FM,verbose:false});const code=await t.scanFile(f,false);try{t.clear()}catch(_){}if(!code)throw 0;onRead(String(code))}
     catch(_){toast('No he podido leer el código en la foto. Prueba con más luz o escribe el número')}};
   const cfg={fps:10,qrbox:(w,h)=>({width:Math.floor(w*.94),height:Math.floor(Math.max(120,Math.min(h*.6,320)))}),videoConstraints:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}};
   const startCam=async()=>{let err=null;
     for(let i=0;i<2&&!closed;i++){
       const sc=new Html5Qrcode('qr-reader',{formatsToSupport:FM,verbose:false,experimentalFeatures:{useBarCodeDetectorIfSupported:true}});cur=sc;scanner=sc;
-      try{await sc.start({facingMode:'environment'},cfg,code=>{fin(code)},()=>{});err=null;if(closed)await stopCur();break}
+      try{await sc.start({facingMode:'environment'},cfg,code=>{onRead(code)},()=>{});err=null;if(closed)await stopCur();break}
       catch(e){err=e;try{await sc.clear()}catch(_){}if(cur===sc){cur=null;scanner=null}if(/NotAllowed|Permission|denied/i.test(String(e&&e.name||'')+' '+String(e)))break;await scanSleep(700)}}
     return err};
   const err=await startCam();
   if(err&&!closed){await close();alert(trStr(/NotAllowed|Permission|denied/i.test(String(err&&err.name||'')+' '+String(err))?'No se pudo abrir la cámara. Permite el acceso a la cámara para esta app en Ajustes de iOS, o escribe el número del código a mano.':'La cámara no ha arrancado. Ciérrala y vuelve a abrir el escáner, o escribe el número del código a mano.'));return}
   if(closed)return;
-  hint=setTimeout(()=>{const h=ov.querySelector('.sch');if(h)h.textContent='Acércate un poco, con buena luz y sin mover el móvil. O usa la foto o escribe el número.'},12000);
-  setTimeout(async()=>{if(closed||done)return;const v=ov.querySelector('video');
-    if(v&&(v.readyState<2||v.currentTime<0.2)){await stopCur();await scanSleep(500);if(!closed&&!done)await startCam()}},2500)}
+  $('#scagain').onclick=async()=>{got=null;$('#scagain').style.display='none';const q=ov.querySelector('#qr-reader');if(q)q.innerHTML='';const h=ov.querySelector('.sch');if(h)h.textContent='Apunta al código dentro del recuadro';$('#scnum').value='';const e2=await startCam();if(e2&&!closed){toast('La cámara no ha arrancado. Escribe el número del código a mano.')}else armWatch()};
+  const grab=async()=>{if(closed||done||got||grabBusy)return;const v=ov.querySelector('video');if(!v||v.readyState<2||!v.videoWidth)return;grabBusy=true;
+    try{const sw=Math.min(1280,v.videoWidth),cv=document.createElement('canvas');cv.width=sw;cv.height=Math.round(v.videoHeight*sw/v.videoWidth);cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);
+      const bl=await new Promise(r=>cv.toBlob(r,'image/jpeg',.9));if(!bl||closed||done||got)return;
+      fileSc=fileSc||new Html5Qrcode('qr-file',{formatsToSupport:FM,verbose:false});
+      const c=await fileSc.scanFile(new File([bl],'f.jpg',{type:'image/jpeg'}),false);if(c)onRead(String(c))}
+    catch(_){}finally{grabBusy=false}};
+  const armWatch=()=>{clearInterval(grabT);grabT=setInterval(grab,1500);clearTimeout(hint);hint=setTimeout(()=>{const h=ov.querySelector('.sch');if(h)h.textContent='Acércate un poco, con buena luz y sin mover el móvil. O usa la foto o escribe el número.'},12000);
+    setTimeout(async()=>{if(closed||done||got)return;const v=ov.querySelector('video');
+      if(v&&(v.readyState<2||v.currentTime<0.2)){await stopCur();await scanSleep(500);if(!closed&&!done&&!got)await startCam()}},2500)};
+  armWatch()}
 
 /* ============ deportes, perfil y cuestionario inicial ============ */
 const SPORTS=[
@@ -1792,7 +1816,10 @@ const shopActs={
  shclear:()=>{S.shop.items=S.shop.items.filter(x=>!x.done);save();render()},
  shaddtgl:()=>{shAddOpen=!shAddOpen;noKeep.add('shns');render();if(shAddOpen)setTimeout(()=>$('#shns')&&$('#shns').focus(),0)},
  shaddst:()=>{const v=$('#shns').value.trim().slice(0,30);if(!v)return;if(!S.shop.stores.includes(v)&&S.shop.stores.length>=20)return toast('Máximo 20 supermercados');if(!S.shop.stores.includes(v))S.shop.stores.push(v);S.shop.store=v;shAddOpen=false;save();noKeep.add('shst');noKeep.add('shns');render()},
- shscan:()=>scanBarcode(async code=>{shopBusy=true;toast('Buscando producto…');try{const c=S.prod[code]||(await offSearch(code))[0];if(c){S.prod[code]={name:c.name,...nutOf(c)};shopAdd(c.name,code,nutOf(c))}else toast('No encontrado. Escríbelo a mano')}catch(_){toast('No pude buscar el producto. Prueba más tarde')}shopBusy=false;render()}),
+ shscan:()=>scanBarcode(async code=>{shopBusy=true;toast('Buscando producto…');let c=null;
+  try{c=await lookupCode(code)}catch(_){toast('No pude buscar el producto. Prueba más tarde');shopBusy=false;render();return}
+  if(!c){shopBusy=false;render();c=await askNewProduct(code)}
+  if(c)shopAdd(c.name,code,nutOf(c));else toast('No aparece registrado. Escríbelo a mano');shopBusy=false;render()}),
  shop:async e=>{const i=S.shop.items.find(x=>x.id===e.dataset.id);if(!i)return;opRes[i.id]='load';render();
    const off=async()=>{if(!i.code)return[];try{const r=await fetch('https://prices.openfoodfacts.org/api/v1/prices?product_code='+encodeURIComponent(i.code)+'&order_by=-date&size=8',{signal:tmo(12000)});const j=await r.json();
      return(j.items||[]).filter(o=>o&&o.price>0&&(!o.currency||o.currency==='EUR')).slice(0,5).map(o=>({p:+o.price,txt:`${eur(+o.price)} · ${(o.date||'').slice(0,10)}${o.location&&(o.location.osm_name||o.location.osm_address_city)?' · '+[o.location.osm_name,o.location.osm_address_city].filter(Boolean).join(', '):''}`}))}catch(_){return null}};
