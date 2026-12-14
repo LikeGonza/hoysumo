@@ -89,6 +89,16 @@ t('Coach apunta: no cambia calorías a menores de 18',E(`(()=>{const o=S.profile
  const legacyFile=new File([JSON.stringify({weights:[],workouts:[],food:[{date:'2026-12-09',meal:'desayuno',items:[{name:'Manzana',g:100,kcal:52}]}]})],'vitalis-2026-12-09.json',{type:'application/json'});
  const restored=W.eval('norm')(await W.eval('readBackupFile')(legacyFile));
  t('restauración: abre una copia vitalis-*.json y conserva su comida',restored.food[0]?.items[0]?.name==='Manzana'&&restored.food[0].items[0].kcal===52);
+ // nube: copia borrada en otro móvil + claves por perfil
+ {const calls=[];const oldF=W.fetch;
+  W.fetch=async(u,o={})=>{calls.push((o.method||'GET')+' '+String(u).split('/rest/v1/')[1]);return{ok:true,status:200,text:async()=>'[]'}};
+  const ck=W.eval('CK');
+  W.localStorage.setItem(ck,JSON.stringify({at:'tok',rt:'r',exp:Date.now()+3600000,uid:'u1',dek:W.btoa(String.fromCharCode(...new Uint8Array(32))),vault:{v:1},rev:3,email:'a@b.c'}));
+  await W.eval('cloudUpload')();
+  const c1=JSON.parse(W.localStorage.getItem(ck));
+  t('nube: si la copia se borró en otro móvil, no se vuelve a crear sola',c1.gone===true&&c1.conflict===true&&!calls.some(x=>x.startsWith('POST')));
+  W.fetch=oldF;W.localStorage.removeItem(ck);}
+ t('perfiles: el perfil principal conserva sus claves de siempre',W.eval('PK')==='hoysumo_push'&&W.eval('PV')==='vitalis_prev'&&W.eval('BK')==='vitalis_bk');
  // cifrado
  const o=JSON.parse(await E(`encryptText('hola','clave123')`));
  t('cifrado: ida y vuelta',await E(`decryptObj(${JSON.stringify(o)},'clave123')`)==='hola');
