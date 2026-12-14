@@ -22,6 +22,7 @@ const clean = (s: unknown, n: number) => String(s ?? "").replace(/[\u0000-\u001f
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
   if (req.method !== "POST") return json(req, { error: "método no permitido" }, 405);
+  if (!ORIGINS.includes(req.headers.get("origin") ?? "")) return json(req, { error: "origen no permitido" }, 403);
   let b: any;
   try { const t = await req.text(); if (t.length > 8000) return json(req, { error: "demasiado grande" }, 413); b = JSON.parse(t); } catch { return json(req, { error: "json no válido" }, 400); }
 
@@ -38,8 +39,14 @@ Deno.serve(async (req) => {
   }
   if (b.action !== "subscribe") return json(req, { error: "acción no válida" }, 400);
 
-  const p256dh = clean(b.p256dh, 200), auth = clean(b.auth, 100);
-  if (!p256dh || !auth || !okTz(b.tz)) return json(req, { error: "datos incompletos" }, 400);
+  const p256dh = String(b.p256dh ?? ""), auth = String(b.auth ?? "");
+  if (!/^[A-Za-z0-9_-]{80,100}$/.test(p256dh) || !/^[A-Za-z0-9_-]{16,32}$/.test(auth) || !okTz(b.tz)) return json(req, { error: "datos incompletos" }, 400);
+  // Tope de filas: no se aceptan suscripciones nuevas si la tabla ya es enorme (las existentes se pueden actualizar).
+  const { data: ya } = await db.from("push_subs").select("endpoint").eq("endpoint", endpoint).maybeSingle();
+  if (!ya) {
+    const { count } = await db.from("push_subs").select("endpoint", { count: "exact", head: true });
+    if ((count ?? 0) >= 50000) return json(req, { error: "no disponible" }, 503);
+  }
   const reminders = (Array.isArray(b.reminders) ? b.reminders : []).slice(0, 14).map((r: any) => ({
     id: clean(r?.id, 24), t: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(r?.t)) ? String(r.t) : "", title: clean(r?.title, 80), body: clean(r?.body, 140),
   })).filter((r: any) => r.id && r.t && r.title);

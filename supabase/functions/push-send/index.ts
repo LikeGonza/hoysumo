@@ -11,13 +11,23 @@ const localNow = (tz: string) => {
   return { date: `${p.year}-${p.month}-${p.day}`, min: h * 60 + +p.minute };
 };
 
-Deno.serve(async () => {
+let lastRun = 0;   // el cron llama cada minuto: si alguien lo llama más rápido, no se repite el trabajo
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return new Response(JSON.stringify({ error: "método no permitido" }), { status: 405 });
+  if (Date.now() - lastRun < 20_000) return new Response(JSON.stringify({ ok: true, omitido: true }), { headers: { "Content-Type": "application/json" } });
+  lastRun = Date.now();
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-  const { data: subs, error } = await db.from("push_subs").select("*").limit(5000);
-  if (error) return new Response(JSON.stringify({ error: error.message }), { status: 500 });
+  // Por páginas de 1000 (hasta 20 000), y de 50 en 50 para no abrir miles de conexiones a la vez.
+  const subs: any[] = [];
+  for (let page = 0; page < 20; page++) {
+    const { data, error } = await db.from("push_subs").select("*").order("endpoint").range(page * 1000, page * 1000 + 999);
+    if (error) return new Response(JSON.stringify({ error: error.message }), { status: 500 });
+    subs.push(...(data ?? []));
+    if ((data ?? []).length < 1000) break;
+  }
   let enviados = 0, borrados = 0;
 
-  await Promise.all((subs ?? []).map(async (s: any) => {
+  const work = async (s: any) => {
     let now; try { now = localNow(s.tz); } catch { return; }
     const sent = s.last_sent ?? {};
     const due = (s.reminders ?? []).filter((r: any) => {
@@ -40,6 +50,7 @@ Deno.serve(async () => {
     // limpiar marcas de días antiguos
     for (const k of Object.keys(nuevo)) if (nuevo[k] !== now.date) delete nuevo[k];
     await db.from("push_subs").update({ last_sent: nuevo }).eq("endpoint", s.endpoint);
-  }));
+  };
+  for (let i = 0; i < subs.length; i += 50) await Promise.all(subs.slice(i, i + 50).map(work));
   return new Response(JSON.stringify({ ok: true, suscripciones: subs?.length ?? 0, enviados, borrados }), { headers: { "Content-Type": "application/json" } });
 });
