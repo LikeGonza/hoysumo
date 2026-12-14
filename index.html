@@ -244,8 +244,8 @@ function setDict(j){
   DICT=new Map();PATS=[];TC.clear();const subs=[];
   for(const k in j){const v=j[k];if(typeof v!=='string'||!v||v===k)continue;
     if(k.includes('{n}')){
-      if(k.replace('{n}','').replace(/[\s,.;:]/g,'').length<8)continue; // un "{n}" suelto casaría con todo
-      PATS.push([k.length,new RegExp('^'+escRe(k).replace('\\{n\\}','(.+?)')+'$','u'),v]);
+      if(k.replace(/\{[nm]\}/g,'').replace(/[\s,.;:]/g,'').length<8)continue; // un "{n}" suelto casaría con todo
+      PATS.push([k.length,new RegExp('^'+escRe(k).replace('\\{n\\}','(.+?)').replace('\\{m\\}','(.+?)')+'$','u'),v]);
       // versión sin nombre: se quita "{n}," y se pone mayúscula (como hace la frase del día)
       const strip=x=>x.replace(/^\{n\}\s*[,，،]\s*/,'').replace(/\s*[,，،]\s*\{n\}$/,'');
       const a=strip(k),b=strip(v);if(a!==k&&b!==v){const up=x=>x.charAt(0).toLocaleUpperCase(LOC())+x.slice(1);DICT.set(up(a),up(b))}
@@ -262,7 +262,7 @@ function trStr(s){
   const m=s.match(/^(\s*)([\s\S]*?)(\s*)$/),core=trNorm(m[2]);
   if(!core||!/[\p{L}]/u.test(core)){TC.set(s,s);return s}
   let o=DICT.get(core);
-  if(o==null){for(const [,re,v] of PATS){const x=core.match(re);if(x){o=v.replace('{n}',x[1]);break}}}
+  if(o==null){for(const [,re,v] of PATS){const x=core.match(re);if(x){o=v.replace('{n}',x[1]).replace('{m}',x[2]||'');break}}}
   if(o==null&&SUBRE){let ch=false;const y=core.replace(SUBRE,q=>{const v=DICT.get(q);if(v!=null){ch=true;return v}return q});if(ch)o=y}
   if(o==null){const pm=core.match(/^([^\p{L}\p{N}]+)(\S[\s\S]*)$/u);if(pm){const v=DICT.get(pm[2]);if(v!=null)o=pm[1]+v}}
   if(o==null&&core.includes(' · ')){let ch=false;const y=core.split(' · ').map(x=>{const v=DICT.get(x);if(v!=null){ch=true;return v}return x}).join(' · ');if(ch)o=y}
