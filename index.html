@@ -316,6 +316,7 @@ const toMin=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};
 /* ============ datos ============ */
 const PROF=(()=>{try{const a=JSON.parse(localStorage.getItem('vitalis_profiles')||'[]');return Array.isArray(a)?a.filter(p=>p&&/^[a-z0-9]{1,12}$/.test(p.id)&&typeof p.name==='string').slice(0,8):[]}catch(_){return[]}})();
 const ACT=(()=>{try{const a=localStorage.getItem('vitalis_active')||'';return PROF.some(p=>p.id===a)?a:''}catch(_){return''}})();
+const PSFX=ACT?'_'+ACT:'',PK='hoysumo_push'+PSFX,PV='vitalis_prev'+PSFX,BK='vitalis_bk'+PSFX;
 const KEY=ACT?'vitalis_p_'+ACT:'vitalis_v1';
 const DATE_RE={test:s=>{if(typeof s!=='string'||!/^\d{4}-\d\d-\d\d$/.test(s))return false;const[y,m,d]=s.split('-').map(Number),x=new Date(Date.UTC(y,m-1,d));return y>=1900&&y<=2200&&x.getUTCFullYear()===y&&x.getUTCMonth()===m-1&&x.getUTCDate()===d}},TIME_RE=/^\d\d:\d\d$/;
 const DIAS=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
@@ -397,7 +398,7 @@ let S;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));save.ok=true;try{cloudSchedule()}catch(_){}return true}catch(e){save.ok=false;alert('⚠ No se pudo guardar: no hay espacio para guardar. Descarga ahora una copia en Datos y libera espacio en el iPhone.');return false}};
 let tab='hoy',toastT;
 const applyTheme=()=>{const t=localStorage.getItem('vitalis_theme')||'auto';if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=t};applyTheme();
-const prevOk=()=>{try{const x=JSON.parse(localStorage.getItem('vitalis_prev')||'null');return !!(x&&Array.isArray(x.weights)&&Array.isArray(x.workouts))}catch(_){return false}};
+const prevOk=()=>{try{const x=JSON.parse(localStorage.getItem(PV)||'null');return !!(x&&Array.isArray(x.weights)&&Array.isArray(x.workouts))}catch(_){return false}};
 /* Guía de ejercicios: figuras propias en SVG (sin imágenes de terceros) */
 const exV=(a,b)=>[b[0]-a[0],b[1]-a[1]],exN=a=>{const d=Math.hypot(a[0],a[1])||1;return[a[0]/d,a[1]/d]};
 const exIK=(A,B,l1,l2,s)=>{const d=Math.hypot(B[0]-A[0],B[1]-A[1]),dd=Math.min(Math.max(d,Math.abs(l1-l2)+.5),l1+l2-.01),u=exN(exV(A,B)),a=(l1*l1-l2*l2+dd*dd)/(2*dd),h=Math.sqrt(Math.max(0,l1*l1-a*a));return[A[0]+u[0]*a-u[1]*s*h,A[1]+u[1]*a+u[0]*s*h]};
@@ -576,8 +577,8 @@ const PUSH_URL='https://yourqtlqbqklhrtoedru.supabase.co/functions/v1/push-subsc
 const HABITS=[['peso','⚖️ Pésate en ayunas','07:30','Al levantarte y antes de comer. Tarda 10 segundos.'],['sueno','🌙 Anota cómo has dormido','07:45','Cuéntame cuántas horas has dormido y cómo te sientes.'],['agua1','💧 Bebe agua','11:00','Un vaso ahora para empezar bien el día.'],['agua2','💧 Bebe agua','16:00','Un vaso de agua y esquivas el bajón de la tarde.'],['agua3','💧 Bebe agua','20:00','El último vaso del día. Sin pasarte antes de dormir.'],['comida','🍽️ Registra tu comida','21:30','Apunta lo de hoy y cierra el día con los números claros.']];
 const HAB_DEF=Object.fromEntries(HABITS.map(([k,,hm])=>[k,hm]));
 const AVISOS=[['sup','💊 Suplementos','a tu hora'],['peso','⚖️ Pesarte','7:30'],['sueno','🌙 Anotar el sueño','7:45'],['agua','💧 Beber agua','11:00, 16:00 y 20:00'],['comida','🍽️ Registrar la comida','21:30']];
-const pushCfg=()=>{try{const o=JSON.parse(localStorage.getItem('hoysumo_push')||'{}')||{},G=['peso','sueno','agua','comida'];if(o.hab===false)o.off=G;o.hab=true;o.off=Array.isArray(o.off)?o.off.filter(x=>G.includes(x)):[];return o}catch(_){return{hab:true,off:[]}}};
-const pushSave=o=>{try{localStorage.setItem('hoysumo_push',JSON.stringify({...pushCfg(),...o}))}catch(_){}};
+const pushCfg=()=>{try{const o=JSON.parse(localStorage.getItem(PK)||'{}')||{},G=['peso','sueno','agua','comida'];if(o.hab===false)o.off=G;o.hab=true;o.off=Array.isArray(o.off)?o.off.filter(x=>G.includes(x)):[];return o}catch(_){return{hab:true,off:[]}}};
+const pushSave=o=>{try{localStorage.setItem(PK,JSON.stringify({...pushCfg(),...o}))}catch(_){}};
 // El aviso lleva los nombres (y dosis) de lo que tomas en esa franja; al servidor solo viaja ese texto, sin historial ni otros datos de salud.
 function pushReminders(st,T,hab,cfg){cfg=cfg||{};const off=new Set(cfg.off||[]),r=[];if(cfg.sup!==false)SLOTS.forEach(([k,n])=>{{const l=(st.supps||[]).filter(x=>x.slot===k);if(l.length)r.push({id:'s-'+k,t:(T&&HM_RE.test(String(T[k]))?T[k]:REM_DEF[k]),title:'💊 Suplementos · '+n,body:('Toca tomar: '+l.map(x=>x.name+(x.dose?' '+x.dose:'')).join(', ')).slice(0,130)})}});if(hab)HABITS.forEach(([k,ti,hm,bd])=>{if(!off.has(k.replace(/\d$/,'')))r.push({id:'h-'+k,t:(T&&HM_RE.test(String(T[k]))?T[k]:hm),title:ti,body:bd})});return r.map(x=>({...x,title:trStr(x.title),body:trStr(x.body)}))}
 const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
@@ -986,12 +987,12 @@ function cloudSchedule(){if(cNoSched)return;const c=cloudLoad();if(!c.at||!c.dek
 // Sube la copia cifrada. Si otro móvil guardó antes, no pisa nada: avisa y deja elegir.
 async function cloudUpload(){const c=cloudLoad();if(!c.at||!c.dek||c.conflict||cBusy)return;if(!navigator.onLine){cl.err='Sin conexión';return}
   cBusy=true;try{const tok=await cToken(),{ai,...rest}=S,enc=await cEnc(JSON.stringify(rest),cunb64(c.dek));let row=await cloudPut(tok,c,enc,c.vault,c.rev==null?null:c.rev);
-    if(!row){const srv=await cloudFetch(tok);if(!srv&&c.vault)row=await cloudPut(tok,c,enc,c.vault,null);else if(srv){cloudSet({conflict:true,srvRev:srv.rev});cl.err='';return}}
+    if(!row){const srv=await cloudFetch(tok);if(!srv&&c.vault&&c.rev==null)row=await cloudPut(tok,c,enc,c.vault,null);else if(!srv&&c.vault){cloudSet({conflict:true,gone:true,srvRev:null});cl.err='';return}else if(srv){cloudSet({conflict:true,gone:false,srvRev:srv.rev});cl.err='';return}}
     if(row){cloudSet({rev:row.rev,last:Date.now(),conflict:false});cl.err='';try{localStorage.removeItem(CK+'_d')}catch(_){}}}
   catch(e){cl.err=cErr(e,'No se pudo guardar')}finally{cBusy=false;if(tab==='datos')render()}}
 const cloudHasData=()=>!!(S.weights.length||S.workouts.length||S.food.length||S.sleep.length||S.supps.length||S.profile);
-function clApply(d,row,dekB64){try{localStorage.setItem('vitalis_prev',JSON.stringify(S))}catch(_){}const a=S.ai;cNoSched=true;S=norm(d);S.ai=a;const ok=save();cNoSched=false;
-  cloudSet({dek:dekB64,vault:row.vault,rev:row.rev,last:Date.now(),stage:'',conflict:false});cl.step='';cl.pending=null;cl.srv=null;if(ob){ob=null;tab='hoy'}toast(ok?'Copia restaurada ✓':'Restaurada, pero no se pudo guardar en este móvil');render()}
+function clApply(d,row,dekB64){try{localStorage.setItem(PV,JSON.stringify(S))}catch(_){}const a=S.ai;cNoSched=true;S=norm(d);S.ai=a;const ok=save();cNoSched=false;
+  cloudSet({dek:dekB64,vault:row.vault,rev:row.rev,last:Date.now(),stage:'',conflict:false,gone:false});cl.step='';cl.pending=null;cl.srv=null;if(ob){ob=null;tab='hoy'}toast(ok?'Copia restaurada ✓':'Restaurada, pero no se pudo guardar en este móvil');render()}
 const cloudWhen=ts=>ts?new Date(ts).toLocaleString(LOC(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
 const clSummary=d=>[[d.workouts,'entrenos'],[d.weights,'pesos'],[d.food,'comidas'],[d.sleep,'noches de sueño']].filter(x=>Array.isArray(x[0])&&x[0].length).map(x=>x[0].length+' '+x[1]).join(' · ')||'sin registros';
 const clHave=()=>cl.email&&cl.sent[cl.email]&&Date.now()<cl.sent[cl.email]+3600000?'<button class="ghost full" data-act="clhave">Ya tengo el código</button>':'';
@@ -1005,7 +1006,7 @@ function cloudCard(){const c=cloudLoad(),st=cl.step||(c.at?(c.dek?'active':(c.st
   else if(st==='restore'&&cl.pending)b='<p>Copia del <b>'+esc(cloudWhen(cl.pending.row.updated_at))+'</b>:<br>'+esc(clSummary(cl.pending.d))+'.</p>'+go('Restaurar en este móvil','clrestore')+'<div class="sub">Reemplaza los datos de este móvil. Antes guardo una copia de seguridad por si acaso.</div><button class="full" style="margin-top:8px" data-act="clkeep"'+(cloudHasData()?'':' hidden')+'>Mantener este móvil y reemplazar la copia de la nube</button><button class="ghost full" data-act="clcancel">Cancelar</button>';
   else if(st==='active'){const bits=['☁️ <b>Copia activa</b> · '+esc(c.email||'')];bits.push(c.last?'Última copia: '+esc(cloudWhen(c.last)):'Aún sin subir');
     b='<p>'+bits.join('<br>')+'</p>'+(cl.err?'<div class="sub" style="color:#ff9500">'+esc(cl.err)+'. Se reintentará al guardar.</div>':'')
-    +(c.conflict?'<div class="warn">Otro móvil ha guardado una copia más reciente. Elige cuál conservar.</div><button class="pri full" style="margin-top:8px" data-act="clpull">Usar la copia de la nube (reemplaza este móvil)</button><button class="full" style="margin-top:8px" data-act="clforce">Sobrescribir la nube con este móvil</button>'
+    +(c.gone?'<div class="warn">La copia de la nube se borró desde otro móvil. No la subo de nuevo sin tu permiso.</div><button class="pri full" style="margin-top:8px" data-act="clreup">Volver a subir mi copia</button>':c.conflict?'<div class="warn">Otro móvil ha guardado una copia más reciente. Elige cuál conservar.</div><button class="pri full" style="margin-top:8px" data-act="clpull">Usar la copia de la nube (reemplaza este móvil)</button><button class="full" style="margin-top:8px" data-act="clforce">Sobrescribir la nube con este móvil</button>'
       :'<button class="pri full" style="margin-top:8px" data-act="clnow"'+dis+'>'+(cl.busy?'Guardando…':'Guardar ahora')+'</button><button class="full" style="margin-top:8px" data-act="clpull">Restaurar desde la nube</button>')
     +'<details style="margin-top:8px"><summary>Más opciones</summary><button class="full" style="margin-top:8px" data-act="cllogout">Cerrar sesión en este móvil</button><button class="full dng" style="margin-top:8px" data-act="cldel">Borrar mi copia de la nube</button><button class="full dng" style="margin-top:8px" data-act="cldelacct">Eliminar mi cuenta y todo lo de la nube</button></details>'+note}
   return'<div class="card"><h2>Cuenta y copia en la nube</h2>'+b+'</div>'}
@@ -1640,7 +1641,7 @@ V.legal=()=>`<div class="legal"><button class="ghost" data-act="legalback">‹ V
 
 function profileLine(L){const p=S.profile;if(!p||!p.height)return;
   L.push(`Perfil: ${ageTxt(p)?ageTxt(p)+', ':''}${p.sex==='m'?'hombre':p.sex==='f'?'mujer':'sexo no indicado'}, ${p.height} cm; objetivo: ${GOAL_TXT[p.goal]||'sin definir'}${p.targetKg?' (peso objetivo '+p.targetKg+' kg)':''}; deportes: ${mySports().map(i=>sportOf(i).n).join(', ')}; entrena ${p.daysWeek??'?'} días/semana${p.trainDays&&p.trainDays.length?' ('+p.trainDays.map(n=>DIAS[n-1]).join(', ')+')':''}${p.level?'; nivel '+({p:'principiante',i:'intermedio',a:'avanzado'})[p.level]:''}; objetivo de sueño ${p.sleepGoal||8} h.`);const x=[];if(PDIET[p.diet])x.push('dieta '+PDIET[p.diet]);if(myAlerg().length)x.push('ALERGIAS/INTOLERANCIAS: '+alergTxt()+' (no le propongas ningún alimento ni receta con eso)');if(PBARR[p.barrier])x.push('lo que más le frena: '+PBARR[p.barrier]);if(PACH[p.achieve])x.push('quiere lograr: '+PACH[p.achieve]);if(p.pro)x.push(p.pro==='y'?'ya trabaja con un entrenador o nutricionista':'no trabaja con un entrenador ni nutricionista');if(x.length)L.push('Preferencias: '+x.join('; ')+'.')}
-const backupCta=()=>{let last=null;try{last=localStorage.getItem('vitalis_bk')}catch(_){}if(!DATE_RE.test(last||''))last=null;
+const backupCta=()=>{let last=null;try{last=localStorage.getItem(BK)}catch(_){}if(!DATE_RE.test(last||''))last=null;
   const n=S.weights.length+S.workouts.length+S.food.length+S.sleep.length;if(n<5)return'';
   const days=last?Math.round((new Date(today()+'T12:00:00')-new Date(last+'T12:00:00'))/864e5):null;if(days!=null&&days<14)return'';
   return`<div class="card"><h2>Guarda una copia de tus datos</h2><div class="sub" style="margin:0 0 8px">${last?`Hace ${days} días de tu última copia.`:'Todavía no tienes ninguna copia.'} Si cambias de móvil o se borran los datos de Safari, con la copia lo recuperas todo.</div><button class="pri full" data-act="exjson">Guardar copia ahora</button></div>`};
@@ -2024,17 +2025,17 @@ const A={
  exenc:async()=>{if(!(crypto&&crypto.subtle))return toast('Tu navegador no permite cifrar');const pw=prompt('Elige una contraseña para cifrar la copia. Si la olvidas, NO se puede recuperar.');if(!pw)return;if(pw.length<6)return toast('Mínimo 6 caracteres');const pw2=prompt('Repite la contraseña');if(pw!==pw2)return toast('Las contraseñas no coinciden');
    const {ai,...rest}=S;let txt;try{txt=await encryptText(JSON.stringify(rest),pw)}catch(_){return toast('No se pudo cifrar')}const name=`hoysumo-cifrada-${today()}.json`;let ok=false;
    try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Copia cifrada de HOYsumo'});ok=true}}catch(e){if(e&&e.name==='AbortError')return}
-   if(!ok)download(name,txt);try{localStorage.setItem('vitalis_bk',today())}catch(_){}toast('Copia cifrada lista ✓');render()},
+   if(!ok)download(name,txt);try{localStorage.setItem(BK,today())}catch(_){}toast('Copia cifrada lista ✓');render()},
  exjson:async()=>{const {ai,...rest}=S,txt=JSON.stringify(rest,null,1),name=`hoysumo-${today()}.json`;let ok=false;
    try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Copia de HOYsumo'});ok=true}}catch(e){if(e&&e.name==='AbortError')return}
-   if(!ok)download(name,txt);try{localStorage.setItem('vitalis_bk',today())}catch(_){}toast(ok?'Copia lista: elige «Guardar en Archivos»':'Copia descargada');render()},
+   if(!ok)download(name,txt);try{localStorage.setItem(BK,today())}catch(_){}toast(ok?'Copia lista: elige «Guardar en Archivos»':'Copia descargada');render()},
  imjson:()=>$('#imf').click(),
  exhelp:e=>{EXV=e.dataset.id;render()},
  exclose:()=>{EXV=null;render()},
  exnop:()=>{},
  uni:e=>{setUni(e.dataset.k,e.dataset.v);if(ob)obSyncPick();render()},
  ahnext:()=>{AH=null;A.obnext()},
- undoprev:()=>{let x;try{x=JSON.parse(localStorage.getItem('vitalis_prev')||'null')}catch(_){}if(!x||!Array.isArray(x.weights)||!Array.isArray(x.workouts)){toast('No hay nada que deshacer');return}if(!confirm('Volverás a los datos que tenías antes de la última restauración. Lo de ahora se perderá. ¿Continuar?'))return;try{localStorage.setItem('vitalis_prev',JSON.stringify(S))}catch(_){}const a=S.ai;S=norm(x);S.ai=a;cNoSched=true;save();cNoSched=false;toast('Deshecho ✓');render()},
+ undoprev:()=>{let x;try{x=JSON.parse(localStorage.getItem(PV)||'null')}catch(_){}if(!x||!Array.isArray(x.weights)||!Array.isArray(x.workouts)){toast('No hay nada que deshacer');return}if(!confirm('Volverás a los datos que tenías antes de la última restauración. Lo de ahora se perderá. ¿Continuar?'))return;try{localStorage.setItem(PV,JSON.stringify(S))}catch(_){}const a=S.ai;S=norm(x);S.ai=a;cNoSched=true;save();cNoSched=false;toast('Deshecho ✓');render()},
  imcsv:()=>$('#imc').click(),
  ahpick:()=>$('#ahf').click(),
  ahno:()=>{AH=null;render()},
@@ -2049,7 +2050,7 @@ const A={
  wipe:async()=>{if(!(confirm('¿Borrar TODOS los datos? No se puede deshacer.')&&confirm('Seguro del todo. Última confirmación.')))return;
   const cs=cloudLoad(),conNube=!!(cs.at&&cs.dek);let borraNube=false;
   if(conNube)borraNube=confirm('También tienes una copia en la nube.\n\nAceptar: borrarla también.\nCancelar: conservarla (podrás recuperarla desde Ajustes).');
-  const a=S.ai;try{Object.keys(localStorage).filter(k=>k==='vitalis_prev'||k.startsWith('vitalis_corrupt_')||k==='vitalis_bk').forEach(k=>localStorage.removeItem(k))}catch(_){}
+  const a=S.ai;try{Object.keys(localStorage).filter(k=>k===PV||k.startsWith('vitalis_corrupt_')||k===BK).forEach(k=>localStorage.removeItem(k))}catch(_){}
   clearTimeout(cTimer);cNoSched=true;S=blank();S.ai=a;save();cNoSched=false;
   if(conNube){if(borraNube){try{const tok=await cToken();await cApi('/rest/v1/backups?user_id=eq.'+cs.uid,{method:'DELETE',token:tok});cloudSet({dek:'',vault:null,rev:null,last:0,conflict:false,stage:'setup'});cl.step='setup'}catch(e){cloudSet({conflict:true,srvRev:cs.rev});toast('No pude borrar la nube; sigue guardada')}}
     else cloudSet({conflict:true,srvRev:cs.rev})}
@@ -2110,7 +2111,7 @@ Object.assign(A,{
  tpldel:e=>{if(!confirm('¿Borrar esta rutina?'))return;S.tpl=S.tpl.filter(x=>x.id!==e.dataset.id);save();render()},
  profadd:()=>{const n=($('#pfn').value||'').trim().slice(0,24);if(!n)return toast('Escribe un nombre');const id=Math.random().toString(36).slice(2,10);try{localStorage.setItem('vitalis_profiles',JSON.stringify([...PROF,{id,name:n}]));localStorage.setItem('vitalis_active',id)}catch(_){return toast('No se pudo crear')}location.reload()},
  profsw:e=>{try{localStorage.setItem('vitalis_active',e.dataset.id||'')}catch(_){return}location.reload()},
- profdel:e=>{const id=e.dataset.id,p=PROF.find(x=>x.id===id);if(!p||id===ACT)return;if(!confirm(`¿Borrar el perfil de ${p.name} y todos sus datos? No se puede deshacer.`))return;try{localStorage.removeItem('vitalis_p_'+id);localStorage.setItem('vitalis_profiles',JSON.stringify(PROF.filter(x=>x.id!==id)))}catch(_){}location.reload()},
+ profdel:e=>{const id=e.dataset.id,p=PROF.find(x=>x.id===id);if(!p||id===ACT)return;if(!confirm(`¿Borrar el perfil de ${p.name} y todos sus datos? No se puede deshacer.`))return;try{['vitalis_p_','hoysumo_cloud_','hoysumo_push_','vitalis_prev_','vitalis_bk_'].forEach(k=>localStorage.removeItem(k+id));localStorage.removeItem('hoysumo_cloud_'+id+'_d');localStorage.setItem('vitalis_profiles',JSON.stringify(PROF.filter(x=>x.id!==id)))}catch(_){}location.reload()},
  noinst:()=>{try{localStorage.setItem('vitalis_noinst','1')}catch(_){}render()},
  shareapp:async()=>{const url=location.href.split('#')[0],text='HOYsumo: entrenos, peso, sueño, comida y coach de salud, gratis y privado.';try{if(navigator.share){await navigator.share({title:'HOYsumo',text,url});logShare('hoja');return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(url);toast('Enlace copiado ✓');logShare('copiado')}catch(_){prompt('Copia este enlace:',url);logShare('enlace')}},
  clsend:()=>clSend(),clcode:()=>clCode(),clsetup:()=>clSetup(),clunlock:()=>clUnlock(),clpull:()=>clPull(),
@@ -2122,7 +2123,8 @@ Object.assign(A,{
  clrestore:()=>{const p=cl.pending;if(!p)return;if(cloudHasData()&&!confirm('Esto reemplazará los datos de este móvil por los de la nube ('+clSummary(p.d)+'). Antes guardo una copia por si acaso. ¿Continuar?'))return;clApply(p.d,p.row,p.dek)},
  clkeep:()=>{const p=cl.pending;if(!p)return;if(!confirm('La copia de la nube se reemplazará por los datos de este móvil. ¿Seguro?'))return;cloudSet({dek:p.dek,vault:p.row.vault,rev:p.row.rev,stage:''});cl.step='';cl.pending=null;cl.srv=null;render();cloudUpload().catch(()=>{})},
  clnow:async()=>{cl.busy=true;render();clearTimeout(cTimer);cl.busy=false;await cloudUpload();toast(cl.err?cl.err:cloudLoad().conflict?'Hay una copia más reciente en la nube':'Copia guardada ☁️');render()},
- clforce:async()=>{if(!confirm('La copia de la nube se reemplazará por los datos de este móvil. ¿Seguro?'))return;try{const tok=await cToken(),srv=await cloudFetch(tok);if(srv)cloudSet({rev:srv.rev});cloudSet({conflict:false});await cloudUpload()}catch(e){toast(cErr(e,'No pude guardar'))}render()},
+ clreup:async()=>{try{cloudSet({conflict:false,gone:false,rev:null});await cloudUpload()}catch(e){toast(cErr(e,'No pude guardar'))}render()},
+ clforce:async()=>{if(!confirm('La copia de la nube se reemplazará por los datos de este móvil. ¿Seguro?'))return;try{const tok=await cToken(),srv=await cloudFetch(tok);if(srv)cloudSet({rev:srv.rev});cloudSet({conflict:false,gone:false});await cloudUpload()}catch(e){toast(cErr(e,'No pude guardar'))}render()},
  cllogout:async()=>{if(!confirm('¿Cerrar sesión? Tus datos siguen en este móvil y la copia sigue en la nube.'))return;try{const tok=await cToken();await cApi('/auth/v1/logout?scope=local',{method:'POST',token:tok})}catch(_){}cloudOut();render()},
  cldel:async()=>{if(!confirm('Se borrará tu copia de la nube. Tus datos de este móvil no se tocan. ¿Seguro?'))return;try{const c=cloudLoad(),tok=await cToken();await cApi('/rest/v1/backups?user_id=eq.'+c.uid,{method:'DELETE',token:tok});cloudSet({dek:'',vault:null,rev:null,last:0,conflict:false,stage:'setup'});cl.step='setup';toast('Copia de la nube borrada')}catch(e){toast(cErr(e,'No pude borrarla'))}render()},
  cldelacct:async()=>{if(!/^(ELIMINAR|DELETE|SLETT|УДАЛИТЬ|LÖSCHEN|EXCLUIR)$/.test((prompt('Se eliminará tu cuenta y tu copia de la nube para siempre. Tus datos de este móvil no se tocan. Escribe ELIMINAR para confirmar.')||'').trim().toUpperCase()))return;
@@ -2225,7 +2227,7 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset?.actChange==='pushopt'){const k=t.dataset.k;if(k==='sup')pushSave({sup:t.checked});else{const o=new Set(pushCfg().off);t.checked?o.delete(k):o.add(k);pushSave({off:[...o]})}pushResync();toast(t.checked?'Aviso activado ✓':'Aviso desactivado');render();return}
   if(t.dataset?.p){setPath(draft,t.dataset.p,t.value);if(t.dataset.rr)render()}
   if(t.id==='imf'&&t.files[0]){const f=t.files[0];t.value='';try{let d=await readBackupFile(f);if(d&&d.vitalisEnc){const pw=prompt('Esta copia está cifrada. Escribe su contraseña:');if(!pw)return;try{d=JSON.parse(await decryptObj(d,pw))}catch(_){return toast('Contraseña incorrecta o archivo dañado')}}
-      if(!Array.isArray(d.weights)||!Array.isArray(d.workouts))throw 0;if(confirm('Esto reemplazará tus datos actuales. ¿Continuar?')){try{localStorage.setItem('vitalis_prev',JSON.stringify(S))}catch(_){}const a=S.ai;S=norm(d);S.ai=a;{const cs=cloudLoad(),conNube=!!(cs.at&&cs.dek);cNoSched=true;save();cNoSched=false;if(conNube){if(confirm('Tienes una copia en la nube. ¿Quieres que esta copia restaurada la reemplace?\n\nAceptar: reemplazar la nube.\nCancelar: dejar la nube como está.'))cloudSchedule();else cloudSet({conflict:true,srvRev:cs.rev})}}toast('Restaurado ✓');render()}}catch(_){toast('Archivo no válido')}}});
+      if(!Array.isArray(d.weights)||!Array.isArray(d.workouts))throw 0;if(confirm('Esto reemplazará tus datos actuales. ¿Continuar?')){try{localStorage.setItem(PV,JSON.stringify(S))}catch(_){}const a=S.ai;S=norm(d);S.ai=a;{const cs=cloudLoad(),conNube=!!(cs.at&&cs.dek);cNoSched=true;save();cNoSched=false;if(conNube){if(confirm('Tienes una copia en la nube. ¿Quieres que esta copia restaurada la reemplace?\n\nAceptar: reemplazar la nube.\nCancelar: dejar la nube como está.'))cloudSchedule();else cloudSet({conflict:true,srvRev:cs.rev})}}toast('Restaurado ✓');render()}}catch(_){toast('Archivo no válido')}}});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
 try{if(localStorage.getItem(CK+'_d')&&cloudLoad().dek)setTimeout(()=>cloudUpload().catch(()=>{}),8000)}catch(_){}
 window.addEventListener('online',()=>{try{if(localStorage.getItem(CK+'_d'))cloudSchedule()}catch(_){}});
