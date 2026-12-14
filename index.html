@@ -64,6 +64,7 @@ svg{width:100%;height:auto;display:block}.marca{width:120px;height:35px;max-widt
 .toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(60,60,67,.95);color:#fff;font-weight:500;font-size:15px;padding:10px 18px;border-radius:20px;z-index:20;-webkit-backdrop-filter:blur(10px)}
 .scale{display:flex;gap:2px;background:var(--card2);padding:2px;border-radius:9px}.scale button{flex:1;padding:8px 0;background:none;color:var(--tx);border-radius:7px}.scale button.on{background:var(--acf);color:var(--onac);font-weight:600}
 .lab{font-size:13px;color:var(--mut);margin:12px 0 5px 2px}
+.sbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:8px 0}.sbar i{display:block;height:100%;background:var(--ac);border-radius:4px}.sbar.hi i{background:#d70015}
 .bar{height:8px;background:var(--card2);border-radius:4px;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:var(--ok);border-radius:4px}
 .ig{display:grid;grid-template-columns:1.1fr 1.1fr 1fr 1fr 1fr;gap:6px}.ig input{padding:9px 6px;text-align:center}.ig label{text-align:center;margin-left:0}
 .card .card.sub-card{background:var(--card2);padding:10px}.card .card.sub-card input{background:var(--card)}
@@ -401,7 +402,7 @@ burnAdd:d.burnAdd===true,showWater:d.showWater===undefined?Object.values(obj('wa
 const blank=()=>norm({created:new Date().toISOString()});
 let S;
 {const raw=localStorage.getItem(KEY);try{S=norm(JSON.parse(raw||'{}'))}catch(e){try{localStorage.setItem('vitalis_corrupt_'+Date.now(),raw)}catch(_){}try{localStorage.setItem('hoysumo_hold','1')}catch(_){}S=blank();setTimeout(()=>alert('⚠ No he podido leer tus datos guardados. Conservo una copia del contenido dañado y la app empieza en blanco. No subiré nada a tu copia de la nube hasta que tú lo decidas.'),500)}}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));save.ok=true;try{cloudSchedule()}catch(_){}return true}catch(e){save.ok=false;alert('⚠ No se pudo guardar: no hay espacio para guardar. Descarga ahora una copia en Datos y libera espacio en el iPhone.');return false}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));save.ok=true;try{cloudSchedule()}catch(_){}return true}catch(e){save.ok=false;alert(trStr('⚠ No se pudo guardar: la app se ha quedado sin espacio. Ve a Ajustes → Datos y copia: guarda una copia y archiva los datos antiguos.'));return false}};
 let tab='hoy',toastT;
 const applyTheme=()=>{const t=localStorage.getItem('vitalis_theme')||'auto';if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=t};applyTheme();
 const prevOk=()=>{try{const x=JSON.parse(localStorage.getItem(PV)||'null');return !!(x&&Array.isArray(x.weights)&&Array.isArray(x.workouts))}catch(_){return false}};
@@ -516,6 +517,11 @@ const setsOf=w=>(w.exercises||[]).flatMap(e=>e.sets);
 const volume=w=>setsOf(w).reduce((a,s)=>a+(s.kg||0)*(s.reps||0),0);
 const within=(arr,days,key='date')=>{const lim=addDays(today(),-days+1);return arr.filter(x=>x[key]>=lim)};
 const sortD=a=>[...a].sort((x,y)=>x.date<y.date?-1:1);
+// Espacio: los datos viven en localStorage (en iPhone caben unos 5 millones de caracteres). Si se llena, la app deja de guardar.
+const STORE_MAX=4500000;
+const storeUse=()=>{let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);n+=k.length+(localStorage.getItem(k)||'').length}}catch(_){}return n};
+const storeCard=()=>{const n=storeUse(),pct=Math.min(100,Math.round(n/STORE_MAX*100)),mb=(n/1e6).toFixed(1).replace('.',',');
+  return`<div class="lab" style="margin-top:14px">Espacio en este móvil</div><div class="sbar${pct>=70?' hi':''}"><i style="width:${pct}%"></i></div><div class="sub" style="margin:0">Espacio usado: <b>${mb} MB</b> · <b>${pct} %</b></div><div class="sub" style="margin:2px 0 0">${pct>=70?'Se está llenando: archiva lo más antiguo para que la app siga guardando.':'Hay sitio de sobra.'}</div>${pct>=70?'<button class="full" style="margin-top:8px" data-act="archivar">🗄️ Archivar datos de hace más de un año</button>':''}`};
 function movAvg(ws){return sortD(ws).map(w=>{const lo=addDays(w.date,-6);const g=ws.filter(x=>x.date>=lo&&x.date<=w.date).map(x=>x.kg);return{date:w.date,kg:w.kg,ma:avg(g)}})}
 function lastEx(name){const n=name.trim().toLowerCase();if(!n)return null;
   for(const w of sortD(S.workouts).reverse()){const e=(w.exercises||[]).find(e=>e.name.trim().toLowerCase()===n);if(e)return{date:w.date,sets:e.sets}}return null}
@@ -1105,6 +1111,7 @@ V.datos=()=>{
   <button class="full" style="margin-top:8px" data-act="exenc">🔒 Copia protegida con contraseña</button>
   <button class="full" data-act="imjson">Recuperar mis datos desde una copia…</button>${prevOk()?'<button class="full" data-act="undoprev" style="margin-top:8px">↩️ Deshacer la última restauración</button>':''}<input type="file" id="imf" accept="application/json,.json" hidden>
   <div class="sub" style="margin-top:8px">Guarda la copia en Archivos o iCloud. Si cambias de móvil o borras los datos de Safari, la recuperas aquí.</div>
+  ${storeCard()}
   ${ahCard()}
   <details style="margin-top:6px"${AH?' open':''}><summary>Más opciones</summary>
   <button class="full" data-act="ahpick" style="margin-top:8px">Traer datos de Apple Salud</button><input type="file" id="ahf" accept=".zip,.xml,application/zip,text/xml,application/xml" hidden>
@@ -2132,6 +2139,15 @@ const A={
  exjson:async()=>{const {ai,...rest}=S,txt=JSON.stringify(rest,null,1),name=`hoysumo-${today()}.json`;let ok=false;
    try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Copia de HOYsumo'});ok=true}}catch(e){if(e&&e.name==='AbortError')return}
    if(!ok)download(name,txt);try{localStorage.setItem(BK,today())}catch(_){}toast(ok?'Copia lista: elige «Guardar en Archivos»':'Copia descargada');render()},
+ archivar:async()=>{const lim=new Date();lim.setFullYear(lim.getFullYear()-1);const cut=lim.toISOString().slice(0,10),before=o=>Object.fromEntries(Object.entries(o).filter(([d])=>d<cut));
+   const old={food:S.food.filter(x=>x.date<cut),checkins:S.checkins.filter(x=>x.date<cut),water:before(S.water),suppLog:before(S.suppLog)};
+   if(!old.food.length&&!old.checkins.length&&!Object.keys(old.water).length&&!Object.keys(old.suppLog).length){toast('No hay datos de hace más de un año');return}
+   if(!confirm(trStr('Voy a guardar en un archivo tus comidas, chequeos, agua y suplementos de hace más de un año, y los quitaré de la app para liberar espacio. Tus pesos, entrenos y sueño no se tocan. Guarda bien el archivo. ¿Continuar?')))return;
+   const txt=JSON.stringify({archivo:'HOYsumo',hasta:cut,...old},null,1),name=`hoysumo-archivo-hasta-${cut}.json`;let ok=false;
+   try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Archivo de HOYsumo'});ok=true}}catch(e){if(e&&e.name==='AbortError')return}
+   if(!ok)download(name,txt);
+   S.food=S.food.filter(x=>x.date>=cut);S.checkins=S.checkins.filter(x=>x.date>=cut);for(const d of Object.keys(S.water))if(d<cut)delete S.water[d];for(const d of Object.keys(S.suppLog))if(d<cut)delete S.suppLog[d];
+   save();toast(ok?'Archivo listo: elige «Guardar en Archivos». Datos antiguos quitados.':'Archivo descargado. Datos antiguos quitados.');render()},
  imjson:()=>$('#imf').click(),
  exhelp:e=>{EXV=e.dataset.id;render()},
  exclose:()=>{EXV=null;render()},
