@@ -888,6 +888,16 @@ function cycCoachLine(){const c=S.cycle;if(!c||!c.on||!c.coach)return'';const t=
   const rec=Object.entries(c.days).filter(([d])=>d>=addDays(t,-6)&&d<=t),sy={};rec.forEach(([d,e])=>(e.sym||[]).forEach(k=>sy[k]=(sy[k]||0)+1));
   const sn=Object.entries(sy).sort((x,y)=>y[1]-x[1]).slice(0,4).map(([k])=>(CY_SYMS.find(x=>x[0]===k)||[0,'',k])[2]).join(', '),ins=cycInsights(cycAnalysis()).slice(0,3).map(x=>x.t).join(' ');
   return('Ciclo menstrual (la usuaria lo comparte): día '+i.day+', '+CY_PHN[i.phase]+'; ciclo medio '+i.s.len+' días (±'+i.s.vari+'), periodo medio '+i.s.plen+' días; '+cycNext(i)+(sn?' Síntomas de los últimos 7 días: '+sn+'.':'')+(ins?' Observaciones de la app: '+ins:'')).slice(0,900)}
+// Temperatura basal: subida sostenida (3 días por encima de los 6 anteriores, el tercero ≥0,2 °C sobre su máximo). Estimación orientativa.
+function cycTemps(n){const t=today(),lo=addDays(t,-(n||60)),o=[];for(const[k,v]of Object.entries(S.cycle.days))if(v&&v.temp!=null&&k>=lo&&k<=t)o.push({date:k,temp:v.temp});return o.sort((a,b)=>a.date<b.date?-1:1)}
+function cycOvu(a){for(let i=6;i+2<a.length;i++){const prev=a.slice(i-6,i),mx=Math.max(...prev.map(x=>x.temp));
+    if(dd(a[i-6].date,a[i+2].date)>14)continue;if(a[i].temp>mx&&a[i+1].temp>mx&&a[i+2].temp>=mx+.2)return{date:a[i].date,cover:Math.round(mx*100)/100}}return null}
+function cyTempCard(){const a=cycTemps(60);if(a.length<2)return'';const o=cycOvu(a);
+  return'<div class="card"><h2>Temperatura basal</h2>'+lineChart(a.map(x=>({date:x.date,kg:x.temp,ma:x.temp})),{color:'var(--ac)'}).replace(/<div class="sub" style="margin:2px 0 0">●[\s\S]*?<\/div>/,'')
+   +'<div class="sub" style="margin-top:8px">'+(o?'<span>Subida sostenida de la temperatura desde</span> <b>'+cyShort(o.date)+'</b>. <span>Suele indicar que la ovulación ya pasó (estimación).</span>':'<span>Aún no veo una subida clara. Mide siempre a la misma hora, nada más despertar.</span>')+'</div></div>'}
+function cyNotice(i){if(!i)return'';const a=cycAnalysis(),v=a.ph[i.phase],top=v?v.top.filter(x=>x[1]>=2).slice(0,3):[];if(!top.length)return'';
+  return'<div class="card"><h2>Lo que sueles notar en esta fase</h2>'+top.map(x=>{const y=CY_SYMS.find(z=>z[0]===x[0]);return y?'<div class="item"><div class="t">'+y[1]+' '+y[2]+'</div></div>':''}).join('')+'</div>'}
+function cySumCard(){return S.cycle.periods.length?'<div class="card"><h2>Resumen para tu médico</h2><div class="sub" style="margin:0 0 8px">Un resumen de tus ciclos y síntomas para enseñárselo a tu médico.</div><button class="full" data-act="cysum">Copiar resumen</button></div>':''}
 function cyDayCard(){const t=today(),e=S.cycle.days[cyDay]||{};
   const chips=(list,cur,act)=>'<div class="chips">'+list.map(([v,n])=>'<button class="chip '+(cur===v||(v===0&&!cur)?'on':'')+'" data-act="'+act+'" data-v="'+v+'">'+n+'</button>').join('')+'</div>';
   const adv=!!(e.disc||e.ovt||e.sex||e.temp||e.pill||e.note);
@@ -906,7 +916,7 @@ V.ciclo=()=>{const c=S.cycle,t=today(),i=cycInfo(c,t),s=cycStats(c),open=c.perio
     body='<div class="card"><h2>Tu ciclo hoy</h2>'+hoy+'</div>'
     +'<div class="card"><h2>Registrar periodo</h2><label>Primer día</label><input id="cyd" type="date" max="'+t+'" value="'+t+'"><button class="pri full" style="margin-top:8px" data-act="cystart">🩸 Me ha venido</button>'
     +(open?'<label>Último día</label><input id="cye" type="date" min="'+open.start+'" max="'+t+'" value="'+t+'"><button class="full" style="margin-top:8px" data-act="cyend">✅ Ha terminado</button>':'')+'</div>'
-    +cyDayCard()
+    +cyDayCard()+cyNotice(i)
     +(i?'<div class="card"><h2>Para tu fase</h2><div class="sub" style="margin:0 0 6px">'+CY_PH[i.phase]+' · orientativo: cada cuerpo es distinto.</div>'+CY_TIPS[i.phase].map(x=>'<div class="item"><div class="t">'+esc(x)+'</div></div>').join('')+'</div>':'')
   }else if(cyTab==='cal'){
     const [y,m]=cyM.split('-').map(Number),lead=(new Date(y,m-1,1).getDay()+6)%7,nd=new Date(y,m,0).getDate();
@@ -924,6 +934,7 @@ V.ciclo=()=>{const c=S.cycle,t=today(),i=cycInfo(c,t),s=cycStats(c),open=c.perio
     +(a.lens.length>=2?'<div class="card"><h2>Duración de tus ciclos</h2><div class="sub" style="margin:0">Días entre un periodo y el siguiente. En naranja, los que se alejan más de 4 días de tu media.</div><div class="cybars">'+bars+'</div></div>':'')
     +'<div class="card"><h2>Cómo lo veo</h2>'+ins.map(x=>'<div class="item"><div class="t">'+ic[x.k]+' '+esc(x.t)+'</div></div>').join('')+'<button class="pri full" style="margin-top:10px" data-act="cyask">🤖 Pedir al Coach que lo analice</button><div class="sub" style="margin-top:8px">Son pautas orientativas a partir de tus datos, no un diagnóstico.</div></div>'
     +(nph.length?'<div class="card"><h2>Por fase</h2><div class="sub" style="margin:0 0 6px">Media de cada fase con lo que has apuntado. Necesito varios días para que salga.</div>'+nph.map(([k,v])=>'<div class="item"><div class="t"><b>'+CY_PH[k]+'</b><br><small>Dolor '+f(v.pain,'/3')+' · energía '+f(v.energy,'/5')+' · ánimo '+f(v.mood,'/5')+' · sueño '+f(v.sleep,' h')+' · entrenos '+f(v.week,'/sem')+(v.top.length?'<br>Síntomas: '+v.top.map(x=>(CY_SYMS.find(y=>y[0]===x[0])||[0,'',x[0]])[2].toLowerCase()+' ('+x[1]+')').join(', '):'')+'</small></div></div>').join('')+'</div>':'')
+    +cyTempCard()+cySumCard()
     +'<div class="card"><h2>Tus ciclos</h2>'+hist+'<div class="sub" style="margin-top:10px">Si tus ciclos son muy irregulares, te duelen mucho o llevas 3 meses sin periodo, consúltalo con tu médico.</div></div>'
   }else{
     body='<div class="card"><h2>Tu ciclo a medida</h2><div class="sub" style="margin:0 0 6px">Si conoces tu duración habitual, escríbela. Si la dejas vacía, uso la media de tus ciclos (o 28 días si aún no hay datos).</div>'
@@ -2152,6 +2163,10 @@ Object.assign(A,{
  cymonth:el=>{const [y,m]=cyM.split('-').map(Number),d=new Date(y,m-1+(+el.dataset.v),1);cyM=d.getFullYear()+'-'+pad(d.getMonth()+1);render()},
  cytab:el=>{cyTab=el.dataset.v;if(cyTab==='hoy')cyDay=today();render()},
  cydisc:el=>cyTog('disc',el.dataset.v),cyovt:el=>cyTog('ovt',el.dataset.v),cysex:el=>cyTog('sex',el.dataset.v),
+cysum:async()=>{const a=cycAnalysis(),s=a.s,c=S.cycle,L=['Resumen de ciclo · HOYsumo · '+today(),'Ciclo medio: '+s.autoLen+' días'+(a.min!=null?' (de '+a.min+' a '+a.max+')':'')+(a.reg?', '+a.reg:''),'Duración del periodo: '+(a.plen!=null?r1(a.plen):s.autoPlen)+' días de media','Últimos periodos: '+c.periods.slice(-6).map(p=>p.start+(p.end?' a '+p.end:'')).join('; ')];
+   for(const[k,v]of Object.entries(a.ph)){const parts=[];if(v.top.length)parts.push('síntomas: '+v.top.map(x=>((CY_SYMS.find(y=>y[0]===x[0])||[0,'',x[0]])[2]).toLowerCase()+' ('+x[1]+')').join(', '));if(v.pain!=null)parts.push('dolor medio '+r1(v.pain)+'/3');if(parts.length)L.push(CY_PHN[k]+': '+parts.join(' · '))}
+   L.push('Datos apuntados por la persona en HOYsumo. Son orientativos.');const txt=L.join('\n');
+   try{await navigator.clipboard.writeText(txt);toast('Resumen copiado ✓')}catch(_){download('hoysumo-ciclo.txt',txt)}},
  cyask:()=>{if(!aiReady('c')){aiNeed();return}
    if(!S.cycle.coach){if(!confirm('Voy a compartir un resumen de tu ciclo (fase, medias y síntomas de la última semana) con el Coach. Si usas Gemini, se envía a Google junto a tu pregunta. ¿Continuar?'))return;S.cycle.coach=true;save()}
    tab='coach';render();chatAsk('Analiza mi ciclo: cómo lo ves, qué patrones notas y qué me recomiendas para entreno, comida y descanso en mi fase actual.')},
