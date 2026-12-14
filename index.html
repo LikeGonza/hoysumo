@@ -208,7 +208,7 @@ input.sw:checked{background:var(--ok);box-shadow:none}input.sw:checked::after{tr
 .segu button,.dias .chip,.lnk{min-height:44px}.lpill{min-height:44px;display:inline-flex;align-items:center}
 h1+.card,h1+details,h1+.seg{margin-top:14px}h1+.chips{margin-top:10px}
 summary:active,.item[data-act]:active,[data-act].item:active{opacity:.6}
-.scman{display:flex;gap:8px;padding:0 16px calc(16px + env(safe-area-inset-bottom))}.scman input{flex:1;min-width:0;min-height:44px;font-size:16px;border-radius:10px;border:0;padding:0 12px}.scman button{min-height:44px;padding:0 16px}#scanov .sch{padding-bottom:10px}
+.scph{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin:0 16px 10px;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;font-weight:600;cursor:pointer}.scman{display:flex;gap:8px;padding:0 16px calc(16px + env(safe-area-inset-bottom))}.scman input{flex:1;min-width:0;min-height:44px;font-size:16px;border-radius:10px;border:0;padding:0 12px}.scman button{min-height:44px;padding:0 16px}#scanov .sch{padding-bottom:10px}
 </style>
 </head>
 <body>
@@ -1472,22 +1472,32 @@ const scanSleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function scanBarcode(cb){
   if(scanBusy||document.getElementById('scanov'))return;scanBusy=true;
   try{await loadScript('html5-qrcode.min.js')}catch(e){scanBusy=false;return toast('Sin conexión: no puedo abrir el escáner')}
-  const ov=document.createElement('div');ov.id='scanov';ov.innerHTML='<div class="scbar"><b>Escanea el código de barras</b><button id="scx">Cerrar</button></div><div id="qr-reader"></div><div class="sch">Apunta al código dentro del recuadro</div><form class="scman" id="scman"><input id="scnum" inputmode="numeric" autocomplete="off" placeholder="¿No lo lee? Escribe el número" aria-label="Número del código de barras"><button class="pri" type="submit">Buscar</button></form>';document.body.appendChild(ov);
-  let closed=false,done=false;
-  const close=async()=>{if(closed)return;closed=true;const sc=scanner;scanner=null;
-    if(sc){try{await sc.stop()}catch(_){}try{await sc.clear()}catch(_){}}
+  const ov=document.createElement('div');ov.id='scanov';ov.innerHTML='<div class="scbar"><b>Escanea el código de barras</b><button id="scx">Cerrar</button></div><div id="qr-reader"></div><div class="sch">Apunta al código dentro del recuadro</div><label class="scph">📷 <span>Hacer foto del código</span><input id="scpic" type="file" accept="image/*" capture="environment" hidden></label><form class="scman" id="scman"><input id="scnum" inputmode="numeric" autocomplete="off" placeholder="¿No lo lee? Escribe el número" aria-label="Número del código de barras"><button class="pri" type="submit">Buscar</button></form><div id="qr-file" style="display:none"></div>';document.body.appendChild(ov);
+  let closed=false,done=false,cur=null,hint=null;
+  const F=Html5QrcodeSupportedFormats,FM=[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.CODE_128];
+  const stopCur=async()=>{const sc=cur;cur=null;if(scanner===sc)scanner=null;if(sc){try{await sc.stop()}catch(_){}try{await sc.clear()}catch(_){}}};
+  const close=async()=>{if(closed)return;closed=true;clearTimeout(hint);await stopCur();
     ov.querySelectorAll('video').forEach(v=>{try{const s=v.srcObject;if(s&&s.getTracks)s.getTracks().forEach(x=>x.stop());v.srcObject=null}catch(_){}});
-    ov.remove();await scanSleep(300);scanBusy=false};
+    ov.remove();await scanSleep(600);scanBusy=false};
   const fin=async code=>{if(done)return;done=true;await close();cb?cb(code):handleCode(code)};
   $('#scx').onclick=close;
   $('#scman').onsubmit=e=>{e.preventDefault();const v=($('#scnum').value||'').replace(/\D/g,'');if(!/^\d{6,14}$/.test(v))return toast('Escribe entre 6 y 14 cifras');fin(v)};
-  const F=Html5QrcodeSupportedFormats,cfg={fps:10,qrbox:(w,h)=>({width:Math.floor(w*.88),height:Math.floor(Math.max(110,Math.min(h*.45,170)))}),videoConstraints:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}};
-  let err=null;
-  for(let i=0;i<2&&!closed;i++){
-    const sc=new Html5Qrcode('qr-reader',{formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.CODE_128],verbose:false,experimentalFeatures:{useBarCodeDetectorIfSupported:true}});scanner=sc;
-    try{await sc.start({facingMode:'environment'},cfg,code=>{fin(code)},()=>{});err=null;if(closed){try{await sc.stop()}catch(_){}}break}
-    catch(e){err=e;try{await sc.clear()}catch(_){}if(scanner===sc)scanner=null;if(/NotAllowed|Permission|denied/i.test(String(e&&e.name||'')+' '+String(e)))break;await scanSleep(700)}}
-  if(err&&!closed){await close();alert(trStr(/NotAllowed|Permission|denied/i.test(String(err&&err.name||'')+' '+String(err))?'No se pudo abrir la cámara. Permite el acceso a la cámara para esta app en Ajustes de iOS, o escribe el número del código a mano.':'La cámara no ha arrancado. Ciérrala y vuelve a abrir el escáner, o escribe el número del código a mano.'))}}
+  $('#scpic').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;toast('Leyendo el código…');
+    try{const t=new Html5Qrcode('qr-file',{formatsToSupport:FM,verbose:false});const code=await t.scanFile(f,false);try{t.clear()}catch(_){}if(!code)throw 0;fin(String(code))}
+    catch(_){toast('No he podido leer el código en la foto. Prueba con más luz o escribe el número')}};
+  const cfg={fps:10,qrbox:(w,h)=>({width:Math.floor(w*.94),height:Math.floor(Math.max(120,Math.min(h*.6,320)))}),videoConstraints:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}};
+  const startCam=async()=>{let err=null;
+    for(let i=0;i<2&&!closed;i++){
+      const sc=new Html5Qrcode('qr-reader',{formatsToSupport:FM,verbose:false,experimentalFeatures:{useBarCodeDetectorIfSupported:true}});cur=sc;scanner=sc;
+      try{await sc.start({facingMode:'environment'},cfg,code=>{fin(code)},()=>{});err=null;if(closed)await stopCur();break}
+      catch(e){err=e;try{await sc.clear()}catch(_){}if(cur===sc){cur=null;scanner=null}if(/NotAllowed|Permission|denied/i.test(String(e&&e.name||'')+' '+String(e)))break;await scanSleep(700)}}
+    return err};
+  const err=await startCam();
+  if(err&&!closed){await close();alert(trStr(/NotAllowed|Permission|denied/i.test(String(err&&err.name||'')+' '+String(err))?'No se pudo abrir la cámara. Permite el acceso a la cámara para esta app en Ajustes de iOS, o escribe el número del código a mano.':'La cámara no ha arrancado. Ciérrala y vuelve a abrir el escáner, o escribe el número del código a mano.'));return}
+  if(closed)return;
+  hint=setTimeout(()=>{const h=ov.querySelector('.sch');if(h)h.textContent='Acércate un poco, con buena luz y sin mover el móvil. O usa la foto o escribe el número.'},12000);
+  setTimeout(async()=>{if(closed||done)return;const v=ov.querySelector('video');
+    if(v&&(v.readyState<2||v.currentTime<0.2)){await stopCur();await scanSleep(500);if(!closed&&!done)await startCam()}},2500)}
 
 /* ============ deportes, perfil y cuestionario inicial ============ */
 const SPORTS=[
