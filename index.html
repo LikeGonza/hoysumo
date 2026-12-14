@@ -201,7 +201,7 @@ input.sw{-webkit-appearance:none;appearance:none;position:relative;flex:none;wid
 input.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .2s}
 input.sw:checked{background:var(--ok);box-shadow:none}input.sw:checked::after{transform:translateX(20px)}
 @media(prefers-reduced-motion:reduce){input.sw,input.sw::after{transition:none}}
-.shl{display:flex;align-items:center;gap:8px}.shl input[type=checkbox]{-webkit-appearance:checkbox;appearance:checkbox;width:24px;height:24px;min-width:24px;padding:0;margin:0;flex:none;accent-color:var(--ac)}.shi.dn .t b{text-decoration:line-through;color:var(--mut)}
+.shsum .shtop{display:flex;gap:12px;align-items:flex-end}.shtot{text-align:right;flex:none}.shtot small{color:var(--mut);display:block}.shtot b{font-size:26px;line-height:1.15}.shlnk{padding-left:0;font-size:15px;color:var(--ac);min-height:40px}.shline{display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap}.shline .shsub{margin-left:auto;font-weight:700}.shq{display:inline-flex;align-items:center;background:var(--card2);border-radius:12px}.shq b{min-width:24px;text-align:center}.shq button.sm{color:var(--ac);font-size:22px;padding:0 10px}.shp{position:relative;width:104px;flex:none}.shp input{width:100%;padding-right:26px;text-align:right}.shp span{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--mut);pointer-events:none}.shadd{display:flex;gap:8px;align-items:center}.shadd input{flex:1;min-width:0}.shl{display:flex;align-items:center;gap:8px}.shl input[type=checkbox]{-webkit-appearance:checkbox;appearance:checkbox;width:24px;height:24px;min-width:24px;padding:0;margin:0;flex:none;accent-color:var(--ac)}.shi.dn .t b{text-decoration:line-through;color:var(--mut)}
 .langs{display:flex;flex-wrap:wrap;gap:8px}.langs .chip{flex:none}
 </style>
 </head>
@@ -1704,7 +1704,7 @@ function coachProductPrompt(it){const n=itemN(it),T=dayTot(foodDate),G=S.goals,f
 
 /* ============ lista de la compra ============ */
 const STORES0=['Mercadona','Carrefour','Lidl','Dia','Alcampo','Otro'];
-let fTab='registro',opRes={},shopBusy=false;
+let fTab='registro',opRes={},shopBusy=false,shAddOpen=false;
 const pKey=n=>String(n||'').toLowerCase().trim().replace(/\s+/g,' ').slice(0,80);
 const eur=n=>(Math.round(n*100)/100).toFixed(2).replace('.',DECS())+' €';
 const priceOf=(it,st)=>{const x=S.shop.prices[pKey(it.name)];const p=x&&x[st];return p&&p.p>0?p.p:null};
@@ -1713,32 +1713,33 @@ function shopAdd(name,code,n100){name=String(name||'').trim().slice(0,80);if(!na
   const ex=S.shop.items.find(i=>pKey(i.name)===pKey(name));if(ex){ex.qty=Math.min(99,(ex.qty||1)+1);ex.done=false}else S.shop.items.push({id:uid(),name,qty:1,done:false,code:code||null,n100:n100||null});save();return true}
 function shopHtml(inner){
   const sh=S.shop,st=sh.store,tot=shopTotals(),open=sh.items.filter(i=>!i.done),done=sh.items.filter(i=>i.done);
-  const row=i=>{const p=priceOf(i,st),op=opRes[i.id];
+  const row=i=>{const p=priceOf(i,st),op=opRes[i.id],q=i.qty||1;
     const dot=i.n100?DOT[assess(i.n100).level]+' ':'';
-    return`<div class="item shi${i.done?' dn':''}"><div class="t"><label class="shl"><input type="checkbox" ${i.done?'checked':''} data-act="shdone" data-id="${i.id}"> <b>${dot}${esc(i.name)}</b></label>
-     <div class="row" style="margin-top:6px;gap:6px;align-items:center"><button class="sm ghost" data-act="shqty" data-id="${i.id}" data-d="-1" aria-label="Menos">−</button><b>${i.qty||1}</b><button class="sm ghost" data-act="shqty" data-id="${i.id}" data-d="1" aria-label="Más">+</button>
-     <input style="width:104px;flex:none" inputmode="decimal" placeholder="€ por ud." aria-label="Precio por unidad en ${esc(st)}" data-act-change="shprice" data-id="${i.id}" value="${p!=null?String(p).replace('.',DECS()):''}">${p!=null?`<small style="white-space:nowrap">${eur(p*(i.qty||1))}</small>`:''}</div>
-     <button class="sm ghost" style="margin-top:6px" data-act="shop" data-id="${i.id}">Ver precios de otros usuarios</button>
-     ${op?`<div class="sub" style="font-size:12px;margin-top:6px">${op==='load'?'Buscando…':op.length?op.map((o,k)=>`<div>${esc(o.txt)} <button class="sm ghost" data-act="shuse" data-id="${i.id}" data-k="${k}">Usar</button></div>`).join('')+'<div>Precios aportados por la comunidad: pueden estar desactualizados.</div>':'No hay precios de la comunidad para este producto.'}</div>`:''}</div>
-     <button class="sm ghost dng" data-act="shdel" data-id="${i.id}" aria-label="Quitar">✕</button></div>`};
+    return`<div class="item shi${i.done?' dn':''}"><div class="t"><div class="row" style="align-items:center;gap:8px"><label class="shl" style="flex:1;min-width:0"><input type="checkbox" ${i.done?'checked':''} data-act="shdone" data-id="${i.id}"> <b>${dot}${esc(i.name)}</b></label><button class="sm ghost dng" data-act="shdel" data-id="${i.id}" aria-label="Quitar">✕</button></div>
+     <div class="shline"><span class="shq"><button class="sm ghost" data-act="shqty" data-id="${i.id}" data-d="-1" aria-label="Menos">−</button><b>${q}</b><button class="sm ghost" data-act="shqty" data-id="${i.id}" data-d="1" aria-label="Más">+</button></span>
+     <span class="shp"><input inputmode="decimal" placeholder="0${DECS()}00" aria-label="Precio por unidad en ${esc(st)}" data-act-change="shprice" data-id="${i.id}" value="${p!=null?String(p).replace('.',DECS()):''}"><span>€</span></span>${p!=null?`<span class="shsub">${eur(p*q)}</span>`:''}</div>
+     <button class="sm ghost shlnk" data-act="shop" data-id="${i.id}">Ver precios de otros usuarios</button>
+     ${op?`<div class="sub" style="font-size:12px;margin-top:6px">${op==='load'?'Buscando…':op.length?op.map((o,k)=>`<div>${esc(o.txt)} <button class="sm ghost" data-act="shuse" data-id="${i.id}" data-k="${k}">Usar</button></div>`).join('')+'<div>Precios aportados por la comunidad: pueden estar desactualizados.</div>':'No hay precios de la comunidad para este producto.'}</div>`:''}</div></div>`};
   const cmp=sh.items.length?Object.entries(tot).filter(([,v])=>v.t>0).sort((a,b)=>a[1].miss-b[1].miss||a[1].t-b[1].t):[];
   const full=cmp.filter(([,v])=>v.miss===0);const best=full.length?full.reduce((a,b)=>a[1].t<=b[1].t?a:b):null;
-  return`${inner?'':'<h1>Lista de la compra</h1>'}<div class="sub">Apunta lo que necesitas y los precios que veas: la app los recuerda por supermercado y te dice dónde te sale más barato.</div>
-  <div class="card"><div class="row"><input id="shn" placeholder="Añadir (ej. Leche, huevos…)" aria-label="Producto a añadir"><button class="pri" style="flex:none" data-act="shadd">Añadir</button></div>
-   <button class="full" style="margin-top:8px" data-act="shscan">📷 Escanear código de barras</button></div>
-  <div class="card"><label for="shst">Supermercado donde estoy</label><select id="shst" data-act-change="shstore">${sh.stores.map(s=>`<option ${s===st?'selected':''}>${esc(s)}</option>`).join('')}</select>
-   <div class="row" style="margin-top:8px"><input id="shns" placeholder="Añadir otro supermercado" aria-label="Nuevo supermercado"><button class="sm" style="flex:none" data-act="shaddst">+</button></div>
-   <label class="swr"><span class="swt"><b>🤝 Compartir mis precios</b><small>Solo producto, tienda y precio, sin tu nombre. Ayudas a otros a ahorrar.</small></span><input type="checkbox" class="sw" role="switch" data-act-change="shshare"${sh.share?' checked':''} aria-label="Compartir mis precios"></label></div>
+  const here=(tot[st]||{t:0}).t;
+  return`${inner?'':'<h1>Lista de la compra</h1>'}
+  <div class="card shsum"><div class="shtop"><div style="flex:1;min-width:0"><label for="shst">Supermercado donde estoy</label><select id="shst" data-act-change="shstore">${sh.stores.map(s=>`<option ${s===st?'selected':''}>${esc(s)}</option>`).join('')}</select></div><div class="shtot"><small>Total aquí</small><b>${eur(here)}</b></div></div>
+   <button class="sm ghost shlnk" data-act="shaddtgl">${shAddOpen?'✕':'+'} <span>Añadir otro supermercado</span></button>
+   ${shAddOpen?`<div class="row" style="margin-top:6px"><input id="shns" placeholder="Nombre del supermercado" aria-label="Nuevo supermercado"><button class="sm" style="flex:none" data-act="shaddst">+</button></div>`:''}</div>
+  <div class="card"><div class="shadd"><input id="shn" placeholder="Añadir (ej. Leche, huevos…)" aria-label="Producto a añadir"><button class="sm ghost" style="font-size:22px;flex:none" data-act="shscan" aria-label="Escanear código de barras">📷</button><button class="pri" style="flex:none" data-act="shadd">Añadir</button></div></div>
   <div class="card"><h2>Por comprar (${open.length})</h2>${open.map(row).join('')||'<div class="sub">Nada pendiente.</div>'}
    ${done.length?`<h2 style="margin-top:14px">En el carro (${done.length})</h2>${done.map(row).join('')}<button class="full ghost" data-act="shclear">Quitar lo marcado</button>`:''}</div>
-  <div class="card"><h2>¿Dónde sale más barato?</h2>${cmp.length?cmp.map(([s,v])=>`<div class="item"><div class="t"><b>${esc(s)}</b>${best&&best[0]===s?' 🏆':''}<br><small>${v.miss?`falta${v.miss>1?'n':''} ${v.miss} precio${v.miss>1?'s':''}`:'todos los precios puestos'}</small></div><b>${eur(v.t)}</b></div>`).join('')+(best?`<div class="sub" style="margin-top:8px">Con los precios que has anotado, <b>${esc(best[0])}</b> es la opción más barata (${eur(best[1].t)}).</div>`:'<div class="sub" style="margin-top:8px">Apunta el precio de todos los productos en un supermercado para poder compararlo con justicia.</div>'):'<div class="sub">Escribe el precio de cada producto en cada supermercado que visites y aquí verás el total de cada uno. Los supermercados no ofrecen precios actualizados gratis, así que los precios son los que tú apuntas.</div>'}</div>`}
+  <div class="card"><h2>¿Dónde sale más barato?</h2>${cmp.length?cmp.map(([s,v])=>`<div class="item"><div class="t"><b>${esc(s)}</b>${best&&best[0]===s?' 🏆':''}<br><small>${v.miss?`falta${v.miss>1?'n':''} ${v.miss} precio${v.miss>1?'s':''}`:'todos los precios puestos'}</small></div><b>${eur(v.t)}</b></div>`).join('')+(best?`<div class="sub" style="margin-top:8px">Con los precios que has anotado, <b>${esc(best[0])}</b> es la opción más barata (${eur(best[1].t)}).</div>`:'<div class="sub" style="margin-top:8px">Apunta el precio de todos los productos en un supermercado para poder compararlo con justicia.</div>'):'<div class="sub">Pon el precio de cada producto y aquí verás dónde sale más barato.</div>'}</div>
+  <div class="card"><label class="swr"><span class="swt"><b>🤝 Compartir mis precios</b><small>Solo producto, tienda y precio, sin tu nombre. Ayudas a otros a ahorrar.</small></span><input type="checkbox" class="sw" role="switch" data-act-change="shshare"${sh.share?' checked':''} aria-label="Compartir mis precios"></label></div>`}
 const shopActs={
  shadd:()=>{const el=$('#shn');if(shopAdd(el.value)){noKeep.add('shn');render();setTimeout(()=>$('#shn')&&$('#shn').focus(),0)}},
  shdone:e=>{const i=S.shop.items.find(x=>x.id===e.dataset.id);if(i){i.done=!i.done;save();render()}},
  shqty:e=>{const i=S.shop.items.find(x=>x.id===e.dataset.id);if(i){i.qty=Math.max(1,Math.min(99,(i.qty||1)+(+e.dataset.d)));save();render()}},
  shdel:e=>{S.shop.items=S.shop.items.filter(x=>x.id!==e.dataset.id);save();render()},
  shclear:()=>{S.shop.items=S.shop.items.filter(x=>!x.done);save();render()},
- shaddst:()=>{const v=$('#shns').value.trim().slice(0,30);if(!v)return;if(!S.shop.stores.includes(v)&&S.shop.stores.length>=20)return toast('Máximo 20 supermercados');if(!S.shop.stores.includes(v))S.shop.stores.push(v);S.shop.store=v;save();noKeep.add('shst');noKeep.add('shns');render()},
+ shaddtgl:()=>{shAddOpen=!shAddOpen;noKeep.add('shns');render();if(shAddOpen)setTimeout(()=>$('#shns')&&$('#shns').focus(),0)},
+ shaddst:()=>{const v=$('#shns').value.trim().slice(0,30);if(!v)return;if(!S.shop.stores.includes(v)&&S.shop.stores.length>=20)return toast('Máximo 20 supermercados');if(!S.shop.stores.includes(v))S.shop.stores.push(v);S.shop.store=v;shAddOpen=false;save();noKeep.add('shst');noKeep.add('shns');render()},
  shscan:()=>scanBarcode(async code=>{shopBusy=true;toast('Buscando producto…');try{const c=S.prod[code]||(await offSearch(code))[0];if(c){S.prod[code]={name:c.name,...nutOf(c)};shopAdd(c.name,code,nutOf(c))}else toast('No encontrado. Escríbelo a mano')}catch(_){toast('No pude buscar el producto. Prueba más tarde')}shopBusy=false;render()}),
  shop:async e=>{const i=S.shop.items.find(x=>x.id===e.dataset.id);if(!i)return;opRes[i.id]='load';render();
    const off=async()=>{if(!i.code)return[];try{const r=await fetch('https://prices.openfoodfacts.org/api/v1/prices?product_code='+encodeURIComponent(i.code)+'&order_by=-date&size=8',{signal:tmo(12000)});const j=await r.json();
