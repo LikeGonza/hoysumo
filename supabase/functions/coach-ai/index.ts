@@ -1,5 +1,6 @@
 // HOYsumo · IA del Coach en el servidor. La clave de Google vive aquí (secreto GEMINI_API_KEY) y nunca llega a la app.
-// Solo atiende a personas con sesión, con límite diario por persona y otro global, y solo deja pasar lo que usa la app.
+// Solo atiende a personas con sesión y correo confirmado, con límite diario por persona (más bajo el primer día) y otro global.
+// Reconstruye la petición campo a campo: solo pasa texto, UNA foto JPEG (en vision), instrucciones del Coach y sus funciones.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const ORIGINS = ['https://likegonza.github.io', 'http://127.0.0.1:8123', 'http://localhost:8123'];
@@ -17,11 +18,84 @@ const json = (req: Request, body: unknown, status = 200) =>
 
 const num = (k: string, d: number) => { const v = parseInt(Deno.env.get(k) ?? '', 10); return Number.isFinite(v) && v > 0 ? v : d; };
 const LIMITS = { chat: num('AI_CHAT_LIMIT', 40), vision: num('AI_VISION_LIMIT', 15) };
+// Cuentas de menos de 24 h: tope más bajo, para que cuentas desechables no agoten el límite global.
+const NEW_LIMITS = { chat: num('AI_NEW_CHAT_LIMIT', 12), vision: num('AI_NEW_VISION_LIMIT', 4) };
+const NEW_MS = 24 * 3600 * 1000;
 const GLOBAL = num('AI_GLOBAL_LIMIT', 900);
 const MODEL = (Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite').replace(/[^a-zA-Z0-9._-]/g, '');
 const BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
 
-const textLen = (x: unknown): number => typeof x === 'string' ? x.length : Array.isArray(x) ? x.reduce((a, y) => a + textLen(y), 0) : x && typeof x === 'object' ? Object.entries(x).reduce((a, [k, v]) => a + (k === 'data' ? 0 : textLen(v)), 0) : 0;
+const B64 = /^[A-Za-z0-9+/]+={0,2}$/;
+const onlyKeys = (o: any, n: number) => o && typeof o === 'object' && !Array.isArray(o) && Object.keys(o).length === n;
+
+// Devuelve los contenidos limpios o un código de error. Solo admite {text} y {inline_data} (1 imagen JPEG, solo en vision).
+function cleanContents(raw: unknown, kind: 'chat' | 'vision'): { c: any[]; chars: number } | string {
+  if (!Array.isArray(raw) || raw.length < 1 || raw.length > 41) return 'peticion';
+  let images = 0, chars = 0;
+  const out: any[] = [];
+  for (const c of raw) {
+    if (!c || typeof c !== 'object') return 'peticion';
+    const role = c.role === 'model' ? 'model' : c.role === 'user' ? 'user' : '';
+    if (!role || !Array.isArray(c.parts) || c.parts.length < 1 || c.parts.length > 3) return 'peticion';
+    const parts: any[] = [];
+    for (const p of c.parts) {
+      if (typeof p?.text === 'string' && onlyKeys(p, 1)) {
+        if (p.text.length > 20_000) return 'grande';
+        chars += p.text.length; parts.push({ text: p.text });
+      } else if (p?.inline_data && onlyKeys(p, 1)) {
+        const d = p.inline_data;
+        if (kind !== 'vision' || role !== 'user' || !onlyKeys(d, 2) || d.mime_type !== 'image/jpeg' ||
+            typeof d.data !== 'string' || d.data.length < 100 || d.data.length > 2_200_000 || !B64.test(d.data) || ++images > 1) return 'peticion';
+        parts.push({ inline_data: { mime_type: 'image/jpeg', data: d.data } });
+      } else return 'peticion';
+    }
+    out.push({ role, parts });
+  }
+  if (kind === 'vision' && images !== 1) return 'peticion';
+  return { c: out, chars };
+}
+
+function cleanSystem(s: any): { s?: any; chars: number } | string {
+  if (s == null) return { chars: 0 };
+  if (typeof s !== 'object' || !Array.isArray(s.parts) || s.parts.length < 1 || s.parts.length > 2) return 'peticion';
+  let chars = 0; const parts: any[] = [];
+  for (const p of s.parts) {
+    if (typeof p?.text !== 'string' || !onlyKeys(p, 1)) return 'peticion';
+    chars += p.text.length; parts.push({ text: p.text });
+  }
+  return chars <= 40_000 ? { s: { parts }, chars } : 'grande';
+}
+
+// Reconstruye la petición campo a campo. Pura (sin red) para poder probarla con las peticiones reales de la app.
+function sanitize(kind: 'chat' | 'vision', r: any): { out: any } | { err: string } {
+  const cc = cleanContents(r.contents, kind);
+  if (typeof cc === 'string') return { err: cc };
+  let sys: any = undefined, sysChars = 0;
+  if (kind === 'chat') { // la foto no lleva instrucciones propias: el servidor no deja que el cliente las ponga
+    const cs = cleanSystem(r.systemInstruction);
+    if (typeof cs === 'string') return { err: cs };
+    sys = cs.s; sysChars = cs.chars;
+  }
+  if (cc.chars + sysChars > 60_000) return { err: 'grande' };
+
+  const out: any = { contents: cc.c };
+  if (sys) out.systemInstruction = sys;
+  const gc = (r.generationConfig && typeof r.generationConfig === 'object') ? r.generationConfig : {};
+  const cfg: any = { maxOutputTokens: Math.min(Math.max(Number(gc.maxOutputTokens) || 1000, 1), 1500) };
+  if (typeof gc.temperature === 'number' && gc.temperature >= 0 && gc.temperature <= 1) cfg.temperature = gc.temperature;
+  if (kind === 'vision' && gc.responseMimeType === 'application/json') {
+    cfg.responseMimeType = 'application/json';
+    if (gc.responseSchema && typeof gc.responseSchema === 'object' && JSON.stringify(gc.responseSchema).length <= 8000) cfg.responseSchema = gc.responseSchema;
+  }
+  out.generationConfig = cfg;
+  if (kind === 'chat' && Array.isArray(r.tools)) {
+    const decls: any[] = [];
+    for (const t of r.tools.slice(0, 2)) for (const f of (Array.isArray(t?.functionDeclarations) ? t.functionDeclarations : []).slice(0, 8))
+      if (typeof f?.name === 'string' && /^[a-z_]{1,40}$/.test(f.name)) decls.push(f);
+    if (decls.length && JSON.stringify(decls).length <= 20_000) out.tools = [{ functionDeclarations: decls }];
+  }
+  return { out };
+}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
@@ -35,32 +109,23 @@ Deno.serve(async (req) => {
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: u, error: ue } = await admin.auth.getUser(token);
   if (ue || !u?.user) return json(req, { error: 'auth' }, 401);
+  // Sin correo confirmado no hay Coach (frena cuentas inventadas).
+  if (!(u.user.email_confirmed_at || (u.user as any).confirmed_at)) return json(req, { error: 'auth' }, 401);
 
   let b: any;
   try { const t = await req.text(); if (t.length > 2_600_000) return json(req, { error: 'grande' }, 413); b = JSON.parse(t); } catch { return json(req, { error: 'json' }, 400); }
-  const kind = b?.kind === 'vision' ? 'vision' : b?.kind === 'chat' ? 'chat' : '';
+  const kind: 'chat' | 'vision' | '' = b?.kind === 'vision' ? 'vision' : b?.kind === 'chat' ? 'chat' : '';
   const r = b?.req;
   if (!kind || !r || typeof r !== 'object') return json(req, { error: 'peticion' }, 400);
 
-  // Solo pasa lo que la app usa: contenido, instrucciones, ajustes de generación y funciones del Coach.
-  const contents = r.contents;
-  if (!Array.isArray(contents) || !contents.length || contents.length > 41) return json(req, { error: 'peticion' }, 400);
-  if (textLen(r.systemInstruction) + textLen(contents) > 60_000) return json(req, { error: 'grande' }, 413);
-  for (const c of contents) for (const p of (c?.parts ?? [])) {
-    if (p?.inline_data) {
-      if (kind !== 'vision' || p.inline_data.mime_type !== 'image/jpeg' || typeof p.inline_data.data !== 'string' || p.inline_data.data.length > 2_200_000) return json(req, { error: 'peticion' }, 400);
-    }
-  }
-  const out: any = { contents };
-  if (r.systemInstruction) out.systemInstruction = r.systemInstruction;
-  const gc = (r.generationConfig && typeof r.generationConfig === 'object') ? r.generationConfig : {};
-  out.generationConfig = { ...gc, maxOutputTokens: Math.min(Number(gc.maxOutputTokens) || 1000, 1500) };
-  if (Array.isArray(r.tools)) {
-    out.tools = r.tools.map((t: any) => ({ functionDeclarations: Array.isArray(t?.functionDeclarations) ? t.functionDeclarations.slice(0, 8) : [] })).filter((t: any) => t.functionDeclarations.length);
-    if (!out.tools.length) delete out.tools;
-  }
+  const s = sanitize(kind, r);
+  if ('err' in s) return json(req, { error: s.err }, s.err === 'grande' ? 413 : 400);
+  const out = s.out;
 
-  const hit = await admin.rpc('ai_hit', { p_user: u.user.id, p_kind: kind, p_user_limit: LIMITS[kind], p_global_limit: GLOBAL });
+  const created = Date.parse(String(u.user.created_at ?? ''));
+  const isNew = !Number.isFinite(created) || Date.now() - created < NEW_MS;
+  const userLimit = isNew ? Math.min(NEW_LIMITS[kind], LIMITS[kind]) : LIMITS[kind];
+  const hit = await admin.rpc('ai_hit', { p_user: u.user.id, p_kind: kind, p_user_limit: userLimit, p_global_limit: GLOBAL });
   if (hit.error) return json(req, { error: 'no_disponible' }, 503);
   if (hit.data === 'user') return json(req, { error: 'limite_usuario' }, 429);
   if (hit.data === 'global') return json(req, { error: 'limite_global' }, 429);
