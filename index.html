@@ -675,7 +675,7 @@ function entRecs(st,pr){
   if(!R.length)R.push({e:'💪',t:'Todo en orden. Sigue con tu ritmo y apunta cada entreno.'});
   return R.slice(0,4)}
 const ENT_SUB={reg:'',ana:'Cómo vas: constancia, volumen y récords.',rut:'Tu semana de entrenos.'};
-const entSeg=()=>`<div class="seg" style="margin:9px 46px 12px 0">${[['reg','🏋️ Registro'],['ana','📈 Análisis'],['rut','📋 Rutina']].map(([k,n])=>`<button aria-pressed="${eTab===k}" class="${eTab===k?'on':''}" data-act="etab" data-v="${k}">${n}</button>`).join('')}</div><h1>Entreno</h1>${ENT_SUB[eTab]?`<div class="sub">${ENT_SUB[eTab]}</div>`:''}`;
+const entSeg=()=>`<h1>Entreno</h1>${ENT_SUB[eTab]?`<div class="sub">${ENT_SUB[eTab]}</div>`:''}<div class="chips" style="margin-bottom:12px">${[['reg','Registro'],['ana','Análisis'],['rut','Rutina'],['ej','Ejercicios']].map(([k,n])=>`<button aria-pressed="${eTab===k}" class="chip ${eTab===k?'on':''}" data-act="etab" data-v="${k}">${n}</button>`).join('')}</div>`;
 function anaCard(){
   if(!S.workouts.length)return`<div class="card"><h2>📈 Tu análisis</h2><div class="sub" style="margin:0">Aquí verás tu constancia, la duración de tus entrenos y recomendaciones. Empieza apuntando tu primer entreno.</div><button class="pri full" data-act="etab" data-v="reg" style="margin-top:10px">Ir a Registro</button></div>`;
   const t=today(),goal=((S.profile&&S.profile.trainDays)||[]).length||(S.routine||[]).length||3,st=entStats(S.workouts,goal,t,S.sleep);
@@ -710,14 +710,14 @@ const rutinaCard=()=>{const R=S.routine||[];
   if((S.skips||[]).includes(today()))return`<div class="card"><h2>Hoy descansas 😌</h2><div class="sub" style="margin:0 0 8px">Anotado. Mañana seguimos.</div><button class="sm ghost" data-act="sesunskip">Deshacer</button>${sem}</div>`;
   if(S.workouts.some(w=>w.date===today()&&w.name===hoy.name))return`<div class="card"><h2>Hoy: ${esc(hoy.name)} ✅</h2><div class="sub" style="margin:0">Entreno guardado. ¡Buen trabajo!</div>${sem}</div>`;
   const sp=sportOf(hoy.sport);
-  if(!spStrength(hoy.sport))return`<div class="card"><h2>Hoy te toca: ${esc(hoy.name)}</h2><div class="sub" style="margin:0 0 10px">${sp.e} ${sp.n}</div><button class="pri full" data-act="sesother">Apuntar este entreno</button><button class="sm ghost" data-act="sesskip" style="margin-top:8px">😌 Hoy no entreno</button>${sem}</div>`;
+  if(!spStrength(hoy.sport))return`<div class="card"><h2>Hoy te toca: ${esc(hoy.name)}</h2><div class="sub" style="margin:0 0 10px">${sp.e} ${sp.n}</div><button class="pri full" data-act="sesother">Apuntar este entreno</button><button class="full" data-act="sesskip" style="margin-top:10px">😌 Hoy no entreno</button>${sem}</div>`;
   sesInit(hoy);const hechos=SES.rows.filter(r=>r.done).length;
   const rows=hoy.exercises.map((e,i)=>{const r=SES.rows[i]||{done:false,kg:''},lx=lastEx(e.name),top=lx&&lx.sets.length?Math.max(...lx.sets.map(s=>+s.kg||0)):0;
     return`<div class="sesr${r.done?' done':''}" data-i="${i}"><button class="ck${r.done?' on':''}" data-act="sesck" data-i="${i}" aria-pressed="${r.done}" aria-label="Hecho: ${esc(e.name)}">${r.done?'✓':''}</button><div class="sest"><b>${esc(e.name)}</b><small>${e.sets} × ${e.reps}${top?` · última vez ${top} kg`:''}</small></div>${exBtn(e.name)}<input class="kgi" inputmode="decimal" placeholder="${top?top:'kg'}" data-ses="${i}" aria-label="Kilos de ${esc(e.name)}" value="${esc(r.kg)}"></div>`}).join('');
   return`<div class="card"><h2>Hoy te toca: ${esc(hoy.name)}</h2><div class="sub" style="margin:0 0 8px">${sp.e} ${sp.n} · <span id="sesn">${hechos}/${hoy.exercises.length}</span> hechos. Marca cada ejercicio y apunta los kilos; si no cambias el peso, se apunta el de la última vez.</div>${rows}
   <label>Duración</label><select data-ses="dur" aria-label="Duración del entreno">${durOpts(SES.dur)}</select>
   <label>Qué tan duro fue</label><div class="rpe"><div class="rpev"><b id="srpev">${SES.rpe>0?Math.round(SES.rpe):'–'}</b><span id="srpet">${rpeText(SES.rpe)}</span></div><input type="range" min="0" max="10" step="1" aria-label="Esfuerzo del entreno de 0 a 10" value="${Math.min(10,Math.max(0,Math.round(SES.rpe)||0))}" data-ses="rpe"><div class="rpel"><small>Muy suave</small><small>Máximo</small></div></div>
-  <button class="pri full" data-act="sesave">Guardar entreno de hoy</button><button class="sm ghost" data-act="sesskip" style="margin-top:8px">😌 Hoy no entreno</button>${sem}</div>`};
+  <button class="pri full" data-act="sesave">Guardar entreno de hoy</button><button class="full" data-act="sesskip" style="margin-top:10px">😌 Hoy no entreno</button>${sem}</div>`};
 const rdInit=()=>{const days=JSON.parse(JSON.stringify(S.routine||[])),h=diaHoy();RD={days,sel:days.some(r=>r.day===h)?h:(days[0]?days[0].day:h),dirty:false}};
 const rdIdx=()=>RD.days.findIndex(r=>r.day===RD.sel);
 const numOpts=(a,b,c)=>{let h='';for(let i=a;i<=b;i++)h+='<option value="'+i+'"'+(i===c?' selected':'')+'>'+i+'</option>';return h};
@@ -737,7 +737,7 @@ function rutCard(){
   <div class="card"><button class="pri full" data-act="rdsave">Guardar rutina</button><div class="hint" id="rdhint" style="text-align:center"${RD.dirty?'':' hidden'}>Tienes cambios sin guardar</div>
   <div class="row" style="margin-top:10px"><button data-act="askroutine">🤖 Pedirla al Coach</button><button class="ghost" id="rdbtn" data-act="rdreset"${RD.dirty?'':' hidden'}>Descartar</button></div>${(S.routine||[]).length?'<button class="sm ghost dng" style="margin-top:10px" data-act="rdel">Quitar toda mi rutina</button>':''}</div>`}
 V.entreno=()=>{
-  if(eTab==='ana')return entSeg()+anaCard();if(eTab==='rut')return entSeg()+rutCard();
+  if(eTab==='ana')return entSeg()+anaCard();if(eTab==='rut')return entSeg()+rutCard();if(eTab==='ej')return entSeg()+exGallery();
   const d=draft;
   const spl=[...new Set([...mySports(),d.sport])],kind=sportOf(d.sport).k;
   const seg=`<div class="sports">${spl.map(id=>{const x=sportOf(id);return`<button class="${d.sport===id?'on':''}" data-act="dsport" data-v="${esc(id)}">${x.e} ${x.n}</button>`}).join('')}<button data-act="go" data-t="datos" aria-label="Editar mis deportes">＋</button></div>`;
@@ -751,22 +751,22 @@ V.entreno=()=>{
     ${lx?`<div class="hint">Última vez (${fmtDate(lx.date)}): ${lx.sets.map(s=>`${s.kg}×${s.reps}`).join(' · ')}</div>`:''}
     ${e.sets.map((s,j)=>`<div class="setr"><span>${j+1}</span><input inputmode="decimal" placeholder="kg" aria-label="Kilos serie ${j+1}" data-p="exercises.${i}.sets.${j}.kg" value="${esc(s.kg)}"><input inputmode="numeric" placeholder="reps" aria-label="Repeticiones serie ${j+1}" data-p="exercises.${i}.sets.${j}.reps" value="${esc(s.reps)}"><button class="sm ghost" data-act="delset" data-i="${i}" data-j="${j}">✕</button></div>`).join('')}
     <button class="sm" style="margin-top:8px" data-act="addset" data-i="${i}">+ Serie</button></div>`}).join('')
-    +`<button class="full" data-act="addex">+ Añadir ejercicio</button><datalist id="exl">${exNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>${exGallery()}`}
+    +`<button class="full" data-act="addex">+ Añadir ejercicio</button><datalist id="exl">${exNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`}
   else if(kind==='combat'){body=`<label>Tipo de clase</label><select data-p="mma.focus"><option value="tecnica">Técnica</option><option value="striking">Striking</option><option value="grappling">Grappling / BJJ</option><option value="sparring">Sparring</option><option value="fisico">Físico / condición</option></select>
     <div class="row"><div><label>Rondas</label><input inputmode="numeric" data-p="mma.rounds" value="${esc(d.mma.rounds)}"></div></div>`}
   else if(kind==='endurance'){body=`<div class="row"><div><label>Distancia (km)</label><input inputmode="decimal" data-p="dist" value="${esc(d.dist)}"></div><div><label>Pulsaciones por minuto (si lo sabes)</label><input inputmode="numeric" data-p="hr" value="${esc(d.hr)}"></div></div>`}
   const hdet=w=>{const sp=wSport(w),k=sp.k;return k==='strength'?`${(w.exercises||[]).length} ejercicios · ${setsOf(w).length} series · ${Math.round(volume(w))} kg volumen`:k==='combat'?`${w.mma?.focus||''}${w.mma?.rounds?' · '+w.mma.rounds+' rounds':''}`:k==='endurance'&&w.dist?`${r1(w.dist)} km${w.dur?' · '+(sp.id==='cycling'?r1(w.dist/(w.dur/60))+' km/h':fmtPace(w.dur/w.dist)):''}${w.hr?' · '+w.hr+' ppm':''}`:''};
   const hist=sortD(S.workouts).reverse().slice(0,15).map(w=>`<div class="item"><div class="t"><b>${esc(w.name||wSport(w).n)}</b> <small>${wSport(w).e} ${wSport(w).n} · ${fmtDate(w.date)}</small><br><small>${[hdet(w),w.dur?w.dur+' min':'',burnW(w)?'≈ '+burnW(w)+' kcal':'',w.rpe?'RPE '+w.rpe:''].filter(Boolean).join(' · ')}</small></div><button class="sm ghost" data-act="delw" data-id="${w.id}">✕</button></div>`).join('')||'<div class="sub">Todavía no hay entrenos.</div>';
-  const hoyR=(S.routine||[]).find(r=>r.day===diaHoy()),conSes=!!hoyR;
+  const hasR=(S.routine||[]).length>0;
   return`${entSeg()}${rutinaCard()}
-  ${conSes?`<details id="extra" class="extra"${extraOpen?' open':''}><summary>➕ Algo más: ejercicio extra u otro deporte</summary>`:''}<div class="card"><div class="seg">${seg}</div>
+  ${hasR?`<details id="extra" class="extra"${extraOpen?' open':''}><summary>➕ Algo más: ejercicio extra u otro deporte</summary><div class="card"><div class="seg">${seg}</div>
   <div class="row"><div><label>Fecha</label><input type="date" data-p="date" value="${d.date}"></div><div><label>Duración</label><select data-p="dur" aria-label="Duración del entreno">${durOpts(d.dur)}</select></div></div>
   <label>Nombre (opcional)</label><input data-p="name" placeholder="Torso, Pierna, Clase de las 20h…" value="${esc(d.name)}">
   <div style="margin-top:6px">${body}</div>
   <label>Qué tan duro fue</label>
   <div class="rpe"><div class="rpev"><b id="rpeval">${+d.rpe>0?Math.round(+d.rpe):'–'}</b><span id="rpetxt">${rpeText(d.rpe)}</span></div><input type="range" min="0" max="10" step="1" aria-label="Esfuerzo del entreno de 0 a 10" value="${Math.min(10,Math.max(0,Math.round(+d.rpe)||0))}" data-p="rpe" data-out="rpe"><div class="rpel"><small>Muy suave</small><small>Máximo</small></div></div>
   <label>Notas</label><textarea rows="2" data-p="notes">${esc(d.notes)}</textarea>
-  <button class="pri full" data-act="savew">Guardar entreno</button></div>${conSes?'</details>':''}
+  <button class="pri full" data-act="savew">Guardar entreno</button></div></details>`:''}
   ${recordsCard()}${progCard()}
   <div class="card"><h2>Historial</h2>${hist}</div>`};
 
@@ -831,8 +831,9 @@ V.supl=()=>{
 let cyM=today().slice(0,7),cyDay=today();
 const cyShort=d=>new Date(d+'T12:00:00').toLocaleDateString(LOC(),{day:'numeric',month:'short'});
 const cycleCard=()=>{const c=S.cycle,t=today(),i=cycInfo(c,t),open=c.periods.filter(p=>!p.end&&dd(p.start,t)<=14).pop();
-  const body=i?'<div class="cyl">Día '+i.day+'</div><div>'+CY_PH[i.phase]+'</div><div class="sub">'+cycNext(i)+'</div>':'<div class="sub">Apunta el primer día de tu último periodo y te digo en qué fase estás y cuándo te toca.</div>';
-  return'<div class="card"><h2>Ciclo</h2>'+body+'<div class="row" style="margin-top:10px">'+(open?'<button class="pri" data-act="cyend" data-d="'+t+'">✅ Ha terminado</button>':'<button class="pri" data-act="cystart" data-d="'+t+'">🩸 Me ha venido</button>')+'<button data-act="go" data-t="ciclo">Abrir ciclo</button></div></div>'};
+  if(!c.periods.length)return'<div class="card"><h2>Ciclo</h2><div class="sub" style="margin:0 0 10px">¿Cuándo empezó tu último periodo?</div><div class="row" style="align-items:stretch"><button class="pri" data-act="cystart" data-d="'+t+'">Hoy</button><button data-act="cystart" data-d="'+addDays(t,-1)+'">Ayer</button><button data-act="go" data-t="ciclo">Otro día</button></div></div>';
+  const body=i?'<div class="cyl">Día '+i.day+'</div><div>'+CY_PH[i.phase]+'</div><div class="sub">'+cycNext(i)+'</div>':'';
+  return'<div class="card"><h2>Ciclo</h2>'+body+'<div class="row" style="margin-top:10px">'+(open?'<button class="pri" data-act="cyend" data-d="'+t+'">✅ Ha terminado</button>':'<button class="pri" data-act="cystart" data-d="'+t+'">🩸 Apuntar periodo</button>')+'<button data-act="go" data-t="ciclo">Abrir ciclo</button></div></div>'};
 let cyTab='hoy';
 const PHN={menstruación:'la menstruación',folicular:'la fase folicular',fértil:'la ventana fértil',lútea:'la fase lútea'},CY_PHN={menstruación:'menstruación',folicular:'fase folicular',fértil:'ventana fértil estimada',lútea:'fase lútea'};
 const CY_TIPS={
@@ -1258,7 +1259,6 @@ const GBASE='https://generativelanguage.googleapis.com/v1beta/models/';
 const aiNeed=()=>{toast(cloudLoad().at?'Activa el Coach para usarlo 🙌':'Crea tu cuenta gratis para usar el Coach 🙌');tab='coach';render()};
 function aiEnable(){
   if(!cloudLoad().at){tab='datos';grpOpen.cuenta=true;render();toast('Primero crea tu cuenta gratis');return}
-  if(!confirm('El Coach usa la IA de Google (Gemini) a través de HOYsumo.\n\nCada pregunta envía un resumen de tus datos de salud y de tu perfil (peso, sueño, comida, entrenos), y las fotos de comida que analices. No se envía tu correo.\n\nCon el servicio gratuito de Google, lo que se envía puede usarse para mejorar sus productos. ¿Quieres activarlo?'))return;
   S.ai.srv=true;S.ai.cp='srv';S.ai.vp='srv';save();render();toast('Coach activado ✓')}
 async function srvAi(kind,req,signal){
   const tk=await cToken();
@@ -1978,7 +1978,7 @@ async function encryptText(txt,pw){const salt=crypto.getRandomValues(new Uint8Ar
 async function decryptObj(o,pw){const key=await encKey(pw,b64d(o.salt));return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(o.iv)},key,b64d(o.data)))}
 const TABS=[['hoy','🏠','Hoy'],['entreno','🏋️','Entreno'],['comida','🍽️','Comida'],['cuerpo','⚖️','Cuerpo'],['coach','💬','Coach']];
 const segCuerpo=()=>{const cy=S.cycle&&S.cycle.on;return`<div class="seg" style="margin:9px 46px 12px 0"><button class="${tab==='cuerpo'?'on':''}" data-act="go" data-t="cuerpo">⚖️ Peso</button><button class="${tab==='salud'?'on':''}" data-act="go" data-t="salud">😴 Sueño</button>${cy?`<button class="${tab==='ciclo'?'on':''}" data-act="go" data-t="ciclo">🌸 Ciclo</button>`:''}</div>`};
-const segComida=on=>`<div class="seg segv" style="margin:9px 46px 12px 0">${[['registro','🍽️','Registro'],['plan','📅','Plan y compra'],['supl','💊','Suplementos']].map(([k,e,n])=>`<button aria-pressed="${on===k}" class="${on===k?'on':''}" data-act="ftab" data-v="${k}"><i>${e}</i><span>${n}</span></button>`).join('')}</div>`;
+const segComida=on=>`<div class="seg segv" style="margin:9px 46px 12px 0">${[['registro','🍽️','Registro'],['plan','📅','Plan'],['supl','💊','Suplementos']].map(([k,e,n])=>`<button aria-pressed="${on===k}" class="${on===k?'on':''}" data-act="ftab" data-v="${k}"><i>${e}</i><span>${n}</span></button>`).join('')}</div>`;
 let lastTab=tab;const noKeep=new Set();
 const TIT_EMOJI=[[/^Avisos$/,'🔔'],[/^Sugerencias$/,'💬'],[/^Cómo lo veo/,'👀'],[/^Duración de tus/,'📊'],[/^Por fase/,'🔄'],[/^Para tu fase/,'💡'],[/^Coach y ciclo/,'🤖'],[/^Tus datos del/,'🗑️'],[/^Resumen$/,'📋'],[/^Frase del día/,'💬'],[/^Cuenta y copia/,'☁️'],[/^Tu ciclo/,'🌸'],[/^Ciclo/,'🌸'],[/^Registrar periodo/,'🩸'],[/^¿Cómo estab/,'🙂'],[/^Calendario/,'📆'],[/^Tus ciclos/,'🔁'],[/^¿Cómo voy/,'📊'],[/^Suplementos/,'💊'],[/^Recordatorios/,'⏰'],[/^Te falt/,'🥩'],[/^Últimas 2/,'📈'],[/^¿Dónde sale/,'🏷️'],[/^¿Cómo quieres/,'✏️'],[/^¿Cómo estás/,'🙂'],[/^Zona peligrosa/,'⚠️'],[/^Tus mejores/,'🏅'],[/^Tu semana/,'📅'],[/^Tu rutina/,'🗓️'],[/^Tu hora/,'🌙'],[/^Tu cuerpo/,'🧍'],[/^Sueño/,'😴'],[/^Resumen por/,'🗂️'],[/^Registro del/,'📝'],[/^Puedes cambiar/,'🎚️'],[/^Progreso por/,'📈'],[/^Por comprar/,'🛒'],[/^Pesos anotados/,'⚖️'],[/^Peso de hoy/,'⚖️'],[/^Personas en/,'👥'],[/^Personaliza/,'✨'],[/^Perfil y/,'🎯'],[/^Pantalla/,'🎨'],[/^Objetivos/,'🎯'],[/^Nuevo registro/,'➕'],[/^Logros/,'🏆'],[/^Lo más importante/,'💡'],[/^Inst[aá]l/,'📲'],[/^Hoy te toca/,'💪'],[/^Historial/,'🕘'],[/^Guarda una copia/,'💾'],[/^Evolución/,'📉'],[/^Esta comida/,'🍴'],[/^En el carro/,'🧺'],[/^Copia de seguridad/,'💾'],[/^Configura el Coach/,'🤖'],[/^Coach e IA/,'🤖'],[/^Compartir/,'🔗'],[/^Comida de hoy/,'🍽️'],[/^Añadir/,'➕'],[/^Avisos/,'🔔'],[/^Agua/,'💧'],[/^¿(Lo apunto|Guardo)/,'📝'],[/^Ojo/,'⚠️']];
 function emojiTitulos(){document.querySelectorAll('#app .card>h2').forEach(h=>{const tx=h.textContent.trim();if(/\p{Extended_Pictographic}/u.test(tx))return;const m=TIT_EMOJI.find(([r])=>r.test(tx));if(!m)return;const s=document.createElement('span');s.className='te';s.setAttribute('aria-hidden','true');s.textContent=m[1];h.insertBefore(s,h.firstChild)})}
@@ -2122,7 +2122,7 @@ Object.assign(A,{
  sesother:()=>{const h=(S.routine||[]).find(r=>r.day===diaHoy());if(!h)return;draft.sport=h.sport;draft.name=h.name;extraOpen=true;render();setTimeout(()=>{const x=document.getElementById('extra');if(x)x.scrollIntoView({block:'start'})},50)},
  rload:()=>{const r=(S.routine||[]).find(x=>x.day===diaHoy());if(!r)return;if(draft.exercises.some(x=>x.name||x.sets.some(y=>y.kg||y.reps))&&!confirm('Se reemplazará el entreno que estás preparando. ¿Continuar?'))return;draft.sport='gym';draft.name=r.name;draft.exercises=r.exercises.map(e=>({name:e.name,sets:Array.from({length:e.sets},()=>({kg:'',reps:String(e.reps)}))}));render();toast('Rutina cargada: pon tus kilos')},
  rdel:()=>{if(confirm('¿Quitar tu rutina semanal?')){S.routine=[];RD=null;save();render()}},
- etab:e=>{eTab=['ana','rut'].includes(e.dataset.v)?e.dataset.v:'reg';if(eTab==='rut'&&(!RD||!RD.dirty))rdInit();render();window.scrollTo(0,0)},
+ etab:e=>{eTab=['ana','rut','ej'].includes(e.dataset.v)?e.dataset.v:'reg';if(eTab==='rut'&&(!RD||!RD.dirty))rdInit();render();window.scrollTo(0,0)},
  anamode:e=>{anaMode=e.dataset.v==='min'?'min':'dias';render()},
  askana:()=>{tab='coach';render();chatAsk('Analiza mis entrenos recientes: constancia, duración y esfuerzo. Dime qué mejorar.')},
  rdsel:e=>{if(!RD)return;RD.sel=Math.min(7,Math.max(1,+e.dataset.d||1));render()},
