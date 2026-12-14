@@ -415,6 +415,7 @@ function exBase(o){const T=30,r=(o.lean||0)*Math.PI/180;let hip=o.hip,neck=o.nec
  else if(neck&&!hip)hip=[neck[0]-T*Math.sin(r),neck[1]+T*Math.cos(r)];
  const O={hip,neck,foot:o.foot,foot2:o.foot2,as:o.as||-1,s2:o.s2||-1};
  if(o.ea!==undefined){O.ea=o.ea;O.fa=o.fa}else O.hand=o.hand||[neck[0]+o.rel[0],neck[1]+o.rel[1]];
+ if(o.ta!==undefined){O.ta=o.ta;O.sa=o.sa}
  return O}
 function exFrame(A,B,u){const L=(a,b)=>a&&b?[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u]:(a||b),R=a=>a.map(x=>Math.round(x*10)/10);
  const hip=L(A.hip,B.hip),n0=L(A.neck,B.neck),d=exN(exV(hip,n0)),neck=[hip[0]+30*d[0],hip[1]+30*d[1]],C=(P,T,m)=>{const q=Math.hypot(T[0]-P[0],T[1]-P[1]);return q>m-.01?[P[0]+(T[0]-P[0])*(m-.01)/q,P[1]+(T[1]-P[1])*(m-.01)/q]:T},foot=C(hip,L(A.foot,B.foot),52),foot2=A.foot2&&B.foot2?C(hip,L(A.foot2,B.foot2),52):null;
@@ -423,6 +424,7 @@ function exFrame(A,B,u){const L=(a,b)=>a&&b?[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])
  else{hand=C(neck,L(A.hand,B.hand),35);el=exIK(neck,hand,18,17,A.as)}
  const Q={h:[neck[0]+d[0]*10,neck[1]+d[1]*10],n:neck,p:hip,e:el,a:hand,k:exIK(hip,foot,26,26,-1),f:foot};
  if(foot2){Q.k2=exIK(hip,foot2,26,26,A.s2||-1);Q.f2=foot2}
+ if(A.ta!==undefined){const ta=(A.ta+(B.ta-A.ta)*u)*Math.PI/180,sa=(A.sa+(B.sa-A.sa)*u)*Math.PI/180;Q.k=[hip[0]+26*Math.sin(ta),hip[1]+26*Math.cos(ta)];Q.f=[Q.k[0]+26*Math.sin(sa),Q.k[1]+26*Math.cos(sa)]}
  for(const k in Q)Q[k]=R(Q[k]);return Q}
 const EXG=[
 {id:'sq',e:'🦵',n:'Sentadilla',al:['sentadilla','squat'],k:'Pies al ancho de hombros, baja con la espalda recta y las rodillas hacia fuera.',m:'Que las rodillas se junten al subir.',bar:'n',R:11,
@@ -445,11 +447,11 @@ const EXG=[
 {id:'pm',e:'🙌',n:'Press militar',al:['press militar','press de hombro','press hombro','overhead press','shoulder press','militar'],k:'Abdomen y glúteos firmes, sube la barra en línea recta sobre la cabeza.',m:'Arquear la zona lumbar.',bar:'a',R:8,
  A:exBase({hip:[80,56],lean:0,ea:-20,fa:175,foot:[80,108]}),B:exBase({hip:[80,56],lean:0,ea:170,fa:178,foot:[80,108]})},
 {id:'zn',e:'🚶',n:'Zancadas',al:['zancada','lunge','estocada'],k:'Paso largo, torso recto y rodilla delantera sobre el pie.',m:'Que la rodilla se meta hacia dentro.',bar:'',R:0,
- A:exBase({hip:[80,58],lean:0,ea:12,fa:6,foot:[99,108],foot2:[61,108]}),B:exBase({hip:[80,84],lean:0,ea:12,fa:6,foot:[102,108],foot2:[48,108]})},
+ A:exBase({hip:[80,58],lean:0,ea:28,fa:14,foot:[99,108],foot2:[61,108]}),B:exBase({hip:[80,84],lean:0,ea:28,fa:14,foot:[102,108],foot2:[48,108]})},
 {id:'pl',tw:0,e:'🧘',n:'Plancha',al:['plancha','plank'],k:'Codos bajo los hombros, cuerpo recto y abdomen apretado.',m:'Subir o hundir la cadera.',bar:'',R:0,
  A:exBase({neck:[48,89],straight:1,hand:[64,106],foot:[128,106],as:1}),B:exBase({neck:[48,86],straight:1,hand:[64,106],foot:[128,106],as:1})},
 {id:'cu',e:'💪',n:'Curl de bíceps',al:['curl de biceps','curl biceps','curl con mancuerna','curl con barra','curl martillo','curl alterno','hammer curl','bicep curl','biceps'],k:'Codos pegados al cuerpo, sube la mancuerna sin balancear y baja con control.',m:'Balancear el torso para subir el peso.',bar:'a',R:6,
- A:exBase({hip:[80,56],lean:0,ea:18,fa:2,foot:[80,108]}),B:exBase({hip:[80,56],lean:0,ea:18,fa:160,foot:[80,108]})},
+ A:exBase({hip:[80,56],lean:0,ea:30,fa:4,foot:[80,108]}),B:exBase({hip:[80,56],lean:0,ea:30,fa:165,foot:[80,108]})},
 {id:'jn',e:'⬇️',n:'Jalón al pecho',al:['jalon','lat pulldown','pulldown'],k:'Pecho arriba, tira de la barra hacia la parte alta del pecho llevando los codos abajo.',m:'Tirar de la barra por detrás de la nuca.',bar:'a',R:5,
  pr:'<rect x="54" y="88" width="32" height="7" rx="3" fill="currentColor" stroke="none" opacity=".25"/><path d="M62 95V108M80 95V108" stroke-width="3" opacity=".25"/>',
  A:exBase({hip:[70,82],lean:-10,hand:[68,16],foot:[96,108],as:1}),B:exBase({hip:[70,82],lean:-10,hand:[78,54],foot:[96,108],as:1})},
@@ -473,6 +475,30 @@ const EXG=[
 {id:'ep',e:'🧗',n:'Elevación de piernas',al:['elevacion de piernas','elevaciones de piernas','leg raise','piernas colgado','rodillas al pecho'],k:'Cuelga con los hombros activos y sube las piernas con control sin balancearte.',m:'Balancearte para coger impulso.',bar:'',R:0,
  pr:'<path d="M40 -14V108M120 -14V108" stroke-width="3" opacity=".2"/><path d="M34 -14H126" stroke-width="5" opacity=".55"/>',
  A:exBase({neck:[84,22],lean:0,hand:[84,-14],foot:[84,104],as:-1}),B:exBase({neck:[84,22],lean:0,hand:[84,-14],foot:[134,56],as:-1})},
+{id:'lr',e:'↔️',n:'Elevaciones laterales',al:['elevacion lateral','elevaciones laterales','elevacion frontal','elevaciones frontales','lateral raise','front raise','vuelos laterales'],k:'Codos ligeramente flexionados, sube los brazos hasta la altura de los hombros y baja despacio.',m:'Subir los hombros y balancear el torso para levantar el peso.',bar:'a',R:6,
+ A:exBase({hip:[80,56],lean:0,ea:10,fa:6,foot:[80,108]}),B:exBase({hip:[80,56],lean:0,ea:82,fa:96,foot:[80,108]})},
+{id:'rd',e:'🏋️',n:'Peso muerto rumano',al:['peso muerto rumano','rumano','romanian deadlift','rdl','buenos dias'],k:'Rodillas ligeramente flexionadas, lleva la cadera atrás con la espalda recta y baja la barra pegada a las piernas.',m:'Redondear la espalda o flexionar demasiado las rodillas.',bar:'a',R:12,
+ A:exBase({hip:[80,56],lean:0,rel:[2,35],foot:[80,108],as:1}),B:exBase({hip:[56,64],lean:70,rel:[0,35],foot:[80,108],as:1})},
+{id:'le',e:'🦵',n:'Extensión de cuádriceps',al:['extension de cuadriceps','extensiones de cuadriceps','extension de piernas','extension de pierna','leg extension','cuadriceps en maquina'],k:'Espalda pegada al respaldo, estira las piernas del todo y baja despacio sin dejar caer el peso.',m:'Usar impulso y bloquear las rodillas de golpe.',bar:'',R:0,
+ pr:'<rect x="38" y="86" width="38" height="7" rx="3" fill="currentColor" stroke="none" opacity=".25"/><path d="M46 93V108M68 93V108M42 86L34 52" stroke-width="3" opacity=".25"/>',
+ A:exBase({hip:[52,80],lean:-8,hand:[52,86],foot:[78,106],as:1,ta:90,sa:0}),B:exBase({hip:[52,80],lean:-8,hand:[52,86],foot:[100,70],as:1,ta:90,sa:88})},
+{id:'lf',e:'🦵',n:'Curl femoral',al:['curl femoral','curl de pierna','curl de piernas','curl de isquios','leg curl','isquiotibiales','femoral tumbado','femoral sentado'],k:'Caderas pegadas al asiento, lleva los talones hacia los glúteos y vuelve despacio.',m:'Levantar la cadera o usar impulso.',bar:'',R:0,
+ pr:'<rect x="38" y="86" width="38" height="7" rx="3" fill="currentColor" stroke="none" opacity=".25"/><path d="M46 93V108M68 93V108M42 86L34 52" stroke-width="3" opacity=".25"/>',
+ A:exBase({hip:[52,80],lean:-8,hand:[52,86],foot:[100,76],as:1,ta:90,sa:80}),B:exBase({hip:[52,80],lean:-8,hand:[52,86],foot:[58,106],as:1,ta:90,sa:-12})},
+{id:'fp',e:'🎯',n:'Face pull',al:['face pull','facepull','pajaros','pajaro','reverse fly','vuelos posteriores','deltoides posterior'],k:'Tira de la cuerda hacia la cara con los codos altos y aprieta los omóplatos hacia atrás.',m:'Poner demasiado peso y echar el torso atrás para tirar.',bar:'',R:0,
+ pr:'<path d="M128 -10V108" stroke-width="5" opacity=".25"/><circle cx="128" cy="20" r="5" fill="currentColor" stroke="none" opacity=".35"/>',
+ A:exBase({hip:[78,56],lean:-4,hand:[112,22],foot:[78,108],as:-1}),B:exBase({hip:[78,56],lean:-4,hand:[88,14],foot:[78,108],as:-1})},
+{id:'bg',e:'🦵',n:'Sentadilla búlgara',al:['sentadilla bulgara','bulgara','bulgarian','split squat','desplante bulgaro'],k:'Pie de atrás apoyado en un banco, baja recto hasta que el muslo de delante quede paralelo al suelo.',m:'Cargar el peso en el pie de atrás o adelantar demasiado la rodilla.',bar:'',R:0,
+ pr:'<rect x="22" y="84" width="30" height="7" rx="3" fill="currentColor" stroke="none" opacity=".25"/><path d="M28 91V108M46 91V108" stroke-width="3" opacity=".25"/>',
+ A:exBase({hip:[84,58],lean:0,ea:12,fa:6,foot:[98,108],foot2:[46,84]}),B:exBase({hip:[84,82],lean:0,ea:12,fa:6,foot:[108,108],foot2:[46,84]})},
+{id:'rp',e:'🚣',n:'Remo en polea baja',al:['remo en polea','remo polea','polea baja','remo sentado','seated row','cable row','remo en maquina'],k:'Sentado con la espalda recta, tira del agarre hacia el abdomen juntando los omóplatos y vuelve despacio.',m:'Balancear el torso hacia atrás para ayudarte a tirar.',bar:'a',R:5,
+ pr:'<rect x="30" y="88" width="34" height="7" rx="3" fill="currentColor" stroke="none" opacity=".25"/><path d="M38 95V108M56 95V108M112 98V108" stroke-width="3" opacity=".25"/>',
+ A:exBase({hip:[46,84],lean:20,hand:[78,66],foot:[90,100],as:1}),B:exBase({hip:[46,84],lean:-4,hand:[56,78],foot:[90,100],as:1})},
+{id:'sp',tw:0,e:'🦸',n:'Superman',al:['superman','extension lumbar','extensiones lumbares','lumbares','hiperextension','hiperextensiones'],k:'Tumbado boca abajo, sube a la vez brazos y piernas sin mirar arriba, aguanta un segundo y baja.',m:'Levantar la cabeza y arquear el cuello.',bar:'',R:0,
+ A:exBase({hip:[70,100],lean:-90,rel:[-33,3],foot:[121,102],as:1}),B:exBase({hip:[70,98],lean:-76,rel:[-32,-12],foot:[120,86],as:1})},
+{id:'sb',e:'📦',n:'Subida al banco',al:['subida al banco','subidas al banco','subida al cajon','step up','step-up','subida a cajon'],k:'Apoya todo el pie en el cajón y sube empujando con la pierna de arriba, sin impulso de la de abajo.',m:'Empujar con el pie de atrás en lugar de la pierna de arriba.',bar:'',R:0,
+ pr:'<rect x="84" y="84" width="40" height="24" rx="3" fill="currentColor" stroke="none" opacity=".2"/>',
+ A:exBase({hip:[84,58],lean:0,ea:12,fa:6,foot:[100,84],foot2:[66,108]}),B:exBase({hip:[98,34],lean:0,ea:12,fa:6,foot:[100,84],foot2:[90,66]})},
 ];
 const exKey=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 const exFind=name=>{const k=exKey(name);if(!k)return null;let best=null,bl=0;for(const x of EXG)for(const a of x.al)if(k.includes(a)&&a.length>bl){best=x;bl=a.length}return best};
