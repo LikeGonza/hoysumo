@@ -1,14 +1,27 @@
 {
-  "name": "HOYsumo",
-  "short_name": "HOYsumo",
-  "description": "Entreno, peso, sueño y suplementos en un solo sitio",
+  "name": "WellMaxxing AI",
+  "short_name": "WellMaxxing",
+  "description": "Salud, rendimiento y coach personal con IA",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0d1117",
-  "theme_color": "#0d1117",
+  "background_color": "#081426",
+  "theme_color": "#081426",
   "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

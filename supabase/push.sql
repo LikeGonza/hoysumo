@@ -1,4 +1,4 @@
--- Avisos push de HOYsumo. Se ejecuta una vez en el SQL Editor del proyecto.
+-- Avisos push de WellMaxxing AI. Se ejecuta una vez en el SQL Editor del proyecto.
 -- No guarda datos de salud: solo el "buzón" del móvil, su zona horaria y las horas de los avisos con textos genéricos.
 create table if not exists public.push_subs (
   endpoint   text primary key,

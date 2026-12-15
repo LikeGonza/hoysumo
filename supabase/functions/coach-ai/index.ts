@@ -1,4 +1,4 @@
-// HOYsumo · IA del Coach en el servidor. La clave de Google vive aquí (secreto GEMINI_API_KEY) y nunca llega a la app.
+// WellMaxxing AI · IA del Coach en el servidor. La clave de Google vive aquí (secreto GEMINI_API_KEY) y nunca llega a la app.
 // Solo atiende a personas con sesión y correo confirmado, con límite diario por persona (más bajo el primer día) y otro global.
 // Reconstruye la petición campo a campo: solo pasa texto, UNA foto JPEG (en vision), instrucciones del Coach y sus funciones.
 import { createClient } from 'npm:@supabase/supabase-js@2';

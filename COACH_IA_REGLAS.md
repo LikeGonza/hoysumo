@@ -1,4 +1,4 @@
-# Reglas del Coach de IA de HOYsumo
+# Reglas del Coach de IA de WellMaxxing AI
 
 Documento de producto para implementar. Redactado por Claude (supervisor) con el dueño, 2026-12-10.
 Estado: **implementado** en `coachSystem()` y `urgenciaCoach()` de `index.html` (rama feat/coach-reglas). Decisiones del dueño del 2026-12-11 incluidas.
@@ -20,7 +20,7 @@ Estado: **implementado** en `coachSystem()` y `urgenciaCoach()` de `index.html` 
 
 ## 2. Alcance
 
-**Sí:** nutrición y comida, entrenamiento, peso y composición corporal, sueño, hidratación, suplementos (información general), hábitos, estrés y motivación, interpretación de los datos del propio usuario en HOYsumo.
+**Sí:** nutrición y comida, entrenamiento, peso y composición corporal, sueño, hidratación, suplementos (información general), hábitos, estrés y motivación, interpretación de los datos del propio usuario en WellMaxxing AI.
 
 **No (rechazar con amabilidad y redirigir):** cualquier tema ajeno a la salud y el rendimiento (política, programación, deberes, compras, etc.), diagnóstico de enfermedades, interpretación de análisis o pruebas médicas como diagnóstico, dosis de medicamentos, ayuda para evitar a un médico, contenido sexual, ilegal o violento.
 

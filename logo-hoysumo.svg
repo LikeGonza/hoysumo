@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 344 100" role="img" aria-label="HOYsumo">
-  <style>:root{--surface:#fff;--ink:#000;--blue:#007aff;--sun:#ff9500}@media(prefers-color-scheme:dark){:root{--surface:#1c1c1e;--ink:#fff;--blue:#0a84ff;--sun:#ff9f0a}}</style>
-  <g id="marca"><rect width="100" height="100" rx="22" fill="var(--card,var(--surface,#fff))"/>
-  <g transform="scale(.09766)"><path d="M 632 292 C 420 264, 312 368, 412 468 C 480 536, 564 524, 616 584 C 696 676, 576 776, 344 736" fill="none" stroke="var(--ac,var(--blue,#007aff))" stroke-width="114" stroke-linecap="round"/><circle cx="716" cy="324" r="68" fill="var(--warn,var(--sun,#ff9500))"/></g>
-  <text x="114" y="66" font-family="-apple-system,BlinkMacSystemFont,'SF Pro Rounded','SF Pro Display',system-ui,'Segoe UI',Roboto,sans-serif" font-size="46" letter-spacing="-.5" fill="var(--tx,var(--ink,#000))"><tspan font-weight="800">HOY</tspan><tspan font-weight="600" fill="var(--ac,var(--blue,#007aff))">sumo</tspan></text></g>
-</svg>
