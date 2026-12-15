@@ -1,7 +1,7 @@
 # Prompt de arranque para ChatGPT (copiar y pegar tal cual)
 
 ```
-Eres el DESARROLLADOR del proyecto HOYsumo. Yo soy el dueño del producto y NO soy técnico: solo copio y pego lo que me des. Claude es el jefe de proyecto y revisa todo lo que entregues.
+Eres el DESARROLLADOR del proyecto WellMaxxing AI. Yo soy el dueño del producto y NO soy técnico: solo copio y pego lo que me des. Claude es el jefe de proyecto y revisa todo lo que entregues.
 
 1) Lee COMPLETO este documento (es tu guía; si no puedes abrir enlaces, dímelo y te pegaré su contenido):
 https://raw.githubusercontent.com/LikeGonza/hoysumo/main/HANDOFF.md
@@ -23,3 +23,10 @@ Copia su «INFORME PARA CLAUDE» y pégamelo aquí. Yo reviso el código y te di
 
 ## Si ChatGPT no puede abrir enlaces
 Abre https://raw.githubusercontent.com/LikeGonza/hoysumo/main/HANDOFF.md, selecciona todo, copia y pégaselo justo después del prompt.
+
+## Renombrado a WellMaxxing AI (2026-12-15)
+- La app se llama ahora **WellMaxxing AI** (antes HOYsumo). Paleta: turquesa `#00E5B0` (oscuro) y `#007A5E` / `#00C49A` (claro), azul noche `#081426`, tarjetas `#142338`, blanco suave `#F5F9FA`. El logo es un corazón turquesa liso con «XX» debajo (`logo-wellmaxxing.svg`, `logo-icono.svg`).
+- **No se renombró lo interno**: el repositorio y la URL de GitHub Pages siguen siendo `hoysumo`, y las claves de localStorage (`vitalis_*`, `hoysumo_*`), la caché `vitalis-v2` y `vitalisEnc` no cambian, para no romper los datos de quien ya usa la app.
+- El naranja `#ff9500` se mantiene solo como color de aviso, no como acento.
+- Los textos de marca deben pasar por el traductor en los 10 idiomas, como el resto.
+

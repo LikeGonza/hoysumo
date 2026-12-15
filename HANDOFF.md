@@ -1,4 +1,4 @@
-# HOYsumo · Documento de traspaso para el desarrollador (ChatGPT)
+# WellMaxxing AI · Documento de traspaso para el desarrollador (ChatGPT)
 
 > Léelo entero antes de tocar código. Si algo no está claro, **pregunta antes de inventar**. Este documento está al día a 2026-12-09.
 
@@ -15,7 +15,7 @@ Trabajamos en equipo; la revisión existe para que el producto salga bien. **Nin
 - Español, frases cortas, sin jerga. Si necesitas que haga algo, dale **un solo paso cada vez, listo para copiar y pegar** (comandos en bloques de código). No le pidas decisiones técnicas: decide tú y explícalo en una línea.
 - Al terminar una tarea, entrega un **INFORME PARA CLAUDE** (formato en la sección 7) que el usuario pueda copiar tal cual y pegar a Claude.
 
-## 2. Qué es HOYsumo
+## 2. Qué es WellMaxxing AI
 App personal de salud y rendimiento, gratis, pensada para iPhone (y PC): entreno de cualquier deporte, peso, sueño, suplementos con recordatorios, comida con foto→calorías, escáner de código de barras, análisis de producto (semáforo), lista de la compra, plan de comidas, Coach de IA que responde sobre el progreso, y cuestionario inicial que calcula objetivos. **No es un producto médico**: nunca diagnostica; ante algo serio recomienda un profesional.
 
 ## 3. Restricciones (no negociables)
@@ -122,27 +122,34 @@ S = { v:1, created,
 Ver `CHATGPT_PROMPT.md` en la raíz del repositorio (listo para copiar y pegar).
 
 ## Marca y compatibilidad
-La marca visible es **HOYsumo**. Desde el 2026-12-10 el repositorio y el enlace son `hoysumo` (antes `vitalis`; el enlace antiguo da 404). Los datos siguen a salvo porque localStorage se guarda por dominio. Conserva los identificadores de almacenamiento, cifrado, caché y calendario. El importador admite copias anteriores con el prefijo `vitalis-`. Las nuevas copias se llaman `hoysumo-AAAA-MM-DD.json`.
+La marca visible es **WellMaxxing AI**. Desde el 2026-12-10 el repositorio y el enlace son `hoysumo` (antes `vitalis`; el enlace antiguo da 404). Los datos siguen a salvo porque localStorage se guarda por dominio. Conserva los identificadores de almacenamiento, cifrado, caché y calendario. El importador admite copias anteriores con el prefijo `vitalis-`. Las nuevas copias se llaman `hoysumo-AAAA-MM-DD.json`.
 
 ### Correos de acceso previstos
-Nombre del remitente: **HOYsumo**. Asunto para ambas plantillas: **Tu código de acceso a HOYsumo**. Pendientes de configurar en Supabase.
+Nombre del remitente: **WellMaxxing AI**. Asunto para ambas plantillas: **Tu código de acceso a WellMaxxing AI**. Pendientes de configurar en Supabase.
 
 **Confirm sign up**
 ```html
-<h2>Bienvenido a HOYsumo</h2>
+<h2>Bienvenido a WellMaxxing AI</h2>
 <p>Vuelve a la app y escribe estos seis dígitos para confirmar tu correo:</p>
 <p><strong>{{ .Token }}</strong></p>
 <p>El código caduca en 10 minutos y se puede usar una sola vez.</p>
-<p>Si prefieres entrar desde el navegador, <a href="{{ .ConfirmationURL }}">confirma tu correo y abre HOYsumo</a>.</p>
+<p>Si prefieres entrar desde el navegador, <a href="{{ .ConfirmationURL }}">confirma tu correo y abre WellMaxxing AI</a>.</p>
 <p>Si no has solicitado este acceso, puedes ignorar el mensaje.</p>
 ```
 
 **Magic link or OTP**
 ```html
-<h2>Entra en HOYsumo</h2>
+<h2>Entra en WellMaxxing AI</h2>
 <p>Vuelve a la app y escribe estos seis dígitos para entrar en tu cuenta:</p>
 <p><strong>{{ .Token }}</strong></p>
 <p>El código caduca en 10 minutos y se puede usar una sola vez.</p>
-<p>Si prefieres entrar desde el navegador, <a href="{{ .ConfirmationURL }}">abre HOYsumo con este enlace</a>.</p>
+<p>Si prefieres entrar desde el navegador, <a href="{{ .ConfirmationURL }}">abre WellMaxxing AI con este enlace</a>.</p>
 <p>Si no has solicitado este acceso, puedes ignorar el mensaje.</p>
 ```
+
+## Renombrado a WellMaxxing AI (2026-12-15)
+- La app se llama ahora **WellMaxxing AI** (antes HOYsumo). Paleta: turquesa `#00E5B0` (oscuro) y `#007A5E` / `#00C49A` (claro), azul noche `#081426`, tarjetas `#142338`, blanco suave `#F5F9FA`. El logo es un corazón turquesa liso con «XX» debajo (`logo-wellmaxxing.svg`, `logo-icono.svg`).
+- **No se renombró lo interno**: el repositorio y la URL de GitHub Pages siguen siendo `hoysumo`, y las claves de localStorage (`vitalis_*`, `hoysumo_*`), la caché `vitalis-v2` y `vitalisEnc` no cambian, para no romper los datos de quien ya usa la app.
+- El naranja `#ff9500` se mantiene solo como color de aviso, no como acento.
+- Los textos de marca deben pasar por el traductor en los 10 idiomas, como el resto.
+

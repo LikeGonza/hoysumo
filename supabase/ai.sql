@@ -1,4 +1,4 @@
--- HOYsumo · IA del Coach en el servidor: cuenta de usos por persona y por día.
+-- WellMaxxing AI · IA del Coach en el servidor: cuenta de usos por persona y por día.
 -- Ejecutar una vez en Supabase → SQL Editor. Solo la función del servidor (service_role) puede tocar esta tabla.
 create table if not exists public.ai_usage (
   user_id uuid not null references auth.users(id) on delete cascade,

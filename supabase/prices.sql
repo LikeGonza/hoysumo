@@ -1,4 +1,4 @@
--- HOYsumo · precios de la comunidad. Ejecutar una vez en Supabase → SQL Editor.
+-- WellMaxxing AI · precios de la comunidad. Ejecutar una vez en Supabase → SQL Editor.
 -- Solo la función del servidor (service_role) toca esta tabla; la app nunca la lee directamente.
 -- Se guarda producto, tienda y precio. El usuario solo sirve para poner límites y borrar sus datos al borrar la cuenta; nunca se muestra.
 create table if not exists public.shared_prices (

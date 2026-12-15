@@ -1,4 +1,4 @@
-// HOYsumo · eliminar la cuenta del usuario que llama (y, por cascada, su copia en la nube).
+// WellMaxxing AI · eliminar la cuenta del usuario que llama (y, por cascada, su copia en la nube).
 // Se identifica con el token de sesión del propio usuario; nadie puede borrar a otro.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 

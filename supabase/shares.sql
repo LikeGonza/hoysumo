@@ -1,4 +1,4 @@
--- Contador interno de «Compartir HOYsumo». Se ejecuta una vez en Supabase → SQL Editor.
+-- Contador interno de «Compartir WellMaxxing AI». Se ejecuta una vez en Supabase → SQL Editor.
 -- Solo se puede INSERTAR desde la app; leerlo solo se puede desde el panel de Supabase.
 create table if not exists public.shares (
   id bigint generated always as identity primary key,

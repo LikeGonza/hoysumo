@@ -1,4 +1,4 @@
-// HOYsumo · precios de la comunidad. Solo atiende a personas con sesión.
+// WellMaxxing AI · precios de la comunidad. Solo atiende a personas con sesión.
 // 'put' guarda un precio (producto, tienda, precio) con límite diario por persona; 'get' devuelve la mediana por tienda de los últimos 60 días.
 // Nunca devuelve quién aportó cada precio.
 import { createClient } from 'npm:@supabase/supabase-js@2';
