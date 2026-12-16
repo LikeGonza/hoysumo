@@ -702,9 +702,9 @@ zh|含有|白面包,小麦粉,意大利面,啤酒,燕麦片|牛奶,酸奶,奶酪
   t('Noruego, límites de palabra',['posten','veggen','fiskeneier','laksenavn'].every(n=>exact(n)));
   t('Chino, huevo en platos y no en proteína',['蛋炒饭','蛋糕','蛋饼','蛋汤'].every(n=>exact(n,'huevo'))&&['蛋白质','蛋白粉'].every(n=>exact(n)));
   t('Preparación habitual',exact('Croquetas','gluten','lacteos','huevo')&&exact('Pizza congelada','gluten','lacteos'));
-  for(const n of ['Noix de muscade','جوز الطيب','Кокосовое молоко','Manteiga de cacau','زبدة الكاكاو','Rice cake','Biscotto di riso','Bolo de arroz'])
+  for(const n of ['Noix de muscade','جوز الطيب','Кокосовое молоко','Manteiga de cacau','زبدة الكاكاو','Rice cake','Biscotto di riso'])
    t('Excepción local sin perder otros ingredientes: '+n,exact(n)&&exact(n+' + nueces + mantequilla + trigo','frutos_secos','lacteos','gluten'));
-  t('Ingredientes explícitos y etiquetas',exact('leche de almendra','frutos_secos')&&exact('Manteiga','lacteos')&&exact('زبدة','lacteos')&&exact('Молоко','lacteos')&&exact('Noix','frutos_secos')&&exact('جوز','frutos_secos')&&exact('Bolo de arroz com farinha de trigo','gluten')&&hits('Rice cake',['en:gluten']).includes('gluten'));
+  t('Ingredientes explícitos y etiquetas',exact('leche de almendra','frutos_secos')&&exact('Manteiga','lacteos')&&exact('زبدة','lacteos')&&exact('Молоко','lacteos')&&exact('Noix','frutos_secos')&&exact('جوز','frutos_secos')&&exact('Bolo de arroz com farinha de trigo','gluten')&&exact('Bolo de arroz','gluten')&&hits('Rice cake',['en:gluten']).includes('gluten'));
   for(const sample of samples){
    const [lang,prefix,...groups]=sample.split('|'),fail=[];
    const dict=lang==='es'?null:await (await fetch('lang/'+lang+'.json')).json();
