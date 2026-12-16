@@ -645,6 +645,33 @@ t('análisis: constancia, duración y recomendaciones con datos',E(`(()=>{try{co
    A.fsave();return S.food.length===1&&S.food[0].items.length===4
   }finally{document.querySelectorAll('dialog.catalog,dialog.portion').forEach(d=>d.remove());S=old;tab=back;fd=prev;fTab=ft;render()}
  })()`));
+ t('Marisco: polvo como presentación, sin perder pulpo portugués ni etiquetas',E(`(()=>{
+  const old=S;try{
+   S=norm({allergies:['marisco']});
+   const hit=(name,tags)=>alergHit(name,tags).includes('marisco');
+   return ['Ajo en polvo','Curry EN  POLVO','Cacao puro en polvo','Leche entera en polvo','Pollo al curry con arroz','Leite em pó','Alho em polvo','de polvo','Cucharada de polvo de ajo'].every(n=>!hit(n))&&
+    ['Paella de marisco','Gambas','Mejillones','Pulpo','polvo','salada de polvo','Arroz de polvo','100 g de polvo','Gambas con ajo en polvo','Ajo en polvo y pulpo','Polvo em pó'].every(n=>hit(n))&&
+    hit('Curry en polvo',['en:crustaceans'])&&hit('Curry en polvo',['en:molluscs'])
+  }finally{S=old}
+ })()`));
+ t('Marisco: avisos por ingredientes de platos y productos de compra',E(`(()=>{
+  const old=S;try{
+   S=norm({allergies:['marisco']});const rows=catalogFoods(),dishes=catalogDishes(rows);
+   const warn=k=>catRowsAlert(dishes.find(d=>d.key===k)).includes('⚠️');
+   return !warn('Pollo al curry con arroz')&&warn('Paella de marisco')&&warn('Gambas al ajillo con pan')&&
+     catRows().filter(x=>x.key.endsWith(' en polvo')).every(x=>!catRowsAlert(x))
+  }finally{S=old}
+ })()`));
+ t('Ambigüedades: conservar leche, alergias propias y coincidencias independientes',E(`(()=>{
+  const old=S;try{
+   S=norm({allergies:ALERG.map(x=>x[0]),extraAllergies:['curry']});
+   return alergHit('Leche entera en polvo').join()==='lacteos'&&alergHit('Curry en polvo').includes('curry')&&
+    !['Setas de ostra','Oyster mushrooms','Austernpilze','Cogumelos ostra','Nuez moscada','Noz-moscada','Noce moscata','Comino en grano','Harina de arroz','Trigo sarraceno','Buckwheat flour','Buchweizen','Küchenrolle','Pasta de dientes','Burro di arachidi salato'].some(n=>alergHit(n).length)&&
+    !alergHit('Parmesan râpé').includes('pescado')&&alergHit('Setas de ostra y gambas').includes('marisco')&&
+    alergHit('Nuez moscada y almendras').includes('frutos_secos')&&alergHit('Harina de arroz y trigo').includes('gluten')&&
+    alergHit('Harina de arroz',['en:gluten']).includes('gluten')&&alergHit('Pan integral').includes('gluten')
+  }finally{S=old}
+ })()`));
  t('Plan y compra: una sola pestaña con el menú y la lista de la compra',E(`(()=>{S=norm({});tab='comida';const s=segComida('plan');const n=s.split('<button').length-1;fTab='compra';const h=V.comida();fTab='plan';const h2=V.comida();fTab='registro';tab='hoy';return n===3&&!s.includes('data-v="compra"')&&h.includes('id="grp-compra"')&&h.includes('Plan de comidas')&&h2.includes('id="grp-compra"')&&/aria-pressed="true" class="on" data-act="ftab" data-v="plan"/.test(segComida('plan'))})()`));
  t('precios de la comunidad: compartir es opcional, se guarda bien y "Usar" respeta la tienda',E(`(()=>{S=norm({shop:{share:'yes'}});if(S.shop.share!==false)return false;S=norm({shop:{share:true,stores:['Mercadona','Lidl'],items:[{id:'a',name:'Leche'}]}});if(S.shop.share!==true)return false;opRes.a=[{p:1.234,st:'mercadona',txt:'x'},{p:0.99,st:'Aldi',txt:'y'}];A.shuse({dataset:{id:'a',k:'0'}});A.shuse({dataset:{id:'a',k:'1'}});const x=S.shop.prices['leche'];const h=shopHtml(true);return x.Mercadona.p===1.23&&x.Aldi.p===0.99&&S.shop.stores.includes('Aldi')&&S.shop.stores.length===3&&h.includes('data-act-change="shshare" checked')&&h.includes('data-act="shop" data-id="a"')})()`));
  t('copia manipulada: fechas inexistentes, kcal negativas y sueño de 24 h se descartan o acotan',E(`(()=>{const d=norm({weights:[{id:'a',date:'2026-02-31',kg:70},{id:'b',date:'2026-03-01',kg:70},{id:'c',date:'2026-03-02',kg:1e9}],sleep:[{id:'s',date:'2026-03-01',bed:'23:00',wake:'23:00'}],food:[{id:'f',date:'2026-03-01',items:[{name:'x',g:-5,kcal:-5000,p:-1,c:1e9,f:2}]}]});const it=d.food[0].items[0];return d.weights.length===1&&d.weights[0].date==='2026-03-01'&&d.sleep.length===0&&it.kcal===0&&it.g===0&&it.p===0&&it.c===3000&&it.f===2})()`));
