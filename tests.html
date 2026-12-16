@@ -329,6 +329,37 @@ t('análisis: constancia, duración y recomendaciones con datos',E(`(()=>{try{co
  t('Ritmo continuo: más a la derecha pierdes más por semana, sin salirte de los límites',E(`(()=>{const b={sex:'m',birthYear:1992,height:175,weight:80,goal:'lose',targetKg:72,activity:'mod',daysWeek:3};const lo=calcPlan({...b,paceV:0}).rate,mi=calcPlan({...b,paceV:.5}).rate,hi=calcPlan({...b,paceV:1}).rate,old=calcPlan({...b,pace:'normal'}).rate;return lo<mi&&mi<hi&&Math.abs(mi-old)<.01&&hi<=80*.01+.001})()`));
  t('Ritmo continuo: sin paceV se sigue usando suave, normal o rápido y paceV se guarda acotado',E(`(()=>{const b={sex:'m',birthYear:1992,height:175,weight:80,goal:'gain',targetKg:85,activity:'mod',daysWeek:3};const a=calcPlan({...b,pace:'soft'}).kcal,c=calcPlan({...b,pace:'fast'}).kcal;const n=norm({profile:{done:true,name:'A',sex:'m',birthYear:1992,height:175,weight:80,goal:'lose',activity:'mod',daysWeek:3,paceV:9}}).profile;const n2=norm({profile:{done:true,name:'A',sex:'m',birthYear:1992,height:175,weight:80,goal:'lose',activity:'mod',daysWeek:3}}).profile;return a<c&&n.paceV===1&&n2.paceV===null})()`));
  t('Dietas nuevas: se aceptan keto, ayuno intermitente y sin lactosa en el perfil',E(`(()=>{const ids=DIETS.map(d=>d[0]);const ok=['keto','lowc','hip','ayuno','paleo','gf','lf'].every(i=>ids.includes(i));const p=norm({profile:{done:true,name:'A',sex:'m',birthYear:1992,height:175,weight:80,goal:'lose',activity:'mod',daysWeek:3,diet:'keto'}}).profile;return ok&&p.diet==='keto'})()`));
+ for(const unit of ['kg','lb'])t('Peso: último por fecha, paso fino y guardado en '+unit,E(`(()=>{
+  const old=S,back=tab,units=UNI();
+  try{
+    setUni('w','${unit}');S=norm({profile:{weight:64},weights:[{date:addDays(today(),-1),kg:71},{date:addDays(today(),-2),kg:65}]});
+    tab='cuerpo';noKeep.add('wk');render();
+    const start=wShow(71),wk=$('#wk'),box=wk.closest('.measure');
+    if(!wk.hidden||num(wk.value)!==start||!box.querySelector('.ruler'))return false;
+    box.querySelector('[data-step="1"]').click();
+    const chosen=num(wk.value);A.savewt();
+    const saved=S.weights.find(w=>w.date===today());
+    return chosen===Math.round(start*10+1)/10&&wShow(saved.kg)===chosen&&saved.waist==null&&saved.bf==null
+  }finally{S=old;tab=back;localStorage.setItem('hoysumo_units',JSON.stringify(units));render()}
+ })()`));
+ t('Peso: perfil, medidas opcionales y escritura manual',E(`(()=>{
+  const old=S,back=tab;
+  try{
+    S=norm({profile:{weight:62.5}});tab='cuerpo';noKeep.add('wk');render();
+    const wk=$('#wk'),more=$('#ww').closest('details');
+    if(num(wk.value)!==wShow(62.5)||more.open||val('ww')||val('wb'))return false;
+    more.open=true;
+    for(const id of ['ww','wb']){
+      const box=$('#'+id).closest('.measure');
+      box.querySelector('.sw').click();if(val(id))return false;box.querySelector('[data-step="1"]').click()
+    }
+    const write=wk.closest('.measure').querySelector('.m-write');write.click();
+    if(wk.hidden)return false;
+    wk.value='1';A.savewt();if(S.weights.length)return false;
+    wk.value='80,5';A.savewt();
+    return S.weights[0].waist===80.1&&S.weights[0].bf===20.1&&wShow(S.weights[0].kg)===80.5&&!val('ww')&&!val('wb')
+  }finally{S=old;tab=back;render()}
+ })()`));
  t('Unidades: libras y pies se convierten bien en un sentido y en otro',E(`(()=>{localStorage.removeItem('hoysumo_units');const a=uW()==='kg'&&uH()==='cm'&&hTxt(170)==='170 cm'&&wShow(70)===70;setUni('w','lb');setUni('h','ft');const b=uW()==='lb'&&wShow(70)===154.3&&Math.abs(wIn('154.3')-70)<.1&&hTxt(170)==='5′7″'&&wD(1)===2.2;localStorage.removeItem('hoysumo_units');return a&&b})()`));
  t('Unidades: la dieta, el peso y la altura se guardan siempre en kg y cm',E(`(()=>{localStorage.removeItem('hoysumo_units');setUni('w','lb');S=norm({});const k=wIn('154');upsert(S.weights,{id:'x',date:today(),kg:k});const ok=S.weights.at(-1).kg===69.9;localStorage.removeItem('hoysumo_units');return ok})()`));
  t('Fecha del objetivo: semanas si es pronto y meses si falta mucho, sin día exacto',E(`(()=>{const a=goalWhen(6),b=goalWhen(40),c=goalWhen(.2);return /6/.test(a)&&!/\\d{4}/.test(a)&&/9|10/.test(b)&&!/\\d{4}/.test(b)&&/1/.test(c)})()`));
