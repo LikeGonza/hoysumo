@@ -12,6 +12,12 @@ f.onload=async()=>{const W=f.contentWindow,E=s=>W.eval(s);let ok=0,bad=0;const L
  try{Object.defineProperty(W,'localStorage',{value:fake,configurable:true})}catch(e){out.textContent='No se pudo aislar el almacenamiento; no ejecuto las pruebas para no tocar tus datos.';return}
  if(W.localStorage!==fake){out.textContent='No se pudo aislar el almacenamiento; no ejecuto las pruebas para no tocar tus datos.';return}
  const t=(n,c)=>{if(c){ok++;L.push('✅ '+n)}else{bad++;L.push('❌ '+n)}};
+ // Espera al diccionario inicial para evitar que una respuesta tardía cambie el idioma de la suite.
+ for(let i=0;i<500&&!E('langReady');i++)await new Promise(resolve=>setTimeout(resolve,20));
+ if(!E('langReady')){out.textContent='1 fallo al iniciar el idioma de las pruebas';return}
+ await E("loadLang('es')");
+ E("LANG='es';applyDir();render()");
+ t('Idioma de pruebas: español con coma decimal y sin diccionario externo',E("LANG==='es'&&document.documentElement.lang==='es'&&DECS()===','&&!DICT"));
 t('Avisos: un suplemento crea su aviso a la hora elegida',E(`(()=>{const r=pushReminders({supps:[{slot:'manana',name:'Creatina'}]},{manana:'08:30',tarde:'15:00',noche:'22:00'},false);return r.length===1&&r[0].id==='s-manana'&&r[0].t==='08:30'})()`));
  t('Avisos: sin suplementos ni hábitos no hay avisos',E(`pushReminders({supps:[]},{manana:'08:00',tarde:'15:00',noche:'22:00'},false).length===0`));
  t('Avisos: los hábitos añaden 6 avisos',E(`pushReminders({supps:[]},{manana:'08:00',tarde:'15:00',noche:'22:00'},true).length===6`));
