@@ -499,6 +499,26 @@ t('análisis: constancia, duración y recomendaciones con datos',E(`(()=>{try{co
    return d.querySelector('.cat-apply').textContent==='Añadir (2)'&&!S.shop.items.length
   }finally{d?.close();d?.remove();S=old}
  })()`));
+ t('Catálogo de comida: referencias completas y sin productos de casa',E(`(()=>{
+  const rows=catalogFoods();
+  return rows.length===322&&rows.every(i=>i.group!==12&&['kcal','p','c','f'].every(k=>Number.isFinite(CAT_NUTRIENTS.get(i.key)[k])))&&!rows.some(i=>i.key==='Merluza')
+ })()`));
+ t('Catálogo de comida: manzana USDA a 150 g y ajuste desde la base',E(`(()=>{
+  const it=catalogPortion({key:'Manzana',name:'Manzana'},150);
+  if(it.kcal!==78||it.p!==0.4||it.g!==150)return false;
+  setItemGrams(it,100);return it.kcal===52&&it.base.p===.26&&it.base.f===.17&&it.base.c===13.81
+ })()`));
+ t('Catálogo de comida: solo pasa al plato al aplicar y guarda al confirmar',E(`(()=>{
+  const old=S,back=tab,prev=fd,ft=fTab;
+  try{
+   S=norm({});tab='comida';fTab='registro';fd=newFD();render();foodCatalog();
+   const d=$('dialog.catalog[open]');d.querySelector('.cat-grid button').click();d.querySelector('.cat-item').click();
+   const dial=$('dialog.dial[open]');if(!dial||fd.items.length)return false;
+   dial.querySelector('[data-step="1"]').click();dial.querySelector('.apply').click();
+   if(fd.items[0].g!==101||S.food.length)return false;
+   A.fsave();return S.food[0].items[0].g===101
+  }finally{document.querySelectorAll('dialog.catalog,dialog.dial').forEach(d=>d.remove());S=old;tab=back;fd=prev;fTab=ft;render()}
+ })()`));
  t('Plan y compra: una sola pestaña con el menú y la lista de la compra',E(`(()=>{S=norm({});tab='comida';const s=segComida('plan');const n=s.split('<button').length-1;fTab='compra';const h=V.comida();fTab='plan';const h2=V.comida();fTab='registro';tab='hoy';return n===3&&!s.includes('data-v="compra"')&&h.includes('id="grp-compra"')&&h.includes('Plan de comidas')&&h2.includes('id="grp-compra"')&&/aria-pressed="true" class="on" data-act="ftab" data-v="plan"/.test(segComida('plan'))})()`));
  t('precios de la comunidad: compartir es opcional, se guarda bien y "Usar" respeta la tienda',E(`(()=>{S=norm({shop:{share:'yes'}});if(S.shop.share!==false)return false;S=norm({shop:{share:true,stores:['Mercadona','Lidl'],items:[{id:'a',name:'Leche'}]}});if(S.shop.share!==true)return false;opRes.a=[{p:1.234,st:'mercadona',txt:'x'},{p:0.99,st:'Aldi',txt:'y'}];A.shuse({dataset:{id:'a',k:'0'}});A.shuse({dataset:{id:'a',k:'1'}});const x=S.shop.prices['leche'];const h=shopHtml(true);return x.Mercadona.p===1.23&&x.Aldi.p===0.99&&S.shop.stores.includes('Aldi')&&S.shop.stores.length===3&&h.includes('data-act-change="shshare" checked')&&h.includes('data-act="shop" data-id="a"')})()`));
  t('copia manipulada: fechas inexistentes, kcal negativas y sueño de 24 h se descartan o acotan',E(`(()=>{const d=norm({weights:[{id:'a',date:'2026-02-31',kg:70},{id:'b',date:'2026-03-01',kg:70},{id:'c',date:'2026-03-02',kg:1e9}],sleep:[{id:'s',date:'2026-03-01',bed:'23:00',wake:'23:00'}],food:[{id:'f',date:'2026-03-01',items:[{name:'x',g:-5,kcal:-5000,p:-1,c:1e9,f:2}]}]});const it=d.food[0].items[0];return d.weights.length===1&&d.weights[0].date==='2026-03-01'&&d.sleep.length===0&&it.kcal===0&&it.g===0&&it.p===0&&it.c===3000&&it.f===2})()`));
