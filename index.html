@@ -724,26 +724,84 @@ const SUP_ASK='En tu caso, consúltalo con un profesional.';
 const SUP_PACK='Sigue la etiqueta del envase.';
 const SUP_CHECK='Confirma que tienes {n} años o más y que no hay embarazo, lactancia, medicación ni enfermedad. Si tienes dudas, cancela.';
 const SUP_GAP='Según lo registrado, faltan {n} g de proteína para tu objetivo de hoy. No son gramos de polvo.';
-function supAdvice({birthYear,confirmed,allergies,protein,target,eaten}){
+function supAdult(birthYear){
   const year=Number(birthYear);
-  if(!Number.isInteger(year)||year<1920||new Date().getFullYear()-year<18||!confirmed||allergies)return SUP_ASK;
+  return Number.isInteger(year)&&year>=1920&&new Date().getFullYear()-year>=18;
+}
+function supAdvice({birthYear,confirmed,allergies,protein,target,eaten}){
+  if(!supAdult(birthYear)||!confirmed||allergies)return SUP_ASK;
   if(!protein||!Number.isFinite(target)||target<=0||!Number.isFinite(eaten)||eaten<0)return SUP_PACK;
   const gap=Math.max(0,+(target-eaten).toFixed(3));
   return gap?trStr(SUP_GAP).replace('{n}',String(gap).replace('.',DECS())):'Ya has alcanzado tu objetivo de proteína de hoy.';
 }
+// Límites y alcance en docs/suplementos-referencias.md. Nunca convertir un límite en una toma.
+function supCaffeine(kg,used){
+  if(!Number.isFinite(kg)||kg<=0||!Number.isFinite(used)||used<0)return null;
+  return Math.max(0,Math.floor(Math.min(3*kg,200,400-used)));
+}
+function supReference(key,{profile,confirmed,allergies,target,eaten,used,birthday=true}){
+  const birthYear=profile?.birthYear;
+  if(!supAdult(birthYear)||!confirmed||allergies)return SUP_ASK;
+  const age=new Date().getFullYear()-birthYear-(birthday?0:1);
+  if(age<18)return SUP_ASK;
+  const fmt=(s,n,m)=>trStr(s).replace('{n}',n).replace('{m}',m);
+  const diet=trStr('Comprueba los ingredientes y la cantidad por ración. La referencia total incluye la dieta. No la añadas entera como suplemento.');
+  let text;
+  switch(key){
+    case 'creatina':
+      text=fmt('Solo creatina monohidrato. Mantenimiento de {n} a {m} g al día. No es un límite de seguridad.',3,5);
+      break;
+    case 'proteina':
+      text=supAdvice({birthYear,confirmed,allergies,protein:true,target,eaten});
+      if(text===SUP_PACK)return SUP_PACK;
+      break;
+    case 'pre': {
+      const limit=supCaffeine(profile.weight,used);
+      if(limit===null)return SUP_ASK;
+      text=fmt('Cafeína de todas las fuentes. Tope calculado por toma: {n} mg. Límite diario: {m} mg. Son techos, no objetivos. No equivalen a gramos de pre-entreno.',limit,400);
+      if(profile.daysWeek>0)text+=' '+trStr('El entrenamiento no aumenta este límite.');
+      break;
+    }
+    case 'omega3':
+      text=fmt('EPA + DHA en total, {n} mg al día entre alimentos y suplementos. Revisa la suma de ambos en la etiqueta, no el peso del aceite.',250)+' '+diet;
+      break;
+    case 'vitd':
+      text=fmt('Vitamina D total de alimentos y suplementos: {n} µg al día. Límite total diario: {m} µg.',age>70?20:15,100)+' '+diet;
+      break;
+    case 'magnesio': {
+      const goals={m:[410,400,420],f:[360,310,320]};
+      if(!Object.hasOwn(goals,profile.sex))return SUP_ASK;
+      const total=goals[profile.sex][age===18?0:age<=30?1:2];
+      text=fmt('Magnesio total de alimentos y suplementos: {n} mg al día.',total)+' '+diet+'\n'+fmt('Límite europeo de magnesio elemental añadido: {n} mg al día, contando suplementos, agua y alimentos enriquecidos. Excluye el magnesio natural de los alimentos.',250);
+      break;
+    }
+    default:return SUP_PACK;
+  }
+  return [trStr('Referencia general'),text,trStr('Si tu envase dice otra cosa, sigue el envase. No superes los límites.')].join('\n\n');
+}
 function supGuide(id){
   const d=id?ob.d:S,p=id?obProfile():S.profile||{};
-  const name=id?SUPCAT.find(x=>x.id===id)?.n:val('sn').trim();
-  const protein=id==='proteina'||[trStr('Proteína en polvo'),'Proteína en polvo'].some(v=>algNorm(v)===algNorm(name));
-  // Sin ingredientes verificados, evitar toda cifra si hay alergias, incluidas las propias.
+  const name=id?'':algNorm(val('sn').trim());
+  const key=id||SUPCAT.find(c=>[c.n,trStr(c.n)].some(n=>algNorm(n)===name))?.id||
+    (['Creatina monohidrato',trStr('Creatina monohidrato')].some(n=>algNorm(n)===name)?'creatina':'');
   const allergies=!!(d.allergies?.length||d.extraAllergies?.length);
-  const args={birthYear:p.birthYear,allergies,protein,confirmed:true};
-  if(supAdvice(args)===SUP_ASK)return alert(trStr(SUP_ASK));
-  if(!protein&&!['creatina','pre','omega3','vitd','magnesio'].some(k=>{const c=SUPCAT.find(a=>a.id===k);return id===k||algNorm(name)===algNorm(c.n)||algNorm(name)===algNorm(trStr(c.n))}))return alert(trStr(SUP_PACK));
-  if(!confirm(trStr(SUP_CHECK).replace('{n}','18')))return alert(trStr(SUP_ASK));
-  if(!protein)return alert(trStr(SUP_PACK));
-  const target=id?calcPlan(p).protein:S.goals.protein;
-  alert(trStr(supAdvice({...args,target,eaten:dayTot(today()).p})));
+  const ask=()=>alert(trStr(SUP_ASK));
+  if(!supAdult(p.birthYear)||allergies)return ask();
+  if(!['creatina','proteina','pre','omega3','vitd','magnesio'].includes(key))return alert(trStr(SUP_PACK));
+  if(!confirm(trStr(SUP_CHECK).replace('{n}','18')))return ask();
+  const yearAge=new Date().getFullYear()-p.birthYear;
+  const boundary=(key==='vitd'&&yearAge===71)||(key==='magnesio'&&[19,31].includes(yearAge));
+  const birthday=!boundary||confirm(trStr('¿Ya has cumplido {n} años?').replace('{n}',yearAge));
+  let used;
+  if(key==='pre'){
+    const raw=prompt(trStr('¿Cuánta cafeína has tomado hoy en mg? Incluye café, bebidas y suplementos. Si no lo sabes, cancela.'))?.trim();
+    if(!raw||!/^\d+([.,]\d+)?$/.test(raw))return ask();
+    used=num(raw);
+  }
+  const profile={...p,weight:id?p.weight:(sortD(S.weights).at(-1)?.kg??p.weight)};
+  const target=key==='proteina'?(id?calcPlan(p).protein:S.goals.protein):undefined;
+  const result=supReference(key,{profile,allergies,confirmed:true,birthday,used,target,eaten:dayTot(today()).p});
+  alert(result===SUP_ASK||result===SUP_PACK?trStr(result):result);
 }
 const supEmoji=f=>(SUP_FORMS.find(x=>x[0]===f)||[0,'💊'])[1];
 let supD={form:'pastilla',unit:'pastillas',edit:''};

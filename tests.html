@@ -37,6 +37,20 @@ t('Frase: hay 48 y ninguna deja {n} sin sustituir (con y sin nombre)',E(`(()=>{l
  t('Suplementos: menores, edad desconocida, alergia o sin confirmación no reciben cifras',E(`(()=>{const a={birthYear:new Date().getFullYear()-28,confirmed:true,protein:true,target:100,eaten:40};return [{birthYear:new Date().getFullYear()-17},{birthYear:null},{allergies:true},{confirmed:false}].every(o=>supAdvice({...a,...o})===SUP_ASK)})()`));
  t('Suplementos: Hoy, lista, avisos y Coach mantienen la unidad',E(`(()=>{const old=S;try{S=norm({supps:[{name:'Creatina',unit:'cápsulas',amt:2,id:'cr',slot:'manana'}]});return [V.hoy(),V.supl(),pushReminders(S,{},false)[0].body,coachContext()].every(x=>x.includes('2 cápsulas'))}finally{S=old}})()`));
  t('Suplementos: al dividir avisos largos no corta la unidad',E(`(()=>{const r=pushReminders({supps:[1,2].map(amt=>({name:'x'.repeat(115),amt,unit:'sobres',slot:'manana'}))},{},false);return r.length===2&&r.every(x=>x.body.length<=140)&&r[1].body.endsWith('2 sobres')})()`));
+ t('Referencias: monohidrato, EPA y DHA, vitamina D y magnesio',E(`(()=>{
+  const a={profile:{birthYear:new Date().getFullYear()-28,sex:'m'},confirmed:true},ref=k=>supReference(k,a);
+  return ref('creatina').includes('3 a 5 g')&&ref('omega3').includes('250 mg')&&ref('vitd').includes('15 µg')&&ref('vitd').includes('100 µg')&&ref('magnesio').includes('400 mg')&&ref('magnesio').includes('250 mg')&&ref('multi')===SUP_PACK
+ })()`));
+ t('Referencias: edad exacta en los cambios de tramo y sexo desconocido',E(`(()=>{
+  const ref=(key,age,sex,birthday=true)=>supReference(key,{profile:{birthYear:new Date().getFullYear()-age,sex},confirmed:true,birthday});
+  return ref('magnesio',50,'f').includes('320 mg')&&ref('magnesio',50,'m').includes('420 mg')&&ref('magnesio',31,'f',false).includes('310 mg')&&ref('magnesio',19,'f',false).includes('360 mg')&&ref('magnesio',28,'')===SUP_ASK&&ref('vitd',71,'',false).includes('15 µg')&&ref('vitd',71,'').includes('20 µg')
+ })()`));
+ t('Cafeína: peso, máximo por toma y margen de todas las fuentes',E(`supCaffeine(50,0)===150&&supCaffeine(95,0)===200&&supCaffeine(70,390.5)===9&&supCaffeine(70,405)===0&&supCaffeine(70,-1)===null&&supCaffeine(null,0)===null`));
+ t('Referencias: menores, riesgo y alergias bloquean las seis cifras',E(`['creatina','pre','omega3','vitd','proteina','magnesio'].every(k=>{const p={sex:'m',birthYear:new Date().getFullYear()-50,weight:75};return [{profile:{...p,birthYear:new Date().getFullYear()-17}},{confirmed:false},{allergies:true}].every(o=>supReference(k,{profile:p,confirmed:true,target:120,eaten:10,used:0,...o})===SUP_ASK)})`));
+ t('Referencias: proteína usa solo el saldo y ninguna consulta modifica suplementos',E(`(()=>{
+  const prev=JSON.stringify(S.supps),a={profile:{birthYear:new Date().getFullYear()-28},target:110,confirmed:true};
+  return supReference('proteina',{...a,eaten:90}).includes('20 g')&&supReference('proteina',{...a,eaten:110}).includes('alcanzado')&&JSON.stringify(S.supps)===prev
+ })()`));
 t('Dosis: junta cantidad y unidad',E(`supDose('3','g')==='3 g'&&supDose('2,5','ml')==='2,5 ml'&&supDose(' 400 ','mg')==='400 mg'`));
  t('Dosis: 1 va en singular y varios en plural',E(`supDose('1','pastillas')==='1 pastilla'&&supDose('2','cápsulas')==='2 cápsulas'&&supDose('1','g')==='1 g'`));
  t('Dosis: sin cantidad queda vacía; una cantidad rara es inválida',E(`supDose('','g')===''&&supDose('abc','g')===null&&supDose('0','g')===null&&supDose('-2','g')===null`));
