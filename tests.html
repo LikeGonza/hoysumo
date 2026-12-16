@@ -213,7 +213,7 @@ t('coach urgencia: agujetas en el pecho NO dispara el aviso',E(`urgenciaCoach('T
  t('sugerencias: un texto casi vacío queda por debajo del mínimo',E(`(()=>fbClean('   ho  ').length<5&&fbClean(null)===''&&fbClean(undefined)==='')()`));
  t('sugerencias: se conservan los saltos de línea y los acentos',E(`(()=>fbClean('Más'+String.fromCharCode(10)+'rápido, por favor ñ').includes(String.fromCharCode(10))&&fbClean('Más rápido ñ')==='Más rápido ñ')()`));
  t('extras: cada función es un interruptor con su estado',E(`(()=>{const a=extraRow('togwater','💧','Contador de agua','x',true),b=extraRow('togcycle','🌸','Ciclo','x',false);return /type="checkbox" class="sw"/.test(a)&&/ checked/.test(a)&&!/ checked/.test(b)&&/data-k="togcycle"/.test(b)&&/role="switch"/.test(a)})()`));
- t('ajustes: los extras salen como interruptores y está la tarjeta de sugerencias',E(`(()=>{S=norm({});const h=V.datos();return (h.match(/data-act-change="extra"/g)||[]).length===3&&/Funciones extra/.test(h)&&/id="fbmsg"/.test(h)&&/data-act="fbsend"/.test(h)&&!/Ocultar el contador de agua/.test(h)})()`));
+ t('ajustes: los extras salen como interruptores y está la tarjeta de sugerencias',E(`(()=>{S=norm({});const h=V.datos();return (h.match(/data-act-change="extra"/g)||[]).length===4&&/data-k="toghaptics"/.test(h)&&/Funciones extra/.test(h)&&/id="fbmsg"/.test(h)&&/data-act="fbsend"/.test(h)&&!/Ocultar el contador de agua/.test(h)})()`));
  t('ajustes: el interruptor del agua refleja el estado guardado',E(`(()=>{S=norm({showWater:true});const a=V.datos();S=norm({showWater:false});const b=V.datos();const w=h=>(h.match(/data-k="togwater"[^>]*>/)||[''])[0];return /checked/.test(w(a))&&!/checked/.test(w(b))})()`));
  // selector de día de Comida
  t('día: hoy, ayer y mañana se nombran y el resto sale con su fecha',E(`(()=>{const T=today();return dayLabel(T,T)==='Hoy'&&dayLabel(addDays(T,-1),T)==='Ayer'&&dayLabel(addDays(T,1),T)==='Mañana'&&/\\d/.test(dayLabel(addDays(T,-5),T))&&dayLabel(addDays(T,-5),T)[0]===dayLabel(addDays(T,-5),T)[0].toUpperCase()})()`));
@@ -377,6 +377,16 @@ return a&&b&&c&&d&&e&&f&&g&&h&&log.filter(x=>x==='stop').length>=3})()`));
    return Object.values(RECIPES).flat().every(r=>[r[0],...r[3]].some(n=>extraHits(n).length))&&planDays().length===0&&planHtml().includes('No hay suficientes recetas para tus alergias.')}finally{S=old}
  })()`));
  t('Alergia propia: ayuda bajo los campos',E(`extraFields({}).includes('Si compras en otro idioma')`));
+ t('Vibración: preferencia antigua, apagada y restaurada',E(`norm({}).haptics===true&&norm({haptics:false}).haptics===false`));
+ t('Vibración: tres patrones, límite de tics, sin soporte y movimiento reducido',E(`(()=>{const old=S.haptics,prev=lastTick,calls=[],env={navigator:{vibrate:v=>calls.push(v)},performance:{now:()=>100},matchMedia:()=>({matches:false})};try{S.haptics=true;lastTick=-Infinity;for(const k of ['tic','tic','ok','aviso'])hap(k,env);S.haptics=false;hap('ok',env);S.haptics=true;hap('ok',{...env,matchMedia:()=>({matches:true})});hap('aviso',{...env,navigator:{}});return JSON.stringify(calls)==='[8,[14,40,22],[30,55,30]]'}finally{S.haptics=old;lastTick=prev}})()`));
+ t('Respuesta visual: Ajustes siempre ofrece vibración y destellos',E(`V.datos().includes('📳 Vibración y destellos')&&V.datos().includes('Vibra en Android y destella suave en todos los móviles.')`));
+ t('Respuesta visual: éxito y aviso sin vibración, sin destello para tic',E(`(()=>{
+  const old=S.haptics,flag=lastTick,draw=visualFeedback,mm=window.matchMedia,desc=Object.getOwnPropertyDescriptor(navigator,'vibrate'),seen=[];
+  try{Object.defineProperty(navigator,'vibrate',{configurable:true,value:undefined});visualFeedback=k=>seen.push(k);S.haptics=true;window.matchMedia=()=>({matches:false});
+    hap('tic');hap('ok');hap('aviso');S.haptics=false;hap('ok');S.haptics=true;window.matchMedia=()=>({matches:true});hap('aviso');
+    return seen.join()==='ok,aviso'&&V.datos().includes('toghaptics')
+  }finally{if(desc)Object.defineProperty(navigator,'vibrate',desc);else delete navigator.vibrate;visualFeedback=draw;window.matchMedia=mm;S.haptics=old;lastTick=flag}
+ })()`));
  // hm
  t('hm: 419,6 min = 7h 00m',E(`hm(419.6)`)==='7h 00m');
  out.textContent=L.join('\n')+`\n\n${ok} correctos · ${bad} fallos`;out.style.color=bad?'#c00':'#080'};
