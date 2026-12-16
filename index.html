@@ -136,6 +136,27 @@ html[dir=rtl] .onb.fwd .qs{animation-name:obinb}html[dir=rtl] .onb.bak .qs{anima
 .wheel::-webkit-scrollbar{display:none}.wheel::before,.wheel::after{content:"";display:block;height:88px}.wheel div{height:44px;line-height:44px;text-align:center;scroll-snap-align:center;font-size:20px;color:var(--mut)}.wheel div.on{color:var(--tx);font-weight:700;font-size:25px}
 .rval{text-align:center;font-size:46px;margin:22px 0 4px;color:var(--tx)}.rval b{font-weight:800}.rval span{font-size:20px;color:var(--mut)}.rlab{text-align:center;color:var(--mut);margin-top:18px}
 .rbox{position:relative;margin:10px 0}.ruler{overflow-x:auto;scrollbar-width:none;height:76px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent);mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent)}
+dialog.catalog{background:var(--card);color:var(--tx);border:0;border-radius:20px;padding:12px;width:min(510px,96vw);max-width:96vw;height:90vh;height:90dvh;max-height:96%;overflow:hidden}
+dialog.catalog[open]{display:flex;flex-direction:column;gap:8px}
+.catalog::backdrop{background:#0008}
+.catalog button,.catalog input{min-height:44px;min-width:44px;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+.catalog button:focus-visible,.catalog input:focus-visible{outline:2px solid var(--ac);outline-offset:-3px}
+.catalog .cat-head{display:flex;gap:6px;align-items:center}
+.catalog .cat-head b{flex:1}
+.cat-body{display:flex;min-height:0;flex:1}
+.cat-list,.cat-letters{overflow:auto;overscroll-behavior:contain}
+.cat-list{flex:1;min-width:0}
+.cat-letters{flex:none;display:flex;flex-direction:column}
+.cat-letters button{padding:0}
+.cat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.cat-grid button{padding:10px 6px;font-size:15px}
+.cat-grid span{display:block;font-size:23px}
+.catalog .cat-item{display:flex;align-items:center;gap:8px;width:100%;text-align:start;font-weight:500;font-size:16px;margin-block:3px;padding:10px}
+.cat-item[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ac)}
+.cat-item span:first-child{flex:1}
+.catalog h3{margin:12px 0 6px;font-size:16px}
+.catalog .cat-apply{margin:0}
+.catalog [hidden]{display:none!important}
 dialog.dial{width:min(380px,94vw);max-width:94vw;background:var(--card);color:var(--tx);border:none;border-radius:20px;padding:18px;overflow-wrap:anywhere}
 dialog.dial::backdrop{background:#0007}
 .dial .row{margin-top:12px}.dial .row button{flex:1;min-width:0;min-height:44px;overflow-wrap:anywhere}
@@ -263,6 +284,7 @@ const escRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 function setDict(j){
   DICT=new Map();PATS=[];TC.clear();const subs=[];
   for(const k in j){const v=j[k];if(typeof v!=='string'||!v||v===k)continue;
+    if(k.startsWith('cat:')){DICT.set(k,v);continue}
     if(k.includes('{n}')){
       if(k.replace(/\{[nm]\}/g,'').replace(/[\s,.;:]/g,'').length<8)continue; // un "{n}" suelto casaría con todo
       PATS.push([k.length,new RegExp('^'+escRe(k).replace('\\{n\\}','(.+?)').replace('\\{m\\}','(.+?)')+'$','u'),v]);
@@ -353,7 +375,7 @@ const spStrength=id=>{try{return sportOf(id).k==='strength'}catch(_){return id==
 function normRoutine(x){const seen=new Set();return(Array.isArray(x)?x:[]).filter(r=>r&&typeof r==='object'&&Number.isInteger(+r.day)&&+r.day>=1&&+r.day<=7&&!seen.has(+r.day)&&seen.add(+r.day)&&Array.isArray(r.exercises)).slice(0,7).map(r=>({day:+r.day,name:String(r.name||'Entreno').slice(0,30),sport:spOk(r.sport)?r.sport:'gym',exercises:r.exercises.filter(e=>e&&typeof e==='object'&&String(e.name||'').trim()).slice(0,12).map(e=>({name:String(e.name).slice(0,60),sets:Math.min(8,Math.max(1,Math.round(+e.sets)||3)),reps:Math.min(30,Math.max(1,Math.round(+e.reps)||10))}))})).filter(r=>r.exercises.length||!spStrength(r.sport)).sort((a,b)=>a.day-b.day)}
 function normShop(x){const o=x&&typeof x==='object'&&!Array.isArray(x)?x:{};const st=Array.isArray(o.stores)?o.stores.filter(s=>typeof s==='string'&&s.trim()).map(s=>s.slice(0,30)).slice(0,20):[];const stores=st.length?[...new Set(st)]:['Mercadona','Carrefour','Lidl','Dia','Alcampo','Otro'];
   const pr={};if(o.prices&&typeof o.prices==='object')for(const [k,v] of Object.entries(o.prices)){if(!v||typeof v!=='object')continue;const m={};for(const [s,e] of Object.entries(v))if(e&&+e.p>0)m[s]={p:+e.p,d:typeof e.d==='string'?e.d:''};pr[k]=m}
-  return{items:(Array.isArray(o.items)?o.items:[]).filter(i=>i&&typeof i==='object'&&typeof i.name==='string'&&i.name.trim()).slice(0,300).map(i=>({id:cid(i.id),name:i.name.slice(0,80),qty:Math.max(1,Math.min(99,Math.round(+i.qty)||1)),done:!!i.done,code:typeof i.code==='string'?i.code:null,n100:i.n100&&typeof i.n100==='object'?i.n100:null})),store:stores.includes(o.store)?o.store:stores[0],stores,prices:pr,share:o.share===true}}
+  return{history:catHistory(o.history),items:(Array.isArray(o.items)?o.items:[]).filter(i=>i&&typeof i==='object'&&typeof i.name==='string'&&i.name.trim()).slice(0,300).map(i=>({id:cid(i.id),name:i.name.slice(0,80),qty:Math.max(1,Math.min(99,Math.round(+i.qty)||1)),done:!!i.done,code:typeof i.code==='string'?i.code:null,n100:i.n100&&typeof i.n100==='object'?i.n100:null})),store:stores.includes(o.store)?o.store:stores[0],stores,prices:pr,share:o.share===true}}
 const cid=v=>String(v==null?Math.random().toString(36).slice(2):v).replace(/[^\w.-]/g,'').slice(0,40)||Math.random().toString(36).slice(2);
 // Modelo comprobado el 2026-12-10 en https://aistudio.google.com/docs/models
 const GOOGLE_MODEL = {current:'gemini-3.5-flash-lite', retired:'gemini-2.5-flash'};
@@ -2335,8 +2357,163 @@ const pKey=n=>String(n||'').toLowerCase().trim().replace(/\s+/g,' ').slice(0,80)
 const eur=n=>(Math.round(n*100)/100).toFixed(2).replace('.',DECS())+' €';
 const priceOf=(it,st)=>{const x=S.shop.prices[pKey(it.name)];const p=x&&x[st];return p&&p.p>0?p.p:null};
 function shopTotals(){const out={};S.shop.stores.forEach(st=>{let t=0,miss=0;S.shop.items.forEach(i=>{const p=priceOf(i,st);if(p==null)miss++;else t+=p*(i.qty||1)});out[st]={t,miss}});return out}
-function shopAdd(name,code,n100){name=String(name||'').trim().slice(0,80);if(!name)return false;
-  const ex=S.shop.items.find(i=>pKey(i.name)===pKey(name));if(ex){ex.qty=Math.min(99,(ex.qty||1)+1);ex.done=false}else S.shop.items.push({id:uid(),name,qty:1,done:false,code:code||null,n100:n100||null});save();return true}
+// Catálogo local compartido. Las claves estables son los nombres españoles.
+const CAT_GROUPS=[
+  ["🍎", "Frutas", ["Manzana", "Albaricoque", "Aguacate", "Plátano", "Mora", "Arándano", "Chirimoya", "Cereza", "Arándano rojo", "Higo", "Pomelo rosa", "Uva", "Guayaba", "Kiwi", "Limón", "Lima", "Lichi", "Níspero", "Mango", "Melón cantalupo", "Melón de miel", "Nectarina", "Naranja", "Mandarina", "Papaya", "Maracuyá", "Melocotón", "Pera", "Caqui", "Piña", "Ciruela", "Granada", "Membrillo", "Frambuesa", "Fresa", "Sandía", "Clementina"]],
+  ["🥦", "Verduras", ["Alcachofa", "Espárragos", "Judías verdes", "Remolacha", "Brócoli", "Coles de Bruselas", "Repollo", "Lombarda", "Pak choi", "Zanahoria", "Yuca", "Coliflor", "Apio", "Acelgas", "Cebollino", "Cilantro", "Maíz dulce", "Canónigos", "Pepino", "Berenjena", "Escarola", "Ajo", "Jengibre", "Col rizada", "Shiitake", "Puerro", "Lechuga romana", "Lechuga iceberg", "Champiñones", "Cebolla", "Cebolleta", "Chirivía", "Guisantes", "Pimiento verde", "Patata", "Calabaza", "Rábano", "Espinacas", "Calabacín", "Boniato", "Tomate", "Nabo", "Berros", "Chalota", "Pimiento rojo", "Pimiento amarillo", "Hinojo", "Rúcula", "Setas de ostra", "Alcachofa · cocido", "Espárragos · cocido", "Judías verdes · cocido", "Remolacha · cocido", "Brócoli · cocido", "Coles de Bruselas · cocido", "Repollo · cocido", "Lombarda · cocido", "Pak choi · cocido", "Zanahoria · cocido", "Coliflor · cocido", "Apio · cocido", "Acelgas · cocido", "Maíz dulce · cocido", "Berenjena · cocido", "Col rizada · cocido", "Puerro · cocido", "Champiñones · cocido", "Cebolla · cocido", "Chirivía · cocido", "Guisantes · cocido", "Pimiento verde · cocido", "Patata · cocido", "Calabaza · cocido", "Espinacas · cocido", "Calabacín · cocido", "Boniato · cocido", "Tomate · cocido", "Nabo · cocido", "Pimiento rojo · cocido", "Patata · al horno", "Boniato · al horno"]],
+  ["🍗", "Carne", ["Pechuga de pollo con piel", "Muslo de pollo con piel", "Alitas de pollo", "Pechuga de pavo", "Pavo picado", "Solomillo de cerdo magro", "Beicon", "Cerdo picado 16%", "Ternera picada", "Conejo", "Cordero picado", "Vacuno picado 10%", "Jamón serrano", "Chorizo", "Cerdo picado 16% · cocido", "Pechuga de pollo con piel · al horno", "Muslo de pollo con piel · al horno", "Alitas de pollo · al horno", "Pechuga de pavo · al horno", "Solomillo de cerdo magro · al horno", "Conejo · al horno", "Ternera picada · calor seco", "Cordero picado · calor seco", "Vacuno picado 10% · calor seco"]],
+  ["🐟", "Pescado", ["Boquerón", "Bacalao atlántico", "Pescado plano", "Caballa", "Salmón atlántico salvaje", "Sardinas en aceite", "Lubina", "Pez espada", "Trucha arcoíris salvaje", "Atún en aceite", "Atún al natural", "Atún de aleta amarilla", "Cangrejo azul", "Almejas", "Mejillones", "Pulpo", "Calamar", "Salmón de cría", "Gambas", "Merluza", "Cangrejo azul · cocido", "Mejillones · cocido", "Gambas · cocido", "Bacalao atlántico · calor seco", "Pescado plano · calor seco", "Caballa · calor seco", "Lubina · calor seco", "Pez espada · calor seco", "Trucha arcoíris salvaje · calor seco", "Salmón de cría · calor seco"]],
+  ["🥚", "Huevos y lácteos", ["Huevos", "Clara de huevo", "Yema de huevo", "Leche entera", "Leche 2%", "Leche desnatada", "Leche entera en polvo", "Mantequilla con sal", "Queso cottage", "Queso crema", "Queso feta", "Mozzarella", "Parmesano rallado", "Ricotta", "Nata para montar", "Yogur natural entero", "Yogur natural desnatado", "Yogur griego 0%", "Huevos · duros", "Huevos · fritos", "Huevos · revueltos", "Huevos · escalfados"]],
+  ["🌱", "Legumbres", ["Alubias negras", "Alubias rojas", "Alubias blancas", "Habas", "Garbanzos", "Lentejas", "Guisantes partidos", "Soja", "Hummus casero", "Tofu extra firme", "Tofu blando", "Alubias negras · cocido", "Alubias rojas · cocido", "Alubias blancas · cocido", "Habas · cocido", "Garbanzos · cocido", "Lentejas · cocido", "Guisantes partidos · cocido", "Soja · cocido"]],
+  ["🍞", "Pan, pasta y arroz", ["Pan blanco", "Pan integral", "Pan de centeno", "Pan francés", "Pan de pita", "Pan de pita integral", "Pan rallado", "Picatostes", "Pasta", "Pasta integral", "Fideos soba", "Arroz blanco largo", "Arroz integral largo", "Arroz glutinoso", "Quinoa", "Cuscús", "Bulgur", "Amaranto", "Mijo", "Espelta", "Cebada perlada", "Trigo sarraceno", "Amaranto · cocido", "Cebada perlada · cocido", "Bulgur · cocido", "Cuscús · cocido", "Mijo · cocido", "Quinoa · cocido", "Arroz integral largo · cocido", "Arroz blanco largo · cocido", "Arroz glutinoso · cocido", "Fideos soba · cocido", "Pasta · cocido", "Pasta integral · cocido", "Espelta · cocido"]],
+  ["🥜", "Frutos secos", ["Almendras", "Anacardos", "Coco", "Avellanas", "Nueces pecanas", "Piñones", "Pistachos", "Nueces", "Cacahuetes", "Semillas de chía", "Pipas de calabaza", "Sésamo", "Pipas de girasol", "Semillas de lino", "Almendras · tostado sin sal", "Pistachos · tostado sin sal"]],
+  ["🥐", "Desayuno y dulces", ["Copos de avena", "Salvado de avena", "Crema de cacahuete con sal", "Cruasán de mantequilla", "Cacao puro en polvo", "Miel", "Azúcar moreno", "Azúcar", "Sirope de arce", "Compota de manzana sin azúcar", "Chocolate negro 70–85%", "Nubes de azúcar", "Galletas", "Mermelada", "Copos de avena · cocido"]],
+  ["🥤", "Bebidas", ["Agua del grifo", "Agua mineral", "Café solo", "Té negro", "Zumo de naranja", "Zumo de manzana", "Zumo de limón", "Zumo de lima", "Zumo de mandarina", "Zumo de pomelo", "Bebida de avena", "Bebida de soja"]],
+  ["❄️", "Congelados", ["Helado de vainilla", "Pizza congelada", "Croquetas", "Judías verdes · congelado", "Brócoli · congelado", "Zanahoria · congelado", "Coliflor · congelado", "Guisantes · congelado", "Espinacas · congelado", "Arándano · congelado"]],
+  ["🧂", "Despensa", ["Sal de mesa", "Aceite de oliva", "Aceite de coco", "Aceite de girasol alto oleico", "Vinagre de manzana", "Vinagre balsámico", "Aceitunas verdes", "Aceitunas negras", "Mayonesa", "Kétchup", "Tomate concentrado", "Salsa de tomate", "Harina de trigo", "Harina integral de trigo", "Harina de arroz", "Harina de trigo sarraceno", "Patatas fritas de bolsa", "Cardamomo", "Canela molida", "Comino en grano", "Curry en polvo", "Ajo en polvo", "Nuez moscada", "Orégano seco", "Pimentón", "Pimienta negra", "Azafrán", "Cúrcuma", "Albahaca fresca", "Tomillo fresco", "Romero fresco"]],
+  ["🧼", "Limpieza y casa", ["Papel higiénico", "Papel de cocina", "Detergente para ropa", "Lavavajillas líquido", "Bolsas de basura", "Lejía", "Esponja", "Jabón", "Champú", "Pasta de dientes"]]
+];
+const catText=k=>LANG==='es'?k:DICT?.get('cat:'+k)||k;
+const catCollator=lang=>new Intl.Collator(lang==='zh'?'zh-u-co-pinyin':lang,{sensitivity:'base',numeric:true});
+function catClean(v){return typeof v==='string'?v.replace(/[\u0000-\u001f\u007f<>\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim().slice(0,80):''}
+const catSearch=s=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');
+function catHistory(raw){
+  const seen=new Set(),out=[];
+  for(const entry of Array.isArray(raw)?raw:[]){
+    const name=catClean(entry?.name),key=name.toLowerCase();
+    if(!name||Object.hasOwn(Object.prototype,key)||seen.has(key))continue;
+    seen.add(key);
+    out.push({name,count:Number.isSafeInteger(entry.count)?Math.max(1,Math.min(99999,entry.count)):1,own:entry.own===true});
+    if(out.length===500)break
+  }
+  return out
+}
+function rememberShop(name,own){
+  const h=S.shop.history,idx=h.findIndex(i=>pKey(i.name)===pKey(name));
+  const prev=idx<0?null:h.splice(idx,1)[0];
+  h.unshift({name,count:Math.min(99999,(prev?.count||0)+1),own:!!own||!!prev?.own});
+  if(h.length>500){const i=h.map(x=>x.own).lastIndexOf(false);h.splice(i<=0?500:i,1)}
+}
+function catBuy(entries){
+  const sh=S.shop,keys=new Set(sh.items.map(i=>pKey(i.name)));
+  if([...keys].some(k=>Object.hasOwn(Object.prototype,k)))return false;
+  const fresh=new Set(entries.map(i=>pKey(i.name)).filter(k=>!keys.has(k)));
+  if(sh.items.length+fresh.size>300)return false;
+  for(const x of entries)shopAdd(x.name,null,null,true,x.own);
+  saveFeedback();return true
+}
+function catRows(lang=LANG){
+  const cmp=catCollator(lang);
+  return CAT_GROUPS.flatMap(([emoji,title,keys],group)=>keys.map(key=>({key,group,name:catText(key)})))
+    .sort((a,b)=>cmp.compare(a.name,b.name))
+}
+function catRowsAlert(item){
+  const hits=new Set(alergHit(item.name));
+  if(item.key&&item.key!==item.name)alergHit(item.key).forEach(k=>hits.add(k));
+  return [...hits].map(k=>'⚠️ '+esc(trStr(ALERG.find(a=>a[0]===k)?.[2]||k))).join(' · ')
+}
+function catOpen(){
+  pickSheet({rows:catRows(),groups:CAT_GROUPS,history:S.shop.history,alertFor:catRowsAlert,
+    commit:catBuy,focus:'[data-act="shopCatalog"]',frequent:'Lo que más compras',mine:'Mis productos',prompt:'Buscar producto'})
+}
+function pickSheet({rows,groups,history=[],alertFor=()=>'',commit,focus,frequent,mine,prompt,choose}){
+  const selected=new Map();
+  const byName=new Map(rows.map(x=>[pKey(x.name),x]));
+  const custom=history.filter(x=>x.own&&!byName.has(pKey(x.name)));
+  const cmp=catCollator(LANG),all=rows.concat(custom).sort((a,b)=>cmp.compare(a.name,b.name));
+  const d=document.createElement('dialog');
+  d.className='catalog';d.dataset.notr='';d.setAttribute('aria-labelledby','catTitle');
+  d.innerHTML=`<div class="cat-head"><button class="ghost cat-back" hidden></button><b id="catTitle"></b><button autofocus class="ghost cat-close" aria-label="${esc(trStr('Cerrar'))}">✕</button></div>
+    <input type="search" maxlength="80" placeholder="${esc(catText(prompt))}" aria-label="${esc(catText(prompt))}">
+    <div class="cat-body"><div class="cat-list"></div><div class="cat-letters"></div></div>
+    <div role="status" class="cat-msg"></div><button class="pri cat-apply" aria-live="polite"></button>`;
+  const el=q=>d.querySelector(q),list=el('.cat-list'),letters=el('.cat-letters'),back=el('.cat-back'),search=el('input'),apply=el('.cat-apply');
+  const btn=(host,text,action,cls='ghost')=>{
+    const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.onclick=action;host.append(b);return b
+  };
+  function update(){
+    apply.textContent=catText('Añadir ({n})').replace('{n}',selected.size);
+    apply.disabled=!selected.size;
+    el('.cat-msg').textContent='';
+    for(const b of list.querySelectorAll('.cat-item')){
+      const yes=selected.has(b.dataset.key);
+      b.setAttribute('aria-pressed',String(yes));b.lastChild.textContent=yes?'✓':'＋'
+    }
+  }
+  function row(item,isNew=false){
+    const id=pKey(item.name),warn=alertFor(item);
+    const b=btn(list,'',()=>{if(choose){choose(item,d);return}if(selected.has(id))selected.delete(id);else selected.set(id,item);update()},'ghost cat-item');
+    b.dataset.key=id;
+    b.innerHTML=`<span>${isNew?esc(trStr('Añadir'))+' «':''}<bdi>${esc(item.name)}</bdi>${isNew?'»':''}${warn?'<small class="alb">'+warn+'</small>':''}</span><b aria-hidden="true"></b>`
+  }
+  function batch(items,start=0){
+    items.slice(start,start+36).forEach(x=>row(x));
+    if(start+36<items.length){
+      const more=btn(list,catText('Ver más'),()=>{
+        const i=list.children.length-1;more.remove();batch(items,start+36);list.children[i].focus()
+      },'full ghost')
+    }
+    update()
+  }
+  function reset(title,home=false){
+    el('#catTitle').textContent=title;list.replaceChildren();letters.replaceChildren();list.scrollTop=0;back.hidden=home;
+    if(!home&&!search.value)back.focus()
+  }
+  function show(title,items){reset(title);batch(items)}
+  function alphabet(){
+    reset(catText('Todos A-Z'));
+    const groups=new Map();
+    for(const x of all){
+      const first=Array.from(x.name)[0].toLocaleUpperCase(LANG);
+      const letter=[...groups.keys()].find(l=>!cmp.compare(l,first))||first;
+      if(!groups.has(letter))groups.set(letter,[]);
+      groups.get(letter).push(x)
+    }
+    // Chinese initials are characters; use pinyin-sorted blocks instead of hundreds of shortcuts.
+    const blocks=LANG==='zh'?Array.from({length:Math.ceil(all.length/24)},(_,i)=>[all[i*24].name.slice(0,1),all.slice(i*24,i*24+24)]):groups;
+    for(const [letter,items] of blocks)btn(letters,letter,()=>{
+      list.replaceChildren();list.scrollTop=0;batch(items);list.firstChild?.focus()
+    });
+    batch(all)
+  }
+  function home(){
+    search.value='';reset(catText('Categorías'),true);
+    function section(key,items){
+      if(!items.length)return;
+      const title=document.createElement('h3');title.textContent=catText(key);list.append(title);
+      for(const x of items)row(byName.get(pKey(x.name))||x)
+    }
+    section(frequent,history.filter(x=>x.count>1).sort((a,b)=>b.count-a.count).slice(0,4));
+    section('Recientes',history.slice(0,4));
+    if(custom.length)btn(list,catText(mine),()=>show(catText(mine),custom),'full ghost');
+    btn(list,catText('Todos A-Z'),alphabet,'full ghost');
+    const grid=document.createElement('div');grid.className='cat-grid';list.append(grid);
+    groups.forEach(([icon,key],i)=>{
+      const b=btn(grid,'',()=>show(catText(key),rows.filter(x=>x.group===i)));
+      b.innerHTML='<span aria-hidden="true">'+icon+'</span>'+esc(catText(key))
+    });
+    update()
+  }
+  search.oninput=()=>{
+    const name=catClean(search.value);
+    if(!name)return home();
+    reset(catText(prompt));
+    const found=all.filter(x=>catSearch(x.name).includes(catSearch(name)));
+    if(!choose&&!all.some(x=>!cmp.compare(x.name,name)))row({name,own:true},true);
+    batch(found)
+  };
+  back.textContent=LANG==='ar'?'→':'←';back.setAttribute('aria-label',catText('Categorías'));
+  back.onclick=()=>{home();el('.cat-close').focus()};
+  el('.cat-close').onclick=()=>d.close();
+  apply.onclick=()=>{
+    if(!commit([...selected.values()])){el('.cat-msg').textContent=catText('La lista está llena.');return}
+    d.close();render();if(focus)$(focus)?.focus({preventScroll:true})
+  };
+  d.onclose=()=>d.remove();
+  apply.hidden=!!choose;document.body.append(d);home();d.showModal()
+}
+function shopAdd(name,code,n100,batch=false,own=false){name=catClean(name);if(!name||Object.hasOwn(Object.prototype,pKey(name)))return false;
+  const ex=S.shop.items.find(i=>pKey(i.name)===pKey(name));if(!ex&&S.shop.items.length>=300){toast(catText("La lista está llena."));return false}if(ex){ex.qty=Math.min(99,(ex.qty||1)+1);ex.done=false}else S.shop.items.push({id:uid(),name,qty:1,done:false,code:code||null,n100:n100||null});rememberShop(name,own);if(!batch)save();return true}
 function shopHtml(inner){
   const sh=S.shop,st=sh.store,tot=shopTotals(),open=sh.items.filter(i=>!i.done),done=sh.items.filter(i=>i.done);
   const row=i=>{const p=priceOf(i,st),op=opRes[i.id],q=i.qty||1;
@@ -2353,13 +2530,14 @@ function shopHtml(inner){
   <div class="card shsum"><div class="shtop"><div style="flex:1;min-width:0"><label for="shst">Supermercado donde estoy</label><select id="shst" data-act-change="shstore">${sh.stores.map(s=>`<option ${s===st?'selected':''}>${esc(s)}</option>`).join('')}</select></div><div class="shtot"><small>Total aquí</small><b>${eur(here)}</b></div></div>
    <button class="sm ghost shlnk" data-act="shaddtgl">${shAddOpen?'✕':'+'} <span>Añadir otro supermercado</span></button>
    ${shAddOpen?`<div class="row" style="margin-top:6px"><input id="shns" placeholder="Nombre del supermercado" aria-label="Nuevo supermercado"><button class="sm" style="flex:none" data-act="shaddst">+</button></div>`:''}</div>
-  <div class="card"><div class="shadd"><input id="shn" placeholder="Añadir (ej. Leche, huevos…)" aria-label="Producto a añadir"><button class="sm ghost" style="font-size:22px;flex:none" data-act="shscan" aria-label="Escanear código de barras">📷</button><button class="pri" style="flex:none" data-act="shadd">Añadir</button></div></div>
+  <div class="card"><button class="full pri" data-act="shopCatalog" aria-haspopup="dialog">Añadir</button><div class="shadd"><input id="shn" placeholder="Añadir (ej. Leche, huevos…)" aria-label="Producto a añadir"><button class="sm ghost" style="font-size:22px;flex:none" data-act="shscan" aria-label="Escanear código de barras">📷</button><button class="ghost" style="flex:none;min-width:44px" data-act="shadd" aria-label="Añadir">＋</button></div></div>
   <div class="card"><h2>Por comprar (${open.length})</h2>${open.map(row).join('')||'<div class="sub">Nada pendiente.</div>'}
    ${done.length?`<h2 style="margin-top:14px">En el carro (${done.length})</h2>${done.map(row).join('')}<button class="full ghost" data-act="shclear">Quitar lo marcado</button>`:''}</div>
   <div class="card"><h2>¿Dónde sale más barato?</h2>${cmp.length?cmp.map(([s,v])=>`<div class="item"><div class="t"><b>${esc(s)}</b>${best&&best[0]===s?' 🏆':''}<br><small>${v.miss?`falta${v.miss>1?'n':''} ${v.miss} precio${v.miss>1?'s':''}`:'todos los precios puestos'}</small></div><b>${eur(v.t)}</b></div>`).join('')+(best?`<div class="sub" style="margin-top:8px">Con los precios que has anotado, <b>${esc(best[0])}</b> es la opción más barata (${eur(best[1].t)}).</div>`:'<div class="sub" style="margin-top:8px">Apunta el precio de todos los productos en un supermercado para poder compararlo con justicia.</div>'):'<div class="sub">Pon el precio de cada producto y aquí verás dónde sale más barato.</div>'}</div>
   <div class="card"><label class="swr"><span class="swt"><b>🤝 Compartir mis precios</b><small>Solo producto, tienda y precio, sin tu nombre. Ayudas a otros a ahorrar.</small></span><input type="checkbox" class="sw" role="switch" data-act-change="shshare"${sh.share?' checked':''} aria-label="Compartir mis precios"></label></div>`}
 const shopActs={
- shadd:()=>{const el=$('#shn');if(shopAdd(el.value)){noKeep.add('shn');render();setTimeout(()=>$('#shn')&&$('#shn').focus(),0)}},
+ shopCatalog:()=>catOpen(),
+ shadd:()=>{const el=$('#shn');if(shopAdd(el.value,null,null,false,!catRows().some(x=>pKey(x.name)===pKey(catClean(el.value))))){noKeep.add('shn');render();setTimeout(()=>$('#shn')&&$('#shn').focus(),0)}},
  shdone:e=>{const i=S.shop.items.find(x=>x.id===e.dataset.id);if(i){i.done=!i.done;saveFeedback('tic');render()}},
  shqty:e=>{const i=S.shop.items.find(x=>x.id===e.dataset.id);if(i){i.qty=Math.max(1,Math.min(99,(i.qty||1)+(+e.dataset.d)));save();render()}},
  shdel:e=>{S.shop.items=S.shop.items.filter(x=>x.id!==e.dataset.id);save();render()},
@@ -2422,7 +2600,7 @@ function bedTip(){const g=S.profile&&S.profile.sleepGoal;const l=sortD(S.sleep).
   let b=((wk-g*60-15)%1440+1440)%1440;const f=m=>{m=Math.round(m)%1440;return`${pad(Math.floor(m/60))}:${pad(m%60)}`};
   return`<div class="card"><h2>Tu hora ideal para acostarte</h2><div style="font-size:24px;font-weight:700">${f(b)}</div><div class="sub" style="margin-top:4px">Calculada con tu hora media de levantarte (${f(wk)}), tus ${g} h de sueño objetivo y unos 15 min para dormirte.</div></div>`}
 /* ============ plan de comidas semanal ============ */
-const ALERG=[['gluten','🌾','Gluten'],['lacteos','🥛','Lácteos'],['huevo','🥚','Huevo'],['frutos_secos','🌰','Frutos secos'],['cacahuete','🥜','Cacahuete'],['pescado','🐟','Pescado'],['marisco','🦐','Marisco'],['soja','🫘','Soja'],['sesamo','🌿','Sésamo']];
+const ALERG=[['gluten','🌾','Gluten'],['lacteos','🥛','Lácteos'],['huevo','🥚','Huevo'],['frutos_secos','🌰','Frutos secos'],['cacahuete','🥜','Cacahuete'],['pescado','🐟','Pescado'],['marisco','🦐','Marisco'],['soja','🌱','Soja'],['sesamo','🌿','Sésamo']];
 const myAlerg=()=>Array.isArray(S.allergies)?S.allergies:[];
 const ALG_KW={gluten:['trigo','pan','pasta','harina','cebada','centeno','avena','galleta','cereal','macarron','espagueti','cuscus','bollo','pizza','empanad','cerveza','seitan','semola','fideo','tallarin','bizcocho','croissant','magdalena','rebozad','empanado','lasana'],lacteos:['leche','queso','yogur','yogurt','nata','mantequilla','kefir','requeson','cuajada','helado','batido','flan','natilla','whey','suero','mozzarella','parmesano'],huevo:['huevo','mayonesa','clara','yema','merengue','tortilla francesa'],frutos_secos:['almendra','nuez','nueces','avellana','anacardo','pistacho','pecana','macadamia','castana','turron','mazapan','praline','frutos secos'],cacahuete:['cacahuete','mani'],pescado:['pescado','atun','salmon','merluza','bacalao','sardina','anchoa','caballa','lubina','dorada','trucha','boqueron','rape','pez espada'],marisco:['marisco','gamba','langostino','camaron','mejillon','almeja','calamar','pulpo','sepia','cangrejo','surimi','ostra','vieira','cigala','berberecho'],soja:['soja','tofu','edamame','miso','tempeh'],sesamo:['sesamo','tahini','tahina','hummus']};
 const algNorm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
