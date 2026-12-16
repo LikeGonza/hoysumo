@@ -1426,7 +1426,14 @@ V.datos=()=>{
   ${extraRow('toghaptics','📳','Vibración y destellos','Vibra en Android y destella suave en todos los móviles.',S.haptics!==false)}
   ${extraRow('togwater','💧','Contador de agua','',S.showWater)}
   ${extraRow('togcycle','🌸','Seguimiento del ciclo','',S.cycle.on)}
-  ${extraRow('togburn','🔥','Sumar lo que quemo al objetivo','Suma la mitad de las kcal estimadas de tus entrenos.',S.burnAdd)}</div>
+  ${extraRow('togburn','🔥','Comer más los días que entreno','Si lo activas, tu objetivo de calorías sube ese día la mitad de lo que gastas entrenando (es una estimación).',S.burnAdd)}
+  <details id="burn-help"><summary>¿Cómo se calcula?</summary>
+    <ul style="padding-inline-start:20px;margin:0;font-size:14px">
+      <li>Estimamos el gasto según el deporte, tu peso y los minutos de entreno.</li>
+      <li>Por prudencia, solo sumamos la mitad a tu objetivo.</li>
+      <li>${burnExample()}</li>
+    </ul>
+  </details></div>
   ${profCard()}
   ${profileCard()}
   ${gC()}
@@ -1601,9 +1608,19 @@ async function offSearch(q){q=q.trim();if(!q)return[];
   const r=await fetch('https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=10&fields=product_name,brands,nutriments,nutriscore_grade,nova_group,serving_quantity,allergens_tags,traces_tags&search_terms='+encodeURIComponent(q),{signal:tmo(15000)}),j=await r.json();
   return(j.products||[]).map(mk).filter(x=>x.kcal!=null)}
 
+function burnExample(){
+  const d=today();
+  if(!S.workouts.some(w=>w.date===d))return '<span>Ejemplo: 60 min de gimnasio con 75 kg.</span> <span>Unas 263 kcal gastadas, +132 kcal en tu objetivo.</span>';
+  const burned=burnDay(d);
+  return `<span>Hoy has gastado unas ${burned} kcal entrenando.</span> <span>Con el ajuste activo, tu objetivo sube ${Math.round(burned/2)} kcal.</span>`
+}
+function burnLine(d){
+  const extra=burnAdd(d);
+  return extra>0?`<div class="sub" data-burn style="margin:8px 0 0;font-size:13px">+${extra} kcal por tu entreno</div>`:''
+}
 const foodCard=()=>{const T=dayTot(today()),G={...S.goals,kcal:kcalGoal(today())},pct=Math.min(100,G.kcal?T.kcal/G.kcal*100:0);
   return`<div class="card"><h2>Comida de hoy</h2><div class="row" style="align-items:flex-end"><div><b style="font-size:28px">${r0(T.kcal)}</b> <small style="color:var(--mut)">/ ${G.kcal} kcal</small></div><div style="text-align:right;color:var(--mut);font-size:14px">${r0(T.p)} / ${G.protein} g prot.</div></div>
-  <div class="bar"><i style="width:${pct}%"></i></div><button class="full" data-act="go" data-t="comida">Registrar comida</button></div>`};
+  ${burnLine(today())}<div class="bar"><i style="width:${pct}%"></i></div><button class="full" data-act="go" data-t="comida">Registrar comida</button></div>`};
 
 V.comida=()=>segComida(fTab==='compra'?'plan':fTab)+(fTab==='compra'||fTab==='plan'?planHtml()+gO('compra','🛒','Lista de la compra')+shopHtml(true)+gC():V.comida0()+needCard());
 V.comida0=()=>{
@@ -1630,7 +1647,7 @@ V.comida0=()=>{
   ${dayNav()}
   <div class="card"><div class="row" style="align-items:flex-end"><div><b style="font-size:30px">${r0(T.kcal)}</b> <small style="color:var(--mut)">/ ${G.kcal} kcal</small></div><div style="text-align:right;font-size:14px;color:${left<0?'var(--bad)':'var(--mut)'}">${left>=0?r0(left)+' restantes':r0(-left)+' de más'}</div></div>
   <div class="bar"><i style="width:${pct}%;${left<0?'background:var(--bad)':''}"></i></div>
-  ${burnAdd(foodDate)>0?'<div class="sub" style="margin:8px 0 0;font-size:13px">🔥 Incluye lo que quemaste entrenando</div>':''}<div class="stats" style="margin-top:12px"><div class="stat"><b>${r0(T.p)}</b><small>prot / ${G.protein} g</small></div><div class="stat"><b>${r0(T.c)}</b><small>carb g</small></div><div class="stat"><b>${r0(T.f)}</b><small>grasa g</small></div></div></div>
+  ${burnLine(foodDate)}<div class="stats" style="margin-top:12px"><div class="stat"><b>${r0(T.p)}</b><small>prot / ${G.protein} g</small></div><div class="stat"><b>${r0(T.c)}</b><small>carb g</small></div><div class="stat"><b>${r0(T.f)}</b><small>grasa g</small></div></div></div>
   <div class="card"><h2>Añadir</h2><div class="seg" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow-wrap:anywhere">${modes}</div><div style="margin-top:12px">${area}</div>${rec}</div>
   ${draft_}
   <div class="card"><h2>Registro del día</h2>${log}</div>
