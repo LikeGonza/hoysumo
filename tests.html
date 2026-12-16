@@ -599,6 +599,21 @@ t('análisis: constancia, duración y recomendaciones con datos',E(`(()=>{try{co
    })
   }finally{S=old;tab=back;eTab=et}
  })()`));
+ t('Porciones: gramos sin onzas en pantalla y en el lector, sin alterar el peso USDA', E(`(()=>{
+  for(const [key,expected] of [['Almendras','Normal, un puñado, unos 28 gramos'],['Pechuga de pavo','Normal, una ración, unos 113 gramos'],['Leche entera','237 mililitros'],['Manzana','pieza mediana']]){
+   const item=catalogFoods().find(x=>x.key===key);let grams;
+   choosePortion(item,document.body,g=>grams=g);
+   const sheet=$('dialog.portion[open]'),buttons=sheet.querySelectorAll('.portion-choice');
+   try{
+    if([...buttons].some(b=>/(^|[^a-z])oz([^a-z]|$)/i.test(b.textContent+' '+b.getAttribute('aria-label'))))return false;
+    if(!buttons[1].getAttribute('aria-label').includes(expected))return false;
+    if(key==='Manzana'&&!buttons[0].textContent.includes('½'))return false;
+    if(key==='Leche entera'&&!buttons[1].textContent.includes('237 ml'))return false;
+    buttons[1].click();if(grams!==PORTIONS.get(key)[2])return false
+   }finally{sheet.remove()}
+  }
+  return true
+ })()`));
  t('Plan y compra: una sola pestaña con el menú y la lista de la compra',E(`(()=>{S=norm({});tab='comida';const s=segComida('plan');const n=s.split('<button').length-1;fTab='compra';const h=V.comida();fTab='plan';const h2=V.comida();fTab='registro';tab='hoy';return n===3&&!s.includes('data-v="compra"')&&h.includes('id="grp-compra"')&&h.includes('Plan de comidas')&&h2.includes('id="grp-compra"')&&/aria-pressed="true" class="on" data-act="ftab" data-v="plan"/.test(segComida('plan'))})()`));
  t('precios de la comunidad: compartir es opcional, se guarda bien y "Usar" respeta la tienda',E(`(()=>{S=norm({shop:{share:'yes'}});if(S.shop.share!==false)return false;S=norm({shop:{share:true,stores:['Mercadona','Lidl'],items:[{id:'a',name:'Leche'}]}});if(S.shop.share!==true)return false;opRes.a=[{p:1.234,st:'mercadona',txt:'x'},{p:0.99,st:'Aldi',txt:'y'}];A.shuse({dataset:{id:'a',k:'0'}});A.shuse({dataset:{id:'a',k:'1'}});const x=S.shop.prices['leche'];const h=shopHtml(true);return x.Mercadona.p===1.23&&x.Aldi.p===0.99&&S.shop.stores.includes('Aldi')&&S.shop.stores.length===3&&h.includes('data-act-change="shshare" checked')&&h.includes('data-act="shop" data-id="a"')})()`));
  t('copia manipulada: fechas inexistentes, kcal negativas y sueño de 24 h se descartan o acotan',E(`(()=>{const d=norm({weights:[{id:'a',date:'2026-02-31',kg:70},{id:'b',date:'2026-03-01',kg:70},{id:'c',date:'2026-03-02',kg:1e9}],sleep:[{id:'s',date:'2026-03-01',bed:'23:00',wake:'23:00'}],food:[{id:'f',date:'2026-03-01',items:[{name:'x',g:-5,kcal:-5000,p:-1,c:1e9,f:2}]}]});const it=d.food[0].items[0];return d.weights.length===1&&d.weights[0].date==='2026-03-01'&&d.sleep.length===0&&it.kcal===0&&it.g===0&&it.p===0&&it.c===3000&&it.f===2})()`));

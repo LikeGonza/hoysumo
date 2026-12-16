@@ -3206,13 +3206,15 @@ function choosePortion(item,parent,apply){
     ${sizes.map(({title,unit,n,g,ml},i)=>{
       const label=portionText(title),amount=({.25:'¼',.5:'½',.75:'¾',1.5:'1½'})[n]||fmt(n);
       const measure=portionText(unit);
-      const oz=unit==='Puñado'||unit==='Ración';
+      const byWeight=unit==='Puñado'||unit==='Ración';
+      const displayG=fmt(byWeight?Math.round(g):g);
+      const spoken=byWeight?portionText(unit==='Puñado'?'un puñado':'una ración'):fmt(n)+' '+measure;
       const hint=unit==='Ración'&&n===3&&i===1?portionText('Como la palma de la mano'):'';
-      const desc=[label,oz?measure+' '+fmt(n)+' oz':fmt(n)+' '+measure,hint,ml&&portionText('unos {n} mililitros').replace('{n}',ml),portionText('unos {n} gramos').replace('{n}',fmt(g))].filter(Boolean).join(', ');
+      const desc=[label,spoken,hint,ml&&portionText('unos {n} mililitros').replace('{n}',ml),portionText('unos {n} gramos').replace('{n}',displayG)].filter(Boolean).join(', ');
       return `<button class="portion-choice" ${i===1?'autofocus':''} aria-label="${esc(desc)}">
         ${portionDrawing(ml,i)}<span><strong>${esc(label)}</strong>
-        <span>${oz?esc(measure)+' · <bdi>'+fmt(n)+' oz</bdi>':'<bdi>'+amount+'</bdi> '+esc(measure)}${ml?' · <bdi>≈ '+ml+' ml</bdi>':''}</span>
-        <small><bdi>≈ ${fmt(g)} g</bdi></small>${hint?'<small>'+esc(hint)+'</small>':''}</span><i aria-hidden="true">${i===1?'✓':''}</i></button>`
+        <span>${byWeight?esc(measure)+' · <bdi>≈ '+displayG+' g</bdi>':'<bdi>'+amount+'</bdi> '+esc(measure)}${ml?' · <bdi>≈ '+ml+' ml</bdi>':''}</span>
+        ${byWeight?'':'<small><bdi>≈ '+displayG+' g</bdi></small>'}${hint?'<small>'+esc(hint)+'</small>':''}</span><i aria-hidden="true">${i===1?'✓':''}</i></button>`
     }).join('')}
     <footer><button class="ghost">${esc(portionText('Ajustar'))}</button><button class="ghost">${esc(portionText('Escribir gramos'))}</button></footer>`;
   document.body.append(d);
