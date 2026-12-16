@@ -560,10 +560,14 @@ t('análisis: constancia, duración y recomendaciones con datos',E(`(()=>{try{co
  })()`));
  t('Porciones: referencias completas, medidas crecientes y alternativa sin fuente', E(`(()=>{
   const items=catalogFoods();
-  return PORTIONS.size===302&&items.filter(i=>PORTIONS.has(i.key)).length===302&&
+  return PORTIONS.size===293&&items.filter(i=>PORTIONS.has(i.key)).length===293&&
     [...PORTIONS].every(([key,[unit,n,g]])=>{const [a,b,c]=portionSizes(key);return a.g>0&&a.g<b.g&&b.g===g&&g<c.g&&a.n===n/2&&c.n===Math.round(n*1500)/1000})&&
-    !portionSizes('Cordero picado').length&&portionSizes('Manzana').map(s=>s.g).join(',')==='91,182,273'
+    !portionSizes('Arroz blanco largo').length&&portionSizes('Manzana').map(s=>s.g).join(',')==='91,182,273'
  })()`));
+ t('Porciones: ningún tamaño Normal excede 250 g ni 450 kcal, incluso antes de redondear',E(`[...PORTIONS].every(([key,[,,g]])=>g>0&&g<=250&&g*CAT_NUTRIENTS.get(key).kcal/100<=450&&portionSizes(key)[1]?.g===g)&&portionAllowed('Manzana',250)&&!portionAllowed('Manzana',250.01)&&!portionAllowed('Almendras',100)`));
+ t('Porciones: separar granos, legumbres y pasta secos de los cocidos',E(`['Arroz blanco largo','Pasta','Lentejas','Quinoa'].every(k=>!portionSizes(k).length&&portionSizes(k+' · cocido').length===3)&&portionSizes('Arroz blanco largo · cocido')[1].g===158`));
+ t('Porciones: onza de almendras y chocolate, sin usar la taza ni la tableta',E(`['Almendras','Nueces','Anacardos','Chocolate negro 70–85%','Semillas de chía'].every(k=>{const [a,b,c]=portionSizes(k);return b.unit==='Puñado'&&a.g===14&&b.g===28.35&&c.g===43})`));
+ t('Porciones: pavo, solomillo y cordero según preparación',E(`['Pechuga de pavo','Solomillo de cerdo magro','Cordero picado'].every((k,i)=>{const a=portionSizes(k)[1],b=portionSizes(k+(i===2?' · calor seco':' · al horno'))[1];return a.g===113&&a.n===4&&b.g===85&&b.n===3})&&portionSizes('Gambas')[1].g===85`));
  t('Porciones: la leche usa gramos USDA, no el volumen para los nutrientes', E(`(()=>{
   const milk=catalogFoods().find(x=>x.key==='Leche entera'),size=portionSizes(milk.key)[1],it=catalogPortion(milk,size.g);
   return size.ml===237&&it.g===244&&it.kcal===round1(it.base.kcal*2.44)
