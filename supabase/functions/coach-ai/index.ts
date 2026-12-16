@@ -1,6 +1,7 @@
 // WellMaxxing AI · IA del Coach en el servidor. La clave de Google vive aquí (secreto GEMINI_API_KEY) y nunca llega a la app.
 // Solo atiende a personas con sesión y correo confirmado, con límite diario por persona (más bajo el primer día) y otro global.
 // Reconstruye la petición campo a campo: solo pasa texto, UNA foto JPEG (en vision), instrucciones del Coach y sus funciones.
+import { metered, type Usage } from './usage.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const ORIGINS = ['https://likegonza.github.io', 'http://127.0.0.1:8123', 'http://localhost:8123'];
@@ -130,11 +131,25 @@ Deno.serve(async (req) => {
   if (hit.data === 'user') return json(req, { error: 'limite_usuario' }, 429);
   if (hit.data === 'global') return json(req, { error: 'limite_global' }, 429);
 
+  // Solo datos técnicos. Un fallo de telemetría no altera la respuesta del Coach.
+  const save = (row: Usage) => {
+    const work = (async () => {
+      try {
+        const result = await admin.from('ai_token_usage').insert({ model: MODEL, kind, ...row })
+          .abortSignal(AbortSignal.timeout(3000));
+        if (result.error) console.warn('ai_token_usage: insert failed');
+      } catch { console.warn('ai_token_usage: unavailable'); }
+    })();
+    const runtime = (globalThis as typeof globalThis & {
+      EdgeRuntime?: { waitUntil: (p: Promise<void>) => void }
+    }).EdgeRuntime;
+    runtime?.waitUntil(work);
+  };
   const url = BASE + MODEL + (kind === 'chat' ? ':streamGenerateContent?alt=sse' : ':generateContent');
   let up: Response;
   try {
     up = await fetch(url, { method: 'POST', headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' }, body: JSON.stringify(out), signal: AbortSignal.timeout(55_000) });
-  } catch { return json(req, { error: 'no_disponible' }, 502); }
-  if (!up.ok) { await up.body?.cancel(); return json(req, { error: up.status === 429 ? 'limite_global' : 'no_disponible' }, up.status === 429 ? 429 : 502); }
-  return new Response(up.body, { status: 200, headers: { ...cors(req), 'Content-Type': kind === 'chat' ? 'text/event-stream' : 'application/json', 'Cache-Control': 'no-store' } });
+  } catch { save({ outcome: 'upstream_error' }); return json(req, { error: 'no_disponible' }, 502); }
+  if (!up.ok) { save({ outcome: 'upstream_error' }); await up.body?.cancel(); return json(req, { error: up.status === 429 ? 'limite_global' : 'no_disponible' }, up.status === 429 ? 429 : 502); }
+  return new Response(metered(up.body, kind, save), { status: 200, headers: { ...cors(req), 'Content-Type': kind === 'chat' ? 'text/event-stream' : 'application/json', 'Cache-Control': 'no-store' } });
 });
