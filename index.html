@@ -749,7 +749,7 @@ function supReference(key,{profile,confirmed,allergies,target,eaten,used,birthda
   let text;
   switch(key){
     case 'creatina':
-      text=fmt('Solo creatina monohidrato. Mantenimiento de {n} a {m} g al día. No es un límite de seguridad.',3,5);
+      text=fmt('Solo creatina monohidrato. Mantenimiento de {n} a {m} g al día. No es un límite de seguridad.',3,5)+' '+fmt('Un estudio evaluó {n} g al día durante {m} semanas.',5,12);
       break;
     case 'proteina':
       text=supAdvice({birthYear,confirmed,allergies,protein:true,target,eaten});
@@ -758,8 +758,11 @@ function supReference(key,{profile,confirmed,allergies,target,eaten,used,birthda
     case 'pre': {
       const limit=supCaffeine(profile.weight,used);
       if(limit===null)return SUP_ASK;
+      const rest=trStr('Cerca de la hora de dormir puede afectar al sueño.');
+      if(limit===0)return trStr('Hoy ya has llegado al límite de cafeína; no tomes más.')+'\n'+rest;
       text=fmt('Cafeína de todas las fuentes. Tope calculado por toma: {n} mg. Límite diario: {m} mg. Son techos, no objetivos. No equivalen a gramos de pre-entreno.',limit,400);
       if(profile.daysWeek>0)text+=' '+trStr('El entrenamiento no aumenta este límite.');
+      text+='\n'+rest;
       break;
     }
     case 'omega3':
