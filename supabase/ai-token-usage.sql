@@ -34,3 +34,33 @@ grant execute on function public.trim_ai_token_usage() to service_role;
 drop trigger if exists trim_ai_tokens on public.ai_token_usage;
 create trigger trim_ai_tokens after insert on public.ai_token_usage
   for each statement execute function public.trim_ai_token_usage();
+
+-- PostgreSQL 15+. Todos los intentos registrados cuentan en el denominador.
+-- Solo 'reported' tiene ambos contadores finales. Gemini puede omitir el
+-- razonamiento cuando no lo utiliza. Los percentiles interpolan entre valores.
+create or replace view public.ai_token_daily
+with (security_invoker = true) as
+with samples as (
+  select day, model, kind,
+    case when outcome = 'reported' then input_tokens end as tokens_in,
+    case when outcome = 'reported'
+      then output_tokens::bigint + coalesce(thought_tokens, 0) end as billed_out
+  from public.ai_token_usage
+)
+select day, model, kind,
+  count(*) as requests,
+  count(tokens_in) as complete_requests,
+  round(100.0 * count(tokens_in) / count(*), 2) as complete_pct,
+  avg(tokens_in) as mean_input,
+  percentile_cont(0.5) within group (order by tokens_in) as median_input,
+  percentile_cont(0.95) within group (order by tokens_in) as p95_input,
+  avg(billed_out) as mean_billed_output,
+  percentile_cont(0.5) within group (order by billed_out) as median_billed_output,
+  percentile_cont(0.95) within group (order by billed_out) as p95_billed_output
+from samples
+group by day, model, kind;
+
+revoke all on public.ai_token_daily from public, anon, authenticated;
+grant select on public.ai_token_daily to service_role;
+comment on view public.ai_token_daily is
+  'Día UTC de registro. Medias y percentiles solo de mediciones completas. Salida = candidatos + razonamiento.';
