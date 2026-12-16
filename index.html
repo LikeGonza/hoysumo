@@ -435,7 +435,8 @@ function norm(d){d=(d&&typeof d==='object'&&!Array.isArray(d))?d:{};
   return{...d,v:1,
     exerciseBook:arr('exerciseBook').filter(x=>ok(x)&&['gym','calis','crossfit'].includes(x.sport)&&typeof x.name==='string'&&x.name.trim()&&x.name.length<=60&&typeof x.key==='string'&&x.key.length<=80).slice(0,500).map(({key,name,sport})=>({key,name:name.trim(),sport})),created:typeof d.created==='string'?d.created:new Date().toISOString(),
     weights:arr('weights').filter(x=>ok(x)&&DATE_RE.test(x.date)&&isFinite(+x.kg)&&x.kg!==null&&x.kg!==''&&+x.kg>=10&&+x.kg<=700).map(x=>({...x,id:cid(x.id),kg:+x.kg})),
-    workouts:arr('workouts').filter(x=>ok(x)&&DATE_RE.test(x.date)).map(w=>{const o={...w,id:cid(w.id)};if(Array.isArray(w.exercises))o.exercises=w.exercises.filter(e=>ok(e)&&Array.isArray(e.sets)).map(e=>({...e,name:String(e.name||''),sets:e.sets.filter(ok).map(t=>({kg:isFinite(+t.kg)?+t.kg:0,reps:isFinite(+t.reps)?+t.reps:0}))}));['dur','dist','hr','rpe'].forEach(k=>{if(o[k]!=null)o[k]=isFinite(+o[k])?+o[k]:null});if(ok(o.mma))o.mma={focus:['tecnica','striking','grappling','sparring','fisico'].includes(o.mma.focus)?o.mma.focus:'tecnica',rounds:isFinite(+o.mma.rounds)?+o.mma.rounds:null};return o}),
+    workouts:arr('workouts').filter(x=>ok(x)&&DATE_RE.test(x.date)).map(w=>{const o={...w,id:cid(w.id)};if(Array.isArray(w.exercises))o.exercises=w.exercises.filter(e=>ok(e)&&Array.isArray(e.sets)).map(e=>({...e,name:String(e.name||''),sets:e.sets.filter(ok).map(t=>({kg:isFinite(+t.kg)?+t.kg:0,reps:isFinite(+t.reps)?+t.reps:0}))}));['dur','dist','hr','rpe'].forEach(k=>{if(o[k]!=null)o[k]=isFinite(+o[k])?+o[k]:null});if(!sessionChoices(o.sport).includes(o.sessionType))delete o.sessionType;
+    if(ok(o.mma))o.mma={focus:['','tecnica','striking','grappling','sparring','fisico'].includes(o.mma.focus)?o.mma.focus:'tecnica',rounds:isFinite(+o.mma.rounds)?+o.mma.rounds:null};return o}),
     sleep:arr('sleep').filter(x=>ok(x)&&DATE_RE.test(x.date)&&TIME_RE.test(x.bed)&&TIME_RE.test(x.wake)&&x.bed!==x.wake).map(x=>({...x,id:cid(x.id),q:x.q!=null&&x.q!==''&&isFinite(+x.q)?+x.q:3,wk:x.wk!=null&&x.wk!==''&&[0,1,2].includes(+x.wk)?+x.wk:undefined})),
     checkins:arr('checkins').filter(x=>ok(x)&&DATE_RE.test(x.date)),
     supps:arr('supps').filter(x=>ok(x)&&x.id&&['manana','tarde','noche'].includes(x.slot)).map(x=>({...x,id:cid(x.id),name:String(x.name||''),dose:String(x.dose||''),form:['pastilla','polvo','liquido','gominola','otro'].includes(x.form)?x.form:'',unit:String(x.unit||'').slice(0,12),amt:isFinite(+x.amt)&&+x.amt>0?+x.amt:null})),
@@ -1101,6 +1102,29 @@ function rutCard(){
   <div class="card"><h2>${nm}</h2>${ed}</div>
   <div class="card"><button class="pri full" data-act="rdsave">Guardar rutina</button><div class="hint" id="rdhint" style="text-align:center"${RD.dirty?'':' hidden'}>Tienes cambios sin guardar</div>
   <div class="row" style="margin-top:10px"><button data-act="askroutine">🤖 Pedirla al Coach</button><button class="ghost" id="rdbtn" data-act="rdreset"${RD.dirty?'':' hidden'}>Descartar</button></div>${(S.routine||[]).length?'<button class="sm ghost dng" style="margin-top:10px" data-act="rdel">Quitar toda mi rutina</button>':''}</div>`}
+// También se usa al restaurar, antes de inicializar SPORTS.
+function sessionChoices(id){
+  if(['mma','boxing','muaythai','bjj'].includes(id))return ['Técnica','Sparring',
+    ...(id==='bjj'?[]:['Saco','Manoplas','Comba','Striking']),
+    ...(['mma','bjj'].includes(id)?['Grappling']:[]),'Condicionamiento','Clase','Competición'];
+  if(id==='cardio')return ['Ritmo suave','Series','Tempo','Sesión larga','Recuperación'];
+  if(['running','cycling','walking','swimming','rowing'].includes(id))return ['Ritmo suave','Series','Tempo','Sesión larga',
+    ...(['swimming','rowing'].includes(id)?['Técnica']:['Cuestas']),'Recuperación'];
+  if(['football','basket','padel'].includes(id))return ['Entreno','Partido','Técnica','Movilidad','Estiramientos'];
+  return ['yoga','other'].includes(id)?['Clase','Entreno','Técnica','Movilidad','Estiramientos','Recuperación']:[]
+}
+function sessionButtons(d){
+  const options=sessionChoices(d.sport);
+  if(!options.length)return '';
+  return `<div data-notr role="group" aria-labelledby="sessionLabel"><div class="sub" id="sessionLabel">${catText('Tipo de sesión (opcional)')}</div>
+    <div class="sports" style="flex-wrap:wrap;margin-bottom:12px">${options.map(x=>`<button style="min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere" data-act="sessionType" data-v="${x}" class="${x===d.sessionType?'on':''}" aria-pressed="${x===d.sessionType}">${esc(catText(x))}</button>`).join('')}</div></div>`
+}
+function combatFocus(type){
+  if(['Striking','Grappling','Sparring'].includes(type))return type.toLowerCase();
+  if(['Saco','Manoplas'].includes(type))return 'striking';
+  if(['Comba','Condicionamiento'].includes(type))return 'fisico';
+  return type==='Técnica'?'tecnica':''
+}
 V.entreno=()=>{
   if(eTab==='ana')return entSeg()+anaCard();if(eTab==='rut')return entSeg()+rutCard();if(eTab==='ej')return entSeg()+exGallery();
   const d=draft;
@@ -1117,11 +1141,12 @@ V.entreno=()=>{
     ${e.sets.map((s,j)=>`<div class="setr"><span>${j+1}</span><input inputmode="decimal" placeholder="kg" aria-label="Kilos serie ${j+1}" data-p="exercises.${i}.sets.${j}.kg" value="${esc(s.kg)}"><input inputmode="numeric" placeholder="reps" aria-label="Repeticiones serie ${j+1}" data-p="exercises.${i}.sets.${j}.reps" value="${esc(s.reps)}"><button class="sm ghost" data-act="delset" data-i="${i}" data-j="${j}">✕</button></div>`).join('')}
     <button class="sm" style="margin-top:8px" data-act="addset" data-i="${i}">+ Serie</button></div>`}).join('')
     +`<button class="full" data-act="addex">+ Añadir ejercicio</button>`}
-  else if(kind==='combat'){body=`<label>Tipo de clase</label><select data-p="mma.focus"><option value="tecnica">Técnica</option><option value="striking">Striking</option><option value="grappling">Grappling / BJJ</option><option value="sparring">Sparring</option><option value="fisico">Físico / condición</option></select>
+  else if(kind==='combat'){body=`
     <div class="row"><div><label>Rondas</label><input inputmode="numeric" data-p="mma.rounds" value="${esc(d.mma.rounds)}"></div></div>`}
   else if(kind==='endurance'){body=`<div class="row"><div><label for="distField">Distancia</label><div class="seg" data-notr>${['km','mi'].map(u=>`<button data-act="distunit" data-v="${u}" aria-pressed="${distUnit()===u}" class="${distUnit()===u?'on':''}">${u}</button>`).join('')}</div><input id="distField" inputmode="decimal" data-p="dist" value="${esc(d.dist)}"></div><div><label>Pulsaciones por minuto (si lo sabes)</label><input inputmode="numeric" data-p="hr" value="${esc(d.hr)}"></div></div>`}
-  const hdet=w=>{const sp=wSport(w),k=sp.k;return k==='strength'?`${(w.exercises||[]).length} ejercicios · ${setsOf(w).length} series · ${Math.round(volume(w))} kg volumen`:k==='combat'?`${w.mma?.focus||''}${w.mma?.rounds?' · '+w.mma.rounds+' rounds':''}`:k==='endurance'&&w.dist?`${r1(distShow(w.dist,distUnit()))} ${distUnit()}${w.dur?' · '+(sp.id==='cycling'?r1(distShow(w.dist,distUnit())/(w.dur/60))+' '+distUnit()+'/h':fmtPace(w.dur/distShow(w.dist,distUnit())).replace('min/km','min/'+distUnit())):''}${w.hr?' · '+w.hr+' ppm':''}`:''};
-  const hist=sortD(S.workouts).reverse().slice(0,15).map(w=>`<div class="item"><div class="t"><b>${esc(w.name||wSport(w).n)}</b> <small>${wSport(w).e} ${wSport(w).n} · ${fmtDate(w.date)}</small><br><small>${[hdet(w),w.dur?w.dur+' min':'',burnW(w)?'≈ '+burnW(w)+' kcal':'',w.rpe?'RPE '+w.rpe:''].filter(Boolean).join(' · ')}</small></div><button class="sm ghost" data-act="delw" data-id="${w.id}">✕</button></div>`).join('')||'<div class="sub">Todavía no hay entrenos.</div>';
+  body=sessionButtons(d)+body;
+  const hdet=w=>{const sp=wSport(w),k=sp.k;return k==='strength'?`${(w.exercises||[]).length} ejercicios · ${setsOf(w).length} series · ${Math.round(volume(w))} kg volumen`:k==='combat'?`${[w.sessionType?'':w.mma?.focus,w.mma?.rounds?w.mma.rounds+' rounds':''].filter(Boolean).join(' · ')}`:k==='endurance'&&w.dist?`${r1(distShow(w.dist,distUnit()))} ${distUnit()}${w.dur?' · '+(sp.id==='cycling'?r1(distShow(w.dist,distUnit())/(w.dur/60))+' '+distUnit()+'/h':fmtPace(w.dur/distShow(w.dist,distUnit())).replace('min/km','min/'+distUnit())):''}${w.hr?' · '+w.hr+' ppm':''}`:''};
+  const hist=sortD(S.workouts).reverse().slice(0,15).map(w=>`<div class="item"><div class="t"><b>${esc(w.name||wSport(w).n)}</b> <small>${wSport(w).e} ${wSport(w).n} · ${fmtDate(w.date)}</small><br><small>${[w.sessionType?esc(catText(w.sessionType)):"",hdet(w),w.dur?w.dur+' min':'',burnW(w)?'≈ '+burnW(w)+' kcal':'',w.rpe?'RPE '+w.rpe:''].filter(Boolean).join(' · ')}</small></div><button class="sm ghost" data-act="delw" data-id="${w.id}">✕</button></div>`).join('')||'<div class="sub">Todavía no hay entrenos.</div>';
   const hasR=(S.routine||[]).length>0;
   return`${entSeg()}${rutinaCard()}
   ${hasR?`<details id="extra" class="extra"${extraOpen?' open':''}><summary>➕ Algo más: ejercicio extra u otro deporte</summary><div class="card"><div class="seg">${seg}</div>
@@ -3268,7 +3293,7 @@ function render(){if(!langReady)return;const same=lastTab===tab;lastTab=tab;cons
   const openAiSections=same&&tab==='datos'?[...document.querySelectorAll('#aiSettings details[open]')].map(section=>section.id):[];
   $('#app').innerHTML=V[tab]()+(FINTABS.includes(tab)?FIN:'')+exSheet();emojiTitulos();i18nApply($('#app'));i18nApply($('#nav'));i18nApply($('#gear'));alineaGear();
   for(const id of openAiSections)document.getElementById(id).open=true;
-  if(tab==='entreno'){const f=document.querySelector('[data-p="mma.focus"]');if(f)f.value=draft.mma.focus}
+
   for(const id in keep){const e=document.getElementById(id);if(e&&!/^est\d+$/.test(id)&&!noKeep.has(id)&&e.value!==keep[id])e.value=keep[id]}noKeep.clear();
   if($('#app .measure'))mountMeasures();
   if(aid){const e=document.getElementById(aid);if(e&&e.focus)try{e.focus({preventScroll:true})}catch(_){}}}
@@ -3290,7 +3315,16 @@ const A={
  ci:e=>{const t=today();let c=S.checkins.find(x=>x.date===t);if(!c){c={id:uid(),date:t};S.checkins.push(c)}c[e.dataset.k]=+e.dataset.v;save();render()},
  qweight:()=>{const k=wIn(val('qw'));if(!k||k<20||k>400)return invalidEntry(`Escribe un peso en ${uW()} (ej. 72,5)`);upsert(S.weights,{id:uid(),date:today(),kg:k});saveFeedback();felicita('Peso guardado ✓');render()},
  distunit:e=>{noKeep.add('distField');changeDistance(e.dataset.v)},
- dsport:e=>{draft.sport=e.dataset.v;render()},
+ dsport:e=>{if(draft.sport!==e.dataset.v)delete draft.sessionType;draft.sport=e.dataset.v;render()},
+ sessionType:e=>{
+   const type=e.dataset.v;
+   if(!sessionChoices(draft.sport).includes(type))return;
+   if(draft.sessionType===type)delete draft.sessionType;else draft.sessionType=type;
+   for(const b of e.parentElement.querySelectorAll('button')){
+     const on=b.dataset.v===draft.sessionType;
+     b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))
+   }
+ },
  pickExercise:pickLift,addex:pickLift,
  delex:e=>{const ex=draft.exercises[+e.dataset.i];if(ex&&ex.sets&&ex.sets.some(s=>s.kg!==''||s.reps!=='')&&!confirm('¿Quitar este ejercicio y sus series?'))return;draft.exercises.splice(+e.dataset.i,1);if(!draft.exercises.length)draft.exercises.push({name:'',sets:[{kg:'',reps:''}]});render()},
  addset:e=>{const s=draft.exercises[+e.dataset.i].sets;const l=s.at(-1)||{kg:'',reps:''};s.push({kg:l.kg,reps:l.reps});render()},
@@ -3298,7 +3332,8 @@ const A={
  savew:()=>{const d=draft;if(!DATE_RE.test(d.date))return toast('Fecha no válida');const sk=sportOf(d.sport),ty=sk.k==='strength'?'gym':sk.k==='combat'?'mma':'cardio';const w={id:uid(),date:d.date,type:ty,sport:d.sport,name:d.name.trim(),dur:num(d.dur),rpe:(num(d.rpe)>=1?Math.min(10,Math.round(num(d.rpe))):null),notes:d.notes.trim()};
    if(ty==='gym'){w.exercises=d.exercises.map(e=>({name:e.name.trim(),sets:e.sets.map(s=>({kg:num(s.kg)||0,reps:num(s.reps)||0})).filter(s=>s.reps>0)})).filter(e=>e.name&&e.sets.length);
      if(!w.exercises.length)return invalidEntry('Añade al menos un ejercicio con series')}
-   if(ty==='mma')w.mma={focus:d.mma.focus,rounds:num(d.mma.rounds)};
+   if(sessionChoices(d.sport).includes(d.sessionType))w.sessionType=d.sessionType;
+   if(ty==='mma')w.mma={focus:combatFocus(w.sessionType),rounds:num(d.mma.rounds)};
    if(sk.k==='endurance'){w.distUnit=distUnit();w.dist=distKm(num(d.dist),w.distUnit);w.hr=num(d.hr)}
    if(ty!=='gym'&&!w.dur&&!w.dist)return invalidEntry('Pon la duración o la distancia');
    commitWorkout(w);noKeep.add('distField');draft=newDraft();render()},
