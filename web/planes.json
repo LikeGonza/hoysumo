@@ -1,0 +1,39 @@
+{
+  "enabled": false,
+  "prices": [
+    699,
+    1599,
+    4999
+  ],
+  "pending": [
+    "Precio con impuestos incluidos",
+    "Renovación automática y cancelación",
+    "Derecho de desistimiento",
+    "Reembolsos",
+    "Actualizar privacidad y términos con proveedor de cobro"
+  ],
+  "es": {
+    "title": "Planes",
+    "off": "Gratis hoy. Los planes llegarán pronto.",
+    "labels": [
+      "Gratis hoy",
+      "Mensual",
+      "Trimestral",
+      "Anual"
+    ],
+    "save": "de ahorro frente al mensual",
+    "choose": "Elegir plan"
+  },
+  "en": {
+    "title": "Plans",
+    "off": "Free today. Plans are coming soon.",
+    "labels": [
+      "Free today",
+      "Monthly",
+      "Quarterly",
+      "Yearly"
+    ],
+    "save": "saved compared with monthly",
+    "choose": "Choose plan"
+  }
+}
