@@ -368,6 +368,42 @@ t('análisis: constancia, duración y recomendaciones con datos',E(`(()=>{try{co
  t('Ritmo continuo: más a la derecha pierdes más por semana, sin salirte de los límites',E(`(()=>{const b={sex:'m',birthYear:1992,height:175,weight:80,goal:'lose',targetKg:72,activity:'mod',daysWeek:3};const lo=calcPlan({...b,paceV:0}).rate,mi=calcPlan({...b,paceV:.5}).rate,hi=calcPlan({...b,paceV:1}).rate,old=calcPlan({...b,pace:'normal'}).rate;return lo<mi&&mi<hi&&Math.abs(mi-old)<.01&&hi<=80*.01+.001})()`));
  t('Ritmo continuo: sin paceV se sigue usando suave, normal o rápido y paceV se guarda acotado',E(`(()=>{const b={sex:'m',birthYear:1992,height:175,weight:80,goal:'gain',targetKg:85,activity:'mod',daysWeek:3};const a=calcPlan({...b,pace:'soft'}).kcal,c=calcPlan({...b,pace:'fast'}).kcal;const n=norm({profile:{done:true,name:'A',sex:'m',birthYear:1992,height:175,weight:80,goal:'lose',activity:'mod',daysWeek:3,paceV:9}}).profile;const n2=norm({profile:{done:true,name:'A',sex:'m',birthYear:1992,height:175,weight:80,goal:'lose',activity:'mod',daysWeek:3}}).profile;return a<c&&n.paceV===1&&n2.paceV===null})()`));
  t('Dietas nuevas: se aceptan keto, ayuno intermitente y sin lactosa en el perfil',E(`(()=>{const ids=DIETS.map(d=>d[0]);const ok=['keto','lowc','hip','ayuno','paleo','gf','lf'].every(i=>ids.includes(i));const p=norm({profile:{done:true,name:'A',sex:'m',birthYear:1992,height:175,weight:80,goal:'lose',activity:'mod',daysWeek:3,diet:'keto'}}).profile;return ok&&p.diet==='keto'})()`));
+ t('Hoy: las cuatro escalas explican el 5 y mantienen las cinco opciones',E(`(()=>{
+  const doc=document.createElement('div');doc.innerHTML=V.hoy();
+  return ['energy','mood','stress','soreness'].every((key,i)=>{
+   const buttons=[...doc.querySelectorAll('[data-act="ci"][data-k="'+key+'"]')];
+   return buttons.map(b=>b.dataset.v).join('')==='12345'&&buttons[0].parentElement.previousElementSibling.textContent===
+    ['Energía (5 = mucha)','Ánimo (5 = muy bien)','Estrés (5 = mucho)','Dolor/fatiga muscular (5 = mucho)'][i]
+  })
+ })()`));
+ for(const unit of ['kg','lb'])t('Hoy: selector de peso, último por fecha y guardado en '+unit,E(`(()=>{
+  const old=S,back=tab,units=UNI();
+  try{
+   setUni('w','${unit}');S=norm({profile:{weight:64},weights:[{date:addDays(today(),-1),kg:71},{date:addDays(today(),-2),kg:65}]});
+   tab='hoy';noKeep.add('qw');render();
+   const input=$('#qw'),box=input.closest('.measure');
+   if(!input.hidden||num(input.value)!==wShow(71)||!box.querySelector('.ruler'))return false;
+   box.querySelector('[data-step="1"]').click();
+   const chosen=num(input.value);
+   if(chosen!==round1(wShow(71)+.1)||S.weights.length!==2)return false;
+   A.qweight();
+   const saved=S.weights.find(w=>w.date===today());
+   return S.weights.length===3&&Math.abs(saved.kg-(uW()==='lb'?chosen/KG2LB:chosen))<1e-8&&wShow(saved.kg)===chosen
+  }finally{S=old;tab=back;localStorage.setItem('hoysumo_units',JSON.stringify(units));noKeep.add('qw');render()}
+ })()`));
+ t('Hoy: sin historial usa perfil y sin perfil no inventa un peso',E(`(()=>{
+  const old=S,back=tab;
+  try{
+   tab='hoy';S=norm({profile:{weight:62.5}});noKeep.add('qw');render();
+   if(num(val('qw'))!==wShow(62.5))return false;
+   S=norm({});noKeep.add('qw');render();
+   if(val('qw'))return false;
+   $('#qw').closest('.measure').querySelector('.m-write').click();
+   if($('#qw').hidden)return false;
+   $('#qw').value='1';A.qweight();
+   return !S.weights.length
+  }finally{S=old;tab=back;noKeep.add('qw');render()}
+ })()`));
  for(const unit of ['kg','lb'])t('Peso: último por fecha, paso fino y guardado en '+unit,E(`(()=>{
   const old=S,back=tab,units=UNI();
   try{
