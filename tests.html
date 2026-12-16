@@ -689,12 +689,22 @@ zh|含有|白面包,小麦粉,意大利面,啤酒,燕麦片|牛奶,酸奶,奶酪
  try{
   E('S=norm({allergies:ALERG.map(x=>x[0])})');
   const hits=E('alergHit'),keys=E('catRows().map(x=>x.key)'),reference=keys.map(k=>hits(k).join(','));
-  t('Cobertura: 342 claves y 104 avisos en español, sin omitir avisos de otras lenguas',keys.length===342&&keys.reduce((a,k)=>a+hits(k).length,0)===104);
+  t('Cobertura: 342 claves y 108 avisos en español, sin omitir avisos de otras lenguas',keys.length===342&&keys.reduce((a,k)=>a+hits(k).length,0)===108);
   // Excepciones léxicas, no excepciones a la paridad: deben coincidir en todos los idiomas.
   const excluded=['Setas de ostra','Harina de arroz','Trigo sarraceno','Harina de trigo sarraceno','Nuez moscada','Coco','Ajo en polvo','Curry en polvo','Pasta de dientes','Papel de cocina'];
   t('Cobertura: sin falsos avisos en las excepciones de #123',excluded.every(k=>keys.includes(k)&&!hits(k).length));
   t('Texto libre: excepciones y raíces ambiguas',['فاصوليا بيضاء','芝麻菜','Сельдерей','Кокос','Мускатный орех','Белый рис','Bokhvete','أرز أبيض'].every(n=>!hits(n).length));
   t('Coach: el aviso se calcula en la respuesta',E("(()=>{const prev=S.chat;try{S.chat=[{role:'assistant',content:'Цельное молоко'}];return V.coach().includes('⚠')}finally{S.chat=prev}})()"));
+  const exact=(name,...wanted)=>hits(name).sort().join()===wanted.sort().join();
+  const norsk={lacteos:'melken melka osten ostene smøret',huevo:'eggene egget',gluten:'brødet brødene bygget ølet rugen loffen',pescado:'laksen fiskene torsken silda',marisco:'rekene reka',frutos_secos:'nøttene nøtta'};
+  for(const [id,names] of Object.entries(norsk))
+   t('Noruego, formas definidas de '+id,names.split(' ').every(n=>exact('Med '+n,id)));
+  t('Noruego, límites de palabra',['posten','veggen','fiskeneier','laksenavn'].every(n=>exact(n)));
+  t('Chino, huevo en platos y no en proteína',['蛋炒饭','蛋糕','蛋饼','蛋汤'].every(n=>exact(n,'huevo'))&&['蛋白质','蛋白粉'].every(n=>exact(n)));
+  t('Preparación habitual',exact('Croquetas','gluten','lacteos','huevo')&&exact('Pizza congelada','gluten','lacteos'));
+  for(const n of ['Noix de muscade','جوز الطيب','Кокосовое молоко','Manteiga de cacau','زبدة الكاكاو','Rice cake','Biscotto di riso'])
+   t('Excepción local sin perder otros ingredientes: '+n,exact(n)&&exact(n+' + nueces + mantequilla + trigo','frutos_secos','lacteos','gluten'));
+  t('Ingredientes explícitos y etiquetas',exact('leche de almendra','frutos_secos')&&exact('Manteiga','lacteos')&&exact('زبدة','lacteos')&&exact('Молоко','lacteos')&&exact('Noix','frutos_secos')&&exact('جوز','frutos_secos')&&exact('Bolo de arroz com farinha de trigo','gluten')&&exact('Bolo de arroz','gluten')&&hits('Rice cake',['en:gluten']).includes('gluten'));
   for(const sample of samples){
    const [lang,prefix,...groups]=sample.split('|'),fail=[];
    const dict=lang==='es'?null:await (await fetch('lang/'+lang+'.json')).json();
