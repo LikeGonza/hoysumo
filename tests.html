@@ -407,6 +407,7 @@ return a&&b&&c&&d&&e&&f&&g&&h&&log.filter(x=>x==='stop').length>=3})()`));
        const pages=await Promise.all(['index.html',terms,privacy].map(name=>readWeb(dir+name)));
        const legal=pages.slice(1);
        t('Web '+(dir||'es')+': términos enlazados y en el mapa',pages.every(d=>d.querySelector('footer a[href="'+terms+'"]'))&&legal.every(d=>urls.includes(d.querySelector('link[rel=canonical]').href))&&pages[1].querySelector('h1').textContent===(dir?'Terms of use':'Términos de uso'));
+       t('Web '+(dir||'es')+': límites del Coach y privacidad',legal[0].body.textContent.includes(dir?'not a doctor':'no es médico')&&['world.openfoodfacts.org','prices.openfoodfacts.org','GitHub Pages','Supabase','Google (Gemini)','AEPD',dir?'Legal basis':'Base jurídica',dir?'Retention':'Conservación'].every(x=>legal[1].body.textContent.includes(x)));
        t('Web '+(dir||'es')+': datos de contacto compartidos',pages.every(d=>d.querySelector('script[src$="contacto.js"]')&&d.querySelector('footer [data-contacto]'))&&legal.every(d=>d.querySelector('main > [data-contacto]')&&d.querySelector('#'+contact+' [data-contacto]')));
      }
    }catch(e){t('Carga de las páginas legales: '+e.message,false)}
