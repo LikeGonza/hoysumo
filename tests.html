@@ -705,6 +705,13 @@ zh|含有|白面包,小麦粉,意大利面,啤酒,燕麦片|牛奶,酸奶,奶酪
   for(const n of ['Noix de muscade','جوز الطيب','Кокосовое молоко','Manteiga de cacau','زبدة الكاكاو','Rice cake','Biscotto di riso'])
    t('Excepción local sin perder otros ingredientes: '+n,exact(n)&&exact(n+' + nueces + mantequilla + trigo','frutos_secos','lacteos','gluten'));
   t('Ingredientes explícitos y etiquetas',exact('leche de almendra','frutos_secos')&&exact('Manteiga','lacteos')&&exact('زبدة','lacteos')&&exact('Молоко','lacteos')&&exact('Noix','frutos_secos')&&exact('جوز','frutos_secos')&&exact('Bolo de arroz com farinha de trigo','gluten')&&exact('Bolo de arroz','gluten')&&hits('Rice cake',['en:gluten']).includes('gluten'));
+  t('Noruego: conservar los plurales de pescado',exact('to fisker','pescado')&&exact('to torsker','pescado')&&exact('fiskeren'));
+  t('Chino: croquetas y albóndigas',exact('可乐饼','gluten','lacteos','huevo')&&exact('炸丸子')&&exact('鸡蛋炸丸子','huevo'));
+  t('Chino: distinguir harina, pastel, merengue y proteína',exact('蛋糕粉','gluten')&&exact('蛋糕','huevo')&&exact('蛋白饼','huevo')&&exact('蛋白粉')&&hits('蛋糕粉加鸡蛋').includes('huevo'));
+  for(const cocoa of ['Manteca de cacao','Cocoa butter','Beurre de cacao','Kakaobutter','Burro di cacao','Manteiga de cacau','Kakaosmør','Масло какао','可可脂','زبدة الكاكاو'])
+   t('Manteca de cacao sola y con leche: '+cocoa,exact(cocoa)&&exact(cocoa+' + leche','lacteos')&&hits(cocoa,['en:milk']).includes('lacteos'));
+  t('No ocultar lácteos junto a alternativas vegetales',['Leche de almendra y queso','Soy milk, yogurt','Hafermilch und Käse','Peanut butter and milk','Mantequilla de cacao y nata'].every(n=>hits(n).includes('lacteos')));
+  t('Sin gluten no anula otros ingredientes',exact('Pan sin gluten y trigo','gluten')&&exact('Gluten-free bread, barley','gluten')&&exact('Pan sin gluten y arroz'));
   for(const sample of samples){
    const [lang,prefix,...groups]=sample.split('|'),fail=[];
    const dict=lang==='es'?null:await (await fetch('lang/'+lang+'.json')).json();
@@ -718,6 +725,21 @@ zh|含有|白面包,小麦粉,意大利面,啤酒,燕麦片|牛奶,酸奶,奶酪
   }
   t('Texto libre: casos concretos y compuestos sin espacios',['Цельное молоко','Яйца','Белый хлеб','Миндаль','Арахис','花生','فول سوداني','Peanøtter','Arachidi','Sgombro','Mandorle'].every(n=>hits(n).length===1));
  }finally{W._savedAlg=beforeAllergens;E('S=window._savedAlg;delete window._savedAlg')}
+ t('Suplementos: cada hora tiene un nombre accesible',E(`(()=>{
+  const box=document.createElement('div');box.innerHTML=V.supl();
+  const inputs=[...box.querySelectorAll('input[data-act-change="rtime"]')];
+  return inputs.length===3&&inputs.every(el=>box.querySelector('#'+el.getAttribute('aria-labelledby'))?.textContent===SLOTS.find(([key])=>key===el.dataset.k)?.[1])
+ })()`));
+ t('Términos: títulos largos a 340 px',E(`(()=>{
+  const box=document.createElement('div');box.style.cssText='position:absolute;width:340px;visibility:hidden';box.innerHTML=V.legal();document.body.append(box);
+  try{const h=box.querySelector('h1');h.textContent='Условия и конфиденциальность';return getComputedStyle(h).overflowWrap==='anywhere'&&box.scrollWidth<=340}finally{box.remove()}
+ })()`));
+ for(const path of ['web/index.html','web/en/index.html']){
+  const page=new DOMParser().parseFromString(await (await fetch(path)).text(),'text/html'),en=path.includes('/en/');
+  const app='https://likegonza.github.io/hoysumo/';
+  t(path+' acceso y llamada principal',page.querySelector('.hero .cta')?.getAttribute('href')===app&&[...page.querySelectorAll('nav a')].some(a=>a.textContent===(en?'Open app':'Abrir la app')&&a.getAttribute('href')===app));
+  t(path+' inicio sin cuenta, aviso orientativo y enlaces internos',page.body.textContent.includes(en?'without an account':'sin cuenta')&&page.body.textContent.includes(en?'Always check the label':'Revisa siempre la etiqueta')&&[...page.querySelectorAll('a[href^="#"]')].every(a=>page.getElementById(a.hash.slice(1))));
+ }
  t('Plan y compra: una sola pestaña con el menú y la lista de la compra',E(`(()=>{S=norm({});tab='comida';const s=segComida('plan');const n=s.split('<button').length-1;fTab='compra';const h=V.comida();fTab='plan';const h2=V.comida();fTab='registro';tab='hoy';return n===3&&!s.includes('data-v="compra"')&&h.includes('id="grp-compra"')&&h.includes('Plan de comidas')&&h2.includes('id="grp-compra"')&&/aria-pressed="true" class="on" data-act="ftab" data-v="plan"/.test(segComida('plan'))})()`));
  t('precios de la comunidad: compartir es opcional, se guarda bien y "Usar" respeta la tienda',E(`(()=>{S=norm({shop:{share:'yes'}});if(S.shop.share!==false)return false;S=norm({shop:{share:true,stores:['Mercadona','Lidl'],items:[{id:'a',name:'Leche'}]}});if(S.shop.share!==true)return false;opRes.a=[{p:1.234,st:'mercadona',txt:'x'},{p:0.99,st:'Aldi',txt:'y'}];A.shuse({dataset:{id:'a',k:'0'}});A.shuse({dataset:{id:'a',k:'1'}});const x=S.shop.prices['leche'];const h=shopHtml(true);return x.Mercadona.p===1.23&&x.Aldi.p===0.99&&S.shop.stores.includes('Aldi')&&S.shop.stores.length===3&&h.includes('data-act-change="shshare" checked')&&h.includes('data-act="shop" data-id="a"')})()`));
  t('copia manipulada: fechas inexistentes, kcal negativas y sueño de 24 h se descartan o acotan',E(`(()=>{const d=norm({weights:[{id:'a',date:'2026-02-31',kg:70},{id:'b',date:'2026-03-01',kg:70},{id:'c',date:'2026-03-02',kg:1e9}],sleep:[{id:'s',date:'2026-03-01',bed:'23:00',wake:'23:00'}],food:[{id:'f',date:'2026-03-01',items:[{name:'x',g:-5,kcal:-5000,p:-1,c:1e9,f:2}]}]});const it=d.food[0].items[0];return d.weights.length===1&&d.weights[0].date==='2026-03-01'&&d.sleep.length===0&&it.kcal===0&&it.g===0&&it.p===0&&it.c===3000&&it.f===2})()`));

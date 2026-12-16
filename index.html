@@ -221,7 +221,7 @@ input[aria-haspopup="dialog"]{cursor:pointer;color:var(--acf);font-weight:600}
 .calc{text-align:center;padding-top:30px}.spin{width:64px;height:64px;margin:0 auto 18px;border-radius:50%;border:5px solid var(--card2);border-top-color:var(--ac);animation:obspin .9s linear infinite}@keyframes obspin{to{transform:rotate(360deg)}}
 .csteps{list-style:none;margin:22px auto 0;padding:0;max-width:300px;text-align:left}html[dir=rtl] .csteps{text-align:right}
 .csteps li{padding:9px 0;font-size:16px;opacity:0;animation:obup .5s both;animation-delay:calc(var(--i)*.6s + .2s)}.csteps li::before{content:"✓ ";color:var(--ac);font-weight:700}
-.legal h2{margin-top:0}.legal p,.legal li{font-size:15px;line-height:1.45}.legal ul{padding-left:20px;margin:6px 0}.legal li{margin-bottom:10px}html[dir=rtl] .legal ul{padding-left:0;padding-right:20px}
+.legal{overflow-wrap:anywhere}.legal h2{margin-top:0}.legal p,.legal li{font-size:15px;line-height:1.45}.legal ul{padding-left:20px;margin:6px 0}.legal li{margin-bottom:10px}html[dir=rtl] .legal ul{padding-left:0;padding-right:20px}
 @media(prefers-reduced-motion:reduce){.onb .qs,.onb .choice,.spin{animation:none!important}.csteps li{animation:none!important;opacity:1}}
 .chip.on{background:var(--acf);color:var(--onac);font-weight:600}.onb h1{margin-bottom:4px}
 .ass{border-radius:12px;padding:12px 14px;margin-top:10px;background:var(--card);border-left:4px solid var(--mut)}.ass.g{border-color:var(--okt)}.ass.y{border-color:var(--warn)}.ass.r{border-color:var(--bad)}
@@ -1391,7 +1391,7 @@ V.supl=()=>{
   <div class="lab">¿Cuándo?</div><select id="ss">${SLOTS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select>
   <button class="pri full" style="margin-top:12px" data-act="addsup">${supD.edit?'Guardar cambios':'+ Añadir'}</button>${supD.edit?'<button class="ghost full" data-act="supcancel">Cancelar</button>':''}</div>
   <div class="card"><label class="swr"><span class="swt"><b>🔔 Avisos de suplementos</b></span><input type="checkbox" class="sw" role="switch" data-act-change="pushopt" data-k="sup"${pushCfg().sup!==false?' checked':''} aria-label="Avisos de suplementos"></label>${pushCfg().sup===false?'':`
-  ${SLOTS.map(([k,n])=>`<div class="item"><div class="t">${n}<br><small>${S.supps.filter(x=>x.slot===k).map(x=>esc(supLabel(x))).join(', ')||'Sin suplementos'}</small></div><input type="time" style="width:120px;flex:none" data-act-change="rtime" data-k="${k}" value="${remTimes()[k]}"></div>`).join('')}
+  ${SLOTS.map(([k,n])=>`<div class="item"><div class="t"><span id="sup-time-${k}">${n}</span><br><small>${S.supps.filter(x=>x.slot===k).map(x=>esc(supLabel(x))).join(', ')||'Sin suplementos'}</small></div><input type="time" style="width:120px;flex:none" aria-labelledby="sup-time-${k}" data-act-change="rtime" data-k="${k}" value="${remTimes()[k]}"></div>`).join('')}
   ${pushBtn()}
   <div class="sub" style="margin-top:8px;font-size:13px">Si cambias horas o suplementos, los avisos se actualizan solos. El aviso dice lo que toca tomar («Creatina 5 g»), así que el servidor guarda esos nombres solo para escribirlo. Tu historial y el resto de datos no salen del móvil.</div>`}</div>`};
 
@@ -3523,7 +3523,7 @@ const ALG_KW2={
 for(const k in ALG_KW2)ALG_KW[k]=(ALG_KW[k]||[]).concat(ALG_KW2[k]);
 const ALG_TAGS={gluten:'gluten',milk:'lacteos',eggs:'huevo',nuts:'frutos_secos',peanuts:'cacahuete',fish:'pescado',crustaceans:'marisco',molluscs:'marisco',soybeans:'soja','sesame-seeds':'sesamo'};
 const algFromTags=a=>[...new Set((Array.isArray(a)?a:[]).map(x=>ALG_TAGS[String(x).replace(/^[a-z]{2}:/,'')]).filter(Boolean))];
-const ALG_IN={gluten:['brot','weizen','nudel'],lacteos:['kase','milch','joghurt','sahne'],pescado:['fisch']},PLANT2=/(mandel|soja|hafer|reis|kokos|hasel|cashew|erbsen)milch/,PLANT_R=/(almond|soy|soya|oat|rice|coconut|hazelnut|cashew|pea|peanut)\s+(milk|drink|beverage|yogurt|yoghurt|cream|butter)/,PLANT=/(milk|lait|milch|latte|leite|leche|bebida|batido|yogur\w*|yogurt|joghurt|iogurte|yaourt|cream|crema|creme|nata|natas|panna|sahne)\s+(de\s+|d'|of\s+|di\s+|du\s+|aus\s+)?(almond|almendra|soy|soya|soja|soia|oat|avena|rice|arroz|riso|coco|coconut|cocco|amande|amendoa|mandel|hafer|hazelnut|cashew|pea|peanut)/,NOBUTTER=/((peanut|almond|cashew|nut|cocoa|cacao|shea|hazelnut)\s+butter|(butter|mantequilla|beurre|burro|manteiga)\s+(de\s+|d'|of\s+|di\s+)?(peanut|cacahuete|cacahuetes|almond|almendra|cashew|nut|cocoa|cacao|shea|karite|arachide|amendoim|erdnuss|mandel|haselnuss|hazelnut)|erdnussbutter|kakaobutter)/,NOGLU=/(\bsin gluten\b|gluten[- ]free|sans gluten|glutenfrei|senza glutine|sem gluten)/;
+const ALG_IN={gluten:['brot','weizen','nudel'],lacteos:['kase','milch','joghurt','sahne'],pescado:['fisch']},PLANT2=/(mandel|soja|hafer|reis|kokos|hasel|cashew|erbsen)milch/g,PLANT_R=/(almond|soy|soya|oat|rice|coconut|hazelnut|cashew|pea|peanut)\s+(milk|drink|beverage|yogurt|yoghurt|cream|butter)/g,PLANT=/(milk|lait|milch|latte|leite|leche|bebida|batido|yogur\w*|yogurt|joghurt|iogurte|yaourt|cream|crema|creme|nata|natas|panna|sahne)\s+(de\s+|d'|of\s+|di\s+|du\s+|aus\s+)?(almond|almendra|soy|soya|soja|soia|oat|avena|rice|arroz|riso|coco|coconut|cocco|amande|amendoa|mandel|hafer|hazelnut|cashew|pea|peanut)/g,NOBUTTER=/((peanut|almond|cashew|nut|cocoa|cacao|shea|hazelnut)\s+butter|(butter|mantequilla|beurre|burro|manteiga)\s+(de\s+|d'|of\s+|di\s+)?(peanut|cacahuete|cacahuetes|almond|almendra|cashew|nut|cocoa|cacao|shea|karite|arachide|amendoim|erdnuss|mandel|haselnuss|hazelnut)|erdnussbutter|kakaobutter)/g,NOGLU=/(\bsin gluten\b|gluten[- ]free|sans gluten|glutenfrei|senza glutine|sem gluten)/;
 function extraHits(name,tags){
   const a=cleanExtras(S.extraAllergies);
   if(!a.length)return [];
@@ -3566,9 +3566,9 @@ const ALG_MORE={
 // Raíces cirílicas y secuencias chinas. Evitar raíces cortas ambiguas
 // (сырой significa crudo, no queso). En chino no hay separadores obligatorios.
 const ALG_STEMS={
- gluten:/хлеб|пшени[цч]|ячмен|ржан|рожь|овсян|овес|макарон|спагетти|пив[оау]|(?:^|[^а-я])мук(?:[ауи]|ои)(?![а-я])|булгур|спельт|гренк|багет|перлов|кускус|печень[ея]|пицц|панировочн|круассан|лапш|(?:^|[^а-я])соба(?![а-я])|глютен|(?:^|[^а-я])пита(?![а-я])|面包|法棍|饼干|披萨|可颂|小麦|全麦|大麦|黑麦|燕麦|面粉|面条|意面|意大利面|荞麦面|啤酒|库斯库斯|皮塔饼|麸质/u,
+ gluten:/хлеб|пшени[цч]|ячмен|ржан|рожь|овсян|овес|макарон|спагетти|пив[оау]|(?:^|[^а-я])мук(?:[ауи]|ои)(?![а-я])|булгур|спельт|гренк|багет|перлов|кускус|печень[ея]|пицц|панировочн|круассан|лапш|(?:^|[^а-я])соба(?![а-я])|глютен|(?:^|[^а-я])пита(?![а-я])|面包|法棍|饼干|披萨|可颂|小麦|全麦|大麦|黑麦|燕麦|蛋糕粉|面粉|面条|意面|意大利面|荞麦面|啤酒|库斯库斯|皮塔饼|麸质/u,
  lacteos:/молок|молоч|иогурт|соленое масло|творог|сливк|сливочн|сметан|кефир|(?:^|[^а-я])морожен|моцарелл|пармезан|рикотт|(?:^|[^а-я])фет[ауы](?![а-я])|(?:^|[^а-я])сыр(?:а|ом|ы|у|е|ов|ныи)?(?![а-я])|牛奶|羊奶|乳制品|奶酪|奶粉|奶油|黄油|芝士|酸奶|冰淇淋|乳清/u,
- huevo:/яиц|яичн|омлет|маионез|鸡蛋|鸭蛋|鹌鹑蛋|蛋黄|蛋清|煎蛋|炒蛋|水煮蛋|蒸蛋|蛋液|蛋(?:炒饭|糕|饼|汤)/u,
+ huevo:/яиц|яичн|омлет|маионез|鸡蛋|鸭蛋|鹌鹑蛋|蛋黄|蛋清|煎蛋|炒蛋|水煮蛋|蒸蛋|蛋液|蛋(?:炒饭|糕(?!粉)|白饼|饼|汤)/u,
  frutos_secos:/орех|миндал|фундук|фисташ|кешью|пекан|макадами|坚果|核桃|杏仁|扁桃仁|榛子|开心果|腰果|松子|碧根果|夏威夷果/u,
  cacahuete:/арахис|花生/u,
  pescado:/рыб[ауыеокн]|лосос|семг|тунец|тунц|треск[аиуо]|форел|скумбри|сардин|анчоус|камбал|окун|хек|сельд(?!ер)|三文鱼|鲑|鳟|鳕|金枪鱼|鲈鱼|鳀鱼|鲭鱼|比目鱼|剑鱼|沙丁鱼|鱼肉|鱼片|鱼汤|鱼排|烤鱼|蒸鱼|炸鱼|鲜鱼|鱼油|含鱼|有鱼|^鱼$/u,
@@ -3605,7 +3605,7 @@ const ALG_NO={
  marisco:/(?:^|[^a-zøæ])rek(?:en|a|ene)(?![a-zøæ])/u
 };
 // Avisos orientativos por la preparación habitual, no ingredientes confirmados.
-const ALG_CROQUETTE=/(?:^|[^a-z])(?:croquetas?|croquettes?|crocchett[ae]|croquetes?|krokett(?:e|en|er|ene)?)(?![a-z])|крокет|كروكيت|炸丸子/u;
+const ALG_CROQUETTE=/(?:^|[^a-z])(?:croquetas?|croquettes?|crocchett[ae]|croquetes?|krokett(?:e|en|er|ene)?)(?![a-z])|крокет|كروكيت|可乐饼|可樂餅/u;
 function algMatch(k,text){
   if((k==='gluten'||k==='lacteos'||k==='huevo')&&ALG_CROQUETTE.test(text))return true;
   if(k==='lacteos'&&/(?:^|[^a-z])(?:tiefkuhl|frossen)?pizzas?(?![a-z])|пицц|بيتزا|披萨/u.test(text))return true;
@@ -3618,7 +3618,9 @@ function algKeywordText(k,n){
   if(k==='frutos_secos')n=n.replace(/мускатн[а-я]+ орех[а-я]*|جوزة? (?:ال)?طيب|جوز (?:ال)?هند|فستق (?:ال)?سوداني/g,' ');
   if(k==='marisco')n=n.replace(/فطر محاري|østerssopp/g,' ');
   if(k==='gluten')n=n.replace(/bokhvete(?:mel)?|(?:рисов|гречнев)[а-я]+ мук[аиу]|دقيق (?:ال)?(?:ارز|حنطة (?:ال)?سوداء)|طحين (?:ال)?ارز/g,' ');
-  if(k==='lacteos')n=n.replace(/(?:peanøtt|mandel|soya|havre)(?:smør|melk)|زبدة (?:ال)?(?:فول (?:ال)?سوداني|لوز)|حليب (?:ال)?(?:صويا|شوفان|لوز|جوز الهند)|زبدة (?:ال)?كاكاو|(?:кокосов|соев|миндальн|овсян)[а-я]+ молок[а-я]+/g,' ');
+  // Quitar solo el ingrediente vegetal. Puede haber además queso, leche, etc.
+  if(k==='lacteos')n=n.replace(NOBUTTER,' ').replace(PLANT2,' ').replace(PLANT_R,' ').replace(PLANT,' ')
+    .replace(/(?:peanøtt|mandel|soya|havre)(?:smør|melk)|زبدة (?:ال)?(?:فول (?:ال)?سوداني|لوز)|حليب (?:ال)?(?:صويا|شوفان|لوز|جوز الهند)|زبدة (?:ال)?كاكاو|(?:кокосов|соев|миндальн|овсян)[а-я]+ молок[а-я]+/g,' ');
 
   switch(k){
     case 'marisco':
@@ -3640,9 +3642,10 @@ function algKeywordText(k,n){
 }
 function alergHit(name,tags){const mine=myAlerg(),extra=extraHits(name,tags);if(!mine.length)return extra;let n=algNorm(name).replace(/[ـ\u064b-\u065f\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/\s+/g,' ');const tg=algFromTags(tags);if(!n&&!tg.length)return extra;
   n=n.replace(/(noix|noz|nuez|nueces|noce|nuts?) (de|di|of) (coco|cocco|coconut)/g,' ');
-  const sinG=NOGLU.test(n),veg=PLANT.test(n)||PLANT_R.test(n)||PLANT2.test(n)||NOBUTTER.test(n);
-  return mine.filter(k=>{if(tg.includes(k))return true;if(k==='gluten'&&sinG)return false;if(k==='lacteos'&&veg)return false;
-    const text=algKeywordText(k,n);
+  // Una mención «sin gluten» solo califica a su ingrediente.
+  const glutenText=NOGLU.test(n)?n.split(/[,;+\n、，؛،]|\s+(?:y|and|et|und|e|og|и)\s+/).filter(part=>!NOGLU.test(part)).join(' '):n;
+  return mine.filter(k=>{if(tg.includes(k))return true;
+    const text=algKeywordText(k,k==='gluten'?glutenText:n);
     return algMatch(k,text)}).concat(extra)}
 const algK=k=>`<span class="alb" style="white-space:normal;overflow-wrap:anywhere" title="Revisa siempre la etiqueta">⚠️ ${esc((ALERG.find(x=>x[0]===k)||[0,0,k])[2])}</span>`,algB=(name,tags)=>alergHit(name,tags).map(algK).join('');
 const alergTxt=a=>(a||myAlerg()).map(k=>(ALERG.find(x=>x[0]===k)||[0,0,k])[2]).join(', ');
