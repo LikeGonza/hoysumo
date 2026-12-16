@@ -160,6 +160,23 @@ dialog.catalog[open]{display:flex;flex-direction:column;gap:8px}
 .catalog h3{margin:12px 0 6px;font-size:16px}
 .catalog .cat-apply{margin:0}
 .catalog [hidden]{display:none!important}
+dialog.portion{width:min(410px,94vw);max-width:94vw;max-height:92dvh;background:var(--card);color:var(--tx);border:none;border-radius:22px;padding:16px;overflow-wrap:anywhere}
+.portion::backdrop{background:#0005}
+.portion header,.portion footer,.portion-choice{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.portion strong,.portion small,.portion-choice span span{display:block}
+.portion small{color:var(--mut);font-size:13px}
+.portion strong{font-size:18px}
+.portion button{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.portion header button{min-width:44px}
+.portion button:focus-visible{outline:3px solid var(--tx);outline-offset:2px}
+.portion .portion-choice{background:var(--card2);color:var(--tx);border:2px solid transparent;width:100%;margin:12px 0;min-height:96px;text-align:start;padding:9px;font-size:14px;font-weight:400;line-height:1.35}
+.portion-choice>span{flex:1;min-width:0}
+.portion-choice svg{width:68px;height:60px}
+.portion-choice svg,.portion-choice i{color:var(--ac);flex:none}
+.portion-choice i{width:20px;font-style:normal;font-size:20px;font-weight:700}
+.portion .portion-choice[autofocus]{border-color:var(--ac)}
+.portion footer button{font-size:14px;min-width:0;flex:1;padding:6px;color:var(--ac)}
+@media(prefers-reduced-motion:reduce){.portion,.portion button{transition:none;animation:none}}
 dialog.dial{width:min(380px,94vw);max-width:94vw;background:var(--card);color:var(--tx);border:none;border-radius:20px;padding:18px;overflow-wrap:anywhere}
 dialog.dial::backdrop{background:#0007}
 .dial .row{margin-top:12px}.dial .row button{flex:1;min-width:0;min-height:44px;overflow-wrap:anywhere}
@@ -2857,15 +2874,365 @@ function catalogPortion(item,g){
   setItemGrams(entry,g);
   return entry
 }
+const PORTIONS=new Map([
+  ["Mantequilla con sal", ["cucharada", 1.0, 14.2]],
+  ["Queso cottage", ["taza", 1.0, 210.0]],
+  ["Queso crema", ["cucharada", 1.0, 14.5]],
+  ["Queso feta", ["Ración", 1.0, 28.35]],
+  ["Mozzarella", ["Ración", 1.0, 28.35]],
+  ["Parmesano rallado", ["cucharada", 1.0, 5.0]],
+  ["Ricotta", ["taza", 0.5, 124.0]],
+  ["Nata para montar", ["cucharada", 1.0, 15.0]],
+  ["Leche entera", ["taza", 1.0, 244.0, 236.588]],
+  ["Leche 2%", ["taza", 1.0, 244.0, 236.588]],
+  ["Leche desnatada", ["taza", 1.0, 245.0, 236.588]],
+  ["Leche entera en polvo", ["taza", 0.25, 32.0]],
+  ["Yogur natural entero", ["envase", 1.0, 170.0]],
+  ["Yogur natural desnatado", ["envase", 1.0, 170.0]],
+  ["Huevos", ["pieza mediana", 1.0, 44.0]],
+  ["Clara de huevo", ["pieza", 1.0, 33.0]],
+  ["Yema de huevo", ["pieza", 1.0, 17.0]],
+  ["Huevos · fritos", ["pieza", 1.0, 46.0]],
+  ["Huevos · duros", ["pieza", 1.0, 50.0]],
+  ["Huevos · escalfados", ["pieza", 1.0, 50.0]],
+  ["Huevos · revueltos", ["pieza", 1.0, 61.0]],
+  ["Yogur griego 0%", ["envase", 1.0, 170.0]],
+  ["Cardamomo", ["cucharadita", 1.0, 2.0]],
+  ["Canela molida", ["cucharadita", 1.0, 2.6]],
+  ["Comino en grano", ["cucharadita", 1.0, 2.1]],
+  ["Curry en polvo", ["cucharadita", 1.0, 2.0]],
+  ["Ajo en polvo", ["cucharadita", 1.0, 3.1]],
+  ["Nuez moscada", ["cucharadita", 1.0, 2.2]],
+  ["Orégano seco", ["cucharadita", 1.0, 1.0]],
+  ["Pimentón", ["cucharadita", 1.0, 2.3]],
+  ["Pimienta negra", ["cucharadita", 1.0, 2.3]],
+  ["Azafrán", ["cucharadita", 1.0, 0.7]],
+  ["Cúrcuma", ["cucharadita", 1.0, 3.0]],
+  ["Albahaca fresca", ["cucharada", 2.0, 5.3]],
+  ["Sal de mesa", ["cucharadita", 1.0, 6.0]],
+  ["Vinagre de manzana", ["cucharadita", 1.0, 5.0]],
+  ["Tomillo fresco", ["cucharadita", 1.0, 0.8]],
+  ["Romero fresco", ["cucharadita", 1.0, 0.7]],
+  ["Vinagre balsámico", ["cucharadita", 1.0, 5.3]],
+  ["Mayonesa", ["cucharada", 1.0, 13.8]],
+  ["Aceite de coco", ["cucharadita", 1.0, 4.5]],
+  ["Aceite de oliva", ["cucharadita", 1.0, 4.5]],
+  ["Aceite de girasol alto oleico", ["cucharadita", 1.0, 4.5]],
+  ["Pechuga de pollo con piel", ["pechuga", 0.5, 145.0]],
+  ["Pechuga de pollo con piel · al horno", ["pechuga", 0.5, 98.0]],
+  ["Muslo de pollo con piel", ["Ración", 4.0, 113.0]],
+  ["Muslo de pollo con piel · al horno", ["Ración", 3.0, 85.0]],
+  ["Alitas de pollo", ["Ración", 4.0, 113.0]],
+  ["Alitas de pollo · al horno", ["Ración", 3.0, 85.0]],
+  ["Pechuga de pavo", ["Ración", 4.0, 113.0]],
+  ["Pechuga de pavo · al horno", ["Ración", 3.0, 85.0]],
+  ["Pavo picado", ["Ración", 4.0, 113.0]],
+  ["Copos de avena · cocido", ["cucharada", 1.0, 14.6]],
+  ["Manzana", ["pieza mediana", 1.0, 182.0]],
+  ["Zumo de manzana", ["taza", 1.0, 248.0, 236.588]],
+  ["Compota de manzana sin azúcar", ["taza", 1.0, 244.0]],
+  ["Albaricoque", ["taza", 1.0, 155.0]],
+  ["Aguacate", ["pieza", 1.0, 201.0]],
+  ["Plátano", ["pieza mediana", 1.0, 118.0]],
+  ["Mora", ["taza", 1.0, 144.0]],
+  ["Arándano", ["taza", 1.0, 148.0]],
+  ["Arándano · congelado", ["taza", 1.0, 155.0]],
+  ["Chirimoya", ["pieza", 1.0, 235.0]],
+  ["Cereza", ["taza", 1.0, 154.0]],
+  ["Arándano rojo", ["taza", 1.0, 110.0]],
+  ["Higo", ["pieza mediana", 1.0, 50.0]],
+  ["Pomelo rosa", ["pieza mediana", 0.5, 128.0]],
+  ["Zumo de pomelo", ["taza", 1.0, 247.0, 236.588]],
+  ["Uva", ["taza", 1.0, 151.0]],
+  ["Guayaba", ["pieza", 1.0, 55.0]],
+  ["Kiwi", ["pieza", 1.0, 69.0]],
+  ["Limón", ["pieza", 1.0, 58.0]],
+  ["Zumo de limón", ["taza", 1.0, 244.0, 236.588]],
+  ["Lima", ["pieza", 1.0, 67.0]],
+  ["Zumo de lima", ["taza", 1.0, 242.0, 236.588]],
+  ["Lichi", ["pieza", 1.0, 9.6]],
+  ["Níspero", ["pieza mediana", 1.0, 16.0]],
+  ["Mango", ["taza en trozos", 1.0, 165.0]],
+  ["Melón cantalupo", ["taza", 1.0, 177.0]],
+  ["Melón de miel", ["taza", 1.0, 170.0]],
+  ["Nectarina", ["pieza mediana", 1.0, 142.0]],
+  ["Aceitunas negras", ["pieza", 1.0, 4.4]],
+  ["Aceitunas verdes", ["pieza", 1.0, 2.7]],
+  ["Naranja", ["pieza", 1.0, 131.0]],
+  ["Zumo de naranja", ["taza", 1.0, 248.0, 236.588]],
+  ["Mandarina", ["pieza mediana", 1.0, 88.0]],
+  ["Zumo de mandarina", ["taza", 1.0, 247.0, 236.588]],
+  ["Papaya", ["pieza", 1.0, 157.0]],
+  ["Maracuyá", ["pieza", 1.0, 18.0]],
+  ["Melocotón", ["pieza mediana", 1.0, 150.0]],
+  ["Pera", ["pieza mediana", 1.0, 178.0]],
+  ["Caqui", ["pieza", 1.0, 168.0]],
+  ["Piña", ["taza", 1.0, 165.0]],
+  ["Ciruela", ["pieza", 1.0, 66.0]],
+  ["Granada", ["taza de granos", 0.5, 87.0]],
+  ["Membrillo", ["pieza", 1.0, 92.0]],
+  ["Frambuesa", ["taza", 1.0, 123.0]],
+  ["Fresa", ["pieza mediana", 1.0, 12.0]],
+  ["Sandía", ["taza", 1.0, 154.0]],
+  ["Clementina", ["pieza", 1.0, 74.0]],
+  ["Solomillo de cerdo magro", ["Ración", 4.0, 113.0]],
+  ["Solomillo de cerdo magro · al horno", ["Ración", 3.0, 85.0]],
+  ["Beicon", ["loncha", 1.0, 28.0]],
+  ["Cerdo picado 16%", ["Ración", 4.0, 113.0]],
+  ["Cerdo picado 16% · cocido", ["Ración", 3.0, 85.0]],
+  ["Alcachofa", ["pieza mediana", 1.0, 128.0]],
+  ["Alcachofa · cocido", ["pieza mediana", 1.0, 120.0]],
+  ["Espárragos", ["taza", 1.0, 134.0]],
+  ["Espárragos · cocido", ["taza", 0.5, 90.0]],
+  ["Judías verdes", ["taza", 1.0, 100.0]],
+  ["Judías verdes · cocido", ["taza", 1.0, 125.0]],
+  ["Judías verdes · congelado", ["taza", 1.0, 121.0]],
+  ["Remolacha", ["taza", 1.0, 136.0]],
+  ["Remolacha · cocido", ["taza", 0.5, 85.0]],
+  ["Brócoli", ["taza", 1.0, 91.0]],
+  ["Brócoli · cocido", ["taza", 0.5, 78.0]],
+  ["Brócoli · congelado", ["envase", 0.33, 95.0]],
+  ["Coles de Bruselas", ["taza", 1.0, 88.0]],
+  ["Coles de Bruselas · cocido", ["taza", 0.5, 78.0]],
+  ["Repollo", ["hoja", 1.0, 33.0]],
+  ["Repollo · cocido", ["taza", 0.5, 75.0]],
+  ["Lombarda", ["hoja", 1.0, 23.0]],
+  ["Lombarda · cocido", ["hoja", 1.0, 22.0]],
+  ["Pak choi", ["hoja", 1.0, 14.0]],
+  ["Pak choi · cocido", ["taza", 1.0, 170.0]],
+  ["Zanahoria", ["pieza mediana", 1.0, 61.0]],
+  ["Zanahoria · cocido", ["cucharada", 1.0, 9.7]],
+  ["Zanahoria · congelado", ["taza", 0.5, 64.0]],
+  ["Yuca", ["taza", 1.0, 206.0]],
+  ["Coliflor", ["taza", 1.0, 107.0]],
+  ["Coliflor · cocido", ["taza", 0.5, 62.0]],
+  ["Coliflor · congelado", ["taza", 0.5, 66.0]],
+  ["Apio", ["cucharada", 1.0, 7.5]],
+  ["Apio · cocido", ["taza", 1.0, 150.0]],
+  ["Acelgas", ["hoja", 1.0, 48.0]],
+  ["Acelgas · cocido", ["taza", 1.0, 175.0]],
+  ["Cebollino", ["cucharadita", 1.0, 1.0]],
+  ["Cilantro", ["taza", 0.25, 4.0]],
+  ["Maíz dulce", ["taza", 1.0, 145.0]],
+  ["Maíz dulce · cocido", ["taza", 1.0, 149.0]],
+  ["Canónigos", ["taza", 1.0, 56.0]],
+  ["Pepino", ["taza en rodajas", 0.5, 52.0]],
+  ["Berenjena", ["taza", 1.0, 82.0]],
+  ["Berenjena · cocido", ["taza", 1.0, 99.0]],
+  ["Escarola", ["taza", 0.5, 25.0]],
+  ["Ajo", ["diente", 1.0, 3.0]],
+  ["Jengibre", ["cucharadita", 1.0, 2.0]],
+  ["Col rizada", ["taza", 1.0, 21.0]],
+  ["Col rizada · cocido", ["taza", 1.0, 118.0]],
+  ["Shiitake", ["pieza", 1.0, 19.0]],
+  ["Puerro", ["rebanada", 1.0, 6.0]],
+  ["Puerro · cocido", ["pieza", 1.0, 124.0]],
+  ["Lechuga romana", ["hoja", 1.0, 6.0]],
+  ["Lechuga iceberg", ["hoja", 1.0, 15.0]],
+  ["Champiñones", ["pieza mediana", 1.0, 18.0]],
+  ["Champiñones · cocido", ["cucharada", 1.0, 9.8]],
+  ["Cebolla", ["pieza mediana", 1.0, 110.0]],
+  ["Cebolla · cocido", ["pieza mediana", 1.0, 94.0]],
+  ["Cebolleta", ["pieza mediana", 1.0, 15.0]],
+  ["Chirivía", ["taza", 1.0, 133.0]],
+  ["Chirivía · cocido", ["taza", 0.5, 78.0]],
+  ["Guisantes", ["taza", 1.0, 145.0]],
+  ["Guisantes · cocido", ["taza", 1.0, 160.0]],
+  ["Guisantes · congelado", ["taza", 1.0, 134.0]],
+  ["Pimiento verde", ["pieza mediana", 1.0, 119.0]],
+  ["Pimiento verde · cocido", ["cucharada", 1.0, 11.6]],
+  ["Patata", ["pieza mediana", 1.0, 213.0]],
+  ["Patata · al horno", ["pieza mediana", 1.0, 173.0]],
+  ["Patata · cocido", ["pieza mediana", 1.0, 167.0]],
+  ["Calabaza", ["taza", 1.0, 116.0]],
+  ["Calabaza · cocido", ["taza", 1.0, 245.0]],
+  ["Rábano", ["pieza mediana", 1.0, 4.5]],
+  ["Espinacas", ["hoja", 1.0, 10.0]],
+  ["Espinacas · cocido", ["taza", 1.0, 180.0]],
+  ["Espinacas · congelado", ["taza", 1.0, 156.0]],
+  ["Calabacín", ["pieza mediana", 1.0, 196.0]],
+  ["Calabacín · cocido", ["taza", 1.0, 180.0]],
+  ["Boniato", ["taza", 1.0, 133.0]],
+  ["Boniato · al horno", ["pieza mediana", 1.0, 114.0]],
+  ["Boniato · cocido", ["pieza mediana", 1.0, 151.0]],
+  ["Tomate", ["pieza mediana", 1.0, 123.0]],
+  ["Tomate · cocido", ["pieza mediana", 2.0, 246.0]],
+  ["Tomate concentrado", ["cucharada", 1.0, 16.0]],
+  ["Salsa de tomate", ["taza", 1.0, 245.0]],
+  ["Nabo", ["pieza mediana", 1.0, 122.0]],
+  ["Nabo · cocido", ["taza", 1.0, 156.0]],
+  ["Berros", ["taza", 1.0, 34.0]],
+  ["Chalota", ["cucharada", 1.0, 10.0]],
+  ["Pimiento rojo", ["pieza mediana", 1.0, 119.0]],
+  ["Pimiento rojo · cocido", ["cucharada", 1.0, 11.6]],
+  ["Kétchup", ["cucharada", 1.0, 17.0]],
+  ["Pimiento amarillo", ["pieza", 1.0, 186.0]],
+  ["Hinojo", ["taza", 1.0, 87.0]],
+  ["Rúcula", ["hoja", 1.0, 2.0]],
+  ["Setas de ostra", ["pieza", 1.0, 148.0]],
+  ["Semillas de chía", ["Puñado", 1.0, 28.35]],
+  ["Pipas de calabaza", ["Puñado", 1.0, 28.35]],
+  ["Sésamo", ["cucharada", 1.0, 9.0]],
+  ["Pipas de girasol", ["taza con cáscara", 1.0, 46.0]],
+  ["Almendras", ["Puñado", 1.0, 28.35]],
+  ["Almendras · tostado sin sal", ["Puñado", 1.0, 28.35]],
+  ["Anacardos", ["Puñado", 1.0, 28.35]],
+  ["Coco", ["trozo", 1.0, 45.0]],
+  ["Avellanas", ["Puñado", 1.0, 28.35]],
+  ["Nueces pecanas", ["Puñado", 1.0, 28.35]],
+  ["Piñones", ["Puñado", 1.0, 28.35]],
+  ["Pistachos", ["Puñado", 1.0, 28.35]],
+  ["Pistachos · tostado sin sal", ["Puñado", 1.0, 28.35]],
+  ["Nueces", ["Puñado", 1.0, 28.35]],
+  ["Semillas de lino", ["cucharadita", 1.0, 3.4]],
+  ["Café solo", ["taza", 1.0, 237.0, 236.588]],
+  ["Té negro", ["taza", 1.0, 237.0, 236.588]],
+  ["Agua del grifo", ["taza", 1.0, 237.0, 236.588]],
+  ["Boquerón", ["Ración", 3.0, 85.0]],
+  ["Bacalao atlántico", ["Ración", 3.0, 85.0]],
+  ["Bacalao atlántico · calor seco", ["Ración", 3.0, 85.0]],
+  ["Pescado plano", ["Ración", 3.0, 85.0]],
+  ["Pescado plano · calor seco", ["Ración", 3.0, 85.0]],
+  ["Caballa", ["Ración", 3.0, 85.0]],
+  ["Caballa · calor seco", ["Ración", 3.0, 85.0]],
+  ["Salmón atlántico salvaje", ["Ración", 3.0, 85.0]],
+  ["Sardinas en aceite", ["lata", 1.0, 92.0]],
+  ["Lubina", ["Ración", 3.0, 85.0]],
+  ["Lubina · calor seco", ["Ración", 3.0, 85.0]],
+  ["Pez espada", ["Ración", 3.0, 85.0]],
+  ["Pez espada · calor seco", ["Ración", 3.0, 85.0]],
+  ["Trucha arcoíris salvaje", ["Ración", 3.0, 85.0]],
+  ["Trucha arcoíris salvaje · calor seco", ["Ración", 3.0, 85.0]],
+  ["Atún en aceite", ["Ración", 3.0, 85.0]],
+  ["Atún al natural", ["Ración", 3.0, 85.0]],
+  ["Atún de aleta amarilla", ["Ración", 3.0, 85.0]],
+  ["Cangrejo azul", ["Ración", 3.0, 85.0]],
+  ["Cangrejo azul · cocido", ["Ración", 3.0, 85.0]],
+  ["Almejas", ["Ración", 3.0, 85.0]],
+  ["Mejillones", ["Ración", 3.0, 85.0]],
+  ["Mejillones · cocido", ["Ración", 3.0, 85.0]],
+  ["Pulpo", ["Ración", 3.0, 85.0]],
+  ["Calamar", ["Ración", 3.0, 85.0]],
+  ["Salmón de cría", ["Ración", 3.0, 85.0]],
+  ["Salmón de cría · calor seco", ["Ración", 3.0, 85.0]],
+  ["Gambas", ["Ración", 3.0, 85.0]],
+  ["Gambas · cocido", ["Ración", 3.0, 85.0]],
+  ["Alubias negras · cocido", ["taza", 1.0, 172.0]],
+  ["Alubias rojas · cocido", ["cucharada", 1.0, 11.0]],
+  ["Alubias blancas · cocido", ["cucharada", 1.0, 11.2]],
+  ["Habas · cocido", ["taza", 1.0, 170.0]],
+  ["Garbanzos · cocido", ["taza", 1.0, 164.0]],
+  ["Lentejas · cocido", ["cucharada", 1.0, 12.3]],
+  ["Guisantes partidos · cocido", ["cucharada", 1.0, 12.2]],
+  ["Cacahuetes", ["Puñado", 1.0, 28.35]],
+  ["Crema de cacahuete con sal", ["cucharada", 2.0, 32.0]],
+  ["Soja · cocido", ["cucharada", 1.0, 10.7]],
+  ["Tofu blando", ["bloque", 0.25, 116.0]],
+  ["Hummus casero", ["cucharada", 1.0, 15.0]],
+  ["Tofu extra firme", ["bloque", 0.2, 91.0]],
+  ["Ternera picada", ["Ración", 3.0, 85.0]],
+  ["Ternera picada · calor seco", ["Ración", 3.0, 85.0]],
+  ["Conejo · al horno", ["Ración", 3.0, 85.0]],
+  ["Cordero picado", ["Ración", 4.0, 113.0]],
+  ["Cordero picado · calor seco", ["Ración", 3.0, 85.0]],
+  ["Pan francés", ["Ración", 1.0, 28.35]],
+  ["Pan de pita", ["pieza", 1.0, 28.0]],
+  ["Pan de pita integral", ["pieza", 1.0, 28.0]],
+  ["Pan de centeno", ["rebanada", 1.0, 32.0]],
+  ["Pan blanco", ["rebanada", 1.0, 29.0]],
+  ["Pan integral", ["rebanada", 1.0, 32.0]],
+  ["Pan rallado", ["Ración", 1.0, 28.35]],
+  ["Cruasán de mantequilla", ["pieza mediana", 1.0, 57.0]],
+  ["Picatostes", ["taza", 1.0, 30.0]],
+  ["Helado de vainilla", ["taza", 0.5, 66.0]],
+  ["Nubes de azúcar", ["taza", 1.0, 50.0]],
+  ["Cacao puro en polvo", ["cucharada", 1.0, 5.4]],
+  ["Miel", ["cucharada", 1.0, 21.0]],
+  ["Azúcar moreno", ["cucharadita", 1.0, 3.0]],
+  ["Azúcar", ["cucharadita", 1.0, 4.2]],
+  ["Sirope de arce", ["cucharada", 1.0, 20.0]],
+  ["Patatas fritas de bolsa", ["patatas fritas", 22.0, 28.0]],
+  ["Chocolate negro 70–85%", ["Puñado", 1.0, 28.35]],
+  ["Amaranto · cocido", ["taza", 1.0, 246.0]],
+  ["Cebada perlada · cocido", ["taza", 1.0, 157.0]],
+  ["Bulgur · cocido", ["cucharada", 1.0, 8.4]],
+  ["Cuscús · cocido", ["taza", 1.0, 157.0]],
+  ["Mijo · cocido", ["taza", 1.0, 174.0]],
+  ["Arroz integral largo · cocido", ["taza", 1.0, 202.0]],
+  ["Arroz glutinoso · cocido", ["taza", 1.0, 174.0]],
+  ["Fideos soba · cocido", ["taza", 1.0, 114.0]],
+  ["Pasta integral · cocido", ["taza", 1.0, 117.0]],
+  ["Quinoa · cocido", ["taza", 1.0, 185.0]],
+  ["Espelta · cocido", ["taza", 1.0, 194.0]],
+  ["Pasta · cocido", ["taza", 1.0, 124.0]],
+  ["Arroz blanco largo · cocido", ["taza", 1.0, 158.0]],
+  ["Vacuno picado 10%", ["Ración", 4.0, 113.0]],
+  ["Vacuno picado 10% · calor seco", ["Ración", 3.0, 85.0]]
+]);
+// Medidas SR Legacy y excepciones en docs/porciones*.md. El modelo sigue en g.
+const portionText=k=>LANG==='es'?k:DICT?.get('cat:porción:'+k)||k;
+// Límites de interfaz sobre la medida normal, antes de redondear.
+function portionAllowed(key,g){
+  const base=CAT_NUTRIENTS.get(key);
+  return !!base&&Number.isFinite(g)&&g>0&&g<=250&&g*base.kcal/100<=450
+}
+function portionSizes(key){
+  const ref=PORTIONS.get(key);
+  if(!ref||!portionAllowed(key,ref[2]))return [];
+  const [unit,count,grams,ml]=ref;
+  return ['Poco','Normal','Mucho'].map((title,i)=>{
+    const factor=(i+1)/2;
+    const g=i===1?grams:grams<10?round1(grams*factor):Math.round(grams*factor);
+    return {title,unit,n:Math.round(count*factor*1000)/1000,g,ml:ml?Math.round(ml*factor):0}
+  })
+}
+function portionDrawing(drink,i){
+  const r=[10,16,22][i],y=[37,27,17][i];
+  return `<svg aria-hidden="true" width="68" height="60" viewBox="0 0 68 60" fill="none" stroke="currentColor" stroke-width="2">${drink?
+    `<path d="M16 5H52L48 55H20Z"/><path fill="currentColor" stroke="none" d="M${19+(y-5)*.08} ${y}H${49-(y-5)*.08}L45 52H23Z"/>`:
+    `<circle cx="34" cy="30" r="28"/><circle cx="34" cy="30" r="23" opacity=".22"/><circle cx="34" cy="30" r="${r}" fill="currentColor" stroke="none"/>`}</svg>`
+}
+function choosePortion(item,parent,apply){
+  const sizes=portionSizes(item.key);
+  function precise(write){
+    openDial(parent,{config:[item.name,'g',1,20000,1,50,Math.max(1,Math.round(sizes[1]?.g??100))],apply});
+    if(write)document.querySelector('dialog.dial[open] .m-write')?.click()
+  }
+  if(!sizes.length)return precise(false);
+  const d=document.createElement('dialog');
+  d.className='portion';d.dataset.notr='';d.setAttribute('aria-labelledby','portionTitle');
+  const fmt=n=>String(n).replace('.',DECS());
+  d.innerHTML=`<header><div id="portionTitle"><small>${esc(portionText('Tamaño'))}</small><strong>${esc(item.name)}</strong></div><button class="ghost" aria-label="${esc(trStr('Cerrar'))}">✕</button></header>
+    ${sizes.map(({title,unit,n,g,ml},i)=>{
+      const label=portionText(title),amount=({.25:'¼',.5:'½',.75:'¾',1.5:'1½'})[n]||fmt(n);
+      const measure=portionText(unit);
+      const byWeight=unit==='Puñado'||unit==='Ración';
+      const displayG=fmt(byWeight?Math.round(g):g);
+      const spoken=byWeight?portionText(unit==='Puñado'?'un puñado':'una ración'):fmt(n)+' '+measure;
+      const hint=unit==='Ración'&&n===3&&i===1?portionText('Como la palma de la mano'):'';
+      const desc=[label,spoken,hint,ml&&portionText('unos {n} mililitros').replace('{n}',ml),portionText('unos {n} gramos').replace('{n}',displayG)].filter(Boolean).join(', ');
+      return `<button class="portion-choice" ${i===1?'autofocus':''} aria-label="${esc(desc)}">
+        ${portionDrawing(ml,i)}<span><strong>${esc(label)}</strong>
+        <span>${byWeight?esc(measure)+' · <bdi>≈ '+displayG+' g</bdi>':'<bdi>'+amount+'</bdi> '+esc(measure)}${ml?' · <bdi>≈ '+ml+' ml</bdi>':''}</span>
+        ${byWeight?'':'<small><bdi>≈ '+displayG+' g</bdi></small>'}${hint?'<small>'+esc(hint)+'</small>':''}</span><i aria-hidden="true">${i===1?'✓':''}</i></button>`
+    }).join('')}
+    <footer><button class="ghost">${esc(portionText('Ajustar'))}</button><button class="ghost">${esc(portionText('Escribir gramos'))}</button></footer>`;
+  document.body.append(d);
+  d.onclose=()=>d.remove();
+  d.querySelector('header button').onclick=()=>d.close();
+  d.querySelectorAll('.portion-choice').forEach((b,i)=>b.onclick=()=>{d.close();apply(sizes[i].g)});
+  d.querySelectorAll('footer button').forEach((b,i)=>b.onclick=()=>{d.close();precise(i===1)});
+  d.showModal()
+}
 function foodCatalog(){
   const rows=catalogFoods();
   pickSheet({rows,groups:CAT_GROUPS,prompt:'Buscar producto',alertFor:catRowsAlert,choose(item,d){
-    openDial(d,{config:[item.name,'g',1,20000,1,50,100],apply:g=>{
+    choosePortion(item,d,g=>{
       fd.items.push(catalogPortion(item,g));
       d.close();render();
       const last=document.querySelectorAll('#app [data-fp$=".name"]');
       last[last.length-1]?.closest('.sub-card')?.scrollIntoView({block:'center'});
-    }})
+    })
   }})
 }
 function catOpen(){

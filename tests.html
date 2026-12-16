@@ -549,11 +549,38 @@ t('análisis: constancia, duración y recomendaciones con datos',E(`(()=>{try{co
   try{
    S=norm({});tab='comida';fTab='registro';fd=newFD();render();foodCatalog();
    const d=$('dialog.catalog[open]');d.querySelector('.cat-grid button').click();d.querySelector('.cat-item').click();
+   const portion=$('dialog.portion[open]');if(!portion||fd.items.length)return false;
+   portion.querySelector('footer button').click();
    const dial=$('dialog.dial[open]');if(!dial||fd.items.length)return false;
+   const start=num(dial.querySelector('#dialNumber').value);
    dial.querySelector('[data-step="1"]').click();dial.querySelector('.apply').click();
-   if(fd.items[0].g!==101||S.food.length)return false;
-   A.fsave();return S.food[0].items[0].g===101
+   if(fd.items[0].g!==start+1||S.food.length)return false;
+   A.fsave();return S.food[0].items[0].g===start+1
   }finally{document.querySelectorAll('dialog.catalog,dialog.dial').forEach(d=>d.remove());S=old;tab=back;fd=prev;fTab=ft;render()}
+ })()`));
+ t('Porciones: referencias completas, medidas crecientes y alternativa sin fuente', E(`(()=>{
+  const items=catalogFoods();
+  return PORTIONS.size===293&&items.filter(i=>PORTIONS.has(i.key)).length===293&&
+    [...PORTIONS].every(([key,[unit,n,g]])=>{const [a,b,c]=portionSizes(key);return a.g>0&&a.g<b.g&&b.g===g&&g<c.g&&a.n===n/2&&c.n===Math.round(n*1500)/1000})&&
+    !portionSizes('Arroz blanco largo').length&&portionSizes('Manzana').map(s=>s.g).join(',')==='91,182,273'
+ })()`));
+ t('Porciones: ningún tamaño Normal excede 250 g ni 450 kcal, incluso antes de redondear',E(`[...PORTIONS].every(([key,[,,g]])=>g>0&&g<=250&&g*CAT_NUTRIENTS.get(key).kcal/100<=450&&portionSizes(key)[1]?.g===g)&&portionAllowed('Manzana',250)&&!portionAllowed('Manzana',250.01)&&!portionAllowed('Almendras',100)`));
+ t('Porciones: separar granos, legumbres y pasta secos de los cocidos',E(`['Arroz blanco largo','Pasta','Lentejas','Quinoa'].every(k=>!portionSizes(k).length&&portionSizes(k+' · cocido').length===3)&&portionSizes('Arroz blanco largo · cocido')[1].g===158`));
+ t('Porciones: onza de almendras y chocolate, sin usar la taza ni la tableta',E(`['Almendras','Nueces','Anacardos','Chocolate negro 70–85%','Semillas de chía'].every(k=>{const [a,b,c]=portionSizes(k);return b.unit==='Puñado'&&a.g===14&&b.g===28.35&&c.g===43})`));
+ t('Porciones: pavo, solomillo y cordero según preparación',E(`['Pechuga de pavo','Solomillo de cerdo magro','Cordero picado'].every((k,i)=>{const a=portionSizes(k)[1],b=portionSizes(k+(i===2?' · calor seco':' · al horno'))[1];return a.g===113&&a.n===4&&b.g===85&&b.n===3})&&portionSizes('Gambas')[1].g===85`));
+ t('Porciones: la leche usa gramos USDA, no el volumen para los nutrientes', E(`(()=>{
+  const milk=catalogFoods().find(x=>x.key==='Leche entera'),size=portionSizes(milk.key)[1],it=catalogPortion(milk,size.g);
+  return size.ml===237&&it.g===244&&it.kcal===round1(it.base.kcal*2.44)
+ })()`));
+ t('Porciones: tocar Normal añade una sola vez al borrador', E(`(()=>{
+  const old=S,back=tab,prev=fd,ft=fTab;
+  try{
+   S=norm({});tab='comida';fTab='registro';fd=newFD();render();foodCatalog();
+   const d=$('dialog.catalog[open]'),q=d.querySelector('input');q.value='Kiwi';q.dispatchEvent(new Event('input'));d.querySelector('.cat-item').click();
+   const b=$('dialog.portion[open] .portion-choice[autofocus]');
+   if(!b||fd.items.length||!b.getAttribute('aria-label').includes('69'))return false;
+   b.click();return fd.items.length===1&&fd.items[0].g===69&&!S.food.length&&!$('dialog.portion[open]')&&!$('dialog.catalog[open]')
+  }finally{document.querySelectorAll('dialog.catalog,dialog.portion,dialog.dial').forEach(d=>d.remove());S=old;tab=back;fd=prev;fTab=ft;render()}
  })()`));
  t('Fuerza: catálogo, orden local y 29 guías',E(`(()=>{const rows=liftRows('gym'),cmp=catCollator('es'),names=rows.map(x=>x.name).sort(cmp.compare);return rows.length>=120&&rows.filter(x=>x.animation).length===29&&names.every((n,i)=>!i||cmp.compare(names[i-1],n)<=0)&&liftRows('calis').length<rows.length})()`));
  t('Fuerza: selección múltiple, propio y series independientes',E(`(()=>{const old=S;try{S=norm({});const d=newDraft();d.sport='gym';insertLifts(d,false,0,[liftRows('gym')[0],{name:'Mi ejercicio'}]);d.exercises[0].sets[0].reps=5;return d.exercises.length===2&&d.exercises[1].sets.length===3&&+d.exercises[1].sets[0].reps===10&&norm(S).exerciseBook[0].name==='Mi ejercicio'&&liftHistory('gym',[])[0].own}finally{S=old}})()`));
@@ -571,6 +598,21 @@ t('análisis: constancia, duración y recomendaciones con datos',E(`(()=>{try{co
     return buttons.length===(i===2?4:3)&&buttons.filter(b=>b.classList.contains('on')).length===1&&buttons.every(b=>!b.children.length&&b.textContent.includes(' ')&&b.dataset.act)
    })
   }finally{S=old;tab=back;eTab=et}
+ })()`));
+ t('Porciones: gramos sin onzas en pantalla y en el lector, sin alterar el peso USDA', E(`(()=>{
+  for(const [key,expected] of [['Almendras','Normal, un puñado, unos 28 gramos'],['Pechuga de pavo','Normal, una ración, unos 113 gramos'],['Leche entera','237 mililitros'],['Manzana','pieza mediana']]){
+   const item=catalogFoods().find(x=>x.key===key);let grams;
+   choosePortion(item,document.body,g=>grams=g);
+   const sheet=$('dialog.portion[open]'),buttons=sheet.querySelectorAll('.portion-choice');
+   try{
+    if([...buttons].some(b=>/(^|[^a-z])oz([^a-z]|$)/i.test(b.textContent+' '+b.getAttribute('aria-label'))))return false;
+    if(!buttons[1].getAttribute('aria-label').includes(expected))return false;
+    if(key==='Manzana'&&!buttons[0].textContent.includes('½'))return false;
+    if(key==='Leche entera'&&!buttons[1].textContent.includes('237 ml'))return false;
+    buttons[1].click();if(grams!==PORTIONS.get(key)[2])return false
+   }finally{sheet.remove()}
+  }
+  return true
  })()`));
  t('Plan y compra: una sola pestaña con el menú y la lista de la compra',E(`(()=>{S=norm({});tab='comida';const s=segComida('plan');const n=s.split('<button').length-1;fTab='compra';const h=V.comida();fTab='plan';const h2=V.comida();fTab='registro';tab='hoy';return n===3&&!s.includes('data-v="compra"')&&h.includes('id="grp-compra"')&&h.includes('Plan de comidas')&&h2.includes('id="grp-compra"')&&/aria-pressed="true" class="on" data-act="ftab" data-v="plan"/.test(segComida('plan'))})()`));
  t('precios de la comunidad: compartir es opcional, se guarda bien y "Usar" respeta la tienda',E(`(()=>{S=norm({shop:{share:'yes'}});if(S.shop.share!==false)return false;S=norm({shop:{share:true,stores:['Mercadona','Lidl'],items:[{id:'a',name:'Leche'}]}});if(S.shop.share!==true)return false;opRes.a=[{p:1.234,st:'mercadona',txt:'x'},{p:0.99,st:'Aldi',txt:'y'}];A.shuse({dataset:{id:'a',k:'0'}});A.shuse({dataset:{id:'a',k:'1'}});const x=S.shop.prices['leche'];const h=shopHtml(true);return x.Mercadona.p===1.23&&x.Aldi.p===0.99&&S.shop.stores.includes('Aldi')&&S.shop.stores.length===3&&h.includes('data-act-change="shshare" checked')&&h.includes('data-act="shop" data-id="a"')})()`));
