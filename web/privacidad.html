@@ -10,16 +10,18 @@
 <link rel="canonical" href="https://likegonza.github.io/hoysumo/web/privacidad.html">
 <link rel="alternate" hreflang="es" href="https://likegonza.github.io/hoysumo/web/privacidad.html">
 <link rel="alternate" hreflang="en" href="https://likegonza.github.io/hoysumo/web/en/privacy.html">
+<link rel="preload" as="font" href="media/montserrat.woff2" type="font/woff2" crossorigin>
+<script src="tema.js"></script>
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
 <div class="wrap">
 <header class="top">
-  <a href="./"><img src="../logo-wellmaxxing.svg" alt="WellMaxxing AI"></a>
-  <nav><a href="./">Inicio</a><a href="en/privacy.html">English</a></nav>
+  <a href="./"><svg class="logo" role="img" aria-label="WellMaxxing AI" viewBox="0 0 980 240"><use href="../logo-wellmaxxing.svg#marca"/></svg></a>
+  <nav><a href="./">Inicio</a><a href="en/privacy.html">English</a><button class="theme" type="button" aria-label="Modo noche" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path class="moon" d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></g></svg></button></nav>
 </header>
 
-<main class="doc">
+<main class="doc" id="terms">
   <h1>Términos y privacidad</h1>
   <p class="sub">Última actualización: 14 de diciembre de 2026</p>
 
@@ -29,7 +31,7 @@
 
   <div class="c"><h2>3. Tu cuenta</h2><p>Puedes usar WellMaxxing AI sin cuenta. Para el Coach de IA, la copia en la nube y los avisos, creas una cuenta con tu correo electrónico y un código de un solo uso. Al crearla aceptas estos términos y esta política de privacidad.</p><p>Debes tener al menos 14 años. Si eres menor, usa la app con el permiso de tu madre, padre o tutor.</p></div>
 
-  <div class="c"><h2>4. Qué datos guardamos y dónde</h2><ul>
+  <div class="c" id="privacy"><h2>4. Qué datos guardamos y dónde</h2><ul>
     <li><b>En tu móvil</b><br>Tu peso, comidas, entrenos, sueño, suplementos, ciclo y ajustes se guardan en tu dispositivo. Nosotros no los vemos.</li>
     <li><b>En tu cuenta</b><br>Tu correo electrónico, para que puedas entrar.</li>
     <li><b>Copia en la nube (opcional)</b><br>Si la activas, tus datos se cifran en tu móvil con tu contraseña antes de subirse. Ni nosotros ni nadie más puede leerlos. Si pierdes la contraseña y la clave de recuperación, no podremos recuperarlos.</li>
