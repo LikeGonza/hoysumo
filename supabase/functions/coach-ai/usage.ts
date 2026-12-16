@@ -9,7 +9,7 @@ const fields = {
 } as const;
 
 // Reenvía los bytes originales sin esperar a la BD ni duplicar la petición.
-export function metered(body: ReadableStream<Uint8Array> | null, kind: 'chat' | 'vision',
+export function metered(body: ReadableStream<Uint8Array> | null, kind: 'chat' | 'vision' | 'json',
                         save: (row: Usage) => void) {
   const counts: Counts = {};
   const decoder = new TextDecoder();
@@ -47,7 +47,7 @@ export function metered(body: ReadableStream<Uint8Array> | null, kind: 'chat' | 
     finished = true;
     if (!interrupted && !invalid) {
       consume(decoder.decode() + (kind === 'chat' ? '\n\n' : ''));
-      if (kind === 'vision') parse(pending);
+      if (kind !== 'chat') parse(pending);
     }
     const complete = !invalid && counts.input_tokens != null && counts.output_tokens != null;
     save({ ...counts, outcome: interrupted ? 'interrupted' : complete ? 'reported' : 'missing' });
