@@ -18,7 +18,13 @@ f.onload=async()=>{const W=f.contentWindow,E=s=>W.eval(s);let ok=0,bad=0;const L
  await E("loadLang('es')");
  E("LANG='es';applyDir();render()");
  t('Idioma de pruebas: español con coma decimal y sin diccionario externo',E("LANG==='es'&&document.documentElement.lang==='es'&&DECS()===','&&!DICT"));
-t('Avisos: un suplemento crea su aviso a la hora elegida',E(`(()=>{const r=pushReminders({supps:[{slot:'manana',name:'Creatina'}]},{manana:'08:30',tarde:'15:00',noche:'22:00'},false);return r.length===1&&r[0].id==='s-manana'&&r[0].t==='08:30'})()`));
+{
+  const langs='es en fr de it pt no ru zh ar'.split(' ');
+  const homes=await Promise.all(langs.map(async c=>new DOMParser().parseFromString(await (await fetch('web/'+(c==='es'?'':c+'/')+'index.html')).text(),'text/html')));
+  t('Web: diez portadas con selector y enlaces recíprocos',homes.every((h,i)=>h.documentElement.lang===langs[i]&&langs.every(c=>h.querySelector('link[hreflang="'+c+'"]')&&h.querySelector('.langs a[lang="'+c+'"]'))));
+  t('Web: árabe RTL y legales en inglés',homes[9].documentElement.dir==='rtl'&&homes.slice(2).every(h=>['terms','privacy'].every(x=>h.querySelector('footer a[href="../en/'+x+'.html"]'))));
+ }
+ t('Avisos: un suplemento crea su aviso a la hora elegida',E(`(()=>{const r=pushReminders({supps:[{slot:'manana',name:'Creatina'}]},{manana:'08:30',tarde:'15:00',noche:'22:00'},false);return r.length===1&&r[0].id==='s-manana'&&r[0].t==='08:30'})()`));
  t('Avisos: sin suplementos ni hábitos no hay avisos',E(`pushReminders({supps:[]},{manana:'08:00',tarde:'15:00',noche:'22:00'},false).length===0`));
  t('Avisos: los hábitos añaden 6 avisos',E(`pushReminders({supps:[]},{manana:'08:00',tarde:'15:00',noche:'22:00'},true).length===6`));
  t('Avisos: el texto lleva el nombre y la dosis de lo que toca',E(`(()=>{const r=pushReminders({supps:[{slot:'noche',name:'Creatina',dose:'5 g'},{slot:'noche',name:'Omega 3',dose:''},{slot:'manana',name:'Zinc',dose:''}]},{manana:'08:00',tarde:'15:00',noche:'22:00'},false).find(x=>x.id==='s-noche');return r.body==='Toca tomar: Creatina 5 g, Omega 3'&&!r.body.includes('Zinc')})()`));
