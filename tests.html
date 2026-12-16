@@ -31,6 +31,40 @@ t('Frase: hay 48 y ninguna deja {n} sin sustituir (con y sin nombre)',E(`(()=>{l
  t('Nombre: norm limpia símbolos y limita a 20',E(`norm({userName:'<b>Ana</b> María de los Ángeles Pérez'}).userName.length<=20&&!norm({userName:'<b>Ana</b>'}).userName.includes('<')`));
  for(const [view,title] of [['supl','Suplementos'],['salud','Sueño']])t(title+': título único y tarjeta justo después',E(`(()=>{const root=document.createElement('div');root.innerHTML=V['${view}']();return root.querySelectorAll('h1').length===1&&root.querySelector('h1').textContent==='${title}'&&!!root.querySelector('h1 + .card')&&![...root.querySelectorAll('h2')].some(h=>h.textContent.trim()==='${title}')})()`));
  const mealSample={name:'Nesquik',unit:'ml',qty:200,kcal:150,p:7,c:20,f:4,min:110,max:200};
+ t('Comida descrita: tamaño y nutrientes se calculan sobre medias unidades',E(`(()=>{
+  const i={name:'Galletas',unit:'unit',amount:3,qty:3,kcal:150,p:6,c:20,f:4};
+  const big=scaledMeal(i,1.25,false);
+  return big.qty===4&&big.kcal===200&&big.p===8&&scaledMeal(i,.75,false).qty===2.5&&
+   scaledMeal({...i,amount:.1},.75,false).qty===.5&&scaledMeal({...i,unit:'ml'},1.25,false).qty===3.8
+ })()`));
+ t('Comida descrita: nombre multilínea, quitar separado y reglas independientes',E(`(()=>{
+  const old=estimate,back=tab,mode=fMode,ft=fTab;
+  try{
+   tab='comida';fMode='describe';fTab='registro';
+   estimate={...mealDraft(),items:['unit','ml'].map(unit=>({name:'Lentejas estofadas con arroz',unit,qty:3,amount:3,kcal:150,p:8.8,c:15,f:4}))};
+   render();
+   const name=$('[data-meal-name]'),remove=$('[data-act=mealRemove]');
+   if(name.tagName!=='TEXTAREA'||remove.previousElementSibling===name||!remove.getAttribute('aria-label'))return false;
+   for(const id of ['#est0','#est1'])$(id).closest('.measure').querySelector('[data-step="1"]').click();
+   return num($('#est0').value)===3.5&&num($('#est1').value)===3.1&&$('[data-meal-result]').textContent.includes('3,5')
+  }finally{estimate=old;tab=back;fMode=mode;fTab=ft;render()}
+ })()`));
+ t('Comida descrita: cantidades y macros usan el separador del idioma',E(`(()=>{
+   const lang=LANG,old=estimate;
+   try{estimate=mealDraft();const i={amount:2.5,qty:2.5,unit:'unit',kcal:120,p:8.8,c:4.7,f:1.2};
+    return ['es','en'].every(l=>{LANG=l;const s=mealNumbers(i);return ['2.5','8.8','4.7','1.2'].every(v=>s.includes(v.replace('.',l==='es'?',':'.')))})
+   }finally{LANG=lang;estimate=old}
+ })()`));
+ t('Comida descrita: 422 y lista vacía se distinguen del fallo de servidor',await E(`(async()=>{
+  const token=cToken,send=window.fetch;
+  try{
+   cToken=async()=>'';
+   const simulate=status=>{window.fetch=async()=>Response.json({error:'estimacion'},{status});return requestMeal('x',srvAi,true,true)};
+   const empty=await requestMeal('x',async()=>Response.json({items:[]}),true,true);
+   const invalid=await simulate(422),failure=await simulate(500);
+   return empty.error===mealUnrecognized&&invalid.error===mealUnrecognized&&failure.error&&failure.error!==mealUnrecognized
+  }finally{cToken=token;window.fetch=send}
+ })()`));
  t('Comida descrita: filtra tipos, rangos y campos privados',E(`(()=>{const x=${JSON.stringify(mealSample)},rows=validMeal({items:[null,{...x,p:'3'},{...x,kcal:5001},{...x,min:180},{...x,secret:1}]});return rows.length===1&&!('secret' in rows[0])})()`));
  t('Comida descrita: cantidad, tamaño y salsa desde la base',E(`(()=>{const x={...${JSON.stringify(mealSample)},amount:400},s=scaledMeal(x,.75,false),o=scaledMeal(x,1.25,true);return s.qty===300&&s.kcal===225&&s.p===10.5&&s.min===165&&o.qty===500&&o.kcal===431&&o.f>10&&o.c===50})()`));
  t('Comida descrita: solo texto y nunca guardar al estimar',await E(`(async()=>{const n=S.food.length;let sent;const m=await requestMeal('x'.repeat(310),async(k,q)=>{sent=[k,q];return {json:async()=>({items:[${JSON.stringify(mealSample)}]})}},true,true);return sent[0]==='meal'&&sent[1]==='x'.repeat(300)&&m.items[0].amount===200&&S.food.length===n})()`));
@@ -364,6 +398,52 @@ t('análisis: constancia, duración y recomendaciones con datos',E(`(()=>{try{co
     wk.value='80,5';A.savewt();
     return S.weights[0].waist===80.1&&S.weights[0].bf===20.1&&wShow(S.weights[0].kg)===80.5&&!val('ww')&&!val('wb')
   }finally{S=old;tab=back;render()}
+ })()`));
+ t('Selector: distancia en millas, conversión y guardado en km',E(`(()=>{
+  const prev=S,back=tab,old=draft,et=eTab;
+  try{
+    S=norm({});S.routine=[{day:1,name:'Torso',exercises:[]}];draft=newDraft();draft.sport='running';tab='entreno';eTab='reg';render();
+    A.distunit({dataset:{v:'mi'}});$('#distField').click();
+    const d=$('dialog.dial[open]');d.querySelector('[data-step="1"]').click();d.querySelector('.apply').click();
+    A.savew();
+    return distUnit()==='mi'&&Math.abs(S.workouts[0].dist-5.1*1.609344)<1e-8&&distKm(5,'km')===5
+  }finally{S=prev;tab=back;draft=old;eTab=et;render()}
+ })()`));
+ t('Selector: temperatura a centésimas y cancelar no registra',E(`(()=>{
+  const prev=S,back=tab,ct=cyTab;
+  try{
+    S=norm({});tab='ciclo';cyTab='hoy';render();$('#cytemp').click();
+    const dialog=()=>$('dialog.dial[open]');
+    dialog().querySelector('.cancel').click();if(cyDayE().temp!=null)return false;
+    $('#cytemp').click();dialog().querySelector('[data-step="1"]').click();dialog().querySelector('.apply').click();
+    return cyDayE().temp===36.51
+  }finally{S=prev;tab=back;cyTab=ct;render()}
+ })()`));
+ t('Selector: suplemento en mg y entrada manual precisa',E(`(()=>{
+  const prev=S,back=tab,old=supD;
+  try{
+    S=norm({});tab='supl';render();$('#sn').value='Prueba';$('#su').value='mg';$('#samt').click();
+    const d=$('dialog.dial[open]');d.querySelector('.m-write').click();d.querySelector('#dialNumber').value='0,005';d.querySelector('.apply').click();
+    A.addsup();return S.supps[0].dose==='0,005 mg'
+  }finally{S=prev;tab=back;supD=old;render()}
+ })()`));
+ t('Selector: gramos escalan el plato y los cuatro nutrientes se guardan',E(`(()=>{
+  const prev=S,back=tab,old=fd,ft=fTab;
+  try{
+    S=norm({});tab='comida';fTab='registro';fd=newFD();fd.items=[{name:'Pizza',g:100,kcal:200,p:10,c:20,f:5}];render();
+    const pick=(k,btn)=>{document.querySelector('[data-fp="items.0.'+k+'"]').click();const d=$('dialog.dial[open]');d.querySelector(btn).click();d.querySelector('.apply').click()};
+    pick('g','.jumps button:last-child');if(fd.items[0].kcal!==300)return false;
+    for(const k of ['kcal','p','c','f'])pick(k,'[data-step="1"]');
+    A.fsave();const i=S.food[0].items[0];return i.g===150&&i.kcal===301&&i.p===15.1&&i.c===30.1&&i.f===7.6
+  }finally{S=prev;tab=back;fd=old;fTab=ft;render()}
+ })()`));
+ t('Selector: la cantidad del cuestionario queda en el borrador',E(`(()=>{
+  const prev=S,back=tab,old=ob;
+  try{
+    S=norm({});obStart();A.obsup({dataset:{id:'creatina'}});ob.step=OBSEQ().indexOf('supadj');render();
+    $('#osa-creatina').click();const d=$('dialog.dial[open]');d.querySelector('[data-step="1"]').click();d.querySelector('.apply').click();
+    obSyncPick();return num(ob.d.sup[0].amtS)===1.1&&!S.supps.length
+  }finally{S=prev;tab=back;ob=old;render()}
  })()`));
  t('Unidades: libras y pies se convierten bien en un sentido y en otro',E(`(()=>{localStorage.removeItem('hoysumo_units');const a=uW()==='kg'&&uH()==='cm'&&hTxt(170)==='170 cm'&&wShow(70)===70;setUni('w','lb');setUni('h','ft');const b=uW()==='lb'&&wShow(70)===154.3&&Math.abs(wIn('154.3')-70)<.1&&hTxt(170)==='5′7″'&&wD(1)===2.2;localStorage.removeItem('hoysumo_units');return a&&b})()`));
  t('Unidades: la dieta, el peso y la altura se guardan siempre en kg y cm',E(`(()=>{localStorage.removeItem('hoysumo_units');setUni('w','lb');S=norm({});const k=wIn('154');upsert(S.weights,{id:'x',date:today(),kg:k});const ok=S.weights.at(-1).kg===69.9;localStorage.removeItem('hoysumo_units');return ok})()`));
