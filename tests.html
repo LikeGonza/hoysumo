@@ -393,6 +393,8 @@ return a&&b&&c&&d&&e&&f&&g&&h&&log.filter(x=>x==='stop').length>=3})()`));
     return seen.join()==='ok,aviso'&&V.datos().includes('toghaptics')
   }finally{if(desc)Object.defineProperty(navigator,'vibrate',desc);else delete navigator.vibrate;visualFeedback=draw;window.matchMedia=mm;S.haptics=old;lastTick=flag}
  })()`));
+ t('Legal: servicios y conservación',E(`['world.openfoodfacts.org','prices.openfoodfacts.org','Supabase','Google (Gemini)','GitHub Pages','sin borrar los registros anteriores'].every(x=>V.legal().includes(x))`));
+ t('Legal: aviso, bases y derechos',E(`['El Coach no es médico','Base jurídica','consentimiento','contrato','www.aepd.es','16 de diciembre de 2026'].every(x=>V.legal().includes(x))`));
  // hm
  t('hm: 419,6 min = 7h 00m',E(`hm(419.6)`)==='7h 00m');
  out.textContent=L.join('\n')+`\n\n${ok} correctos · ${bad} fallos`;out.style.color=bad?'#c00':'#080'};
