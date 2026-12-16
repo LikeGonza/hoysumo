@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 720" fill="none">
+<defs>
+ <linearGradient id="mint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#00e5b0" stop-opacity=".12"/><stop offset="1" stop-color="#00e5b0" stop-opacity=".48"/></linearGradient>
+ <linearGradient id="fruit" x2=".8" y2="1"><stop stop-color="#ffbb67"/><stop offset=".46" stop-color="#ff735b"/><stop offset="1" stop-color="#e4364a"/></linearGradient>
+ <linearGradient id="bar" x2=".15" y2="1"><stop stop-color="#a39bff"/><stop offset=".54" stop-color="#7964e7"/><stop offset="1" stop-color="#4931a4"/></linearGradient>
+ <linearGradient id="moon" x2=".8" y2="1"><stop stop-color="#fff189"/><stop offset=".7" stop-color="#ffbe30"/><stop offset="1" stop-color="#ff8f00"/></linearGradient>
+ <path id="spark" d="M0 -21 Q2 -2 17 0 Q2 2 0 21 Q-2 2 -17 0 Q-2 -2 0 -21"/>
+</defs>
+<circle cx="320" cy="362" r="264" fill="url(#mint)"/>
+<g stroke="#00cf9c" stroke-width="2" opacity=".8"><ellipse cx="320" cy="364" rx="340" ry="152" transform="rotate(-32 320 364)"/><circle cx="320" cy="362" r="285" stroke-dasharray="1 13" stroke-linecap="round"/></g>
+<g fill="#00ce9e"><use href="#spark" x="85" y="406"/><use href="#spark" x="550" y="532"/><circle cx="81" cy="584" r="7"/><circle cx="586" cy="323" r="6"/></g>
+<g transform="translate(78 205) rotate(-17)">
+ <path d="M-1 -22Q-9 -46 -15 -45" stroke="#573322" stroke-width="7" stroke-linecap="round"/>
+ <path d="M1 -29Q3 -57 38 -53 Q33 -26 1 -29" fill="#009568"/>
+ <path d="M0 -23C-61 -54 -53 27 -21 44Q-13 48 -2 44Q12 48 22 42C59 15 49 -52 0 -23" fill="url(#fruit)"/>
+ <path d="M-28 4Q-29 -11 -17 -14" stroke="#ffd19e" stroke-width="8" stroke-linecap="round"/>
+</g>
+<g transform="translate(567 193) rotate(30)">
+ <rect x="-45" y="-10" width="90" height="20" rx="6" fill="url(#bar)"/>
+ <g fill="url(#bar)"><rect x="-64" y="-26" width="20" height="52" rx="9"/><rect x="-47" y="-39" width="25" height="78" rx="11"/><rect x="44" y="-26" width="20" height="52" rx="9"/><rect x="22" y="-39" width="25" height="78" rx="11"/></g>
+ <path d="M-39 -25V7M30 -25V7" stroke="#cfc8ff" stroke-width="5" stroke-linecap="round"/>
+</g>
+<g transform="translate(553 467) rotate(-17)">
+ <path d="M7 -56C-20 -17 8 21 51 20A55 55 0 1 1 7 -56" fill="url(#moon)"/>
+ <use href="#spark" x="35" y="-28" fill="#ffb02c"/>
+</g>
+<g stroke="#00cb97" stroke-width="7" stroke-linecap="round"><path d="M113 85L90 65M136 67L123 38M92 110L67 100"/></g>
+</svg>
