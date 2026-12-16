@@ -365,6 +365,52 @@ t('análisis: constancia, duración y recomendaciones con datos',E(`(()=>{try{co
     return S.weights[0].waist===80.1&&S.weights[0].bf===20.1&&wShow(S.weights[0].kg)===80.5&&!val('ww')&&!val('wb')
   }finally{S=old;tab=back;render()}
  })()`));
+ t('Selector: distancia en millas, conversión y guardado en km',E(`(()=>{
+  const prev=S,back=tab,old=draft,et=eTab;
+  try{
+    S=norm({});S.routine=[{day:1,name:'Torso',exercises:[]}];draft=newDraft();draft.sport='running';tab='entreno';eTab='reg';render();
+    A.distunit({dataset:{v:'mi'}});$('#distField').click();
+    const d=$('dialog.dial[open]');d.querySelector('[data-step="1"]').click();d.querySelector('.apply').click();
+    A.savew();
+    return distUnit()==='mi'&&Math.abs(S.workouts[0].dist-5.1*1.609344)<1e-8&&distKm(5,'km')===5
+  }finally{S=prev;tab=back;draft=old;eTab=et;render()}
+ })()`));
+ t('Selector: temperatura a centésimas y cancelar no registra',E(`(()=>{
+  const prev=S,back=tab,ct=cyTab;
+  try{
+    S=norm({});tab='ciclo';cyTab='hoy';render();$('#cytemp').click();
+    const dialog=()=>$('dialog.dial[open]');
+    dialog().querySelector('.cancel').click();if(cyDayE().temp!=null)return false;
+    $('#cytemp').click();dialog().querySelector('[data-step="1"]').click();dialog().querySelector('.apply').click();
+    return cyDayE().temp===36.51
+  }finally{S=prev;tab=back;cyTab=ct;render()}
+ })()`));
+ t('Selector: suplemento en mg y entrada manual precisa',E(`(()=>{
+  const prev=S,back=tab,old=supD;
+  try{
+    S=norm({});tab='supl';render();$('#sn').value='Prueba';$('#su').value='mg';$('#samt').click();
+    const d=$('dialog.dial[open]');d.querySelector('.m-write').click();d.querySelector('#dialNumber').value='0,005';d.querySelector('.apply').click();
+    A.addsup();return S.supps[0].dose==='0,005 mg'
+  }finally{S=prev;tab=back;supD=old;render()}
+ })()`));
+ t('Selector: gramos escalan el plato y los cuatro nutrientes se guardan',E(`(()=>{
+  const prev=S,back=tab,old=fd,ft=fTab;
+  try{
+    S=norm({});tab='comida';fTab='registro';fd=newFD();fd.items=[{name:'Pizza',g:100,kcal:200,p:10,c:20,f:5}];render();
+    const pick=(k,btn)=>{document.querySelector('[data-fp="items.0.'+k+'"]').click();const d=$('dialog.dial[open]');d.querySelector(btn).click();d.querySelector('.apply').click()};
+    pick('g','.jumps button:last-child');if(fd.items[0].kcal!==300)return false;
+    for(const k of ['kcal','p','c','f'])pick(k,'[data-step="1"]');
+    A.fsave();const i=S.food[0].items[0];return i.g===150&&i.kcal===301&&i.p===15.1&&i.c===30.1&&i.f===7.6
+  }finally{S=prev;tab=back;fd=old;fTab=ft;render()}
+ })()`));
+ t('Selector: la cantidad del cuestionario queda en el borrador',E(`(()=>{
+  const prev=S,back=tab,old=ob;
+  try{
+    S=norm({});obStart();A.obsup({dataset:{id:'creatina'}});ob.step=OBSEQ().indexOf('supadj');render();
+    $('#osa-creatina').click();const d=$('dialog.dial[open]');d.querySelector('[data-step="1"]').click();d.querySelector('.apply').click();
+    obSyncPick();return num(ob.d.sup[0].amtS)===1.1&&!S.supps.length
+  }finally{S=prev;tab=back;ob=old;render()}
+ })()`));
  t('Unidades: libras y pies se convierten bien en un sentido y en otro',E(`(()=>{localStorage.removeItem('hoysumo_units');const a=uW()==='kg'&&uH()==='cm'&&hTxt(170)==='170 cm'&&wShow(70)===70;setUni('w','lb');setUni('h','ft');const b=uW()==='lb'&&wShow(70)===154.3&&Math.abs(wIn('154.3')-70)<.1&&hTxt(170)==='5′7″'&&wD(1)===2.2;localStorage.removeItem('hoysumo_units');return a&&b})()`));
  t('Unidades: la dieta, el peso y la altura se guardan siempre en kg y cm',E(`(()=>{localStorage.removeItem('hoysumo_units');setUni('w','lb');S=norm({});const k=wIn('154');upsert(S.weights,{id:'x',date:today(),kg:k});const ok=S.weights.at(-1).kg===69.9;localStorage.removeItem('hoysumo_units');return ok})()`));
  t('Fecha del objetivo: semanas si es pronto y meses si falta mucho, sin día exacto',E(`(()=>{const a=goalWhen(6),b=goalWhen(40),c=goalWhen(.2);return /6/.test(a)&&!/\\d{4}/.test(a)&&/9|10/.test(b)&&!/\\d{4}/.test(b)&&/1/.test(c)})()`));
