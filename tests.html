@@ -387,6 +387,28 @@ t('análisis: constancia, duración y recomendaciones con datos',E(`(()=>{try{co
  t('precios de la comunidad: compartir es opcional, se guarda bien y "Usar" respeta la tienda',E(`(()=>{S=norm({shop:{share:'yes'}});if(S.shop.share!==false)return false;S=norm({shop:{share:true,stores:['Mercadona','Lidl'],items:[{id:'a',name:'Leche'}]}});if(S.shop.share!==true)return false;opRes.a=[{p:1.234,st:'mercadona',txt:'x'},{p:0.99,st:'Aldi',txt:'y'}];A.shuse({dataset:{id:'a',k:'0'}});A.shuse({dataset:{id:'a',k:'1'}});const x=S.shop.prices['leche'];const h=shopHtml(true);return x.Mercadona.p===1.23&&x.Aldi.p===0.99&&S.shop.stores.includes('Aldi')&&S.shop.stores.length===3&&h.includes('data-act-change="shshare" checked')&&h.includes('data-act="shop" data-id="a"')})()`));
  t('copia manipulada: fechas inexistentes, kcal negativas y sueño de 24 h se descartan o acotan',E(`(()=>{const d=norm({weights:[{id:'a',date:'2026-02-31',kg:70},{id:'b',date:'2026-03-01',kg:70},{id:'c',date:'2026-03-02',kg:1e9}],sleep:[{id:'s',date:'2026-03-01',bed:'23:00',wake:'23:00'}],food:[{id:'f',date:'2026-03-01',items:[{name:'x',g:-5,kcal:-5000,p:-1,c:1e9,f:2}]}]});const it=d.food[0].items[0];return d.weights.length===1&&d.weights[0].date==='2026-03-01'&&d.sleep.length===0&&it.kcal===0&&it.g===0&&it.p===0&&it.c===3000&&it.f===2})()`));
  t('alergias: avisa de alimentos con tu alérgeno, sin falsos avisos con «sin gluten» ni leches vegetales',E(`(()=>{S=norm({allergies:['gluten','lacteos','marisco']});const h=n=>alergHit(n).join(',');return h('Pan integral')==='gluten'&&h('Pasta de trigo')==='gluten'&&h('Pan sin gluten')===''&&h('Yogur natural')==='lacteos'&&h('Leche de avena')==='gluten'&&h('Leche de almendra')===''&&h('Gambas al ajillo')==='marisco'&&h('Panceta')===''&&h('Manzana')===''&&(S=norm({}),alergHit('Pan')).length===0})()`));
+ t('Objetivo: el ejemplo de gimnasio coincide con los dos redondeos',E(`(()=>{
+  const prev=S;try{
+    const w={id:'gym',sport:'gym',date:today(),dur:60};
+    S=norm({burnAdd:true,weights:[{date:today(),kg:75}]});
+    const example=burnExample();S.workouts.push(w);
+    return burnW(w)===263&&burnAdd(today())===132&&['60 min','75 kg','263 kcal','+132 kcal'].every(x=>example.includes(x))
+  }finally{S=prev}
+ })()`));
+ t('Objetivo: Hoy y Comida solo muestran el extra activo de la fecha elegida',E(`(()=>{
+  const prev=S,back=foodDate;try{
+    foodDate=today();S=norm({burnAdd:true,profile:{weight:80},goals:{kcal:2000}});
+    const both=(expected)=>[V.hoy(),V.comida0()].every(h=>expected?h.includes('+'+expected+' kcal por tu entreno'):!h.includes('data-burn'));
+    if(!both(0))return false;
+    S.workouts=[{sport:'gym',date:foodDate,dur:30},{sport:'gym',date:foodDate,dur:15}];
+    S.burnAdd=false;
+    if(!both(0)||!burnExample().includes('210 kcal')||!burnExample().includes('105 kcal')||kcalGoal(foodDate)!==2000)return false;
+    S.burnAdd=true;
+    if(!both(105)||kcalGoal(foodDate)!==2105)return false;
+    foodDate=addDays(today(),-1);
+    return !V.comida0().includes('data-burn')&&V.hoy().includes('+105 kcal por tu entreno')
+  }finally{S=prev;foodDate=back}
+ })()`));
  t('calorías quemadas: se estiman por deporte y peso, y solo se suman al objetivo si lo activas',E(`(()=>{S=norm({weights:[{id:'a',date:'2026-03-01',kg:70}],goals:{kcal:2000,protein:150},workouts:[{id:'r',date:'2026-03-01',sport:'running',dur:60},{id:'g',date:'2026-03-01',sport:'gym',dur:60},{id:'z',date:'2026-03-02',sport:'gym'}]});const run=burnW(S.workouts[0]),gym=burnW(S.workouts[1]);const off=kcalGoal('2026-03-01');S.burnAdd=true;const on=kcalGoal('2026-03-01');return run===616&&gym===245&&burnW(S.workouts[2])===0&&off===2000&&on===2000+Math.round((616+245)/2)&&norm({burnAdd:'yes'}).burnAdd===false&&norm({burnAdd:true}).burnAdd===true})()`));
  t('ciclo: la subida de temperatura basal se detecta y el resumen existe',E(`(()=>{S=norm({cycle:{on:true,periods:[{id:'p1',start:'2026-03-01',end:'2026-03-05'}],days:{}}});const base=addDays(today(),-12);const tmp=[36.3,36.35,36.3,36.4,36.3,36.35,36.7,36.75,36.8];tmp.forEach((v,i)=>{S.cycle.days[addDays(base,i)]={temp:v}});const o=cycOvu(cycTemps(60));const card=cyTempCard();const flat=cycOvu(cycTemps(60).map(x=>({...x,temp:36.4})));return !!o&&o.date===addDays(base,6)&&/Temperatura basal/.test(card)&&flat===null&&typeof A.cysum==='function'&&/cysum/.test(cySumCard())})()`));
  t('Entreno: subpestañas como en Ciclo, el formulario solo con rutina y Ejercicios aparte',E(`(()=>{S=norm({});eTab='reg';const sin=V.entreno();S=norm({routine:[{day:diaHoy(),name:'Torso',sport:'gym',exercises:[{name:'Press banca',sets:3,reps:8}]}]});const con=V.entreno();eTab='ej';const ej=V.entreno();eTab='reg';return !sin.includes('data-act="savew"')&&sin.includes('Crear la mía')&&con.includes('data-act="savew"')&&con.includes('id="extra"')&&(con.match(/data-act="etab"/g)||[]).length>=4&&!con.includes('Cómo se hacen los ejercicios')&&ej.includes('Cómo se hacen los ejercicios')&&sin.trim().startsWith('<h1>Entreno</h1>')&&con.includes('class="full" data-act="sesskip"')})()`));
