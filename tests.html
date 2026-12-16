@@ -666,12 +666,48 @@ t('análisis: constancia, duración y recomendaciones con datos',E(`(()=>{try{co
   const old=S;try{
    S=norm({allergies:ALERG.map(x=>x[0]),extraAllergies:['curry']});
    return alergHit('Leche entera en polvo').join()==='lacteos'&&alergHit('Curry en polvo').includes('curry')&&
-    !['Setas de ostra','Oyster mushrooms','Austernpilze','Cogumelos ostra','Nuez moscada','Noz-moscada','Noce moscata','Comino en grano','Harina de arroz','Trigo sarraceno','Buckwheat flour','Buchweizen','Küchenrolle','Pasta de dientes','Burro di arachidi salato'].some(n=>alergHit(n).length)&&
+    !['Setas de ostra','Oyster mushrooms','Austernpilze','Cogumelos ostra','Nuez moscada','Noz-moscada','Noce moscata','Comino en grano','Harina de arroz','Trigo sarraceno','Buckwheat flour','Buchweizen','Küchenrolle','Pasta de dientes'].some(n=>alergHit(n).length)&&alergHit('Burro di arachidi salato').join()==='cacahuete'&&
     !alergHit('Parmesan râpé').includes('pescado')&&alergHit('Setas de ostra y gambas').includes('marisco')&&
     alergHit('Nuez moscada y almendras').includes('frutos_secos')&&alergHit('Harina de arroz y trigo').includes('gluten')&&
     alergHit('Harina de arroz',['en:gluten']).includes('gluten')&&alergHit('Pan integral').includes('gluten')
   }finally{S=old}
  })()`));
+// Cobertura por nombre sin la clave española ni los avisos de catRowsAlert.
+// Orden de las columnas después de idioma y prefijo: los nueve ids de ALERG.
+ const samples=`es|Con|pan integral,harina de trigo,pasta cocida,cerveza fría,copos de avena|leche entera,yogur natural,queso fresco,mantequilla,lácteos|huevo frito,huevos duros,clara de huevo,yema de huevo,mayonesa casera|almendras,nueces,avellanas,pistachos,anacardos|cacahuete,cacahuetes,maní,crema de cacahuete,cacahuate tostado|salmón,atún,merluza,bacalao,sardinas|gambas,langostinos,mejillones,calamar,pulpo|soja,tofu,edamame,miso,tempeh|sésamo,tahini,semillas de sésamo,hummus,aceite de sésamo
+en|With|bread,wheat flour,pasta,beer,barley|milk,yogurt,cheese,butter,dairy|eggs,egg white,egg yolk,mayonnaise,omelet|almonds,walnuts,hazelnuts,pistachios,cashews|peanuts,peanut butter,groundnuts,peanut oil,roasted peanuts|salmon,tuna,cod,hake,swordfish|shrimp,prawns,mussels,squid,octopus|soy milk,soybeans,tofu,soy sauce,edamame|sesame,tahini,hummus,sesame seeds,sesame oil
+fr|Avec|pain,farine de blé,pâtes,bière,orge|lait,yaourt,fromage,beurre,crème|œufs,blanc d’œuf,jaune d'œuf,omelette,mayonnaise|amandes,noix,noisettes,pistaches,noix de cajou|arachides,cacahuètes,huile d’arachide,beurre de cacahuète,arachide grillée|saumon,thon,cabillaud,merlu,truite|crevettes,moules,calmar,poulpe,crabe|soja,tofu,sauce soja,lait de soja,edamame|sésame,tahini,houmous,graines de sésame,huile de sésame
+de|Mit|Brot,Weizenmehl,Nudeln,Bier,Gerste|Milch,Joghurt,Käse,Butter,Sahne|Eiern,Eigelb,Eiweiß,Rührei,Mayonnaise|Mandeln,Walnüssen,Haselnüssen,Pistazien,Cashews|Erdnüssen,Erdnussbutter,Erdnussöl,Erdnussmus,Erdnuss|Lachs,Thunfisch,Kabeljau,Forelle,Makrele|Garnelen,Muscheln,Kalmar,Oktopus,Krabben|Soja,Tofu,Sojamilch,Sojasauce,Sojabohnen|Sesam,Tahin,Hummus,Sesamöl,Sesamsamen
+it|Con|pane,farina di grano,pasta,birra,orzo|latte,yogurt,formaggio,burro,panna|uova,albume,tuorlo,maionese,uovo sodo|mandorle,noci,nocciole,pistacchi,anacardi|arachidi,burro di arachidi,olio di arachidi,arachide,arachidi tostate|salmone,tonno,merluzzo,sgombro,branzino|gamberi,cozze,calamari,polpo,vongole|soia,tofu,latte di soia,salsa di soia,edamame|sesamo,tahina,hummus,semi di sesamo,olio di sesamo
+pt|Com|pão,farinha de trigo,massa,cerveja,aveia|leite,iogurte,queijo,manteiga,natas|ovos,ovo,clara de ovo,gema de ovo,maionese|amêndoas,nozes,avelãs,pistácios,castanha de caju|amendoim,amendoins,manteiga de amendoim,óleo de amendoim,amendoins torrados|salmão,atum,bacalhau,pescada,cavala|camarão,camarões,mexilhões,lula,salada de polvo|soja,tofu,leite de soja,molho de soja,edamame|gergelim,sésamo,tahine,húmus,sementes de gergelim
+no|Med|brød,hvetemel,pasta,øl,havregryn|melk,yoghurt,ost,smør,fløte|egg,eggehvite,eggeplomme,eggerøre,majones|mandler,valnøtter,hasselnøtter,pistasjnøtter,cashewnøtter|peanøtter,peanøttsmør,peanøtt,peanøttolje,ristede peanøtter|laks,tunfisk,torsk,ørret,makrell|reker,blåskjell,blekksprut,krabbe,akkar|soya,tofu,soyamelk,soyasaus,soyabønner|sesam,tahini,hummus,sesamfrø,sesamolje
+ru|С|белым хлебом,пшеничной мукой,макаронами,пивом,овсяными хлопьями|молоком,йогуртом,сыром,сливочным маслом,творогом|яйцом,яйцами,яичным белком,омлетом,майонезом|миндалём,грецкими орехами,фундуком,фисташками,кешью|арахисом,арахисовой пастой,арахисовым маслом,жареным арахисом,солёным арахисом|лососем,тунцом,треской,форелью,рыбой|креветками,мидиями,кальмарами,осьминогом,крабом|соей,тофу,соевым молоком,соевым соусом,эдамаме|кунжутом,тахини,хумусом,семенами кунжута,кунжутным маслом
+ar|وجبة|بالخبز,بدقيق القمح,بالمعكرونة,والشعير,بالشوفان|بالحليب,والزبادي,بالجبن,بالزبدة,باللبن|بالبيض,وبيضتين,ببياض البيض,بصفار البيض,بالمايونيز|باللوز,والجوز,بالبندق,بالفستق,بالكاجو|بالفول السوداني,وفول سوداني,بزبدة الفول السوداني,بزيت الفول السوداني,بفول سوداني محمص|بالسلمون,بالتونة,بسمك القد,والسردين,بالماكريل|بالروبيان,بالجمبري,ببلح البحر,بالحبار,بالأخطبوط|بالصويا,بالتوفو,بحليب الصويا,بصلصة الصويا,بفول الصويا|بالسمسم,بطحينة,بالطحينة,بزيت السمسم,وبذور السمسم
+zh|含有|白面包,小麦粉,意大利面,啤酒,燕麦片|牛奶,酸奶,奶酪,黄油,奶油|鸡蛋,蛋清,蛋黄,煎蛋,蛋黄酱|杏仁,核桃,榛子,开心果,腰果|花生,花生酱,花生油,烤花生,花生碎|三文鱼,金枪鱼,鳕鱼,鲈鱼,鲭鱼|虾仁,螃蟹,贻贝,鱿鱼,章鱼|大豆,豆腐,豆浆,酱油,豆奶|芝麻,芝麻酱,鹰嘴豆泥,芝麻油,黑芝麻`.split('\n');
+ const ids=E('ALERG.map(x=>x[0])');
+ const beforeAllergens=E('S');
+ try{
+  E('S=norm({allergies:ALERG.map(x=>x[0])})');
+  const hits=E('alergHit'),keys=E('catRows().map(x=>x.key)'),reference=keys.map(k=>hits(k).join(','));
+  t('Cobertura: 342 claves y 104 avisos en español, sin omitir avisos de otras lenguas',keys.length===342&&keys.reduce((a,k)=>a+hits(k).length,0)===104);
+  // Excepciones léxicas, no excepciones a la paridad: deben coincidir en todos los idiomas.
+  const excluded=['Setas de ostra','Harina de arroz','Trigo sarraceno','Harina de trigo sarraceno','Nuez moscada','Coco','Ajo en polvo','Curry en polvo','Pasta de dientes','Papel de cocina'];
+  t('Cobertura: sin falsos avisos en las excepciones de #123',excluded.every(k=>keys.includes(k)&&!hits(k).length));
+  t('Texto libre: excepciones y raíces ambiguas',['فاصوليا بيضاء','芝麻菜','Сельдерей','Кокос','Мускатный орех','Белый рис','Bokhvete','أرز أبيض'].every(n=>!hits(n).length));
+  t('Coach: el aviso se calcula en la respuesta',E("(()=>{const prev=S.chat;try{S.chat=[{role:'assistant',content:'Цельное молоко'}];return V.coach().includes('⚠')}finally{S.chat=prev}})()"));
+  for(const sample of samples){
+   const [lang,prefix,...groups]=sample.split('|'),fail=[];
+   const dict=lang==='es'?null:await (await fetch('lang/'+lang+'.json')).json();
+   const gaps=keys.filter((k,i)=>hits(dict?.['cat:'+k]??k).join(',')!==reference[i]);
+   t('Avisos en 342 nombres de '+lang+' '+gaps.join(', '),!gaps.length);
+   groups.forEach((g,i)=>g.split(',').forEach(word=>{
+    const phrase=prefix+(lang==='zh'?'':' ')+word;
+    if(!hits(phrase).includes(ids[i]))fail.push(phrase)
+   }));
+   t('45 frases libres en '+lang+' '+fail.join(', '),groups.length===9&&groups.every(g=>g.split(',').length===5)&&!fail.length);
+  }
+  t('Texto libre: casos concretos y compuestos sin espacios',['Цельное молоко','Яйца','Белый хлеб','Миндаль','Арахис','花生','فول سوداني','Peanøtter','Arachidi','Sgombro','Mandorle'].every(n=>hits(n).length===1));
+ }finally{W._savedAlg=beforeAllergens;E('S=window._savedAlg;delete window._savedAlg')}
  t('Plan y compra: una sola pestaña con el menú y la lista de la compra',E(`(()=>{S=norm({});tab='comida';const s=segComida('plan');const n=s.split('<button').length-1;fTab='compra';const h=V.comida();fTab='plan';const h2=V.comida();fTab='registro';tab='hoy';return n===3&&!s.includes('data-v="compra"')&&h.includes('id="grp-compra"')&&h.includes('Plan de comidas')&&h2.includes('id="grp-compra"')&&/aria-pressed="true" class="on" data-act="ftab" data-v="plan"/.test(segComida('plan'))})()`));
  t('precios de la comunidad: compartir es opcional, se guarda bien y "Usar" respeta la tienda',E(`(()=>{S=norm({shop:{share:'yes'}});if(S.shop.share!==false)return false;S=norm({shop:{share:true,stores:['Mercadona','Lidl'],items:[{id:'a',name:'Leche'}]}});if(S.shop.share!==true)return false;opRes.a=[{p:1.234,st:'mercadona',txt:'x'},{p:0.99,st:'Aldi',txt:'y'}];A.shuse({dataset:{id:'a',k:'0'}});A.shuse({dataset:{id:'a',k:'1'}});const x=S.shop.prices['leche'];const h=shopHtml(true);return x.Mercadona.p===1.23&&x.Aldi.p===0.99&&S.shop.stores.includes('Aldi')&&S.shop.stores.length===3&&h.includes('data-act-change="shshare" checked')&&h.includes('data-act="shop" data-id="a"')})()`));
  t('copia manipulada: fechas inexistentes, kcal negativas y sueño de 24 h se descartan o acotan',E(`(()=>{const d=norm({weights:[{id:'a',date:'2026-02-31',kg:70},{id:'b',date:'2026-03-01',kg:70},{id:'c',date:'2026-03-02',kg:1e9}],sleep:[{id:'s',date:'2026-03-01',bed:'23:00',wake:'23:00'}],food:[{id:'f',date:'2026-03-01',items:[{name:'x',g:-5,kcal:-5000,p:-1,c:1e9,f:2}]}]});const it=d.food[0].items[0];return d.weights.length===1&&d.weights[0].date==='2026-03-01'&&d.sleep.length===0&&it.kcal===0&&it.g===0&&it.p===0&&it.c===3000&&it.f===2})()`));

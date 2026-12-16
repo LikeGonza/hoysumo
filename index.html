@@ -2138,7 +2138,7 @@ async function chatAsk(text){
   if(!a.content.trim())a.content='⚠ Sin respuesta.';save();chatScroll=true;render()}
 const setChatBusy=b=>{const s=$('#csend');if(s)s.textContent=b?'■':'↑'};
 V.coach=()=>{
-  const ready=aiReady('c'),msgs=S.chat.map((m,i)=>`<div class="msg ${m.role==='user'?'u':'a'}"${i===S.chat.length-1&&m.role==='assistant'?' id="lastmsg"':''}>${fmtMsg(m.content)||'…'}</div>`).join('');
+  const ready=aiReady('c'),msgs=S.chat.map((m,i)=>`<div class="msg ${m.role==='user'?'u':'a'}"${i===S.chat.length-1&&m.role==='assistant'?' id="lastmsg"':''}>${fmtMsg(m.content)||'…'}${m.role==='assistant'?algB(m.content):''}</div>`).join('');
   const chips=!S.chat.length?`<div class="chips" style="margin-top:8px">${CHIPS.map((c,i)=>`<button class="chip" data-act="cchip" data-i="${i}">${esc(c)}</button>`).join('')}</div>`:'';
   const note=!ready?(cloudLoad().at?`<div class="card"><h2>Activa tu Coach 🙌</h2><div class="sub" style="margin:0 0 10px">Tu entrenador de salud, gratis. Responde con tus datos y te propone cambios que tú confirmas.</div><div class="sub" style="margin:0 0 10px;font-size:13px">Para responderte, el Coach envía a Google (Gemini), a través de nuestro servidor, tus preguntas, un resumen de tus datos de salud y de tu perfil, y las fotos que analices. No enviamos tu correo. Puedes desactivarlo cuando quieras en Ajustes.</div><button class="full" data-act="aion">Acepto y activar el Coach</button><button class="ghost full" data-act="legalopen">Leer términos y privacidad</button></div>`:`<div class="card"><h2>Tu Coach te espera 🙌</h2><div class="sub" style="margin:0 0 10px">Crea tu cuenta gratis y actívalo. Solo tarda un minuto.</div><button class="full" data-act="aigo">Crear mi cuenta</button></div>`):'';
   const nameCard=S.coachName?'':`<div class="card"><h2>¿Cómo quieres llamar a tu coach?</h2><div class="sub" style="margin:0 0 8px">Ponle el nombre que quieras. Lo usará para hablarte.</div><input id="cname" maxlength="20" placeholder="Por ejemplo: Leo" autocomplete="off"><div class="row" style="margin-top:10px;gap:8px"><button class="pri" data-act="csavename" style="margin-top:0">Guardar</button><button class="sm ghost" data-act="cskipname">Dejarlo como «Coach»</button></div></div>`;
@@ -2474,7 +2474,7 @@ function setItemGrams(it,ng){if(!it.base){const og=num(it.g)||0;if(og>0)it.base=
   if(it.base&&ng>0){const k=ng/it.base.g;['kcal','p','c','f'].forEach(x=>it[x]=round1(it.base[x]*k))}it.g=ng}
 function coachProductPrompt(it){const n=itemN(it),T=dayTot(foodDate),G=S.goals,f=(l,v)=>v!=null&&isFinite(v)?`${l} ${r1(v)}`:'';
   const facts=[f('kcal',n.kcal),f('proteína g',n.p),f('hidratos g',n.c),f('grasa g',n.f),f('azúcares g',n.sugar),f('saturadas g',n.satf),f('fibra g',n.fiber),f('sal g',n.salt),n.nutri?'Nutri-Score '+n.nutri.toUpperCase():'',n.nova?'NOVA '+n.nova:''].filter(Boolean).join(', ');
-  return`Estoy pensando en comer «${it.name}». Por 100 g tiene: ${facts}. Hoy llevo ${r0(T.kcal)} de ${G.kcal} kcal y ${r0(T.p)} de ${G.protein} g de proteína. ¿Me conviene según mi objetivo y en qué cantidad? Respóndeme en pocas frases.`}
+  return`Estoy pensando en comer «${it.name}». ${alergHit(it.name,it.n100?.alg||it.alg).length?'El detector avisa de posibles alérgenos del perfil. Revisa las alergias antes de responder. ':''}Por 100 g tiene: ${facts}. Hoy llevo ${r0(T.kcal)} de ${G.kcal} kcal y ${r0(T.p)} de ${G.protein} g de proteína. ¿Me conviene según mi objetivo y en qué cantidad? Respóndeme en pocas frases.`}
 
 /* ============ lista de la compra ============ */
 const STORES0=['Mercadona','Carrefour','Lidl','Dia','Alcampo','Otro'];
@@ -3550,7 +3550,62 @@ function extraHits(name,tags){
 }
 // Excepciones de nombre, solo para la categoría afectada. Las etiquetas y las
 // alergias propias se comprueban por separado sobre los datos originales.
+// Formas latinas ausentes en las listas iniciales. Los nombres pueden llegar
+// en otro idioma distinto del seleccionado, incluso dentro de una misma frase.
+const ALG_MORE={
+ gluten:'gluten|cruasan|espelta|bulgur|picatoste|spelt|crouton|epeautre|boulgour|dinkel|farro|crostini|pita|cuscuz|chapelure|nouille|pangrattato|soba|kekse|paniermehl|perlgraupen|tiefkuhlpizza|vollkornpita|krutong|baguett|brødsmuler|buttercroissant|brød|bygg|perlebygg|havre|hvete|kjeks|loff|pitabrød|sobanudler|frossenpizza|fullkornspasta|hvetemel|nudler|øl|rug|rugbrød|fullkornsbrød|smørcroissant|pasta|cebada|trigo|glutenhaltig',
+ lacteos:'lacteos|lacteo|dairy|parmesan|feta|mozarela|ricota|parmesao|glace|glaces|salzbutter|vanilleeis|buttercroissant|melk|helmelk|lettmelk|skummetmelk|yoghurt|jogurt|ost|smør|fløte|kremfløte|kremost|fetaost|hvitost|gulost|vaniljeis|smørcroissant|meieriprodukt',
+ huevo:'œuf|œufs|oeufs|albume|tuorlo|eigelb|eiweiß|eiweiss|eiern|eggehvite|eggeplomme|eggerøre|speilegg|majones|egg',
+ frutos_secos:'pinon|pignon|pinoli|pinhao|pinhoes|pinienkern|mandorle|nocciole|pistacchi|anacardos|anacardo|anacardi|anacardio|nüsse|nøtt|nøtter|valnøtt|hasselnøtt|pekannøtt|pinjekjern|mandler|pistasj|cashewnøtt|pistazien|noisettes',
+ cacahuete:'amendoins|arachidi|erdnusse|peanøtt|jordnøtt|mani|cacahuete|cacahuate',
+ pescado:'flatfish|swordfish|anchovies|espadon|merlu|branzino|nasello|sgombro|biqueirao|cavala|espadarte|pescada|robalo|salmao|wildlachs|zuchtlachs|gelbflossenthun|makrele|olsardinen|sardelle|seehecht|regenbogenforelle|wolfsbarsch|fisk|laks|villaks|oppdrettslaks|torsk|tunfisk|makrell|lysing|ansjos|havabbor|flyndrefisk|sverdfisk|ørret|regnbueørret|sardin|sild',
+ marisco:'calmar|palourde|camaroes|mexilhoes|blaukrabbe|kalmar|miesmuschel|oktopus|venusmuschel|skalldyr|sjømat|reke|reker|krabbe|blåkrabbe|blåskjell|musling|blekksprut|akkar|hummer|østers',
+ soja:'sojabohne|sojadrink|soyabønne|soyadrikk|sojamelk|soyamelk|soyasaus|sojabonne|soyaprotein|sojasauce|sojamilch',
+ sesamo:'tahine|humus|sesamfrø|sesamolje|tahin|sesamsamen'
+};
+// Raíces cirílicas y secuencias chinas. Evitar raíces cortas ambiguas
+// (сырой significa crudo, no queso). En chino no hay separadores obligatorios.
+const ALG_STEMS={
+ gluten:/хлеб|пшени[цч]|ячмен|ржан|рожь|овсян|овес|макарон|спагетти|пив[оау]|(?:^|[^а-я])мук(?:[ауи]|ои)(?![а-я])|булгур|спельт|гренк|багет|перлов|кускус|печень[ея]|пицц|панировочн|круассан|лапш|(?:^|[^а-я])соба(?![а-я])|глютен|(?:^|[^а-я])пита(?![а-я])|面包|法棍|饼干|披萨|可颂|小麦|全麦|大麦|黑麦|燕麦|面粉|面条|意面|意大利面|荞麦面|啤酒|库斯库斯|皮塔饼|麸质/u,
+ lacteos:/молок|молоч|иогурт|соленое масло|творог|сливк|сливочн|сметан|кефир|(?:^|[^а-я])морожен|моцарелл|пармезан|рикотт|(?:^|[^а-я])фет[ауы](?![а-я])|(?:^|[^а-я])сыр(?:а|ом|ы|у|е|ов|ныи)?(?![а-я])|牛奶|羊奶|乳制品|奶酪|奶粉|奶油|黄油|芝士|酸奶|冰淇淋|乳清/u,
+ huevo:/яиц|яичн|омлет|маионез|鸡蛋|鸭蛋|鹌鹑蛋|蛋黄|蛋清|煎蛋|炒蛋|水煮蛋|蒸蛋|蛋液/u,
+ frutos_secos:/орех|миндал|фундук|фисташ|кешью|пекан|макадами|坚果|核桃|杏仁|扁桃仁|榛子|开心果|腰果|松子|碧根果|夏威夷果/u,
+ cacahuete:/арахис|花生/u,
+ pescado:/рыб[ауыеокн]|лосос|семг|тунец|тунц|треск[аиуо]|форел|скумбри|сардин|анчоус|камбал|окун|хек|сельд(?!ер)|三文鱼|鲑|鳟|鳕|金枪鱼|鲈鱼|鳀鱼|鲭鱼|比目鱼|剑鱼|沙丁鱼|鱼肉|鱼片|鱼汤|鱼排|烤鱼|蒸鱼|炸鱼|鲜鱼|鱼油|含鱼|有鱼|^鱼$/u,
+ marisco:/морепродукт|кревет|кальмар|осьминог|миди[яию]|краб|моллюск|(?:^|[^а-я])омар|устриц|虾|蟹|蛤蜊|贻贝|青口贝|鱿鱼|章鱼|牡蛎|扇贝|海鲜|贝类/u,
+ soja:/соев|(?:^|[^а-я])со(?:[яию]|еи)(?![а-я])|тофу|эдамаме|大豆|黄豆|豆腐|豆奶|豆浆|酱油|毛豆/u,
+ sesamo:/кунжут|тахин|хумус|芝麻(?!菜)|鹰嘴豆泥/u
+};
+// Artículo y prefijos árabes, incluidos و + ب + ال. El límite inicial
+// evita leer بيض dentro de أبيض (blanco) o لوز dentro de otras palabras.
+const ALG_AR={
+ gluten:'خبز|قمح|شوفان|شعير|دقيق|طحين(?!ة)|معكرون|مكرون|نودلز|كسكس|برغل|اسبلت|جاودار|بيتزا|بسكويت|بقسماط|كرواسون|بيرة|غلوتين|جلوتين|سباغيتي',
+ lacteos:'حليب|لبن|البان|زبادي|جبن|اجبان|زبدة|كريمة|قشطة الحليب|مثلجات|ريكوتا|موزاريلا|بارميزان',
+ huevo:'بيض(?!اء)|مايونيز|عجة',
+ frutos_secos:'لوز|جوز|بندق|فستق|كاجو|بيكان|صنوبر|مكسرات',
+ cacahuete:'فول (?:ال)?سوداني|فستق (?:ال)?سوداني',
+ pescado:'سمك|اسماك|سلمون|تونة|تونا|قد اطلسي|سمك القد|سردين|ماكريل|تروت|انشوف|قاروص|نازلي|هامور',
+ marisco:'روبيان|جمبري|قريدس|سلطعون|اخطبوط|محار|حبار|بلح البحر|قشريات|كابوريا|كركند|كاليماري',
+ soja:'صويا|توفو|ادامامي',
+ sesamo:'سمسم|طحينة|طحيني|طحينه'
+};
+// Compilar una vez. Mantener el tratamiento de plurales de las palabras cortas.
+const ALG_MATCH=Object.fromEntries(ALERG.map(([k])=>{
+  const words=[...ALG_KW[k],...ALG_MORE[k].split('|').map(algNorm)];
+  const latin=words.map(w=>w.length<=4?w+'(?:es|s)?(?![a-zøæ])':w).join('|');
+  return [k,new RegExp('(?:^|[^a-zøæ])(?:'+latin+')|(?:^|[^ء-ي])[وف]?[بكل]?(?:ال|ل)?(?:'+ALG_AR[k]+')','u')]
+}));
+function algMatch(k,text){
+  if(k==='pescado'&&/^bar(?: · |$)/.test(text))return true; // Lubina en el catálogo francés.
+  return !!(ALG_MATCH[k]?.test(text)||ALG_STEMS[k]?.test(text)||ALG_IN[k]?.some(w=>text.includes(w)))
+}
+
 function algKeywordText(k,n){
+  if(k==='frutos_secos')n=n.replace(/мускатн[а-я]+ орех[а-я]*|جوزة (?:ال)?طيب|جوز (?:ال)?هند|فستق (?:ال)?سوداني/g,' ');
+  if(k==='marisco')n=n.replace(/فطر محاري|østerssopp/g,' ');
+  if(k==='gluten')n=n.replace(/bokhvete(?:mel)?|(?:рисов|гречнев)[а-я]+ мук[аиу]|دقيق (?:ال)?(?:ارز|حنطة (?:ال)?سوداء)|طحين (?:ال)?ارز/g,' ');
+  if(k==='lacteos')n=n.replace(/(?:peanøtt|mandel|soya|havre)(?:smør|melk)|زبدة (?:ال)?(?:فول (?:ال)?سوداني|لوز)|حليب (?:ال)?(?:صويا|شوفان|لوز|جوز الهند)|(?:соев|миндальн|овсян)[а-я]+ молок[а-я]+/g,' ');
+
   switch(k){
     case 'marisco':
       // «De polvo» también significa «de pulpo» en portugués (salada/arroz de polvo).
@@ -3569,12 +3624,12 @@ function algKeywordText(k,n){
     default:return n
   }
 }
-function alergHit(name,tags){const mine=myAlerg(),extra=extraHits(name,tags);if(!mine.length)return extra;let n=algNorm(name);const tg=algFromTags(tags);if(!n&&!tg.length)return extra;
+function alergHit(name,tags){const mine=myAlerg(),extra=extraHits(name,tags);if(!mine.length)return extra;let n=algNorm(name).replace(/[ـ\u064b-\u065f\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/\s+/g,' ');const tg=algFromTags(tags);if(!n&&!tg.length)return extra;
   n=n.replace(/(noix|noz|nuez|nueces|noce|nuts?) (de|di|of) (coco|cocco|coconut)/g,' ');
   const sinG=NOGLU.test(n),veg=PLANT.test(n)||PLANT_R.test(n)||PLANT2.test(n)||NOBUTTER.test(n);
   return mine.filter(k=>{if(tg.includes(k))return true;if(k==='gluten'&&sinG)return false;if(k==='lacteos'&&veg)return false;
     const text=algKeywordText(k,n);
-    return(ALG_KW[k]||[]).some(w=>w.length<=4?new RegExp('(^|[^a-z])'+w+'(es|s)?($|[^a-z])').test(text):new RegExp('(^|[^a-z])'+w).test(text))||(ALG_IN[k]||[]).some(w=>text.includes(w))}).concat(extra)}
+    return algMatch(k,text)}).concat(extra)}
 const algK=k=>`<span class="alb" style="white-space:normal;overflow-wrap:anywhere" title="Revisa siempre la etiqueta">⚠️ ${esc((ALERG.find(x=>x[0]===k)||[0,0,k])[2])}</span>`,algB=(name,tags)=>alergHit(name,tags).map(algK).join('');
 const alergTxt=a=>(a||myAlerg()).map(k=>(ALERG.find(x=>x[0]===k)||[0,0,k])[2]).join(', ');
 const alergHtml=()=>myAlerg().map(k=>`<span>${(ALERG.find(x=>x[0]===k)||[0,0,k])[2]}</span>`).join(', ');
