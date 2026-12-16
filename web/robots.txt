@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://likegonza.github.io/hoysumo/web/sitemap.xml
