@@ -1113,10 +1113,10 @@ function enableDials(){
     t.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDial(t)}}
   })
 }
-function openDial(target){
+function openDial(target,options={}){
   document.querySelector('dialog.dial:not([open])')?.remove();
   if(document.querySelector('dialog.dial'))return;
-  const [label,unit,min,max,step,jump,initial]=dialConfig(target);
+  const [label,unit,min,max,step,jump,initial]=options.config||dialConfig(target);
   const start=num(target.value)??initial;
   const d=document.createElement('dialog');
   d.className='dial';d.setAttribute('aria-label',trStr(label));
@@ -1136,6 +1136,7 @@ function openDial(target){
       if(field.hidden)d.querySelector('.m-write').click();
       field.setCustomValidity(trStr('Valor fuera de rango'));field.reportValidity();return
     }
+    if(options.apply){if(!raw)return;d.close();options.apply(n);return}
     target.value=raw;d.close();
     target.dispatchEvent(new Event('input',{bubbles:true}));
     target.dispatchEvent(new Event('change',{bubbles:true}));
@@ -1759,7 +1760,7 @@ V.comida0=()=>{
   <div class="card"><div class="row" style="align-items:flex-end"><div><b style="font-size:30px">${r0(T.kcal)}</b> <small style="color:var(--mut)">/ ${G.kcal} kcal</small></div><div style="text-align:right;font-size:14px;color:${left<0?'var(--bad)':'var(--mut)'}">${left>=0?r0(left)+' restantes':r0(-left)+' de más'}</div></div>
   <div class="bar"><i style="width:${pct}%;${left<0?'background:var(--bad)':''}"></i></div>
   ${burnLine(foodDate)}<div class="stats" style="margin-top:12px"><div class="stat"><b>${r0(T.p)}</b><small>prot / ${G.protein} g</small></div><div class="stat"><b>${r0(T.c)}</b><small>carb g</small></div><div class="stat"><b>${r0(T.f)}</b><small>grasa g</small></div></div></div>
-  <div class="card"><h2>Añadir</h2><div class="seg" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow-wrap:anywhere">${modes}</div><div style="margin-top:12px">${area}</div>${rec}</div>
+  <div class="card"><h2>Añadir</h2><button class="full pri" data-act="foodCatalog" aria-haspopup="dialog" data-notr>${esc(catText('Elegir de la lista'))}</button><div class="seg" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow-wrap:anywhere">${modes}</div><div style="margin-top:12px">${area}</div>${rec}</div>
   ${draft_}
   <div class="card"><h2>Registro del día</h2>${log}</div>
   <div class="card"><h2>Objetivos diarios</h2><div class="row"><div><label>Calorías</label><input inputmode="numeric" data-act-change="goal" data-k="kcal" value="${S.goals.kcal}"></div><div><label>Proteína (g)</label><input inputmode="numeric" data-act-change="goal" data-k="protein" value="${G.protein}"></div></div></div>`};
@@ -2412,6 +2413,355 @@ function catRowsAlert(item){
   if(item.key&&item.key!==item.name)alergHit(item.key).forEach(k=>hits.add(k));
   return [...hits].map(k=>'⚠️ '+esc(trStr(ALERG.find(a=>a[0]===k)?.[2]||k))).join(' · ')
 }
+// USDA SR Legacy, por 100 g. IDs y fuente en docs/catalogo-nutricion.md.
+const CAT_NUTRIENTS=new Map([
+  ["Mantequilla con sal", 717.0, 0.85, 0.06, 81.11, ""],
+  ["Queso cottage", 98.0, 11.12, 3.38, 4.3, ""],
+  ["Queso crema", 350.0, 6.15, 5.52, 34.44, ""],
+  ["Queso feta", 265.0, 14.21, 3.88, 21.49, ""],
+  ["Mozzarella", 299.0, 22.17, 2.4, 22.14, ""],
+  ["Parmesano rallado", 420.0, 28.42, 13.91, 27.84, ""],
+  ["Ricotta", 150.0, 7.54, 7.27, 10.18, ""],
+  ["Nata para montar", 340.0, 2.84, 2.84, 36.08, ""],
+  ["Leche entera", 61.0, 3.15, 4.8, 3.25, ""],
+  ["Leche 2%", 50.0, 3.3, 4.8, 1.98, ""],
+  ["Leche desnatada", 34.0, 3.37, 4.96, 0.08, ""],
+  ["Leche entera en polvo", 496.0, 26.32, 38.42, 26.71, "en seco"],
+  ["Yogur natural entero", 61.0, 3.47, 4.66, 3.25, ""],
+  ["Yogur natural desnatado", 56.0, 5.73, 7.68, 0.18, ""],
+  ["Huevos", 143.0, 12.56, 0.72, 9.51, "en crudo"],
+  ["Clara de huevo", 52.0, 10.9, 0.73, 0.17, "en crudo"],
+  ["Yema de huevo", 322.0, 15.86, 3.59, 26.54, "en crudo"],
+  ["Huevos · fritos", 196.0, 13.61, 0.83, 14.84, ""],
+  ["Huevos · duros", 155.0, 12.58, 1.12, 10.61, ""],
+  ["Huevos · escalfados", 143.0, 12.51, 0.71, 9.47, ""],
+  ["Huevos · revueltos", 149.0, 9.99, 1.61, 10.98, ""],
+  ["Yogur griego 0%", 59.0, 10.19, 3.6, 0.39, ""],
+  ["Cardamomo", 311.0, 10.76, 68.47, 6.7, ""],
+  ["Canela molida", 247.0, 3.99, 80.59, 1.24, ""],
+  ["Comino en grano", 375.0, 17.81, 44.24, 22.27, ""],
+  ["Curry en polvo", 325.0, 14.29, 55.83, 14.01, ""],
+  ["Ajo en polvo", 331.0, 16.55, 72.73, 0.73, ""],
+  ["Nuez moscada", 525.0, 5.84, 49.29, 36.31, ""],
+  ["Orégano seco", 265.0, 9.0, 68.92, 4.28, ""],
+  ["Pimentón", 282.0, 14.14, 53.99, 12.89, ""],
+  ["Pimienta negra", 251.0, 10.39, 63.95, 3.26, ""],
+  ["Azafrán", 310.0, 11.43, 65.37, 5.85, ""],
+  ["Cúrcuma", 312.0, 9.68, 67.14, 3.25, ""],
+  ["Albahaca fresca", 23.0, 3.15, 2.65, 0.64, ""],
+  ["Sal de mesa", 0.0, 0.0, 0.0, 0.0, ""],
+  ["Vinagre de manzana", 21.0, 0.0, 0.93, 0.0, ""],
+  ["Tomillo fresco", 101.0, 5.56, 24.45, 1.68, ""],
+  ["Romero fresco", 131.0, 3.31, 20.7, 5.86, ""],
+  ["Vinagre balsámico", 88.0, 0.49, 17.03, 0.0, ""],
+  ["Mayonesa", 680.0, 0.96, 0.57, 74.85, ""],
+  ["Aceite de coco", 892.0, 0.0, 0.0, 99.06, ""],
+  ["Aceite de oliva", 884.0, 0.0, 0.0, 100.0, ""],
+  ["Aceite de girasol alto oleico", 884.0, 0.0, 0.0, 100.0, ""],
+  ["Pechuga de pollo con piel", 172.0, 20.85, 0.0, 9.25, "en crudo"],
+  ["Pechuga de pollo con piel · al horno", 197.0, 29.8, 0.0, 7.78, ""],
+  ["Muslo de pollo con piel", 221.0, 16.52, 0.25, 16.61, "en crudo"],
+  ["Muslo de pollo con piel · al horno", 232.0, 23.26, 0.0, 14.71, ""],
+  ["Alitas de pollo", 191.0, 17.52, 0.0, 12.85, "en crudo"],
+  ["Alitas de pollo · al horno", 254.0, 23.79, 0.0, 16.87, ""],
+  ["Pechuga de pavo", 114.0, 23.66, 0.14, 1.48, "en crudo"],
+  ["Pechuga de pavo · al horno", 147.0, 30.13, 0.0, 2.08, ""],
+  ["Pavo picado", 148.0, 19.66, 0.0, 7.66, "en crudo"],
+  ["Copos de avena", 379.0, 13.15, 67.7, 6.52, "en seco"],
+  ["Copos de avena · cocido", 71.0, 2.54, 12.0, 1.52, ""],
+  ["Manzana", 52.0, 0.26, 13.81, 0.17, "en crudo"],
+  ["Zumo de manzana", 46.0, 0.1, 11.3, 0.13, ""],
+  ["Compota de manzana sin azúcar", 42.0, 0.17, 11.27, 0.1, ""],
+  ["Albaricoque", 48.0, 1.4, 11.12, 0.39, "en crudo"],
+  ["Aguacate", 160.0, 2.0, 8.53, 14.66, "en crudo"],
+  ["Plátano", 89.0, 1.09, 22.84, 0.33, "en crudo"],
+  ["Mora", 43.0, 1.39, 9.61, 0.49, "en crudo"],
+  ["Arándano", 57.0, 0.74, 14.49, 0.33, "en crudo"],
+  ["Arándano · congelado", 51.0, 0.42, 12.17, 0.64, ""],
+  ["Chirimoya", 75.0, 1.57, 17.71, 0.68, "en crudo"],
+  ["Cereza", 63.0, 1.06, 16.01, 0.2, "en crudo"],
+  ["Arándano rojo", 46.0, 0.46, 11.97, 0.13, "en crudo"],
+  ["Higo", 74.0, 0.75, 19.18, 0.3, "en crudo"],
+  ["Pomelo rosa", 32.0, 0.63, 8.08, 0.1, "en crudo"],
+  ["Zumo de pomelo", 39.0, 0.5, 9.2, 0.1, "en crudo"],
+  ["Uva", 69.0, 0.72, 18.1, 0.16, "en crudo"],
+  ["Guayaba", 68.0, 2.55, 14.32, 0.95, "en crudo"],
+  ["Kiwi", 61.0, 1.14, 14.66, 0.52, "en crudo"],
+  ["Limón", 29.0, 1.1, 9.32, 0.3, "en crudo"],
+  ["Zumo de limón", 22.0, 0.35, 6.9, 0.24, "en crudo"],
+  ["Lima", 30.0, 0.7, 10.54, 0.2, "en crudo"],
+  ["Zumo de lima", 25.0, 0.42, 8.42, 0.07, "en crudo"],
+  ["Lichi", 66.0, 0.83, 16.53, 0.44, "en crudo"],
+  ["Níspero", 47.0, 0.43, 12.14, 0.2, "en crudo"],
+  ["Mango", 60.0, 0.82, 14.98, 0.38, "en crudo"],
+  ["Melón cantalupo", 34.0, 0.84, 8.16, 0.19, "en crudo"],
+  ["Melón de miel", 36.0, 0.54, 9.09, 0.14, "en crudo"],
+  ["Nectarina", 44.0, 1.06, 10.55, 0.32, "en crudo"],
+  ["Aceitunas negras", 116.0, 0.84, 6.04, 10.9, ""],
+  ["Aceitunas verdes", 145.0, 1.03, 3.84, 15.32, ""],
+  ["Naranja", 47.0, 0.94, 11.75, 0.12, "en crudo"],
+  ["Zumo de naranja", 45.0, 0.7, 10.4, 0.2, "en crudo"],
+  ["Mandarina", 53.0, 0.81, 13.34, 0.31, "en crudo"],
+  ["Zumo de mandarina", 43.0, 0.5, 10.1, 0.2, "en crudo"],
+  ["Papaya", 43.0, 0.47, 10.82, 0.26, "en crudo"],
+  ["Maracuyá", 97.0, 2.2, 23.38, 0.7, "en crudo"],
+  ["Melocotón", 39.0, 0.91, 9.54, 0.25, "en crudo"],
+  ["Pera", 57.0, 0.36, 15.23, 0.14, "en crudo"],
+  ["Caqui", 70.0, 0.58, 18.59, 0.19, "en crudo"],
+  ["Piña", 50.0, 0.54, 13.12, 0.12, "en crudo"],
+  ["Ciruela", 46.0, 0.7, 11.42, 0.28, "en crudo"],
+  ["Granada", 83.0, 1.67, 18.7, 1.17, "en crudo"],
+  ["Membrillo", 57.0, 0.4, 15.3, 0.1, "en crudo"],
+  ["Frambuesa", 52.0, 1.2, 11.94, 0.65, "en crudo"],
+  ["Fresa", 32.0, 0.67, 7.68, 0.3, "en crudo"],
+  ["Sandía", 30.0, 0.61, 7.55, 0.15, "en crudo"],
+  ["Clementina", 47.0, 0.85, 12.02, 0.15, "en crudo"],
+  ["Solomillo de cerdo magro", 109.0, 20.95, 0.0, 2.17, "en crudo"],
+  ["Solomillo de cerdo magro · al horno", 143.0, 26.17, 0.0, 3.51, ""],
+  ["Beicon", 393.0, 13.66, 0.0, 37.13, "sin preparar"],
+  ["Cerdo picado 16%", 218.0, 17.99, 0.44, 16.0, "en crudo"],
+  ["Cerdo picado 16% · cocido", 289.0, 26.69, 0.58, 20.04, ""],
+  ["Alcachofa", 47.0, 3.27, 10.51, 0.15, "en crudo"],
+  ["Alcachofa · cocido", 53.0, 2.89, 11.95, 0.34, ""],
+  ["Espárragos", 20.0, 2.2, 3.88, 0.12, "en crudo"],
+  ["Espárragos · cocido", 22.0, 2.4, 4.11, 0.22, ""],
+  ["Judías verdes", 31.0, 1.83, 6.97, 0.22, "en crudo"],
+  ["Judías verdes · cocido", 35.0, 1.89, 7.88, 0.28, ""],
+  ["Judías verdes · congelado", 33.0, 1.79, 7.54, 0.21, "sin preparar"],
+  ["Remolacha", 43.0, 1.61, 9.56, 0.17, "en crudo"],
+  ["Remolacha · cocido", 44.0, 1.68, 9.96, 0.18, ""],
+  ["Brócoli", 34.0, 2.82, 6.64, 0.37, "en crudo"],
+  ["Brócoli · cocido", 35.0, 2.38, 7.18, 0.41, ""],
+  ["Brócoli · congelado", 29.0, 3.06, 5.35, 0.34, "sin preparar"],
+  ["Coles de Bruselas", 43.0, 3.38, 8.95, 0.3, "en crudo"],
+  ["Coles de Bruselas · cocido", 36.0, 2.55, 7.1, 0.5, ""],
+  ["Repollo", 25.0, 1.28, 5.8, 0.1, "en crudo"],
+  ["Repollo · cocido", 23.0, 1.27, 5.51, 0.06, ""],
+  ["Lombarda", 31.0, 1.43, 7.37, 0.16, "en crudo"],
+  ["Lombarda · cocido", 29.0, 1.51, 6.94, 0.09, ""],
+  ["Pak choi", 13.0, 1.5, 2.18, 0.2, "en crudo"],
+  ["Pak choi · cocido", 12.0, 1.56, 1.78, 0.16, ""],
+  ["Zanahoria", 41.0, 0.93, 9.58, 0.24, "en crudo"],
+  ["Zanahoria · cocido", 35.0, 0.76, 8.22, 0.18, ""],
+  ["Zanahoria · congelado", 36.0, 0.78, 7.9, 0.46, "sin preparar"],
+  ["Yuca", 160.0, 1.36, 38.06, 0.28, "en crudo"],
+  ["Coliflor", 25.0, 1.92, 4.97, 0.28, "en crudo"],
+  ["Coliflor · cocido", 23.0, 1.84, 4.11, 0.45, ""],
+  ["Coliflor · congelado", 24.0, 2.01, 4.68, 0.27, "sin preparar"],
+  ["Apio", 14.0, 0.69, 2.97, 0.17, "en crudo"],
+  ["Apio · cocido", 18.0, 0.83, 4.0, 0.16, ""],
+  ["Acelgas", 19.0, 1.8, 3.74, 0.2, "en crudo"],
+  ["Acelgas · cocido", 20.0, 1.88, 4.13, 0.08, ""],
+  ["Cebollino", 30.0, 3.27, 4.35, 0.73, "en crudo"],
+  ["Cilantro", 23.0, 2.13, 3.67, 0.52, "en crudo"],
+  ["Maíz dulce", 86.0, 3.27, 18.7, 1.35, "en crudo"],
+  ["Maíz dulce · cocido", 96.0, 3.41, 20.98, 1.5, ""],
+  ["Canónigos", 21.0, 2.0, 3.6, 0.4, "en crudo"],
+  ["Pepino", 15.0, 0.65, 3.63, 0.11, "en crudo"],
+  ["Berenjena", 25.0, 0.98, 5.88, 0.18, "en crudo"],
+  ["Berenjena · cocido", 35.0, 0.83, 8.73, 0.23, ""],
+  ["Escarola", 17.0, 1.25, 3.35, 0.2, "en crudo"],
+  ["Ajo", 149.0, 6.36, 33.06, 0.5, "en crudo"],
+  ["Jengibre", 80.0, 1.82, 17.77, 0.75, "en crudo"],
+  ["Col rizada", 35.0, 2.92, 4.42, 1.49, "en crudo"],
+  ["Col rizada · cocido", 36.0, 2.94, 5.3, 1.21, ""],
+  ["Shiitake", 34.0, 2.24, 6.79, 0.49, "en crudo"],
+  ["Puerro", 61.0, 1.5, 14.15, 0.3, "en crudo"],
+  ["Puerro · cocido", 31.0, 0.81, 7.62, 0.2, ""],
+  ["Lechuga romana", 17.0, 1.23, 3.29, 0.3, "en crudo"],
+  ["Lechuga iceberg", 14.0, 0.9, 2.97, 0.14, "en crudo"],
+  ["Champiñones", 22.0, 3.09, 3.26, 0.34, "en crudo"],
+  ["Champiñones · cocido", 28.0, 2.17, 5.29, 0.47, ""],
+  ["Cebolla", 40.0, 1.1, 9.34, 0.1, "en crudo"],
+  ["Cebolla · cocido", 44.0, 1.36, 10.15, 0.19, ""],
+  ["Cebolleta", 32.0, 1.83, 7.34, 0.19, "en crudo"],
+  ["Chirivía", 75.0, 1.2, 17.99, 0.3, "en crudo"],
+  ["Chirivía · cocido", 71.0, 1.32, 17.01, 0.3, ""],
+  ["Guisantes", 81.0, 5.42, 14.45, 0.4, "en crudo"],
+  ["Guisantes · cocido", 84.0, 5.36, 15.63, 0.22, ""],
+  ["Guisantes · congelado", 77.0, 5.22, 13.62, 0.4, "sin preparar"],
+  ["Pimiento verde", 20.0, 0.86, 4.64, 0.17, "en crudo"],
+  ["Pimiento verde · cocido", 28.0, 0.92, 6.7, 0.2, ""],
+  ["Patata", 77.0, 2.05, 17.49, 0.09, "en crudo"],
+  ["Patata · al horno", 92.0, 2.1, 21.08, 0.15, ""],
+  ["Patata · cocido", 86.0, 1.71, 20.01, 0.1, ""],
+  ["Calabaza", 26.0, 1.0, 6.5, 0.1, "en crudo"],
+  ["Calabaza · cocido", 20.0, 0.72, 4.9, 0.07, ""],
+  ["Rábano", 16.0, 0.68, 3.4, 0.1, "en crudo"],
+  ["Espinacas", 23.0, 2.86, 3.63, 0.39, "en crudo"],
+  ["Espinacas · cocido", 23.0, 2.97, 3.75, 0.26, ""],
+  ["Espinacas · congelado", 29.0, 3.63, 4.21, 0.57, "sin preparar"],
+  ["Calabacín", 17.0, 1.21, 3.11, 0.32, "en crudo"],
+  ["Calabacín · cocido", 15.0, 1.14, 2.69, 0.36, ""],
+  ["Boniato", 86.0, 1.57, 20.12, 0.05, "sin preparar"],
+  ["Boniato · al horno", 90.0, 2.01, 20.71, 0.15, ""],
+  ["Boniato · cocido", 76.0, 1.37, 17.72, 0.14, ""],
+  ["Tomate", 18.0, 0.88, 3.89, 0.2, "en crudo"],
+  ["Tomate · cocido", 18.0, 0.95, 4.01, 0.11, ""],
+  ["Tomate concentrado", 82.0, 4.32, 18.91, 0.47, ""],
+  ["Salsa de tomate", 24.0, 1.2, 5.31, 0.3, ""],
+  ["Nabo", 28.0, 0.9, 6.43, 0.1, "en crudo"],
+  ["Nabo · cocido", 22.0, 0.71, 5.06, 0.08, ""],
+  ["Berros", 11.0, 2.3, 1.29, 0.1, "en crudo"],
+  ["Chalota", 72.0, 2.5, 16.8, 0.1, "en crudo"],
+  ["Pimiento rojo", 26.0, 0.99, 6.03, 0.3, "en crudo"],
+  ["Pimiento rojo · cocido", 28.0, 0.92, 6.7, 0.2, ""],
+  ["Kétchup", 101.0, 1.04, 27.4, 0.1, ""],
+  ["Pimiento amarillo", 27.0, 1.0, 6.32, 0.21, "en crudo"],
+  ["Hinojo", 31.0, 1.24, 7.3, 0.2, "en crudo"],
+  ["Rúcula", 25.0, 2.58, 3.65, 0.66, "en crudo"],
+  ["Setas de ostra", 33.0, 3.31, 6.09, 0.41, "en crudo"],
+  ["Semillas de chía", 486.0, 16.54, 42.12, 30.74, ""],
+  ["Pipas de calabaza", 559.0, 30.23, 10.71, 49.05, ""],
+  ["Sésamo", 573.0, 17.73, 23.45, 49.67, ""],
+  ["Pipas de girasol", 584.0, 20.78, 20.0, 51.46, ""],
+  ["Almendras", 579.0, 21.15, 21.55, 49.93, ""],
+  ["Almendras · tostado sin sal", 598.0, 20.96, 21.01, 52.54, ""],
+  ["Anacardos", 553.0, 18.22, 30.19, 43.85, "en crudo"],
+  ["Coco", 354.0, 3.33, 15.23, 33.49, "en crudo"],
+  ["Avellanas", 628.0, 14.95, 16.7, 60.75, ""],
+  ["Nueces pecanas", 691.0, 9.17, 13.86, 71.97, ""],
+  ["Piñones", 673.0, 13.69, 13.08, 68.37, ""],
+  ["Pistachos", 560.0, 20.16, 27.17, 45.32, "en crudo"],
+  ["Pistachos · tostado sin sal", 572.0, 21.05, 28.28, 45.82, ""],
+  ["Nueces", 654.0, 15.23, 13.71, 65.21, ""],
+  ["Semillas de lino", 534.0, 18.29, 28.88, 42.16, ""],
+  ["Café solo", 1.0, 0.12, 0.0, 0.02, ""],
+  ["Té negro", 1.0, 0.0, 0.3, 0.0, ""],
+  ["Agua del grifo", 0.0, 0.0, 0.0, 0.0, ""],
+  ["Boquerón", 131.0, 20.35, 0.0, 4.84, "en crudo"],
+  ["Bacalao atlántico", 82.0, 17.81, 0.0, 0.67, "en crudo"],
+  ["Bacalao atlántico · calor seco", 105.0, 22.83, 0.0, 0.86, ""],
+  ["Pescado plano", 70.0, 12.41, 0.0, 1.93, "en crudo"],
+  ["Pescado plano · calor seco", 86.0, 15.24, 0.0, 2.37, ""],
+  ["Caballa", 205.0, 18.6, 0.0, 13.89, "en crudo"],
+  ["Caballa · calor seco", 262.0, 23.85, 0.0, 17.81, ""],
+  ["Salmón atlántico salvaje", 142.0, 19.84, 0.0, 6.34, "en crudo"],
+  ["Sardinas en aceite", 208.0, 24.62, 0.0, 11.45, "escurrido"],
+  ["Lubina", 97.0, 18.43, 0.0, 2.0, "en crudo"],
+  ["Lubina · calor seco", 124.0, 23.63, 0.0, 2.56, ""],
+  ["Pez espada", 144.0, 19.66, 0.0, 6.65, "en crudo"],
+  ["Pez espada · calor seco", 172.0, 23.45, 0.0, 7.93, ""],
+  ["Trucha arcoíris salvaje", 119.0, 20.48, 0.0, 3.46, "en crudo"],
+  ["Trucha arcoíris salvaje · calor seco", 150.0, 22.92, 0.0, 5.82, ""],
+  ["Atún en aceite", 198.0, 29.13, 0.0, 8.21, "escurrido"],
+  ["Atún al natural", 86.0, 19.44, 0.0, 0.96, "escurrido"],
+  ["Atún de aleta amarilla", 109.0, 24.4, 0.0, 0.49, "en crudo"],
+  ["Cangrejo azul", 87.0, 18.06, 0.04, 1.08, "en crudo"],
+  ["Cangrejo azul · cocido", 83.0, 17.88, 0.0, 0.74, ""],
+  ["Almejas", 86.0, 14.67, 3.57, 0.96, "en crudo"],
+  ["Mejillones", 86.0, 11.9, 3.69, 2.24, "en crudo"],
+  ["Mejillones · cocido", 172.0, 23.8, 7.39, 4.48, ""],
+  ["Pulpo", 82.0, 14.91, 2.2, 1.04, "en crudo"],
+  ["Calamar", 92.0, 15.58, 3.08, 1.38, "en crudo"],
+  ["Salmón de cría", 208.0, 20.42, 0.0, 13.42, "en crudo"],
+  ["Salmón de cría · calor seco", 206.0, 22.1, 0.0, 12.35, ""],
+  ["Gambas", 85.0, 20.1, 0.0, 0.51, "en crudo"],
+  ["Gambas · cocido", 99.0, 23.98, 0.2, 0.28, ""],
+  ["Alubias negras", 341.0, 21.6, 62.36, 1.42, "en crudo"],
+  ["Alubias negras · cocido", 132.0, 8.86, 23.71, 0.54, ""],
+  ["Alubias rojas", 337.0, 22.53, 61.29, 1.06, "en crudo"],
+  ["Alubias rojas · cocido", 127.0, 8.67, 22.8, 0.5, ""],
+  ["Alubias blancas", 333.0, 23.36, 60.27, 0.85, "en crudo"],
+  ["Alubias blancas · cocido", 139.0, 9.73, 25.09, 0.35, ""],
+  ["Habas", 341.0, 26.12, 58.29, 1.53, "en crudo"],
+  ["Habas · cocido", 110.0, 7.6, 19.65, 0.4, ""],
+  ["Garbanzos", 378.0, 20.47, 62.95, 6.04, "en crudo"],
+  ["Garbanzos · cocido", 164.0, 8.86, 27.42, 2.59, ""],
+  ["Lentejas", 352.0, 24.63, 63.35, 1.06, "en crudo"],
+  ["Lentejas · cocido", 116.0, 9.02, 20.13, 0.38, ""],
+  ["Guisantes partidos", 364.0, 23.12, 61.63, 3.89, "en crudo"],
+  ["Guisantes partidos · cocido", 118.0, 8.34, 21.1, 0.39, ""],
+  ["Cacahuetes", 567.0, 25.8, 16.13, 49.24, "en crudo"],
+  ["Crema de cacahuete con sal", 598.0, 22.21, 22.31, 51.36, ""],
+  ["Soja", 446.0, 36.49, 30.16, 19.94, "en crudo"],
+  ["Soja · cocido", 172.0, 18.21, 8.36, 8.97, ""],
+  ["Tofu blando", 61.0, 7.17, 1.18, 3.69, ""],
+  ["Hummus casero", 177.0, 4.86, 20.12, 8.59, ""],
+  ["Tofu extra firme", 83.0, 9.98, 1.18, 5.26, ""],
+  ["Ternera picada", 197.0, 18.58, 0.0, 13.06, "en crudo"],
+  ["Ternera picada · calor seco", 172.0, 24.38, 0.0, 7.56, ""],
+  ["Conejo", 136.0, 20.05, 0.0, 5.55, "en crudo"],
+  ["Conejo · al horno", 197.0, 29.06, 0.0, 8.05, ""],
+  ["Cordero picado", 282.0, 16.56, 0.0, 23.41, "en crudo"],
+  ["Cordero picado · calor seco", 283.0, 24.75, 0.0, 19.65, ""],
+  ["Pan francés", 272.0, 10.75, 51.88, 2.42, ""],
+  ["Pan de pita", 275.0, 9.1, 55.7, 1.2, ""],
+  ["Pan de pita integral", 262.0, 9.8, 55.89, 1.71, ""],
+  ["Pan de centeno", 259.0, 8.5, 48.3, 3.3, ""],
+  ["Pan blanco", 266.0, 8.85, 49.42, 3.33, ""],
+  ["Pan integral", 252.0, 12.45, 42.71, 3.5, ""],
+  ["Pan rallado", 395.0, 13.35, 71.98, 5.3, "en seco"],
+  ["Cruasán de mantequilla", 406.0, 8.2, 45.8, 21.0, ""],
+  ["Picatostes", 407.0, 11.9, 73.5, 6.6, ""],
+  ["Helado de vainilla", 207.0, 3.5, 23.6, 11.0, ""],
+  ["Nubes de azúcar", 318.0, 1.8, 81.3, 0.2, ""],
+  ["Cacao puro en polvo", 228.0, 19.6, 57.9, 13.7, "en seco"],
+  ["Miel", 304.0, 0.3, 82.4, 0.0, ""],
+  ["Azúcar moreno", 380.0, 0.12, 98.09, 0.0, ""],
+  ["Azúcar", 387.0, 0.0, 99.98, 0.0, ""],
+  ["Sirope de arce", 260.0, 0.04, 67.04, 0.06, ""],
+  ["Patatas fritas de bolsa", 532.0, 6.39, 53.83, 33.98, ""],
+  ["Chocolate negro 70–85%", 598.0, 7.79, 45.9, 42.63, ""],
+  ["Amaranto", 371.0, 13.56, 65.25, 7.02, "en crudo"],
+  ["Amaranto · cocido", 102.0, 3.8, 18.69, 1.58, ""],
+  ["Cebada perlada", 352.0, 9.91, 77.72, 1.16, "en crudo"],
+  ["Cebada perlada · cocido", 123.0, 2.26, 28.22, 0.44, ""],
+  ["Trigo sarraceno", 343.0, 13.25, 71.5, 3.4, ""],
+  ["Harina de trigo sarraceno", 335.0, 12.62, 70.59, 3.1, ""],
+  ["Bulgur", 342.0, 12.29, 75.87, 1.33, "en seco"],
+  ["Bulgur · cocido", 83.0, 3.08, 18.58, 0.24, ""],
+  ["Cuscús", 376.0, 12.76, 77.43, 0.64, "en seco"],
+  ["Cuscús · cocido", 112.0, 3.79, 23.22, 0.16, ""],
+  ["Mijo", 378.0, 11.02, 72.85, 4.22, "en crudo"],
+  ["Mijo · cocido", 119.0, 3.51, 23.67, 1.0, ""],
+  ["Salvado de avena", 246.0, 17.3, 66.22, 7.03, "en crudo"],
+  ["Quinoa", 368.0, 14.12, 64.16, 6.07, "en crudo"],
+  ["Arroz integral largo", 367.0, 7.54, 76.25, 3.2, "en crudo"],
+  ["Arroz integral largo · cocido", 123.0, 2.74, 25.58, 0.97, ""],
+  ["Arroz glutinoso", 370.0, 6.81, 81.68, 0.55, "en crudo"],
+  ["Arroz glutinoso · cocido", 97.0, 2.02, 21.09, 0.19, ""],
+  ["Harina de arroz", 366.0, 5.95, 80.13, 1.42, ""],
+  ["Harina integral de trigo", 340.0, 13.21, 71.97, 2.5, ""],
+  ["Harina de trigo", 364.0, 10.33, 76.31, 0.98, ""],
+  ["Fideos soba", 336.0, 14.38, 74.62, 0.71, "en seco"],
+  ["Fideos soba · cocido", 99.0, 5.06, 21.44, 0.1, ""],
+  ["Pasta integral", 352.0, 13.87, 73.37, 2.93, "en seco"],
+  ["Pasta integral · cocido", 149.0, 5.99, 30.07, 1.71, ""],
+  ["Quinoa · cocido", 120.0, 4.4, 21.3, 1.92, ""],
+  ["Espelta", 338.0, 14.57, 70.19, 2.43, "en crudo"],
+  ["Espelta · cocido", 127.0, 5.5, 26.44, 0.85, ""],
+  ["Pasta", 371.0, 13.04, 74.67, 1.51, "en seco"],
+  ["Pasta · cocido", 158.0, 5.8, 30.86, 0.93, ""],
+  ["Arroz blanco largo", 365.0, 7.13, 79.95, 0.66, "en crudo"],
+  ["Arroz blanco largo · cocido", 130.0, 2.69, 28.17, 0.28, ""],
+  ["Vacuno picado 10%", 176.0, 20.0, 0.0, 10.0, "en crudo"],
+  ["Vacuno picado 10% · calor seco", 217.0, 26.11, 0.0, 11.75, ""]
+].map(([key,kcal,p,c,f,state])=>[key,{kcal,p,c,f,state}]));
+function catalogFoods(){
+  const cmp=catCollator(LANG);
+  return catRows().filter(x=>CAT_NUTRIENTS.has(x.key)).map(x=>{
+    const {state}=CAT_NUTRIENTS.get(x.key);
+    return state?{...x,name:x.name+' · '+catText(state)}:x
+  }).sort((a,b)=>cmp.compare(a.name,b.name))
+}
+function catalogPortion(item,g){
+  const {kcal,p,c,f}=CAT_NUTRIENTS.get(item.key);
+  const entry={name:item.name,base:{g:100,kcal,p,c,f}};
+  setItemGrams(entry,g);
+  return entry
+}
+function foodCatalog(){
+  const rows=catalogFoods();
+  pickSheet({rows,groups:CAT_GROUPS,prompt:'Buscar producto',alertFor:catRowsAlert,choose(item,d){
+    openDial(d,{config:[item.name,'g',1,20000,1,50,100],apply:g=>{
+      fd.items.push(catalogPortion(item,g));
+      d.close();render();
+      const last=document.querySelectorAll('#app [data-fp$=".name"]');
+      last[last.length-1]?.closest('.sub-card')?.scrollIntoView({block:'center'});
+    }})
+  }})
+}
 function catOpen(){
   pickSheet({rows:catRows(),groups:CAT_GROUPS,history:S.shop.history,alertFor:catRowsAlert,
     commit:catBuy,focus:'[data-act="shopCatalog"]',frequent:'Lo que más compras',mine:'Mis productos',prompt:'Buscar producto'})
@@ -2489,6 +2839,7 @@ function pickSheet({rows,groups,history=[],alertFor=()=>'',commit,focus,frequent
     btn(list,catText('Todos A-Z'),alphabet,'full ghost');
     const grid=document.createElement('div');grid.className='cat-grid';list.append(grid);
     groups.forEach(([icon,key],i)=>{
+      if(!rows.some(x=>x.group===i))return;
       const b=btn(grid,'',()=>show(catText(key),rows.filter(x=>x.group===i)));
       b.innerHTML='<span aria-hidden="true">'+icon+'</span>'+esc(catText(key))
     });
@@ -2500,6 +2851,7 @@ function pickSheet({rows,groups,history=[],alertFor=()=>'',commit,focus,frequent
     reset(catText(prompt));
     const found=all.filter(x=>catSearch(x.name).includes(catSearch(name)));
     if(!choose&&!all.some(x=>!cmp.compare(x.name,name)))row({name,own:true},true);
+    if(choose&&!found.length)list.textContent=catText("Sin resultados");
     batch(found)
   };
   back.textContent=LANG==='ar'?'→':'←';back.setAttribute('aria-label',catText('Categorías'));
@@ -2536,6 +2888,7 @@ function shopHtml(inner){
   <div class="card"><h2>¿Dónde sale más barato?</h2>${cmp.length?cmp.map(([s,v])=>`<div class="item"><div class="t"><b>${esc(s)}</b>${best&&best[0]===s?' 🏆':''}<br><small>${v.miss?`falta${v.miss>1?'n':''} ${v.miss} precio${v.miss>1?'s':''}`:'todos los precios puestos'}</small></div><b>${eur(v.t)}</b></div>`).join('')+(best?`<div class="sub" style="margin-top:8px">Con los precios que has anotado, <b>${esc(best[0])}</b> es la opción más barata (${eur(best[1].t)}).</div>`:'<div class="sub" style="margin-top:8px">Apunta el precio de todos los productos en un supermercado para poder compararlo con justicia.</div>'):'<div class="sub">Pon el precio de cada producto y aquí verás dónde sale más barato.</div>'}</div>
   <div class="card"><label class="swr"><span class="swt"><b>🤝 Compartir mis precios</b><small>Solo producto, tienda y precio, sin tu nombre. Ayudas a otros a ahorrar.</small></span><input type="checkbox" class="sw" role="switch" data-act-change="shshare"${sh.share?' checked':''} aria-label="Compartir mis precios"></label></div>`}
 const shopActs={
+ foodCatalog,
  shopCatalog:()=>catOpen(),
  shadd:()=>{const el=$('#shn');if(shopAdd(el.value,null,null,false,!catRows().some(x=>pKey(x.name)===pKey(catClean(el.value))))){noKeep.add('shn');render();setTimeout(()=>$('#shn')&&$('#shn').focus(),0)}},
  shdone:e=>{const i=S.shop.items.find(x=>x.id===e.dataset.id);if(i){i.done=!i.done;saveFeedback('tic');render()}},
