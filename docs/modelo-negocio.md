@@ -44,6 +44,18 @@ El cliente toma hasta ocho mensajes recientes sin el hueco de respuesta y descar
 
 **Fotos.** Medí 220 tokens de estructura con imagen vacía antes de validar, solo para aislar el texto y esquema. Una petición así no se acepta. El coste real depende de resolución y tokenización visual, no del tamaño Base64. Con 1.000 tokens visuales hipotéticos y 250 de salida, Gemini 3.5 costaría 0,000991 USD por foto. Revisar el [desglose de uso de Google](https://ai.google.dev/api/generate-content) para imagen, razonamiento, entrada en caché y salida. No sumar repetidamente los acumulados de streaming ni contar dos veces la caché.
 
+### Qué añaden 30 días de actividad
+
+Repetición local el 16/12/2026 con la misma pregunta, perfil, tres intercambios y tokenizador. Sustituí el único pesaje por 30 diarios (75 kg hoy y 0,1 kg más por día hacia atrás), 90 comidas (tres al día de 700 kcal y 40 g de proteína), 30 noches de 23:30 a 07:30 y 15 carreras de 40 minutos con esfuerzo 6 en días alternos, incluida hoy. Son datos sintéticos de prueba.
+
+| Tokens estimados | Perfil inicial | Con 30 días | Aumento |
+|---|---:|---:|---:|
+| Texto tras DATOS DEL USUARIO | 217 | 553 | +336 (+154,8 %) |
+| Instrucción completa, incluido el perfil | 864 | 1.200 | +336 (+38,9 %) |
+| Petición completa | 2.463 | 2.799 | +336 (+13,6 %) |
+
+Las filas son inclusivas. No se suman. coachContext() resume periodos y solo detalla hasta diez pesajes, siete noches y seis entrenos recientes. No envía las 90 comidas completas. A 400 tokens de salida, la estimación de Gemini 3.5 Flash-Lite pasa de 0,001739 a 0,001840 USD por petición. Es una comparación controlada, no una media de usuarios.
+
 ## Aptitud y tratamiento de datos
 
 Compatibilidad documental consultada el 16/12/2026. No se verificó calidad con una clave. Español es una expectativa multilingüe salvo prueba específica. Exigir antes del cambio una batería sintética en español y los otros idiomas, una llamada válida de cada herramienta, rechazo de argumentos inválidos, una foto ambigua y una respuesta segura ante urgencias. Los demás proveedores necesitan adaptador de esquemas, eventos, imágenes y errores.
@@ -52,6 +64,37 @@ Compatibilidad documental consultada el 16/12/2026. No se verificó calidad con 
 - **Anthropic** · [Haiku y Sonnet](https://platform.claude.com/docs/en/about-claude/models/overview) admiten herramientas, visión y varios idiomas. [Sin entrenamiento comercial por defecto](https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training). [Eliminación ordinaria de entradas y salidas de API en 30 días](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data), con excepciones por seguridad, ley y contrato. No se confirmó nivel gratuito permanente de API.
 - **OpenAI** · [Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) admite imágenes y funciones, sin nivel Free en su ficha. [Terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra) también admite imágenes y funciones. [Controles de datos](https://developers.openai.com/api/docs/guides/your-data) sin entrenamiento por defecto, registros de abuso normalmente hasta 30 días, estado de aplicación según endpoint. Usar store=false donde proceda, sin confundirlo con retención cero. No presupuestar créditos gratuitos.
 - **Mistral** · [Small 4](https://docs.mistral.ai/models/mistral-small-4-0-26-03) combina imagen y funciones. No doy por garantizado el español del Coach. El [acuerdo de tratamiento](https://legal.mistral.ai/terms/data-processing-addendum) contempla entrenamiento salvo exclusión y moderación. Confirmar por escrito las condiciones del plan antes de tratar perfiles. No pude verificar plazo exacto ni cuota gratuita estable para este modelo. [Límites](https://help.mistral.ai/en/articles/698531-why-am-i-hitting-api-rate-limits-and-how-do-i-increase-them).
+
+## ¿Se puede cambiar de proveedor sin cambiar el Coach?
+
+**Consulta oficial del 16/12/2026 para cada enlace de este apartado.** Se examina la API integrada en una app ajena. Las edades de las cuentas personales de los asistentes no resuelven la edad del usuario final de la API. Revisión documental, sin dictamen jurídico ni acceso a acuerdos privados.
+
+### Anthropic
+
+- **Menores y UE.** [Política de uso, directrices adicionales](https://www.anthropic.com/legal/aup) y [guía para organizaciones que atienden a menores](https://support.claude.com/en/articles/9307344-responsible-use-of-anthropic-s-models-guidelines-for-organizations-serving-minors). Contempla interacción directa con menores de 18. Exige cumplir la guía y la normativa. Identificar claramente la IA en la interfaz o al inicio de cada conversación. Incorporar controles de edad, filtrado, canales de aviso y seguimiento adaptados al riesgo. Edad mínima universal del usuario final de esta integración **no verificada**. [España figura entre las regiones admitidas](https://www.anthropic.com/supported-countries).
+- **Salud.** La [política de alto riesgo](https://www.anthropic.com/legal/aup) incluye diagnóstico, triaje, interpretación de síntomas para indicar tratamiento y cambios de medicación o dosis. Exige revisión efectiva previa por una persona cualificada con capacidad para corregir y habilitación cuando proceda, además de informar del uso de IA. Mantener el Coach autónomo dentro de hábitos generales. Un mensaje de descargo no sustituye esa revisión.
+- **Datos.** El [acuerdo de tratamiento, B.3](https://www.anthropic.com/legal/data-processing-addendum) no contempla categorías especiales. No dar por cubiertos el ciclo, las alergias o un resumen de salud asociado a una persona. Verificar por separado el alcance del contrato aplicable.
+
+### OpenAI
+
+- **Menores y UE.** El [acuerdo de servicios, restricciones y entidad contratante](https://openai.com/policies/services-agreement/) exige consentimiento del padre, madre o tutor para menores y contempla clientes del EEE. [España está admitida](https://help.openai.com/en/articles/5347006-openai-api-supported-countries-and-territories). La [guía de API para menores](https://developers.openai.com/api/docs/guides/safety-checks/under-18-api-guidance) pide salvaguardas por edad, filtros, avisos comprensibles, seguimiento y escalado. Indica que no se deben procesar datos personales de menores de 13 años o por debajo de la edad de consentimiento digital aplicable sin implementar antes retención cero (ZDR). ZDR no sustituye el permiso ni el cumplimiento local. Elegibilidad de este proyecto para ZDR **no verificada**.
+- **Salud.** Las [políticas de uso](https://openai.com/policies/usage-policies/) exigen participación adecuada de un profesional habilitado para consejo personalizado que requiera licencia. Prohíben fomentar dietas o ejercicio perjudiciales en menores. Revisar también las acciones de herramientas sobre objetivos de peso y alimentación.
+- **Datos.** El [acuerdo de tratamiento, apartado 5 de datos transferidos](https://openai.com/policies/data-processing-addendum/) solo prevé información sensible introducida inesperadamente por el usuario en datos no estructurados. Insertar el perfil automáticamente en cada petición es deliberado, incluso si se convierte a texto libre.
+
+### Mistral
+
+- **Menores y UE.** Los [términos comerciales, restricciones, letra c](https://legal.mistral.ai/terms/commercial-terms-of-service/) excluyen datos personales de niños por debajo de 13 años o de la edad de consentimiento digital aplicable y exigen consentimiento parental o del tutor legalmente válido para menores. El [acuerdo de tratamiento](https://legal.mistral.ai/terms/data-processing-addendum/) identifica a un encargado francés y regula transferencias fuera del EEE. No encontré una exclusión general para España. Disponibilidad de cada plan concreto en España **no verificada**.
+- **Salud y datos.** Su [política de uso, consejo profesional](https://legal.mistral.ai/terms/usage-policy/) exige cualificación adecuada incluso para orientación relacionada con la salud. No asumir que una advertencia o una revisión ocasional basta. Su [acuerdo, descripción del tratamiento](https://legal.mistral.ai/terms/data-processing-addendum/) tampoco contempla categorías especiales.
+
+### Decisión para WellMaxxing AI
+
+**Anthropic y OpenAI son los primeros candidatos para un Coach de hábitos generales.** No encontré en sus condiciones de API la prohibición general de Google para aplicaciones a las que probablemente accedan menores ni el mismo requisito territorial de servicio de pago. Esto no implica cuota gratuita ni residencia europea. Mistral también contempla a menores con condiciones, pero la amplitud de la restricción sanitaria hace más difícil encajar el Coach.
+
+**Ninguno queda validado para sustituir directamente a Google con el perfil actual.** Antes de enviar datos reales, comprobar el contrato y el tratamiento de categorías especiales, la base aplicable y las transferencias según los artículos 6, 9 y 44 y siguientes del [RGPD publicado en el BOE](https://www.boe.es/buscar/doc.php?id=DOUE-L-2016-80807). El consentimiento de usuario por sí solo no amplía el contrato. Para un piloto, usar ejemplos ficticios. Para un modo general, retirar el resumen sensible y controlar también historial, texto libre, imágenes y herramientas. Si no se puede excluir esa información, mantener desactivado su envío hasta validar cobertura contractual y salvaguardas. El acceso desde 14 años de la app no autoriza automáticamente el Coach.
+
+## Alcance de las cifras comerciales
+
+Revisión de fuentes oficiales a 16/12/2026. Los enlaces de los dos apartados siguientes respaldan las tarifas estándar de Apple, Play, Stripe y Billing, los precios publicados en USD por Hevy y MacroFactor y el tipo general de IVA español. **No verificado** para WellMaxxing AI: admisión en Small Business, comisiones efectivas por país y medio de pago, IVA aplicable a cada operación, precios finales de competidores en tiendas españolas y liquidaciones reales. La paridad de divisas, el 25 % de presupuesto y los planes son supuestos propios.
 
 ## Precio al público y techo de IA
 
