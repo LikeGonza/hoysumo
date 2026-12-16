@@ -1064,7 +1064,7 @@ V.salud=()=>{
   const m=l7.length?avg(l7.map(sleepMins)):null,v=l7.length>2?sd(l7.map(bedNorm)):null;
   const ex=S.sleep.find(x=>x.date===today());
   return`${segCuerpo()}<h1>Sueño</h1>
-  <div class="card"><h2>Sueño</h2><div class="row"><div><label>Día en que te despertaste</label><input type="date" id="sd" value="${today()}"></div></div>
+  <div class="card"><div class="row"><div><label><span aria-hidden="true">😴</span> Día en que te despertaste</label><input type="date" id="sd" value="${today()}"></div></div>
   <div class="row"><div><label>Me acosté</label><input type="time" id="sb" value="${ex?.bed||'23:30'}"></div><div><label>Me levanté</label><input type="time" id="sw" value="${ex?.wake||'07:30'}"></div></div>
   <label>Cómo dormiste</label>${(q=>`<div class="rpe rev"><div class="rpev"><b id="sqv">${q}</b><span id="sqt">${sqText(q)}</span></div><input type="range" id="sq" min="1" max="5" step="1" value="${q}" aria-label="Cómo dormiste, de 1 a 5" data-sl="sq"><div class="rpel"><small>Mal</small><small>Genial</small></div></div>`)(ex?.q>=1&&ex?.q<=5?ex.q:4)}
   <label>¿Te despertaste por la noche?</label><div class="chips" id="swk">${[[0,'No'],[1,'1-2 veces'],[2,'Varias']].map(([v,n])=>`<button class="chip${ex&&ex.wk===v?' on':''}" data-act="swk" data-v="${v}" aria-pressed="${!!(ex&&ex.wk===v)}">${n}</button>`).join('')}</div>
@@ -1075,8 +1075,8 @@ V.salud=()=>{
 V.supl=()=>{
   const sup=S.supps.map(s=>`<div class="item"><div class="t">${supEmoji(s.form)} <b>${esc(s.name)}</b> <small>${esc(supShown(s))} · ${SLOTS.find(x=>x[0]===s.slot)[1]}</small>${/^\d+([.,]\d+)?$/.test(supShown(s).trim())?'<br><small style="color:#ff9500">Falta la unidad (g, ml…). Toca ✎ para añadirla.</small>':''}</div><button class="sm ghost" data-act="supedit" data-id="${s.id}" aria-label="Editar ${esc(s.name)}">✎</button><button class="sm ghost dng" data-act="delsup" data-id="${s.id}" aria-label="Quitar ${esc(s.name)}">✕</button></div>`).join('')||'<div class="sub">Sin suplementos todavía.</div>';
   return`${segComida('supl')}<h1>Suplementos</h1>
-  <div class="card"><h2>Suplementos</h2>${sup}
-  <label>${supD.edit?'Editar suplemento':'Nuevo suplemento'}</label><input id="sn" placeholder="Nombre (ej. Creatina)">
+  <div class="card">${sup}
+  <label><span aria-hidden="true">💊</span> ${supD.edit?'Editar suplemento':'Nuevo suplemento'}</label><input id="sn" placeholder="Nombre (ej. Creatina)">
   <div class="lab">¿Qué es?</div><div class="chips">${SUP_FORMS.map(f=>`<button class="chip ${supD.form===f[0]?'on':''}" data-act="supform" data-v="${f[0]}">${f[1]} ${f[2]}</button>`).join('')}</div>
   <div class="lab">¿Cuánto tomas cada vez?</div><div class="row sup-fields"><input id="samt" inputmode="decimal" placeholder="Cantidad (ej. 3)" aria-label="Cantidad"><select id="su" data-notr aria-label="${esc(trStr('Unidad'))}">${supOptions(supD.unit)}</select></div>${supHelp()}
   <div class="lab">¿Cuándo?</div><select id="ss">${SLOTS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select>
