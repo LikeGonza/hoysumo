@@ -67,7 +67,9 @@ svg{width:100%;height:auto;display:block}.marca{width:180px;height:44px;max-widt
 .sbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:8px 0}.sbar i{display:block;height:100%;background:var(--ac);border-radius:4px}.sbar.hi i{background:#d70015}
 .bar{height:8px;background:var(--card2);border-radius:4px;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:var(--ok);border-radius:4px}
 .ig{display:grid;grid-template-columns:1.1fr 1.1fr 1fr 1fr 1fr;gap:6px}.ig input{padding:9px 6px;text-align:center}.ig label{text-align:center;margin-left:0}
-.card .card.sub-card{background:var(--card2);padding:10px}.card .card.sub-card input{background:var(--card)}
+.card .card.sub-card{background:var(--card2);padding:10px}.card .card.sub-card :is(input,textarea){background:var(--card)}
+[data-meal-name]{display:block;field-sizing:content;min-height:4em;resize:vertical}
+[data-act="mealRemove"]{display:block;margin-inline-start:auto;min-width:44px;min-height:44px}
 .tb{width:100%;border-collapse:collapse;font-size:14px}.tb th{color:var(--mut);font-weight:500;text-align:right;padding-bottom:6px}.tb td{padding:8px 0;border-bottom:.5px solid var(--line);text-align:right}.tb td:first-child,.tb th:first-child{text-align:left}.tb tr:last-child td{border:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chip{padding:11px 14px;font-size:14px;border-radius:22px;min-height:44px}
 .ph{width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-top:12px}.th{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none}
@@ -1118,12 +1120,12 @@ function openDial(target){
   };
   field.oninput=()=>field.setCustomValidity('')
 }
-function measurePicker(id,label,min,max,start,unit,{optional=id!=='wk',manual=true}={}){
+function measurePicker(id,label,min,max,start,unit,{optional=id!=='wk',manual=true,increment}={}){
   start=num(start);
   const value=optional||start==null?'':id==='wk'?wShow(start):start;
   // A neutral scroll position is not a recorded measurement.
   const center=start??({wk:70,ww:80,wb:20}[id]);
-  return `<div class="measure" data-initial="${start??''}">
+  return `<div class="measure" data-increment="${increment??''}" data-initial="${start??''}">
     ${optional?`<label class="swr"><span>${label}</span><input type="checkbox" class="sw" role="switch"></label>`:`<div class="lab">${label}</div>`}
     <div class="m-body" ${optional?'hidden':''}>
       <div class="m-actions"><button type="button" class="ghost sm" data-step="-1">−</button>
@@ -1133,14 +1135,15 @@ function measurePicker(id,label,min,max,start,unit,{optional=id!=='wk',manual=tr
       <div class="m-auto">${obRuler(id,min,max,center,unit)}</div>
     </div></div>`
 }
-function mountMeasures(root=$('#app'),step=.1){
+function mountMeasures(root=$('#app'),defaultStep=.1){
   root.querySelectorAll('.measure').forEach(box=>{
     const input=box.querySelector('[inputmode]'),check=box.querySelector('.sw'),body=box.querySelector('.m-body');
     const r=box.querySelector('.ruler'),auto=r.closest('.m-auto'),write=box.querySelector('.m-write');
     const min=+r.dataset.min,max=+r.dataset.max,seed=Math.min(max,Math.max(min,+r.dataset.val));
     const steps=box.querySelectorAll('[data-step]'),display=box.querySelector('.rval b');
+    const step=Number(box.dataset.increment)||defaultStep;
     const digits=step===.01?2:step===1?0:1;
-    const lower=input.id.startsWith('est')?step:min;
+    const lower=box.dataset.increment?step:min;
     const clamp=n=>Math.min(max,Math.max(lower,+n.toFixed(digits)));
     r.querySelector('.rt').style.width=(Math.round((max-min)*8/step)+1)+'px';
     const label=input.getAttribute('aria-label');
@@ -1576,8 +1579,12 @@ function validMeal(data){
 }
 const mealDraft=()=>({text:'',busy:false,error:'',items:[],size:1,sauce:false});
 let estimate=mealDraft();
+const mealStep=unit=>unit==='unit' ? .5 : .1;
+const mealDecimal=n=>String(n??'').replace('.',DECS());
 function scaledMeal(it,size,sauce){
-  const qty=Math.min(it.unit==='unit'?125:6250,Math.max(.1,round1(it.amount*size))),factor=qty/it.qty;
+  const step=mealStep(it.unit),raw=it.amount*size;
+  const qty=Math.min(it.unit==='unit'?125:6250,Math.max(step,it.unit==='unit'?Math.round(raw*2)/2:round1(raw)));
+  const factor=qty/it.qty;
   const energy=factor*(sauce?1.15:1);
   return {name:it.name,unit:it.unit,qty,kcal:r0(it.kcal*energy),p:round1(it.p*factor),
     c:round1(it.c*factor),f:round1(it.f*factor+(sauce?it.kcal*factor*.15/9:0)),
@@ -1586,7 +1593,7 @@ function scaledMeal(it,size,sauce){
 const mealUnit=u=>u==='unit'?trStr('unidades'):u==='ml'?'ml':'g';
 function mealNumbers(it){
   const x=scaledMeal(it,estimate.size,estimate.sauce);
-  return `${x.qty} ${mealUnit(x.unit)} · ${x.kcal} kcal${x.min!=null?' ('+x.min+'–'+x.max+' kcal)':''} · ${trStr('Proteína')} ${x.p} g · ${trStr('Carbohidratos')} ${x.c} g · ${trStr('Grasa')} ${x.f} g`
+  return `${mealDecimal(x.qty)} ${mealUnit(x.unit)} · ${x.kcal} kcal${x.min!=null?' ('+x.min+'–'+x.max+' kcal)':''} · ${trStr('Proteína')} ${mealDecimal(x.p)} g · ${trStr('Carbohidratos')} ${mealDecimal(x.c)} g · ${trStr('Grasa')} ${mealDecimal(x.f)} g`
 }
 function mealPreview(){
   const m=estimate;
@@ -1599,12 +1606,14 @@ function mealPreview(){
   return form+`<h3>Estimado · puede variar</h3><div class="lab">Tamaño</div>
     <div class="seg">${[[.75,'Pequeña'],[1,'Normal'],[1.25,'Grande']].map(([v,n])=>`<button data-act="mealSize" data-v="${v}" class="${v===m.size?'on':''}" aria-pressed="${v===m.size}">${n}</button>`).join('')}</div>
     <label class="swr"><span>Con mucha salsa o aceite</span><input id="mealSauce" type="checkbox" class="sw" ${m.sauce?'checked':''}></label>
-    ${m.items.map((it,i)=>`<div class="card sub-card"><div class="row"><input aria-label="${esc(trStr('Nombre'))}" data-meal-name="${i}" maxlength="80" value="${esc(it.name)}"><button data-act="mealRemove" data-i="${i}" class="sm ghost">✕</button></div>
+    ${m.items.map((it,i)=>`<div class="card sub-card"><textarea rows="2" dir="auto" aria-label="${esc(trStr('Nombre'))}" data-meal-name="${i}" maxlength="80">${esc(it.name)}</textarea>
       <div data-meal-alert>${algB(it.name)}</div>
-      ${measurePicker('est'+i,'Cantidad',0,it.unit==='unit'?125:6250,scaledMeal(it,m.size,false).qty,mealUnit(it.unit),{optional:false,manual:false})}
-      <b data-meal-result="${i}" data-notr>${esc(mealNumbers(it))}</b></div>`).join('')}
+      ${measurePicker('est'+i,'Cantidad',0,it.unit==='unit'?125:6250,scaledMeal(it,m.size,false).qty,mealUnit(it.unit),{optional:false,manual:false,increment:mealStep(it.unit)})}
+      <b data-meal-result="${i}" data-notr>${esc(mealNumbers(it))}</b>
+      <button data-act="mealRemove" data-i="${i}" class="ghost" aria-label="${esc(trStr('Quitar')+' '+it.name)}">✕</button></div>`).join('')}
     <button class="full pri" data-act="mealAdd">Añadir a Esta comida</button>`
 }
+const mealUnrecognized='No se reconoció ninguna comida. Prueba con el nombre del plato y la cantidad.';
 const mealEnabled=()=>S.ai.cp==='srv'&&aiReady('c');
 async function requestMeal(text,send=srvAi,ready=mealEnabled(),online=navigator.onLine){
   if(!online)return {error:'Sin conexión'};
@@ -1613,7 +1622,9 @@ async function requestMeal(text,send=srvAi,ready=mealEnabled(),online=navigator.
   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),60000);
   try{
     const response=await send('meal',Array.from(text.trim()).slice(0,300).join(''),ctl.signal);
-    const items=validMeal(await response.json());
+    const payload=await response.json();
+    if(Array.isArray(payload?.items)&&!payload.items.length)return {error:mealUnrecognized};
+    const items=validMeal(payload);
     if(items.length)return {items:items.map(x=>({...x,amount:x.qty}))};
   }catch(e){if(e?.mealMessage)return {error:e.mealMessage}}
   finally{clearTimeout(timer)}
@@ -1647,7 +1658,9 @@ document.addEventListener('input',e=>{
   }
   if(t.id==='mealSauce'){estimate.sauce=t.checked;refreshMeal()}
   if(t.dataset.mealName!=null){
+    t.value=t.value.replace(/[\r\n]+/g,' ');
     estimate.items[+t.dataset.mealName].name=t.value;
+    t.closest('.sub-card').querySelector('[data-act="mealRemove"]').setAttribute('aria-label',trStr('Quitar')+' '+t.value);
     t.closest('.sub-card').querySelector('[data-meal-alert]').innerHTML=algB(t.value)
   }
   if(/^est\d+$/.test(t.id)){
@@ -1713,12 +1726,12 @@ V.comida0=()=>{
   if(fMode==='manual')area=`<button class="full" data-act="fadd">+ Añadir alimento a mano</button>`;
   const rec=recents.length?`<div class="lab">Frecuentes</div><div class="chips">${recents.map((r,i)=>`<button class="chip" data-act="recent" data-i="${i}">${esc(r.name)}</button>`).join('')}</div>`:'';
   const editor=fd.items.map((it,i)=>`<div class="card sub-card"><div class="row"><input data-fp="items.${i}.name" value="${esc(it.name)}"><button class="sm ghost dng" data-act="fdel" data-i="${i}" style="flex:none">✕</button></div><div data-food-alert>${algB(it.name,it.n100?.alg||it.alg)}</div>
-    ${it.qty?`<small>${esc(it.qty)} ${mealUnit(it.unit)}</small>`:''}<div class="ig">${[['g','g'],['kcal','kcal'],['p','Prot'],['c','Carb'],['f','Grasa']].filter(([k])=>k!=='g'||!it.qty).map(([k,l])=>`<div><label>${l}</label><input inputmode="decimal" data-fp="items.${i}.${k}" ${k==='g'?'data-sc="1"':''} value="${esc(it[k])}"></div>`).join('')}</div>${assessHtml(it,i)}</div>`).join('');
+    ${it.qty?`<small>${esc(mealDecimal(it.qty))} ${mealUnit(it.unit)}</small>`:''}<div class="ig">${[['g','g'],['kcal','kcal'],['p','Prot'],['c','Carb'],['f','Grasa']].filter(([k])=>k!=='g'||!it.qty).map(([k,l])=>`<div><label>${l}</label><input inputmode="decimal" data-fp="items.${i}.${k}" ${k==='g'?'data-sc="1"':''} value="${esc(mealDecimal(it[k]))}"></div>`).join('')}</div>${assessHtml(it,i)}</div>`).join('');
   const draft_=fd.items.length?`<div class="card"><h2>Esta comida</h2><select data-fp="meal">${MEALS.map(([k,n])=>`<option value="${k}" ${fd.meal===k?'selected':''}>${n}</option>`).join('')}</select><div style="margin-top:8px">${editor}</div>
     <div class="stats"><div class="stat"><b>${r0(dt.kcal)}</b><small>kcal</small></div><div class="stat"><b>${r0(dt.p)}</b><small>prot g</small></div><div class="stat"><b>${r0(dt.c)} / ${r0(dt.f)}</b><small>carb / grasa</small></div></div>
     <button class="pri full" data-act="fsave">Guardar comida</button><button class="full dng" data-act="fclear">Descartar</button></div>`:'';
   const meals=dayFood(foodDate).sort((a,b)=>a.time<b.time?-1:1);
-  const log=meals.length?meals.map(m=>{const t=tot(m.items);return`<div class="item">${m.photo?`<img class="th" src="${m.photo}">`:''}<div class="t"><b>${MEALS.find(x=>x[0]===m.meal)?.[1]||m.meal}</b> <small>${m.time}${m.src==='ia'?' · IA':''}</small>${[...new Set(m.items.flatMap(i=>alergHit(i.name,i.alg)))].map(algK).join('')}<br><small>${m.items.map(i=>esc(i.name)+(i.g?` ${round1(i.g)} g`:i.qty?` ${esc(i.qty)} ${mealUnit(i.unit)}`:'')).join(', ')}</small></div><div style="text-align:right"><b>${r0(t.kcal)}</b><br><small>kcal</small></div><button class="sm ghost" data-act="fdelm" data-id="${m.id}">✕</button></div>`}).join(''):'<div class="sub">Nada registrado este día.</div>';
+  const log=meals.length?meals.map(m=>{const t=tot(m.items);return`<div class="item">${m.photo?`<img class="th" src="${m.photo}">`:''}<div class="t"><b>${MEALS.find(x=>x[0]===m.meal)?.[1]||m.meal}</b> <small>${m.time}${m.src==='ia'?' · IA':''}</small>${[...new Set(m.items.flatMap(i=>alergHit(i.name,i.alg)))].map(algK).join('')}<br><small>${m.items.map(i=>esc(i.name)+(i.g?` ${mealDecimal(round1(i.g))} g`:i.qty?` ${esc(mealDecimal(i.qty))} ${mealUnit(i.unit)}`:'')).join(', ')}</small></div><div style="text-align:right"><b>${r0(t.kcal)}</b><br><small>kcal</small></div><button class="sm ghost" data-act="fdelm" data-id="${m.id}">✕</button></div>`}).join(''):'<div class="sub">Nada registrado este día.</div>';
   return`<h1>Comida​</h1>
   ${dayNav()}
   <div class="card"><div class="row" style="align-items:flex-end"><div><b style="font-size:30px">${r0(T.kcal)}</b> <small style="color:var(--mut)">/ ${G.kcal} kcal</small></div><div style="text-align:right;font-size:14px;color:${left<0?'var(--bad)':'var(--mut)'}">${left>=0?r0(left)+' restantes':r0(-left)+' de más'}</div></div>
@@ -1798,7 +1811,8 @@ async function srvAi(kind,req,signal){
   const r=await fetch(CLOUD.url+'/functions/v1/coach-ai',{method:'POST',signal,redirect:'error',headers:{apikey:CLOUD.key,Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify({kind,req})});
   if(!r.ok){let e='';try{e=(await r.json()).error||''}catch(_){}
     const m={limite_usuario:'Has llegado al límite de hoy. Mañana tendrás más 🙌',limite_global:'El Coach está muy solicitado ahora mismo. Prueba más tarde.',no_disponible:'El Coach no está disponible ahora mismo. Prueba más tarde.',auth:'Vuelve a iniciar sesión en Ajustes para usar el Coach.'}[e];
-    if(kind==='meal'&&m)throw Object.assign(new Error(m),{mealMessage:m});
+    const mealMessage=r.status===422&&e==='estimacion'?mealUnrecognized:m;
+    if(kind==='meal'&&mealMessage)throw Object.assign(new Error(mealMessage),{mealMessage});
     throw new Error(trStr(m||('El Coach no pudo responder (HTTP '+r.status+').')))}
   return r}
 
