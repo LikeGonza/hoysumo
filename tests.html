@@ -549,11 +549,34 @@ t('análisis: constancia, duración y recomendaciones con datos',E(`(()=>{try{co
   try{
    S=norm({});tab='comida';fTab='registro';fd=newFD();render();foodCatalog();
    const d=$('dialog.catalog[open]');d.querySelector('.cat-grid button').click();d.querySelector('.cat-item').click();
+   const portion=$('dialog.portion[open]');if(!portion||fd.items.length)return false;
+   portion.querySelector('footer button').click();
    const dial=$('dialog.dial[open]');if(!dial||fd.items.length)return false;
+   const start=num(dial.querySelector('#dialNumber').value);
    dial.querySelector('[data-step="1"]').click();dial.querySelector('.apply').click();
-   if(fd.items[0].g!==101||S.food.length)return false;
-   A.fsave();return S.food[0].items[0].g===101
+   if(fd.items[0].g!==start+1||S.food.length)return false;
+   A.fsave();return S.food[0].items[0].g===start+1
   }finally{document.querySelectorAll('dialog.catalog,dialog.dial').forEach(d=>d.remove());S=old;tab=back;fd=prev;fTab=ft;render()}
+ })()`));
+ t('Porciones: referencias completas, medidas crecientes y alternativa sin fuente', E(`(()=>{
+  const items=catalogFoods();
+  return PORTIONS.size===302&&items.filter(i=>PORTIONS.has(i.key)).length===302&&
+    [...PORTIONS].every(([key,[unit,n,g]])=>{const [a,b,c]=portionSizes(key);return a.g>0&&a.g<b.g&&b.g===g&&g<c.g&&a.n===n/2&&c.n===Math.round(n*1500)/1000})&&
+    !portionSizes('Cordero picado').length&&portionSizes('Manzana').map(s=>s.g).join(',')==='91,182,273'
+ })()`));
+ t('Porciones: la leche usa gramos USDA, no el volumen para los nutrientes', E(`(()=>{
+  const milk=catalogFoods().find(x=>x.key==='Leche entera'),size=portionSizes(milk.key)[1],it=catalogPortion(milk,size.g);
+  return size.ml===237&&it.g===244&&it.kcal===round1(it.base.kcal*2.44)
+ })()`));
+ t('Porciones: tocar Normal añade una sola vez al borrador', E(`(()=>{
+  const old=S,back=tab,prev=fd,ft=fTab;
+  try{
+   S=norm({});tab='comida';fTab='registro';fd=newFD();render();foodCatalog();
+   const d=$('dialog.catalog[open]'),q=d.querySelector('input');q.value='Kiwi';q.dispatchEvent(new Event('input'));d.querySelector('.cat-item').click();
+   const b=$('dialog.portion[open] .portion-choice[autofocus]');
+   if(!b||fd.items.length||!b.getAttribute('aria-label').includes('69'))return false;
+   b.click();return fd.items.length===1&&fd.items[0].g===69&&!S.food.length&&!$('dialog.portion[open]')&&!$('dialog.catalog[open]')
+  }finally{document.querySelectorAll('dialog.catalog,dialog.portion,dialog.dial').forEach(d=>d.remove());S=old;tab=back;fd=prev;fTab=ft;render()}
  })()`));
  t('Fuerza: catálogo, orden local y 29 guías',E(`(()=>{const rows=liftRows('gym'),cmp=catCollator('es'),names=rows.map(x=>x.name).sort(cmp.compare);return rows.length>=120&&rows.filter(x=>x.animation).length===29&&names.every((n,i)=>!i||cmp.compare(names[i-1],n)<=0)&&liftRows('calis').length<rows.length})()`));
  t('Fuerza: selección múltiple, propio y series independientes',E(`(()=>{const old=S;try{S=norm({});const d=newDraft();d.sport='gym';insertLifts(d,false,0,[liftRows('gym')[0],{name:'Mi ejercicio'}]);d.exercises[0].sets[0].reps=5;return d.exercises.length===2&&d.exercises[1].sets.length===3&&+d.exercises[1].sets[0].reps===10&&norm(S).exerciseBook[0].name==='Mi ejercicio'&&liftHistory('gym',[])[0].own}finally{S=old}})()`));
