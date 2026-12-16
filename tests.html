@@ -463,6 +463,42 @@ t('análisis: constancia, duración y recomendaciones con datos',E(`(()=>{try{co
  t('alergias: se guardan solo las válidas y el plan nunca incluye lo que no puedes comer',E(`(()=>{S=norm({allergies:['gluten','lacteos','xx','gluten']});if(S.allergies.join()!=='gluten,lacteos')return false;S=norm({allergies:['gluten','lacteos','huevo','pescado','frutos_secos']});const all=[...RECIPES.b,...RECIPES.m,...RECIPES.s];for(let sd=1;sd<=40;sd++){S.plan={at:today(),seed:sd};for(const d of planDays())for(const m of d.meals){const r=all.find(x=>x[0]===m.n);if(!r||(r[4]||[]).some(a=>S.allergies.includes(a)))return false}}return true})()`));
  t('alergias: el cuestionario las pregunta tras la dieta y Ajustes las deja editar',E(`(()=>{ob={step:0,redo:false,needAcct:false,d:{goal:'lose',allergies:[]}};const q=OBSEQ();if(!(q.indexOf('allergy')>q.indexOf('diet')&&q.indexOf('allergy')<q.indexOf('barrier')))return false;S=norm({});S.profile={done:true,height:170,weight:70};A.tgalg({dataset:{id:'soja'}});A.tgalg({dataset:{id:'soja'}});A.tgalg({dataset:{id:'huevo'}});return S.allergies.join()==='huevo'&&profileCard().includes('Mis alergias')&&alergTxt().includes('Huevo')})()`));
  t('recetas: todas tienen pesos, pasos y tiempo, y el peso sigue a la ración',E(`(()=>{S=norm({});const all=[...RECIPES.b,...RECIPES.m,...RECIPES.s];for(const r of all){const d=RDET[r[0]];if(!d||d.w.length!==r[3].length||!d.s.length||!(d.t>0)||d.s.some(k=>!RST[k]))return false}const m={n:'Avena con leche y plátano',ing:['Avena','Leche','Plátanos']};const a=rcpHtml(m,1),b=rcpHtml(m,1.2);return a.includes('50 g')&&a.includes('250 ml')&&b.includes('60 g')&&b.includes('300 ml')&&a.includes('Preparación')&&rcpHtml({n:'xx',ing:[]},1)===''})()`));
+ t('Catálogo: orden local, ñ, umlaut, noruego, cirílico, árabe y pinyin',E(`(()=>{
+  return [['es','n','ñ','o'],['de','ä','b'],['no','z','æ','ø','å'],['ru','а','б'],['ar','ب','ت'],['zh','八','米','三']].every(([lang,...letters])=>{
+   const cmp=catCollator(lang);return letters.every((x,i)=>!i||cmp.compare(letters[i-1],x)<0)
+  })&&CAT_GROUPS.length===13&&catRows().length>=300
+ })()`));
+ t('Catálogo: varios, cantidades, precios, productos propios e historial tras restaurar',E(`(()=>{
+  const old=S;
+  try{
+   S=norm({});shopAdd('Leche','123',{kcal:60});const item=S.shop.items[0];setPrice(item,2);
+   if(!catBuy([{name:'Leche'},{name:'Mi jabón',own:true}]))return false;
+   S=norm(JSON.parse(JSON.stringify(S)));const sh=S.shop;
+   return sh.items.length===2&&sh.items[0].qty===2&&sh.items[0].code==='123'&&priceOf(sh.items[0],sh.store)===2&&
+    sh.history[0].own&&sh.history[0].name==='Mi jabón'&&sh.history[1].count===2
+  }finally{S=old}
+ })()`));
+ t('Catálogo: limpia historial, elimina duplicados y limita longitudes',E(`(()=>{
+  const h=norm({shop:{history:[null,{name:'<Pan>',count:-1,own:1},{name:'pan'},{name:'x'.repeat(130)}]}}).shop.history;
+  return h.length===2&&h[0].name==='Pan'&&h[0].count===1&&!h[0].own&&h[1].name.length===80
+ })()`));
+ t('Catálogo: alérgenos propios y del perfil, también por clave original',E(`(()=>{
+  const old=S;
+  try{S=norm({allergies:['lacteos'],extraAllergies:['kiwi']});
+   return catRowsAlert({name:'Kiwi'}).includes('⚠')&&catRowsAlert({name:'牛奶',key:'Leche entera'}).includes('⚠')&&!catRowsAlert({name:'Manzana'})
+  }finally{S=old}
+ })()`));
+ t('Catálogo: selección en varias categorías y cancelar no guarda',E(`(()=>{
+  const old=S;let d;
+  try{
+   S=norm({});catOpen();d=$('dialog.catalog[open]');
+   if(document.activeElement.tagName==='INPUT'||d.querySelector('h3'))return false;
+   for(const i of [0,1]){
+    d.querySelectorAll('.cat-grid button')[i].click();d.querySelector('.cat-item').click();d.querySelector('.cat-back').click()
+   }
+   return d.querySelector('.cat-apply').textContent==='Añadir (2)'&&!S.shop.items.length
+  }finally{d?.close();d?.remove();S=old}
+ })()`));
  t('Plan y compra: una sola pestaña con el menú y la lista de la compra',E(`(()=>{S=norm({});tab='comida';const s=segComida('plan');const n=s.split('<button').length-1;fTab='compra';const h=V.comida();fTab='plan';const h2=V.comida();fTab='registro';tab='hoy';return n===3&&!s.includes('data-v="compra"')&&h.includes('id="grp-compra"')&&h.includes('Plan de comidas')&&h2.includes('id="grp-compra"')&&/aria-pressed="true" class="on" data-act="ftab" data-v="plan"/.test(segComida('plan'))})()`));
  t('precios de la comunidad: compartir es opcional, se guarda bien y "Usar" respeta la tienda',E(`(()=>{S=norm({shop:{share:'yes'}});if(S.shop.share!==false)return false;S=norm({shop:{share:true,stores:['Mercadona','Lidl'],items:[{id:'a',name:'Leche'}]}});if(S.shop.share!==true)return false;opRes.a=[{p:1.234,st:'mercadona',txt:'x'},{p:0.99,st:'Aldi',txt:'y'}];A.shuse({dataset:{id:'a',k:'0'}});A.shuse({dataset:{id:'a',k:'1'}});const x=S.shop.prices['leche'];const h=shopHtml(true);return x.Mercadona.p===1.23&&x.Aldi.p===0.99&&S.shop.stores.includes('Aldi')&&S.shop.stores.length===3&&h.includes('data-act-change="shshare" checked')&&h.includes('data-act="shop" data-id="a"')})()`));
  t('copia manipulada: fechas inexistentes, kcal negativas y sueño de 24 h se descartan o acotan',E(`(()=>{const d=norm({weights:[{id:'a',date:'2026-02-31',kg:70},{id:'b',date:'2026-03-01',kg:70},{id:'c',date:'2026-03-02',kg:1e9}],sleep:[{id:'s',date:'2026-03-01',bed:'23:00',wake:'23:00'}],food:[{id:'f',date:'2026-03-01',items:[{name:'x',g:-5,kcal:-5000,p:-1,c:1e9,f:2}]}]});const it=d.food[0].items[0];return d.weights.length===1&&d.weights[0].date==='2026-03-01'&&d.sleep.length===0&&it.kcal===0&&it.g===0&&it.p===0&&it.c===3000&&it.f===2})()`));
