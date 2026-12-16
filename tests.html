@@ -455,6 +455,25 @@ return a&&b&&c&&d&&e&&f&&g&&h&&log.filter(x=>x==='stop').length>=3})()`));
     return seen.join()==='ok,aviso'&&V.datos().includes('toghaptics')
   }finally{if(desc)Object.defineProperty(navigator,'vibrate',desc);else delete navigator.vibrate;visualFeedback=draw;window.matchMedia=mm;S.haptics=old;lastTick=flag}
  })()`));
+ // Web pública: solo recursos locales, sin ejecutar el contenido de las páginas.
+ if(location.protocol!=='file:'){
+   const readWeb=async path=>{
+     const r=await fetch('web/'+path,{cache:'no-store'});
+     if(!r.ok)throw Error(path);
+     return new DOMParser().parseFromString(await r.text(),path.endsWith('.xml')?'application/xml':'text/html')
+   };
+   try{
+     const map=await readWeb('sitemap.xml');
+     const urls=Array.from(map.querySelectorAll('loc'),x=>x.textContent);
+     for(const [dir,terms,privacy,contact] of [['','terminos.html','privacidad.html','contacto'],['en/','terms.html','privacy.html','contact']]){
+       const pages=await Promise.all(['index.html',terms,privacy].map(name=>readWeb(dir+name)));
+       const legal=pages.slice(1);
+       t('Web '+(dir||'es')+': términos enlazados y en el mapa',pages.every(d=>d.querySelector('footer a[href="'+terms+'"]'))&&legal.every(d=>urls.includes(d.querySelector('link[rel=canonical]').href))&&pages[1].querySelector('h1').textContent===(dir?'Terms of use':'Términos de uso'));
+       t('Web '+(dir||'es')+': límites del Coach y privacidad',legal[0].body.textContent.includes(dir?'not a doctor':'no es médico')&&['world.openfoodfacts.org','prices.openfoodfacts.org','GitHub Pages','Supabase','Google (Gemini)','AEPD',dir?'Legal basis':'Base jurídica',dir?'Retention':'Conservación'].every(x=>legal[1].body.textContent.includes(x)));
+       t('Web '+(dir||'es')+': datos de contacto compartidos',pages.every(d=>d.querySelector('script[src$="contacto.js"]')&&d.querySelector('footer [data-contacto]'))&&legal.every(d=>d.querySelector('main > [data-contacto]')&&d.querySelector('#'+contact+' [data-contacto]')));
+     }
+   }catch(e){t('Carga de las páginas legales: '+e.message,false)}
+ }
  // hm
  t('hm: 419,6 min = 7h 00m',E(`hm(419.6)`)==='7h 00m');
  out.textContent=L.join('\n')+`\n\n${ok} correctos · ${bad} fallos`;out.style.color=bad?'#c00':'#080'};
