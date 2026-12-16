@@ -624,6 +624,8 @@ const setUni=(k,v)=>{const u=UNI();u[k]=v;try{localStorage.setItem('hoysumo_unit
 const wShow=kg=>uW()==='lb'?Math.round(kg*KG2LB*10)/10:Math.round(kg*10)/10;
 const wD=d=>Math.round(d*(uW()==='lb'?KG2LB:1)*10)/10;
 const wIn=v=>{v=num(v);return v==null?null:uW()==='lb'?Math.round(v/KG2LB*10)/10:v};
+// Tras validar con wIn, conserva las décimas de libra al guardar en kg.
+const weightForSave=(value,kg)=>uW()==='lb'?Math.min(400,Math.max(20,num(value)/KG2LB)):kg;
 const hTxt=cm=>{if(uH()==='ft'){const i=Math.round(cm/2.54);return Math.floor(i/12)+'′'+(i%12)+'″'}return cm+' cm'};
 const unitSeg=k=>{const o=k==='w'?['kg','lb']:['cm','ft'],c=k==='w'?uW():uH();return`<div class="seg segu" data-notr role="group">${o.map(u=>`<button class="${c===u?'on':''}" aria-pressed="${c===u}" data-act="uni" data-k="${k}" data-v="${u}">${u}</button>`).join('')}</div>`};
 const ageTxt=p=>{const a=new Date().getFullYear()-(+p.birthYear);return isFinite(a)&&a>=5&&a<=120?a+' años':''};
@@ -905,7 +907,7 @@ function newDraft(){return{sport:mySports()[0]||'gym',type:'gym',dist:'',hr:'',d
 const V={};
 V.hoy=()=>{
   const t=today(),log=S.suppLog[t]||{},ck=S.checkins.find(c=>c.date===t)||{};
-  const w=S.weights.find(x=>x.date===t),sl=S.sleep.find(x=>x.date===t),wk=S.workouts.filter(x=>x.date===t);
+  const w=S.weights.find(x=>x.date===t)||sortD(S.weights).at(-1),sl=S.sleep.find(x=>x.date===t),wk=S.workouts.filter(x=>x.date===t);
   const supHtml=S.supps.length?SLOTS.map(([k,n])=>{const l=S.supps.filter(s=>s.slot===k);if(!l.length)return'';
     return`<div class="slot ${k===curSlot()?'now':''}">${n}${k===curSlot()?' · ahora':''}</div>`+l.map(s=>`<div class="chk ${log[s.id]?'done':''}" data-act="tog" data-id="${s.id}" role="checkbox" tabindex="0" aria-checked="${!!log[s.id]}"><div class="box">${log[s.id]?'✓':''}</div><div class="t nm" style="flex:1">${supEmoji(s.form)} ${esc(s.name)}<small style="color:var(--mut)"> ${esc(supShown(s))}</small></div></div>`).join('')}).join('')
     :'<div class="sub">Aún no has añadido suplementos. Añádelos en la pestaña Suplementos.</div>';
@@ -914,8 +916,10 @@ V.hoy=()=>{
   <div class="card"><h2>Suplementos</h2>${supHtml}</div>
   ${foodCard()}
   ${S.showWater?waterCard():''}${S.cycle.on?cycleCard():''}
-  <div class="card"><h2>Peso de hoy</h2><div class="row"><input id="qw" inputmode="decimal" placeholder="${uW()}" aria-label="Peso de hoy en ${uW()}" value="${w?wShow(w.kg):''}"><button class="pri" data-act="qweight" style="flex:none">Guardar</button></div></div>
-  <div class="card"><h2>¿Cómo estás hoy?</h2><div class="lab">Energía</div>${sc('energy')}<div class="lab">Ánimo</div>${sc('mood')}<div class="lab">Estrés (5 = mucho)</div>${sc('stress')}<div class="lab">Dolor/fatiga muscular (5 = mucho)</div>${sc('soreness')}</div>
+  <div class="card"><h2>Peso de hoy</h2>
+  ${measurePicker('qw',`Peso (${uW()})`,20,400,w?.kg||num(S.profile?.weight),uW(),{optional:false})}
+  <button class="full pri" data-act="qweight">Guardar</button></div>
+  <div class="card"><h2>¿Cómo estás hoy?</h2><div class="lab">Energía (5 = mucha)</div>${sc('energy')}<div class="lab">Ánimo (5 = muy bien)</div>${sc('mood')}<div class="lab">Estrés (5 = mucho)</div>${sc('stress')}<div class="lab">Dolor/fatiga muscular (5 = mucho)</div>${sc('soreness')}</div>
   <div class="card"><h2>Sueño y entreno</h2>
    <div class="item"><div class="t">${sl?`Anoche: <b>${hm(sleepMins(sl))}</b> <small>(${sl.bed} → ${sl.wake})</small>`:'<small>Sin registro de sueño hoy.</small>'}</div><button class="sm" data-act="go" data-t="salud">${sl?'Editar':'Registrar'}</button></div>
    <div class="item"><div class="t">${wk.length?wk.map(x=>`<b>${esc(x.name||x.type)}</b>`).join(', ')+' hecho ✓':'<small>Sin entreno hoy.</small>'}</div><button class="sm" data-act="go" data-t="entreno">Registrar</button></div></div>
@@ -1244,9 +1248,9 @@ function openDial(target,options={}){
 }
 function measurePicker(id,label,min,max,start,unit,{optional=id!=='wk',manual=true,increment}={}){
   start=num(start);
-  const value=optional||start==null?'':id==='wk'?wShow(start):start;
+  const value=optional||start==null?'':(id==='wk'||id==='qw')?wShow(start):start;
   // A neutral scroll position is not a recorded measurement.
-  const center=start??({wk:70,ww:80,wb:20}[id]);
+  const center=start??({wk:70,qw:70,ww:80,wb:20}[id]);
   return `<div class="measure" data-increment="${increment??''}" data-initial="${start??''}">
     ${optional?`<label class="swr"><span>${label}</span><input type="checkbox" class="sw" role="switch"></label>`:`<div class="lab">${label}</div>`}
     <div class="m-body" ${optional?'hidden':''}>
@@ -1254,7 +1258,7 @@ function measurePicker(id,label,min,max,start,unit,{optional=id!=='wk',manual=tr
       <button type="button" class="m-write" ${manual?'':'hidden'}>Escribir</button>
       <button type="button" class="ghost sm" data-step="1">+</button></div>
       <input id="${id}" hidden inputmode="decimal" aria-label="${esc(trStr(label))}" value="${value}">
-      <div class="m-auto">${obRuler(id,min,max,center,unit)}</div>
+      <div class="m-auto">${obRuler(id==='qw'?'wk':id,min,max,center,unit)}</div>
     </div></div>`
 }
 function mountMeasures(root=$('#app'),defaultStep=.1){
@@ -3313,7 +3317,7 @@ const A={
  go:e=>{tab=e.dataset.t;render();if(tab!=='coach')window.scrollTo(0,0)},
  tog:e=>{const t=today();S.suppLog[t]=S.suppLog[t]||{};S.suppLog[t][e.dataset.id]=!S.suppLog[t][e.dataset.id];saveFeedback('tic');render()},
  ci:e=>{const t=today();let c=S.checkins.find(x=>x.date===t);if(!c){c={id:uid(),date:t};S.checkins.push(c)}c[e.dataset.k]=+e.dataset.v;save();render()},
- qweight:()=>{const k=wIn(val('qw'));if(!k||k<20||k>400)return invalidEntry(`Escribe un peso en ${uW()} (ej. 72,5)`);upsert(S.weights,{id:uid(),date:today(),kg:k});saveFeedback();felicita('Peso guardado ✓');render()},
+ qweight:()=>{const k=wIn(val('qw'));if(!k||k<20||k>400)return invalidEntry(`Escribe un peso en ${uW()} (ej. 72,5)`);upsert(S.weights,{id:uid(),date:today(),kg:weightForSave(val('qw'),k)});saveFeedback();felicita(trStr('Peso guardado ✓'));render()},
  distunit:e=>{noKeep.add('distField');changeDistance(e.dataset.v)},
  dsport:e=>{if(draft.sport!==e.dataset.v)delete draft.sessionType;draft.sport=e.dataset.v;render()},
  sessionType:e=>{
@@ -3339,8 +3343,7 @@ const A={
    commitWorkout(w);noKeep.add('distField');draft=newDraft();render()},
  delw:e=>{if(confirm('¿Borrar este entreno?')){S.workouts=S.workouts.filter(x=>x.id!==e.dataset.id);save();render()}},
  savewt:()=>{const k=wIn(val('wk'));if(!k||k<20||k>400)return invalidEntry(`Escribe un peso en ${uW()} (ej. 72,5)`);const dt=val('wd');if(!DATE_RE.test(dt))return toast('Fecha no válida');
-   // Keep tenths of a pound through the kg round trip after the usual validation.
-   const kg=uW()==='lb'?Math.min(400,Math.max(20,num(val('wk'))/KG2LB)):k;
+   const kg=weightForSave(val('wk'),k);
    const it={id:uid(),date:dt,kg},wc=num(val('ww')),bf=num(val('wb'));if(wc!=null&&wc>=30&&wc<=250)it.waist=wc;if(bf!=null)it.bf=bf;upsert(S.weights,it);saveFeedback();noKeep.add('wk');noKeep.add('ww');noKeep.add('wb');felicita('Guardado ✓');render()},
  delwt:e=>{if(!confirm('¿Borrar este registro de peso?'))return;S.weights=S.weights.filter(x=>x.id!==e.dataset.id);noKeep.add('wk');save();render()},
  savesleep:()=>{const b=val('sb'),w=val('sw'),dt=val('sd');if(!TIME_RE.test(b||'')||!TIME_RE.test(w||''))return toast('Pon las dos horas');if(!DATE_RE.test(dt||''))return toast('Fecha no válida');
