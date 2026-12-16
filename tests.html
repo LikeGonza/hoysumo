@@ -614,6 +614,37 @@ t('análisis: constancia, duración y recomendaciones con datos',E(`(()=>{try{co
   }
   return true
  })()`));
+ t('Platos: 40 recetas únicas, solo ingredientes con fuente y tres tamaños',E(`(()=>{
+  const rows=catalogDishes(catalogFoods());
+  return rows.length===40&&new Set(rows.map(x=>x.key)).size===40&&rows.every(d=>{
+   const [a,b,c]=dishSizes(d);
+   return a.g<b.g&&b.g<c.g&&d.parts.length>1&&d.parts.every(x=>x.grams>0&&CAT_NUTRIENTS.has(x.food.key))&&[a,b,c].every(s=>dishAmounts(d,s.factor).every(v=>v>0))
+  })
+ })()`));
+ t('Platos: escala por ingrediente y permite ajustar gramos sin perder la base',E(`(()=>{
+  const before=fd;try{fd=newFD();const dish=catalogDishes(catalogFoods())[1];
+   const [a,b,c]=dishSizes(dish);addDish(dish,c.g,c.factor);
+   const rice=fd.items[1],base=CAT_NUTRIENTS.get('Arroz blanco largo · cocido');
+   if(a.factor!==.75||b.factor!==1||c.factor!==1.3||rice.g!==205.4||rice.kcal!==round1(base.kcal*2.054))return false;
+   setItemGrams(rice,100);return rice.base.g===100&&rice.kcal===base.kcal&&rice.p===round1(base.p)
+  }finally{fd=before}
+ })()`));
+ t('Platos: avisa por huevo y alergia propia aunque no estén en el título',E(`(()=>{
+  const old=S;try{const dish=catalogDishes(catalogFoods())[0];S=norm({allergies:['huevo']});
+   if(!catRowsAlert(dish).includes('⚠️'))return false;
+   S=norm({extraAllergies:['cebolla']});return catRowsAlert(dish).includes('⚠️')
+  }finally{S=old}
+ })()`));
+ t('Platos: una elección deja el desglose editable y no guarda hasta confirmar',E(`(()=>{
+  const old=S,back=tab,prev=fd,ft=fTab;
+  try{S=norm({});tab='comida';fTab='registro';fd=newFD();render();foodCatalog();
+   const d=$('dialog.catalog[open]');d.querySelector('.dish-entry').click();d.querySelector('.cat-item').click();
+   if(fd.items.length||S.food.length)return false;
+   $('dialog.portion[open] .portion-choice[autofocus]').click();
+   if(fd.items.length!==4||S.food.length||!$('[data-fp="items.1.g"]'))return false;
+   A.fsave();return S.food.length===1&&S.food[0].items.length===4
+  }finally{document.querySelectorAll('dialog.catalog,dialog.portion').forEach(d=>d.remove());S=old;tab=back;fd=prev;fTab=ft;render()}
+ })()`));
  t('Plan y compra: una sola pestaña con el menú y la lista de la compra',E(`(()=>{S=norm({});tab='comida';const s=segComida('plan');const n=s.split('<button').length-1;fTab='compra';const h=V.comida();fTab='plan';const h2=V.comida();fTab='registro';tab='hoy';return n===3&&!s.includes('data-v="compra"')&&h.includes('id="grp-compra"')&&h.includes('Plan de comidas')&&h2.includes('id="grp-compra"')&&/aria-pressed="true" class="on" data-act="ftab" data-v="plan"/.test(segComida('plan'))})()`));
  t('precios de la comunidad: compartir es opcional, se guarda bien y "Usar" respeta la tienda',E(`(()=>{S=norm({shop:{share:'yes'}});if(S.shop.share!==false)return false;S=norm({shop:{share:true,stores:['Mercadona','Lidl'],items:[{id:'a',name:'Leche'}]}});if(S.shop.share!==true)return false;opRes.a=[{p:1.234,st:'mercadona',txt:'x'},{p:0.99,st:'Aldi',txt:'y'}];A.shuse({dataset:{id:'a',k:'0'}});A.shuse({dataset:{id:'a',k:'1'}});const x=S.shop.prices['leche'];const h=shopHtml(true);return x.Mercadona.p===1.23&&x.Aldi.p===0.99&&S.shop.stores.includes('Aldi')&&S.shop.stores.length===3&&h.includes('data-act-change="shshare" checked')&&h.includes('data-act="shop" data-id="a"')})()`));
  t('copia manipulada: fechas inexistentes, kcal negativas y sueño de 24 h se descartan o acotan',E(`(()=>{const d=norm({weights:[{id:'a',date:'2026-02-31',kg:70},{id:'b',date:'2026-03-01',kg:70},{id:'c',date:'2026-03-02',kg:1e9}],sleep:[{id:'s',date:'2026-03-01',bed:'23:00',wake:'23:00'}],food:[{id:'f',date:'2026-03-01',items:[{name:'x',g:-5,kcal:-5000,p:-1,c:1e9,f:2}]}]});const it=d.food[0].items[0];return d.weights.length===1&&d.weights[0].date==='2026-03-01'&&d.sleep.length===0&&it.kcal===0&&it.g===0&&it.p===0&&it.c===3000&&it.f===2})()`));

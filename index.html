@@ -160,6 +160,8 @@ dialog.catalog[open]{display:flex;flex-direction:column;gap:8px}
 .catalog h3{margin:12px 0 6px;font-size:16px}
 .catalog .cat-apply{margin:0}
 .catalog [hidden]{display:none!important}
+.catalog .dish-entry{min-height:54px;margin-bottom:10px;background:var(--ac);color:var(--onac);white-space:normal;overflow-wrap:anywhere}
+.catalog .cat-item small{display:block}
 dialog.portion{width:min(410px,94vw);max-width:94vw;max-height:92dvh;background:var(--card);color:var(--tx);border:none;border-radius:22px;padding:16px;overflow-wrap:anywhere}
 .portion::backdrop{background:#0005}
 .portion header,.portion footer,.portion-choice{display:flex;align-items:center;gap:8px;justify-content:space-between}
@@ -1871,7 +1873,7 @@ V.comida0=()=>{
   if(fMode==='describe')area=mealPreview();
   if(fMode==='manual')area=`<button class="full" data-act="fadd">+ Añadir alimento a mano</button>`;
   const rec=recents.length?`<div class="lab">Frecuentes</div><div class="chips">${recents.map((r,i)=>`<button class="chip" data-act="recent" data-i="${i}">${esc(r.name)}</button>`).join('')}</div>`:'';
-  const editor=fd.items.map((it,i)=>`<div class="card sub-card"><div class="row"><input data-fp="items.${i}.name" value="${esc(it.name)}"><button class="sm ghost dng" data-act="fdel" data-i="${i}" style="flex:none">✕</button></div><div data-food-alert>${algB(it.name,it.n100?.alg||it.alg)}</div>
+  const editor=fd.items.map((it,i)=>`<div class="card sub-card">${dishDraft.has(it)&&!dishDraft.has(fd.items[i-1])?'<small data-notr>'+esc(dishNote())+'</small>':''}<div class="row"><input data-fp="items.${i}.name" value="${esc(it.name)}"><button class="sm ghost dng" data-act="fdel" data-i="${i}" style="flex:none">✕</button></div><div data-food-alert>${algB(it.name,it.n100?.alg||it.alg)}</div>
     ${it.qty?`<small>${esc(mealDecimal(it.qty))} ${mealUnit(it.unit)}</small>`:''}<div class="ig">${[['g','g'],['kcal','kcal'],['p','Prot'],['c','Carb'],['f','Grasa']].filter(([k])=>k!=='g'||!it.qty).map(([k,l])=>`<div><label>${l}</label><input inputmode="decimal" data-fp="items.${i}.${k}" ${k==='g'?'data-sc="1"':''} value="${esc(mealDecimal(it[k]))}"></div>`).join('')}</div>${assessHtml(it,i)}</div>`).join('');
   const draft_=fd.items.length?`<div class="card"><h2>Esta comida</h2><select data-fp="meal">${MEALS.map(([k,n])=>`<option value="${k}" ${fd.meal===k?'selected':''}>${n}</option>`).join('')}</select><div style="margin-top:8px">${editor}</div>
     <div class="stats"><div class="stat"><b>${r0(dt.kcal)}</b><small>kcal</small></div><div class="stat"><b>${r0(dt.p)}</b><small>prot g</small></div><div class="stat"><b>${r0(dt.c)} / ${r0(dt.f)}</b><small>carb / grasa</small></div></div>
@@ -2532,6 +2534,7 @@ function catRows(lang=LANG){
     .sort((a,b)=>cmp.compare(a.name,b.name))
 }
 function catRowsAlert(item){
+  if(item.parts)return [...new Set(item.parts.map(x=>catRowsAlert(x.food)).filter(Boolean))].join(' · ');
   const hits=new Set(alergHit(item.name));
   if(item.key&&item.key!==item.name)alergHit(item.key).forEach(k=>hits.add(k));
   return [...hits].map(k=>'⚠️ '+esc(trStr(ALERG.find(a=>a[0]===k)?.[2]||k))).join(' · ')
@@ -3192,8 +3195,78 @@ function portionDrawing(drink,i){
     `<path d="M16 5H52L48 55H20Z"/><path fill="currentColor" stroke="none" d="M${19+(y-5)*.08} ${y}H${49-(y-5)*.08}L45 52H23Z"/>`:
     `<circle cx="34" cy="30" r="28"/><circle cx="34" cy="30" r="23" opacity=".22"/><circle cx="34" cy="30" r="${r}" fill="currentColor" stroke="none"/>`}</svg>`
 }
+// Factores de las medidas de PORTIONS. Ver docs/platos.md.
+const DISHES=[
+  ["Tortilla de patata", {"Patata · cocido": 1.0, "Huevos": 2.0, "Cebolla · cocido": 0.25, "Aceite de oliva": 2.0}],
+  ["Pollo con arroz", {"Pechuga de pollo con piel · al horno": 1.0, "Arroz blanco largo · cocido": 1.0, "Aceite de oliva": 1.0}],
+  ["Macarrones con tomate", {"Pasta · cocido": 1.5, "Salsa de tomate": 0.5, "Parmesano rallado": 1.0, "Aceite de oliva": 1.0}],
+  ["Ensalada mixta", {"Lechuga romana": 6.0, "Tomate": 1.0, "Cebolla": 0.25, "Atún al natural": 0.5, "Huevos · duros": 1.0, "Aceitunas verdes": 4.0, "Aceite de oliva": 2.0}],
+  ["Lentejas con verduras", {"Lentejas · cocido": 16.0, "Zanahoria · cocido": 5.0, "Cebolla · cocido": 0.5, "Patata · cocido": 0.5, "Aceite de oliva": 1.0}],
+  ["Tostada con aceite y tomate", {"Pan integral": 1.0, "Tomate": 0.5, "Aceite de oliva": 1.0}],
+  ["Bocadillo de pavo y queso", {"Pan francés": 3.0, "Pechuga de pavo · al horno": 1.0, "Mozzarella": 1.0, "Tomate": 0.5}],
+  ["Hamburguesa con queso", {"Pan blanco": 2.0, "Vacuno picado 10% · calor seco": 1.0, "Mozzarella": 1.0, "Lechuga romana": 2.0, "Tomate": 0.25, "Cebolla": 0.125}],
+  ["Pizza margarita con pan de pita", {"Pan de pita": 2.0, "Salsa de tomate": 0.25, "Mozzarella": 2.0, "Orégano seco": 0.5}],
+  ["Paella de marisco", {"Arroz blanco largo · cocido": 1.5, "Gambas · cocido": 1.0, "Mejillones · cocido": 0.5, "Pimiento rojo · cocido": 4.0, "Guisantes · cocido": 0.25, "Aceite de oliva": 2.0, "Azafrán": 0.125}],
+  ["Avena cocida con leche y plátano", {"Leche entera": 1.0, "Copos de avena · cocido": 6.0, "Plátano": 0.5}],
+  ["Yogur con fresas y nueces", {"Yogur griego 0%": 1.0, "Fresa": 5.0, "Nueces": 0.5, "Miel": 0.5}],
+  ["Tostada de aguacate con huevo", {"Pan integral": 1.0, "Aguacate": 0.25, "Huevos · escalfados": 1.0}],
+  ["Sándwich de atún", {"Pan blanco": 2.0, "Atún al natural": 1.0, "Mayonesa": 1.0, "Lechuga romana": 2.0}],
+  ["Arroz a la cubana", {"Arroz blanco largo · cocido": 1.0, "Huevos · fritos": 1.0, "Salsa de tomate": 0.25, "Plátano": 0.5}],
+  ["Pasta boloñesa", {"Pasta · cocido": 1.5, "Vacuno picado 10% · calor seco": 1.0, "Salsa de tomate": 0.5, "Cebolla · cocido": 0.25, "Parmesano rallado": 1.0}],
+  ["Pollo asado con patata", {"Pechuga de pollo con piel · al horno": 1.0, "Patata · al horno": 1.0, "Aceite de oliva": 1.0}],
+  ["Salmón con brócoli y patata", {"Salmón de cría · calor seco": 1.0, "Brócoli · cocido": 2.0, "Patata · al horno": 1.0}],
+  ["Ensalada de garbanzos", {"Garbanzos · cocido": 1.0, "Tomate": 1.0, "Pepino": 1.0, "Cebolla": 0.25, "Aceite de oliva": 2.0}],
+  ["Huevos revueltos con tostada", {"Huevos · revueltos": 2.0, "Pan integral": 1.0, "Tomate": 0.5}],
+  ["Gazpacho", {"Tomate": 2.0, "Pepino": 1.0, "Pimiento rojo": 0.25, "Cebolla": 0.125, "Ajo": 0.5, "Aceite de oliva": 2.0, "Vinagre de manzana": 1.0}],
+  ["Ensaladilla rusa", {"Patata · cocido": 1.0, "Zanahoria · cocido": 4.0, "Guisantes · cocido": 0.25, "Atún al natural": 0.5, "Mayonesa": 2.0, "Huevos · duros": 1.0}],
+  ["Ensalada griega", {"Tomate": 1.0, "Pepino": 2.0, "Queso feta": 2.0, "Aceitunas verdes": 6.0, "Cebolla": 0.25, "Aceite de oliva": 1.0}],
+  ["Ensalada caprese", {"Tomate": 1.0, "Mozzarella": 2.0, "Albahaca fresca": 0.5, "Aceite de oliva": 1.0}],
+  ["Arroz salteado con huevo", {"Arroz blanco largo · cocido": 1.0, "Huevos · revueltos": 1.0, "Guisantes · cocido": 0.25, "Zanahoria · cocido": 4.0, "Aceite de oliva": 1.0}],
+  ["Arroz con frijoles negros", {"Arroz blanco largo · cocido": 1.0, "Alubias negras · cocido": 0.75, "Tomate": 0.5, "Aguacate": 0.25}],
+  ["Bol de quinoa y aguacate", {"Quinoa · cocido": 1.0, "Aguacate": 0.25, "Tomate": 0.5, "Pepino": 1.0, "Aceite de oliva": 1.0}],
+  ["Cuscús con verduras", {"Cuscús · cocido": 1.0, "Garbanzos · cocido": 0.5, "Calabacín · cocido": 0.5, "Zanahoria · cocido": 4.0, "Aceite de oliva": 1.0}],
+  ["Pollo al curry con arroz", {"Pechuga de pollo con piel · al horno": 1.0, "Arroz blanco largo · cocido": 1.0, "Curry en polvo": 1.0, "Yogur natural entero": 0.5, "Cebolla · cocido": 0.5}],
+  ["Soba con tofu y verduras", {"Fideos soba · cocido": 1.5, "Tofu extra firme": 1.0, "Brócoli · cocido": 1.0, "Zanahoria · cocido": 4.0, "Aceite de oliva": 1.0}],
+  ["Bol de salmón y arroz integral", {"Arroz integral largo · cocido": 0.75, "Salmón de cría · calor seco": 1.0, "Pepino": 1.0, "Aguacate": 0.25}],
+  ["Bacalao con patata y judías verdes", {"Bacalao atlántico · calor seco": 1.0, "Patata · cocido": 1.0, "Judías verdes · cocido": 1.0, "Aceite de oliva": 1.0}],
+  ["Gambas al ajillo con pan", {"Gambas · cocido": 1.0, "Ajo": 2.0, "Aceite de oliva": 2.0, "Pan francés": 2.0}],
+  ["Solomillo de cerdo con patata", {"Solomillo de cerdo magro · al horno": 1.0, "Patata · al horno": 1.0, "Pimiento rojo · cocido": 4.0, "Aceite de oliva": 1.0}],
+  ["Tortilla de espinacas y queso", {"Huevos": 2.0, "Espinacas · cocido": 0.5, "Aceite de oliva": 1.0, "Mozzarella": 1.0}],
+  ["Crema de calabaza", {"Calabaza · cocido": 1.0, "Patata · cocido": 0.5, "Puerro · cocido": 0.5, "Aceite de oliva": 1.0, "Agua del grifo": 0.5}],
+  ["Hummus con pita y verduras", {"Hummus casero": 4.0, "Pan de pita integral": 2.0, "Zanahoria": 1.0, "Pepino": 1.0}],
+  ["Tostada de cacahuete y plátano", {"Pan integral": 1.0, "Crema de cacahuete con sal": 0.5, "Plátano": 0.5}],
+  ["Batido de plátano y fresa", {"Leche entera": 1.0, "Plátano": 1.0, "Fresa": 5.0}],
+  ["Macedonia de frutas", {"Manzana": 0.5, "Plátano": 0.5, "Kiwi": 1.0, "Fresa": 4.0}]
+];
+const dishNote=()=>catText('Aprox. · Ingredientes editables');
+const dishDraft=new WeakSet();
+function catalogDishes(rows){
+  const foods=new Map(rows.map(x=>[x.key,x]));
+  return DISHES.map(([key,parts])=>({
+    key,name:catText(key),parts:Object.entries(parts).map(([k,factor])=>({
+      food:foods.get(k),grams:PORTIONS.get(k)[2]*factor
+    }))
+  }))
+}
+function dishAmounts(dish,factor){
+  return dish.parts.map(x=>Math.max(.1,Math.round((x.grams*factor+1e-8)*10)/10))
+}
+function dishSizes(dish){
+  return ['Poco','Normal','Mucho'].map((title,i)=>{
+    const factor=[.75,1,1.3][i];
+    return {title,unit:'Ración',factor,g:round1(dishAmounts(dish,factor).reduce((a,b)=>a+b,0))}
+  })
+}
+function addDish(dish,grams,factor){
+  const amounts=dishAmounts(dish,factor??grams/dish.parts.reduce((sum,x)=>sum+x.grams,0));
+  dish.parts.forEach(({food},i)=>{
+    const entry=catalogPortion(food,amounts[i]);
+    dishDraft.add(entry);
+    fd.items.push(entry)
+  })
+}
 function choosePortion(item,parent,apply){
-  const sizes=portionSizes(item.key);
+  const sizes=item.parts?dishSizes(item):portionSizes(item.key);
   function precise(write){
     openDial(parent,{config:[item.name,'g',1,20000,1,50,Math.max(1,Math.round(sizes[1]?.g??100))],apply});
     if(write)document.querySelector('dialog.dial[open] .m-write')?.click()
@@ -3203,6 +3276,7 @@ function choosePortion(item,parent,apply){
   d.className='portion';d.dataset.notr='';d.setAttribute('aria-labelledby','portionTitle');
   const fmt=n=>String(n).replace('.',DECS());
   d.innerHTML=`<header><div id="portionTitle"><small>${esc(portionText('Tamaño'))}</small><strong>${esc(item.name)}</strong></div><button class="ghost" aria-label="${esc(trStr('Cerrar'))}">✕</button></header>
+    ${item.parts?`<div class="sub">${esc(dishNote())}<br>${item.parts.map(x=>esc(x.food.name)).join(' · ')}<div class="alb">${catRowsAlert(item)}</div></div>`:''}
     ${sizes.map(({title,unit,n,g,ml},i)=>{
       const label=portionText(title),amount=({.25:'¼',.5:'½',.75:'¾',1.5:'1½'})[n]||fmt(n);
       const measure=portionText(unit);
@@ -3220,18 +3294,20 @@ function choosePortion(item,parent,apply){
   document.body.append(d);
   d.onclose=()=>d.remove();
   d.querySelector('header button').onclick=()=>d.close();
-  d.querySelectorAll('.portion-choice').forEach((b,i)=>b.onclick=()=>{d.close();apply(sizes[i].g)});
+  d.querySelectorAll('.portion-choice').forEach((b,i)=>b.onclick=()=>{d.close();apply(sizes[i].g,sizes[i].factor)});
   d.querySelectorAll('footer button').forEach((b,i)=>b.onclick=()=>{d.close();precise(i===1)});
   d.showModal()
 }
 function foodCatalog(){
-  const rows=catalogFoods();
-  pickSheet({rows,groups:CAT_GROUPS,prompt:'Buscar producto',alertFor:catRowsAlert,choose(item,d){
-    choosePortion(item,d,g=>{
-      fd.items.push(catalogPortion(item,g));
+  const rows=catalogFoods(),dishes=catalogDishes(rows);
+  pickSheet({rows,dishes,groups:CAT_GROUPS,prompt:'Buscar plato o alimento',alertFor:catRowsAlert,choose(item,d){
+    choosePortion(item,d,(g,factor)=>{
+      const first=fd.items.length;
+      if(item.parts)addDish(item,g,factor);
+      else fd.items.push(catalogPortion(item,g));
       d.close();render();
       const last=document.querySelectorAll('#app [data-fp$=".name"]');
-      last[last.length-1]?.closest('.sub-card')?.scrollIntoView({block:'center'});
+      last[first]?.closest('.sub-card')?.scrollIntoView({block:'center'});
     })
   }})
 }
@@ -3239,7 +3315,7 @@ function catOpen(){
   pickSheet({rows:catRows(),groups:CAT_GROUPS,history:S.shop.history,alertFor:catRowsAlert,
     commit:catBuy,focus:'[data-act="shopCatalog"]',frequent:'Lo que más compras',mine:'Mis productos',prompt:'Buscar producto'})
 }
-function pickSheet({maxLength=80,rows,groups,history=[],alertFor=()=>'',commit,focus,frequent,mine,prompt,choose}){
+function pickSheet({maxLength=80,rows,groups,dishes=[],history=[],alertFor=()=>'',commit,focus,frequent,mine,prompt,choose}){
   const selected=new Map();
   const byName=new Map(rows.map(x=>[pKey(x.name),x]));
   const custom=history.filter(x=>x.own&&!byName.has(pKey(x.name)));
@@ -3267,7 +3343,7 @@ function pickSheet({maxLength=80,rows,groups,history=[],alertFor=()=>'',commit,f
     const id=pKey(item.name),warn=alertFor(item);
     const b=btn(list,'',()=>{if(choose){choose(item,d);return}if(selected.has(id))selected.delete(id);else selected.set(id,item);update()},'ghost cat-item');
     b.dataset.key=id;
-    b.innerHTML=`<span>${isNew?esc(trStr('Añadir'))+' «':''}<bdi>${esc(item.name)}</bdi>${isNew?'»':''}${warn?'<small class="alb">'+warn+'</small>':''}</span><b aria-hidden="true"></b>`
+    b.innerHTML=`<span>${isNew?esc(trStr('Añadir'))+' «':''}<bdi>${esc(item.name)}</bdi>${item.parts?'<small>'+esc(dishNote())+'</small>':''}${isNew?'»':''}${warn?'<small class="alb">'+warn+'</small>':''}</span><b aria-hidden="true"></b>`
   }
   function batch(items,start=0){
     items.slice(start,start+36).forEach(x=>row(x));
@@ -3306,6 +3382,10 @@ function pickSheet({maxLength=80,rows,groups,history=[],alertFor=()=>'',commit,f
       const title=document.createElement('h3');title.textContent=catText(key);list.append(title);
       for(const x of items)row(byName.get(pKey(x.name))||x)
     }
+    if(dishes.length){
+      const label=catText('Platos');
+      btn(list,'🍽️ '+label+' · '+dishNote(),()=>show(label,dishes),'dish-entry full');
+    }
     section(frequent,history.filter(x=>x.count>1).sort((a,b)=>b.count-a.count).slice(0,4));
     section('Recientes',history.filter(x=>x.count>0).slice(0,4));
     if(custom.length)btn(list,catText(mine),()=>show(catText(mine),custom),'full ghost');
@@ -3322,7 +3402,7 @@ function pickSheet({maxLength=80,rows,groups,history=[],alertFor=()=>'',commit,f
     const name=catClean(search.value);
     if(!name)return home();
     reset(catText(prompt));
-    const found=all.filter(x=>catSearch(x.name).includes(catSearch(name)));
+    const found=[...all,...dishes].filter(x=>catSearch(x.name).includes(catSearch(name)));
     if(!choose&&!all.some(x=>!cmp.compare(x.name,name)))row({name,own:true},true);
     if(choose&&!found.length)list.textContent=catText("Sin resultados");
     batch(found)
