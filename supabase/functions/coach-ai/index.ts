@@ -1,6 +1,7 @@
 // WellMaxxing AI · IA del Coach en el servidor. La clave de Google vive aquí (secreto GEMINI_API_KEY) y nunca llega a la app.
 // Solo atiende a personas con sesión y correo confirmado, con límite diario por persona (más bajo el primer día) y otro global.
 // Reconstruye la petición campo a campo: solo pasa texto, UNA foto JPEG (en vision), instrucciones del Coach y sus funciones.
+import { mealRequest, mealResult } from './meal.ts';
 import { metered, type Usage } from './usage.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
@@ -115,11 +116,12 @@ Deno.serve(async (req) => {
 
   let b: any;
   try { const t = await req.text(); if (t.length > 2_600_000) return json(req, { error: 'grande' }, 413); b = JSON.parse(t); } catch { return json(req, { error: 'json' }, 400); }
-  const kind: 'chat' | 'vision' | '' = b?.kind === 'vision' ? 'vision' : b?.kind === 'chat' ? 'chat' : '';
+  const meal = b?.kind === 'meal';
+  const kind: 'chat' | 'vision' | '' = b?.kind === 'vision' ? 'vision' : meal || b?.kind === 'chat' ? 'chat' : '';
   const r = b?.req;
-  if (!kind || !r || typeof r !== 'object') return json(req, { error: 'peticion' }, 400);
+  if (!kind || !r || (meal ? typeof r !== 'string' || Object.keys(b).length !== 2 : typeof r !== 'object')) return json(req, { error: 'peticion' }, 400);
 
-  const s = sanitize(kind, r);
+  const s = meal ? mealRequest(r) : sanitize(kind, r);
   if ('err' in s) return json(req, { error: s.err }, s.err === 'grande' ? 413 : 400);
   const out = s.out;
 
@@ -145,11 +147,16 @@ Deno.serve(async (req) => {
     }).EdgeRuntime;
     runtime?.waitUntil(work);
   };
-  const url = BASE + MODEL + (kind === 'chat' ? ':streamGenerateContent?alt=sse' : ':generateContent');
+  const url = BASE + MODEL + (!meal && kind === 'chat' ? ':streamGenerateContent?alt=sse' : ':generateContent');
   let up: Response;
   try {
     up = await fetch(url, { method: 'POST', headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' }, body: JSON.stringify(out), signal: AbortSignal.timeout(55_000) });
   } catch { save({ outcome: 'upstream_error' }); return json(req, { error: 'no_disponible' }, 502); }
   if (!up.ok) { save({ outcome: 'upstream_error' }); await up.body?.cancel(); return json(req, { error: up.status === 429 ? 'limite_global' : 'no_disponible' }, up.status === 429 ? 429 : 502); }
+  if (meal) {
+    // Same chat quota and token row. Only the transport is non-streaming.
+    const items = await mealResult(metered(up.body, 'json', save));
+    return items.length ? json(req, { items }) : json(req, { error: 'estimacion' }, 422);
+  }
   return new Response(metered(up.body, kind, save), { status: 200, headers: { ...cors(req), 'Content-Type': kind === 'chat' ? 'text/event-stream' : 'application/json', 'Cache-Control': 'no-store' } });
 });
