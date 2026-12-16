@@ -10,7 +10,7 @@ const t=(a,b)=>en?b:a,lang=t('es','en'),root=t('../','../../'),w=t('','../'),url
 const title=t('WellMaxxing AI · Comida, entreno y sueño','WellMaxxing AI · Food, workouts and sleep'),desc=t('Registra tus comidas, sigue tu rutina y consulta a tu Coach de IA. Usa WellMaxxing AI gratis desde el navegador de tu móvil.','Log meals, follow your workout routine and ask your AI Coach. Use WellMaxxing AI for free in your mobile browser.');
 const logo='<svg class="logo" role="img" aria-label="WellMaxxing AI" viewBox="0 0 980 240"><use href="'+root+'logo-wellmaxxing.svg#marca"/></svg>';
 const theme=`<button class="theme" type="button" aria-label="${t('Modo noche','Dark mode')}" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path class="moon" d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></g></svg></button>`;
-const cta=`<a class="cta" href="${app}">${t('Usar ahora en tu móvil','Try it on your phone')} <span aria-hidden="true">↗</span></a>`;
+const cta=`<a class="cta" href="${app}">${t('Empezar gratis','Get started for free')} <span aria-hidden="true">↗</span></a>`;
 const sample=t('Pantalla de ejemplo con datos ficticios','Example screen with fictional data');
 function phone(id,alt){
  const base=w+'media/'+lang+'-'+id+'-';
@@ -46,7 +46,7 @@ const areas=[
 ['coach','Coach','Coach','Pregúntale al Coach','Ask your Coach',
 '💬 Pregunta por tus registros|Ask about your logs',
 '📝 Revisa lo que propone anotar antes de confirmar|Review proposed entries before confirming',
-'🥜 Añade tus alergias y revisa los avisos|Add your allergies and check alerts'],
+'🥜 Los avisos de alérgenos son orientativos. Revisa siempre la etiqueta.|Allergen alerts are a guide. Always check the label.'],
 ['hoy','Tu día','Your day','Todo a la vista','Your day at a glance',
 '🥣 Repite comidas recientes o frecuentes|Repeat recent or frequent meals',
 '💧 Registra el agua que bebes|Track your water intake',
@@ -66,7 +66,7 @@ const chat=en?[
 const motion='<div class="moves">'+[0,3,5].map((id,i)=>`<img loading="lazy" width="160" height="142" src="${w}media/ex${id}.svg" alt="${(en?['Squat','Pull-up','Push-up']:['Sentadilla','Dominada','Flexión'])[i]}">`).join('')+'</div>'
 const control=t('Tus registros se guardan en el móvil. La copia en la nube es opcional y se cifra en tu dispositivo. El Coach envía un resumen a Google Gemini. Puedes exportar una copia, borrar los datos locales y eliminar tu cuenta por separado.','Your logs stay on your phone. Optional cloud backups are encrypted on your device. The Coach sends a summary to Google Gemini. You can export a backup, clear local data and separately delete your account.')
 const account=t('También funciona en el navegador: ábrela desde cualquier dispositivo. Puedes empezar sin cuenta; la cuenta sirve para el Coach, la copia en la nube y los avisos.','It also works in your browser on any device. Start without an account. Use an account for the Coach, cloud backup and reminders.')
-const login=`<a href="${app}">${t('Iniciar sesión','Sign in')}</a>`
+const login=`<a href="${app}">${t('Abrir la app','Open app')}</a>`
 const guide=t('instalacion.html','install.html'),support=t('soporte.html','support.html')
 const badges=`<!-- Al publicar, sustituir por enlaces a las fichas y las insignias oficiales localizadas sin modificar. -->
 <div class="stores">${['App Store','Google Play'].map(x=>`<button disabled aria-disabled="true"><span>${t('Próximamente','Coming soon')}</span>${x}</button>`).join('')}</div>`
@@ -141,8 +141,8 @@ ${head}
 <main id="main">
 <section class="hero wrap">
  <div class="lead">
-  <h1>${t('Tu salud,','Your health,')}<br><em>${t('a tu ritmo.','your pace.')}<svg aria-hidden="true" viewBox="0 0 360 23" preserveAspectRatio="none"><path fill="currentColor" d="M2 19Q104 -11 347 8Q370 13 349 14Q146 7 6 23Z"/></svg></em></h1>
-  <p>${t('Comida, entreno y sueño en una sola app. Con un Coach de IA que te acompaña día a día.','Food, workouts and sleep in one app. Your AI Coach is with you every day.')}</p>
+  <h1>${t('Tus hábitos,','Your habits,')}<br><em>${t('en un sitio.','one place.')}<svg aria-hidden="true" viewBox="0 0 360 23" preserveAspectRatio="none"><path fill="currentColor" d="M2 19Q104 -11 347 8Q370 13 349 14Q146 7 6 23Z"/></svg></em></h1>
+  <p>${t('Registra tus comidas, entrenos y sueño desde el móvil. En Hoy lo ves todo junto. Puedes empezar sin cuenta.','Log meals, workouts and sleep on your phone. See them together in Today. Start without an account.')}</p>
   ${cta}
   ${badges}
   <a class="guide" href="${guide}">${t('Cómo instalar en iPhone o Android','How to install on iPhone or Android')} →</a>
@@ -159,8 +159,8 @@ ${id==='entreno'?motion:''}
 ${id==='coach'?`<p>${t('Como un amigo que sabe de salud, no un médico. Puede equivocarse.','Like a friend who knows about health, not a doctor. It can make mistakes.')}</p>
 <h3>${t('Ejemplos de conversación','Sample conversations')}</h3>${chat.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}`:''}</div>
 <div class="preview">${phone(id,t(es,enLabel))}</div></section>`).join('')}</div>
-<section class="wrap block"><h2>${t('Todo lo que incluye','Everything included')}</h2>
-<div class="grid">${areas.flatMap(a=>a.slice(5)).concat(extras).map(x=>'<article>'+local(x)+'</article>').join('')}</div></section>
+<section class="wrap block"><h2>${t('También en la app','More in the app')}</h2>
+<div class="grid">${extras.map(x=>'<article>'+local(x)+'</article>').join('')}</div></section>
 <section class="languages"><div class="wrap"><h2>${t('Tus datos, tu control','Your data, your control')}</h2><p>${control}</p></div></section>
 <section class="wrap block" id="plans"><h2>${plan.title}</h2><div class="${plans.enabled?'grid':''}">${cards}</div></section>
 <section class="faq wrap" id="faq"><h2>${t('Preguntas frecuentes','Frequently asked questions')}</h2><div>${faq.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div></section>
