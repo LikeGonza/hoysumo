@@ -68,6 +68,37 @@ t('Frase: hay 48 y ninguna deja {n} sin sustituir (con y sin nombre)',E(`(()=>{l
  })()`));
  t('Comida descrita: filtra tipos, rangos y campos privados',E(`(()=>{const x=${JSON.stringify(mealSample)},rows=validMeal({items:[null,{...x,p:'3'},{...x,kcal:5001},{...x,min:180},{...x,secret:1}]});return rows.length===1&&!('secret' in rows[0])})()`));
  t('Comida descrita: cantidad, tamaño y salsa desde la base',E(`(()=>{const x={...${JSON.stringify(mealSample)},amount:400},s=scaledMeal(x,.75,false),o=scaledMeal(x,1.25,true);return s.qty===300&&s.kcal===225&&s.p===10.5&&s.min===165&&o.qty===500&&o.kcal===431&&o.f>10&&o.c===50})()`));
+ t('Espera: texto, giro, tamaño estable, aviso lento y fin al responder o fallar',await E(`(async()=>{
+  const prev={S,tab,fTab,fMode,estimate,requestMeal,offSearch,offBusy,offRes,lastQ};
+  try{
+    S=norm({});tab='comida';fTab='registro';estimate=mealDraft();
+    for(const mode of ['describe','buscar'])for(const fail of [false,true]){
+      fMode=mode;offBusy=false;render();
+      const meal=mode==='describe',act=meal?'estimateMeal':'fsearch',button=()=>document.querySelector('[data-act="'+act+'"]');
+      const width=button().offsetWidth,height=button().offsetHeight;
+      let done;
+      const response=new Promise(resolve=>done=resolve);
+      requestMeal=async()=>{await response;return fail?{error:'Sin conexión'}:{items:[]}};
+      offSearch=async()=>{await response;if(fail)throw Error();return []};
+      const promise=meal?estimateMeal():A.fsearch(),b=button();
+      const ok=b.disabled&&b.getAttribute('aria-busy')==='true'&&!!b.querySelector('[role=status][aria-live=polite] .spin')&&b.textContent.includes(meal?'Estimando…':'Buscando…')&&width===b.offsetWidth&&height===b.offsetHeight;
+      const key=meal?'meal':'off';waitTimes.set(key,Date.now()-8100);refreshWaits();
+      const slow=document.querySelector('[data-wait="'+key+'"]')?.textContent.includes('más de lo normal');
+      done();await promise;
+      if(!ok||!slow||button().disabled||button().querySelector('.spin')||document.querySelector('[data-wait]'))return false
+    }
+    return true
+  }finally{S=prev.S;tab=prev.tab;fTab=prev.fTab;fMode=prev.fMode;estimate=prev.estimate;requestMeal=prev.requestMeal;offSearch=prev.offSearch;offBusy=prev.offBusy;offRes=prev.offRes;lastQ=prev.lastQ;render()}
+ })()`));
+ t('Espera: el Coach y la foto conservan el texto con movimiento reducido',E(`(()=>{
+  const prev={S,chatBusy,fMode,aiState};
+  try{
+    S=norm({});S.chat=[{role:'assistant',content:''}];chatBusy=true;
+    const chat=V.coach();S.ai.vp='ollama';S.ai.url='https://localhost';fMode='foto';aiState='loading';
+    const photo=V.comida0();
+    return chat.includes('El Coach está escribiendo…')&&photo.includes('Analizando la foto…')&&[chat,photo].every(x=>x.includes('class="spin"'))&&Array.from(document.styleSheets).some(sheet=>!sheet.href&&Array.from(sheet.cssRules).some(rule=>rule.conditionText?.includes('prefers-reduced-motion')&&Array.from(rule.cssRules||[]).some(r=>r.selectorText?.includes('.spin')&&r.style.animationName==='none')))
+  }finally{S=prev.S;chatBusy=prev.chatBusy;fMode=prev.fMode;aiState=prev.aiState}
+ })()`));
  t('Comida descrita: solo texto y nunca guardar al estimar',await E(`(async()=>{const n=S.food.length;let sent;const m=await requestMeal('x'.repeat(310),async(k,q)=>{sent=[k,q];return {json:async()=>({items:[${JSON.stringify(mealSample)}]})}},true,true);return sent[0]==='meal'&&sent[1]==='x'.repeat(300)&&m.items[0].amount===200&&S.food.length===n})()`));
  t('Comida descrita: sin Coach, sin red, error o JSON inválido',await E(`(async()=>{let calls=0;const fail=()=>{calls++;throw Error()};const res=await Promise.all([requestMeal('x',fail,false,true),requestMeal('x',fail,true,false),requestMeal('x',fail,true,true),requestMeal('x',async()=>new Response('bad'),true,true)]);return calls===1&&res.every(x=>x.error&&!x.items)})()`));
  t('Suplementos: las doce unidades sirven para cualquier forma',E(`SUP_UNITS.length===12&&SUP_UNITS.every(u=>supOptions('g').includes('value="'+u+'"'))&&supDose(2,'capsulas')==='2 cápsulas'&&supDose(1,'sobres')==='1 sobre'`));

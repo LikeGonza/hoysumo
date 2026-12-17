@@ -218,6 +218,17 @@ input[aria-haspopup="dialog"]{cursor:pointer;color:var(--acf);font-weight:600}
 @media(prefers-reduced-motion:reduce){.sc{animation:none}.s1,.s3,.s4,.s5,.s6{display:none}.s2{opacity:1}.mac i{animation:none;width:var(--w)}.shut{animation:none}}.unit{position:absolute;right:20px;top:50%;transform:translateY(-50%);font-size:18px;color:var(--mut);font-weight:600}html[dir=rtl] .unit{right:auto;left:20px}
 .scale.big button{padding:16px 0;font-size:20px;font-weight:600}
 .who{display:inline-block;background:var(--card);padding:6px 12px;border-radius:14px;font-weight:600;margin-top:6px;box-shadow:var(--sh)}
+ .wait-line{display:inline-flex;align-items:center;justify-content:center;gap:6px;max-width:100%;vertical-align:middle;line-height:1.25;color:inherit}
+.wait-line .spin{display:inline-block;width:18px;height:18px;flex:none;margin:0;border:2px solid currentColor;border-inline-end-color:transparent}
+.wait-slow{display:block;font-size:13px;line-height:1.4;margin-top:6px;color:var(--tx)}
+.wait-slow:empty{display:none}
+button.wait-action{min-height:48px;display:grid;align-items:center;justify-items:center;padding:8px;font-size:14px}
+.wait-action>*{grid-area:1/1}
+.wait-action .reserve{visibility:hidden;padding-inline-start:24px}
+.wait-action .reserve:before{content:attr(data-caption)}
+button:disabled:is(.wait-action,[aria-busy=true]){opacity:1;cursor:progress}
+.row .wait-action{flex:none;max-width:52%}
+.row:has(.wait-action) input{min-width:0}
 .calc{text-align:center;padding-top:30px}.spin{width:64px;height:64px;margin:0 auto 18px;border-radius:50%;border:5px solid var(--card2);border-top-color:var(--ac);animation:obspin .9s linear infinite}@keyframes obspin{to{transform:rotate(360deg)}}
 .csteps{list-style:none;margin:22px auto 0;padding:0;max-width:300px;text-align:left}html[dir=rtl] .csteps{text-align:right}
 .csteps li{padding:9px 0;font-size:16px;opacity:0;animation:obup .5s both;animation-delay:calc(var(--i)*.6s + .2s)}.csteps li::before{content:"✓ ";color:var(--ac);font-weight:700}
@@ -1765,6 +1776,33 @@ function validMeal(data){
     return [{name:name.trim(),unit,qty:Math.round(qty*10)/10,kcal,p,c,f,...(min!=null?{min,max}:{})}];
   });
 }
+// El reloj pertenece a la petición, incluso cuando se vuelve a pintar la vista.
+const waitTimes=new Map();
+let waitTimer;
+function waitStatus(label){
+  return `<span class="wait-line" role="status" aria-live="polite" data-notr><span aria-hidden="true" class="spin"></span>${esc(catText(label))}</span>`
+}
+const waitHint=key=>`<span class="wait-slow" data-wait="${esc(key)}" role="status" aria-live="polite" data-notr></span>`;
+function waitBlock(key,label){
+  return `<div aria-busy="true">${waitStatus(label)}</div>${waitHint(key)}`
+}
+function refreshWaits(){
+  clearTimeout(waitTimer);
+  const now=Date.now(),active=new Set();let delay=Infinity;
+  document.querySelectorAll('[data-wait]').forEach(el=>{
+    const key=el.dataset.wait;active.add(key);
+    if(!waitTimes.has(key))waitTimes.set(key,now);
+    const left=8000-(now-waitTimes.get(key));
+    if(left>0)delay=Math.min(delay,left);
+    else if(!el.textContent)el.textContent=catText('Esto tarda un poco más de lo normal…')
+  });
+  for(const key of waitTimes.keys())if(!active.has(key))waitTimes.delete(key);
+  if(isFinite(delay))waitTimer=setTimeout(refreshWaits,delay)
+}
+function waitButton(act,normal,label,busy,full=false){
+  const reserve='<span class="reserve" aria-hidden="true" data-notr data-caption="'+esc(catText(label))+'"></span>';
+  return `<button class="pri wait-action${full?' full':''}" data-act="${act}" ${busy?'disabled aria-busy="true"':''}>${busy?waitStatus(label):'<span>'+normal+'</span>'+reserve}</button>`
+}
 const mealDraft=()=>({text:'',busy:false,error:'',items:[],size:1,sauce:false});
 let estimate=mealDraft();
 const mealStep=unit=>unit==='unit' ? .5 : .1;
@@ -1788,7 +1826,7 @@ function mealPreview(){
   const msg=m.error||(!navigator.onLine?'Sin conexión':!mealEnabled()?'Activa el Coach para estimar la comida.':'');
   const form=`<label for="mealText">✍️ Descríbelo</label><textarea id="mealText" rows="4" maxlength="300" placeholder="Nesquik con leche; menú del día: lentejas, pollo con patatas y flan; pizza margarita, 3 trozos" ${m.busy?'disabled':''}>${esc(m.text)}</textarea>
     <small>Solo se envía la descripción. Evita datos personales.</small>
-    <button class="full pri" data-act="estimateMeal" ${m.busy?'disabled':''}>${m.busy?'…':'Estimar'}</button>
+    ${waitButton('estimateMeal','Estimar','Estimando…',m.busy,true)}${m.busy?waitHint('meal'):''}
     ${msg?`<p role="status">${esc(msg)}</p><button class="full" data-act="fmode" data-v="manual">Añadir comida a mano</button>`:''}`;
   if(!m.items.length)return form;
   return form+`<h3>Estimado · puede variar</h3><div class="lab">Tamaño</div>
@@ -1807,7 +1845,7 @@ async function requestMeal(text,send=srvAi,ready=mealEnabled(),online=navigator.
   if(!online)return {error:'Sin conexión'};
   if(!ready)return {error:'Activa el Coach para estimar la comida.'};
   if(!text.trim())return {error:'Describe tu comida.'};
-  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),60000);
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),25000);
   try{
     const response=await send('meal',Array.from(text.trim()).slice(0,300).join(''),ctl.signal);
     const payload=await response.json();
@@ -1872,7 +1910,7 @@ async function aiAnalyze(b64){
   const num_={type:'number'},str={type:'string'};
   const schema={type:'object',properties:{items:{type:'array',maxItems:8,items:{type:'object',properties:{name:str,grams:num_,kcal:num_,protein:num_,carbs:num_,fat:num_},required:['name','grams','kcal','protein','carbs','fat']}}},required:['items']};
   const prompt='Eres un nutricionista. Analiza la foto de comida. Identifica cada alimento visible (máximo 6), estima su peso en gramos según el tamaño de la porción y calcula las calorías (kcal) y macros (proteína, carbohidratos y grasa en gramos) de ESA porción, no por 100 g. Nombres en '+LNAME()+'. Responde solo con JSON con la lista items. Si no hay comida, items vacío.';
-  aiCtl&&aiCtl.abort();const ctl=aiCtl=new AbortController(),to=setTimeout(()=>ctl.abort(),240000);
+  aiCtl&&aiCtl.abort();const ctl=aiCtl=new AbortController(),to=setTimeout(()=>ctl.abort(),25000);
   try{const r=await fetch(aiBase()+'/api/chat',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({model:S.ai.model,stream:false,format:schema,options:{temperature:.1,num_predict:450,repeat_penalty:1.15},messages:[{role:'user',content:prompt,images:[b64]}]})});
     if(!r.ok)throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,140));
     const j=await r.json();if(j.done_reason==='length')throw new Error('Respuesta incompleta: prueba con una foto con menos alimentos');const o=JSON.parse(j.message.content);
@@ -1932,7 +1970,7 @@ async function offSearch(q){
   if(!navigator.onLine&&cached().length)return cached();
   const path=code?'api/v2/product/'+code+'.json?fields='+offFields:
     'cgi/search.pl?search_simple=1&action=process&json=1&page_size=10&fields='+offFields+'&search_terms='+encodeURIComponent(q);
-  let r;try{r=await fetch(base+path+offAgent,{signal:tmo(15000)})}catch(err){const local=cached();if(local.length)return local;throw err}
+  let r;try{r=await fetch(base+path+offAgent,{signal:tmo(25000)})}catch(err){const local=cached();if(local.length)return local;throw err}
   if(code&&r.status===404)return[];
   if(!r.ok){const local=cached();if(local.length)return local;throw Error('OFF')}
   const j=await r.json();
@@ -2091,11 +2129,11 @@ V.comida0=()=>{
   const cnt=Object.create(null);S.food.filter(m=>m.date>=addDays(today(),-60)).forEach(m=>m.items.forEach(i=>{const k=i.name.toLowerCase();cnt[k]=cnt[k]||{n:0,i};cnt[k].n++;cnt[k].i=i}));
   recents=Object.values(cnt).sort((a,b)=>b.n-a.n).slice(0,8).map(x=>x.i);
   const shortcuts=[['foto','📷','Foto del plato'],['describe','✍️','Descríbelo'],['buscar','🔎','Buscar o escanear'],['manual','✏️','Escribir yo']].map(([k,icon,label])=>
-    `<button type="button" data-act="fmode" data-v="${k}"><span class="food-icon" aria-hidden="true">${icon}</span><span>${esc(catText(label))}</span></button>`).join('');
+    `<button type="button" data-act="fmode" data-v="${k}" ${k==='foto'&&aiState==='loading'?'disabled aria-busy="true"':''}><span class="food-icon" aria-hidden="true">${icon}</span><span>${esc(catText(label))}</span></button>`).join('');
   let area='';
-  if(fMode==='foto')area=`${fd.photo?`<img class="ph" src="${fd.photo}">`:''}${aiState?`<div class="ins ${aiState.startsWith('⚠')?'w':''}">${esc(aiState)}</div>`:''}`;
+  if(fMode==='foto')area=`${fd.photo?`<img class="ph" src="${fd.photo}">`:''}${aiState==='loading'?waitBlock('photo','Analizando la foto…'):aiState?`<div class="ins ${aiState.startsWith('⚠')?'w':''}">${esc(aiState)}</div>`:''}`;
   if(fMode==='foto'&&!aiReady('v'))area=`<p>Para estimar la comida con una foto, primero activa el Coach con tu cuenta.</p><button data-act="aigo">Activar el Coach</button><button class="ghost" data-act="fmode" data-v="manual" style="margin-top:8px;min-height:44px">Añadir comida a mano</button>`;
-  if(fMode==='buscar')area=`<button class="pri full" style="margin:0 0 12px" data-act="fscan">📷 Escanear código de barras</button><div class="row"><input id="fq" placeholder="Nombre o código de barras" value="${esc(lastQ)}"><button class="pri" data-act="fsearch" style="flex:none">${offBusy?'…':'Buscar'}</button></div>
+  if(fMode==='buscar')area=`<button class="pri full" style="margin:0 0 12px" data-act="fscan" ${offBusy?'disabled':''}>📷 Escanear código de barras</button><div class="row"><input id="fq" placeholder="Nombre o código de barras" value="${esc(lastQ)}">${waitButton('fsearch','Buscar','Buscando…',offBusy)}</div>${offBusy?waitHint('off'):''}
     ${offRes.map((r,i)=>`<div class="item"><div class="t" style="overflow-wrap:anywhere" data-notr>${esc(r.name)}${productHits(r).map(productWarning).join('')}<br><small>${r.kcal==null?'':r0(r.kcal)+' kcal / '+(r.meta?.drink?'100 ml':'100 g')}</small></div><button class="natural-link" data-act="offadd" data-i="${i}" data-notr>${nt('Ver ficha')}</button></div>`).join('')}<div class="sub" style="margin:8px 0 0;font-size:13px">Tras añadir, ajusta los gramos.</div>`;
   if(fMode==='describe')area=mealPreview();
 
@@ -2203,6 +2241,13 @@ function aiLabel(kind){
   if(!aiReady(kind))return 'Desactivado';
   return S.ai[kind+'p']==='srv'?'WellMaxxing AI':S.ai[kind+'p']==='gemini'?'Google':'Mi ordenador';
 }
+async function waitCheck(button,run,label='Comprobando…'){
+  if(!button)return run();
+  const status=document.createElement('div');
+  status.innerHTML=waitBlock(button.dataset.act,label);
+  button.after(status);button.disabled=true;button.setAttribute('aria-busy','true');refreshWaits();
+  try{return await run()}finally{status.remove();button.disabled=false;button.removeAttribute('aria-busy');refreshWaits()}
+}
 async function checkComputer(activate){
   const input=$('#pcUrl'), address=input.value.trim(), state=S;
   let url;
@@ -2245,7 +2290,7 @@ async function checkGoogle(target){
   try{
     const response=await fetch(GBASE+encodeURIComponent(model)+':generateContent',{
       method:'POST',headers:{'x-goog-api-key':key,'Content-Type':'application/json'},
-      signal:tmo(30000),redirect:'error',
+      signal:tmo(25000),redirect:'error',
       body:JSON.stringify({contents:[{parts:[{text:'Responde OK.'}]}]})
     });
     if(!response.ok)problem=googleHttpError(response.status);
@@ -2264,7 +2309,7 @@ const VPROMPT='Eres un nutricionista. Analiza la foto de comida. Identifica cada
 const mapItems=o=>(o.items||[]).map(i=>({name:String(i.name||'?'),g:r0(i.grams),kcal:r0(i.kcal),p:round1(i.protein),c:round1(i.carbs),f:round1(i.fat)}));
 async function geminiVision(b64){
   const sch={type:'OBJECT',properties:{items:{type:'ARRAY',items:{type:'OBJECT',properties:{name:{type:'STRING'},grams:{type:'NUMBER'},kcal:{type:'NUMBER'},protein:{type:'NUMBER'},carbs:{type:'NUMBER'},fat:{type:'NUMBER'}},required:['name','grams','kcal','protein','carbs','fat']}}},required:['items']};
-  aiCtl&&aiCtl.abort();const ctl=aiCtl=new AbortController(),to=setTimeout(()=>ctl.abort(),60000);
+  aiCtl&&aiCtl.abort();const ctl=aiCtl=new AbortController(),to=setTimeout(()=>ctl.abort(),25000);
   try{const vreq={contents:[{role:'user',parts:[{text:VPROMPT.replace('Nombres en español','Nombres en '+LNAME())},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{temperature:.2,responseMimeType:'application/json',responseSchema:sch}};
     const r=S.ai.vp==='srv'?await srvAi('vision',vreq,ctl.signal):await fetch(GBASE+encodeURIComponent(S.ai.gModel)+':generateContent',{method:'POST',signal:ctl.signal,redirect:'error',headers:{'x-goog-api-key':S.ai.gKey,'Content-Type':'application/json'},body:JSON.stringify(vreq)});
     if(!r.ok)throw new Error(googleHttpError(r.status));
@@ -2365,13 +2410,15 @@ async function chatAsk(text){
   coachProp=null;const calls=[];S.chat.push({role:'user',content:text});const a={role:'assistant',content:''};S.chat.push(a);if(S.chat.length>40)S.chat=S.chat.slice(-40);
   let hist=S.chat.slice(0,-1).slice(-8).map(m=>({role:m.role,content:m.content}));while(hist.length&&hist[0].role!=='user')hist.shift();
   chatBusy=true;chatScroll=true;chatCtl=new AbortController();render();
-  try{await chatStream(hist,tk=>{a.content+=tk;const el=$('#lastmsg');if(el){el.innerHTML=fmtMsg(a.content);window.scrollTo(0,document.body.scrollHeight)}},fc=>calls.push(fc))}
-  catch(e){const m=e.name==='AbortError'?'(detenido)':(e.message==='Load failed'||e.message==='Failed to fetch'?'No se pudo conectar con la IA.':e.message);a.content+=(a.content?'\n\n':'')+'⚠ '+m+(S.ai.cp==='ollama'&&e.name!=='AbortError'?' ¿PC encendido, Ollama abierto y Tailscale conectado?':'')}
-  chatBusy=false;const ps=calls.map(c=>propNorm(c.name,c.args)).filter(Boolean).slice(0,2);if(ps.length){coachProp={items:ps};if(!a.content.trim())a.content='Te lo dejo listo para apuntar 👇'}
+  const controller=chatCtl;let expired=false;
+  const deadline=setTimeout(()=>{expired=true;controller.abort()},25000);
+  try{await chatStream(hist,tk=>{if(tk.trim())clearTimeout(deadline);a.content+=tk;const el=$('#lastmsg');if(el&&a.content.trim()){el.innerHTML=fmtMsg(a.content);window.scrollTo(0,document.body.scrollHeight)}},fc=>calls.push(fc))}
+  catch(e){const m=expired?'Tiempo agotado.':e.name==='AbortError'?'(detenido)':(e.message==='Load failed'||e.message==='Failed to fetch'?'No se pudo conectar con la IA.':e.message);a.content+=(a.content?'\n\n':'')+'⚠ '+m+(S.ai.cp==='ollama'&&e.name!=='AbortError'?' ¿PC encendido, Ollama abierto y Tailscale conectado?':'')}
+  clearTimeout(deadline);chatBusy=false;const ps=calls.map(c=>propNorm(c.name,c.args)).filter(Boolean).slice(0,2);if(ps.length){coachProp={items:ps};if(!a.content.trim())a.content='Te lo dejo listo para apuntar 👇'}
   if(!a.content.trim())a.content='⚠ Sin respuesta.';save();chatScroll=true;render()}
 const setChatBusy=b=>{const s=$('#csend');if(s)s.textContent=b?'■':'↑'};
 V.coach=()=>{
-  const ready=aiReady('c'),msgs=S.chat.map((m,i)=>`<div class="msg ${m.role==='user'?'u':'a'}"${i===S.chat.length-1&&m.role==='assistant'?' id="lastmsg"':''}>${fmtMsg(m.content)||'…'}${m.role==='assistant'?algB(m.content):''}</div>`).join('');
+  const ready=aiReady('c'),msgs=S.chat.map((m,i)=>`<div class="msg ${m.role==='user'?'u':'a'}"${i===S.chat.length-1&&m.role==='assistant'?' id="lastmsg"':''}>${fmtMsg(m.content)||(chatBusy&&i===S.chat.length-1?waitBlock('coach','El Coach está escribiendo…'):'')}${m.role==='assistant'?algB(m.content):''}</div>`).join('');
   const chips=!S.chat.length?`<div class="chips" style="margin-top:8px">${CHIPS.map((c,i)=>`<button class="chip" data-act="cchip" data-i="${i}">${esc(c)}</button>`).join('')}</div>`:'';
   const note=!ready?(cloudLoad().at?`<div class="card"><h2>Activa tu Coach 🙌</h2><div class="sub" style="margin:0 0 10px">Tu entrenador de salud, gratis. Responde con tus datos y te propone cambios que tú confirmas.</div><div class="sub" style="margin:0 0 10px;font-size:13px">Para responderte, el Coach envía a Google (Gemini), a través de nuestro servidor, tus preguntas, un resumen de tus datos de salud y de tu perfil, y las fotos que analices. No enviamos tu correo. Puedes desactivarlo cuando quieras en Ajustes.</div><button class="full" data-act="aion">Acepto y activar el Coach</button><button class="ghost full" data-act="legalopen">Leer términos y privacidad</button></div>`:`<div class="card"><h2>Tu Coach te espera 🙌</h2><div class="sub" style="margin:0 0 10px">Crea tu cuenta gratis y actívalo. Solo tarda un minuto.</div><button class="full" data-act="aigo">Crear mi cuenta</button></div>`):'';
   const nameCard=S.coachName?'':`<div class="card"><h2>¿Cómo quieres llamar a tu coach?</h2><div class="sub" style="margin:0 0 8px">Ponle el nombre que quieras. Lo usará para hablarte.</div><input id="cname" maxlength="20" placeholder="Por ejemplo: Leo" autocomplete="off"><div class="row" style="margin-top:10px;gap:8px"><button class="pri" data-act="csavename" style="margin-top:0">Guardar</button><button class="sm ghost" data-act="cskipname">Dejarlo como «Coach»</button></div></div>`;
@@ -2399,6 +2446,7 @@ function addOffMeal(p){
 async function handleCode(code){fMode='buscar';lastQ=code;offBusy=true;offRes=[];render();
   try{let p=await lookupCode(code);
     if(!p){offBusy=false;render();p=await askNewProduct(code);if(!p){toast('No aparece registrado. Puedes escribirlo tú');return}offBusy=true}
+    if(offBusy){offBusy=false;render()}
     if(await showProduct(p,'meal'))addOffMeal({...p,code})
   }catch(e){toast('No pude buscar el producto. Prueba más tarde')}
   offBusy=false;render()}
@@ -3747,10 +3795,10 @@ function pickSheet({maxLength=80,rows,groups,dishes=[],history=[],alertFor=()=>'
   d.onclose=()=>d.remove();
   apply.hidden=!!choose;document.body.append(d);home();d.showModal()
 }
-async function scanShopProduct(code){shopBusy=true;toast('Buscando producto…');let c=null;
+async function scanShopProduct(code){if(shopBusy)return;shopBusy=true;render();let c=null;
   try{c=await lookupCode(code)}catch(_){toast('No pude buscar el producto. Prueba más tarde');shopBusy=false;render();return}
   if(!c){shopBusy=false;render();c=await askNewProduct(code)}
-  if(c){if(await showProduct(c,'shop'))shopAdd(c.name,code,nutOf(c))}else toast('No aparece registrado. Escríbelo a mano');shopBusy=false;render()}
+  if(c){shopBusy=false;render();if(await showProduct(c,'shop'))shopAdd(c.name,code,nutOf(c))}else toast('No aparece registrado. Escríbelo a mano');shopBusy=false;render()}
 function shopAdd(name,code,n100,batch=false,own=false){name=catClean(name);if(!name||Object.hasOwn(Object.prototype,pKey(name)))return false;
   const ex=S.shop.items.find(i=>pKey(i.name)===pKey(name));if(!ex&&S.shop.items.length>=300){toast(catText("La lista está llena."));return false}if(ex){ex.qty=Math.min(99,(ex.qty||1)+1);ex.done=false;if(code){ex.code=code;ex.n100=n100}}else S.shop.items.push({id:uid(),name,qty:1,done:false,code:code||null,n100:n100||null});rememberShop(name,own);if(!batch)save();return true}
 function shopHtml(inner){
@@ -3760,8 +3808,8 @@ function shopHtml(inner){
     return`<div class="item shi${i.done?' dn':''}"><div class="t"><div class="row" style="align-items:center;gap:8px"><label class="shl" style="flex:1;min-width:0"><input type="checkbox" ${i.done?'checked':''} data-act="shdone" data-id="${i.id}"> <b>${dot}${esc(i.name)}</b>${algB(i.name,i.n100?.alg)}</label><button class="sm ghost dng" data-act="shdel" data-id="${i.id}" aria-label="Quitar">✕</button></div>
      ${productLink(i.code)}<div class="shline"><span class="shq"><button class="sm ghost" data-act="shqty" data-id="${i.id}" data-d="-1" aria-label="Menos">−</button><b>${q}</b><button class="sm ghost" data-act="shqty" data-id="${i.id}" data-d="1" aria-label="Más">+</button></span>
      <span class="shp"><input inputmode="decimal" placeholder="0${DECS()}00" aria-label="Precio por unidad en ${esc(st)}" data-act-change="shprice" data-id="${i.id}" value="${p!=null?String(p).replace('.',DECS()):''}"><span>€</span></span>${p!=null?`<span class="shsub">${eur(p*q)}</span>`:''}</div>
-     <button class="sm ghost shlnk" data-act="shop" data-id="${i.id}">Ver precios de otros usuarios</button>
-     ${op?`<div class="sub" style="font-size:12px;margin-top:6px">${op==='load'?'Buscando…':op.length?op.map((o,k)=>`<div>${esc(o.txt)} <button class="sm ghost" data-act="shuse" data-id="${i.id}" data-k="${k}">Usar</button></div>`).join('')+'<div>Precios aportados por la comunidad: pueden estar desactualizados.</div>':'No hay precios de la comunidad para este producto.'}</div>`:''}</div></div>`};
+     <button class="sm ghost shlnk" data-act="shop" data-id="${i.id}" ${op==='load'?'disabled aria-busy="true"':''}>Ver precios de otros usuarios</button>
+     ${op?`<div class="sub" style="font-size:12px;margin-top:6px">${op==='load'?waitBlock('price-'+i.id,'Buscando…'):op.length?op.map((o,k)=>`<div>${esc(o.txt)} <button class="sm ghost" data-act="shuse" data-id="${i.id}" data-k="${k}">Usar</button></div>`).join('')+'<div>Precios aportados por la comunidad: pueden estar desactualizados.</div>':'No hay precios de la comunidad para este producto.'}</div>`:''}</div></div>`};
   const cmp=sh.items.length?Object.entries(tot).filter(([,v])=>v.t>0).sort((a,b)=>a[1].miss-b[1].miss||a[1].t-b[1].t):[];
   const full=cmp.filter(([,v])=>v.miss===0);const best=full.length?full.reduce((a,b)=>a[1].t<=b[1].t?a:b):null;
   const here=(tot[st]||{t:0}).t;
@@ -3769,7 +3817,7 @@ function shopHtml(inner){
   <div class="card shsum"><div class="shtop"><div style="flex:1;min-width:0"><label for="shst">Supermercado donde estoy</label><select id="shst" data-act-change="shstore">${sh.stores.map(s=>`<option ${s===st?'selected':''}>${esc(s)}</option>`).join('')}</select></div><div class="shtot"><small>Total aquí</small><b>${eur(here)}</b></div></div>
    <button class="sm ghost shlnk" data-act="shaddtgl">${shAddOpen?'✕':'+'} <span>Añadir otro supermercado</span></button>
    ${shAddOpen?`<div class="row" style="margin-top:6px"><input id="shns" placeholder="Nombre del supermercado" aria-label="Nuevo supermercado"><button class="sm" style="flex:none" data-act="shaddst">+</button></div>`:''}</div>
-  <div class="card"><button class="full pri" data-act="shopCatalog" aria-haspopup="dialog">Añadir</button><div class="shadd"><input id="shn" placeholder="Añadir (ej. Leche, huevos…)" aria-label="Producto a añadir"><button class="sm ghost" style="font-size:22px;flex:none" data-act="shscan" aria-label="Escanear código de barras">📷</button><button class="ghost" style="flex:none;min-width:44px" data-act="shadd" aria-label="Añadir">＋</button></div></div>
+  <div class="card"><button class="full pri" data-act="shopCatalog" aria-haspopup="dialog">Añadir</button><div class="shadd"><input id="shn" placeholder="Añadir (ej. Leche, huevos…)" aria-label="Producto a añadir"><button class="sm ghost" style="font-size:22px;flex:none" data-act="shscan" ${shopBusy?'disabled aria-busy="true"':''} aria-label="Escanear código de barras">📷</button><button class="ghost" style="flex:none;min-width:44px" data-act="shadd" aria-label="Añadir">＋</button></div>${shopBusy?waitBlock('shop','Buscando producto…'):''}</div>
   <div class="card"><h2>Por comprar (${open.length})</h2>${open.map(row).join('')||'<div class="sub">Nada pendiente.</div>'}
    ${done.length?`<h2 style="margin-top:14px">En el carro (${done.length})</h2>${done.map(row).join('')}<button class="full ghost" data-act="shclear">Quitar lo marcado</button>`:''}</div>
   <div class="card"><h2>¿Dónde sale más barato?</h2>${cmp.length?cmp.map(([s,v])=>`<div class="item"><div class="t"><b>${esc(s)}</b>${best&&best[0]===s?' 🏆':''}<br><small>${v.miss?`falta${v.miss>1?'n':''} ${v.miss} precio${v.miss>1?'s':''}`:'todos los precios puestos'}</small></div><b>${eur(v.t)}</b></div>`).join('')+(best?`<div class="sub" style="margin-top:8px">Con los precios que has anotado, <b>${esc(best[0])}</b> es la opción más barata (${eur(best[1].t)}).</div>`:'<div class="sub" style="margin-top:8px">Apunta el precio de todos los productos en un supermercado para poder compararlo con justicia.</div>'):'<div class="sub">Pon el precio de cada producto y aquí verás dónde sale más barato.</div>'}</div>
@@ -3785,7 +3833,7 @@ const shopActs={
  shaddtgl:()=>{shAddOpen=!shAddOpen;noKeep.add('shns');render();if(shAddOpen)setTimeout(()=>$('#shns')&&$('#shns').focus(),0)},
  shaddst:()=>{const v=$('#shns').value.trim().slice(0,30);if(!v)return;if(!S.shop.stores.includes(v)&&S.shop.stores.length>=20)return toast('Máximo 20 supermercados');if(!S.shop.stores.includes(v))S.shop.stores.push(v);S.shop.store=v;shAddOpen=false;save();noKeep.add('shst');noKeep.add('shns');render()},
  shscan:()=>scanBarcode(scanShopProduct),
- shop:async e=>{const i=S.shop.items.find(x=>x.id===e.dataset.id);if(!i)return;opRes[i.id]='load';render();
+ shop:async e=>{const i=S.shop.items.find(x=>x.id===e.dataset.id);if(!i||opRes[i.id]==='load')return;opRes[i.id]='load';render();
    const off=async()=>{if(!i.code)return[];try{const r=await fetch('https://prices.openfoodfacts.org/api/v1/prices?product_code='+encodeURIComponent(i.code)+'&order_by=-date&size=8',{signal:tmo(12000)});const j=await r.json();
      return(j.items||[]).filter(o=>o&&o.price>0&&(!o.currency||o.currency==='EUR')).slice(0,5).map(o=>({p:+o.price,txt:`${eur(+o.price)} · ${(o.date||'').slice(0,10)}${o.location&&(o.location.osm_name||o.location.osm_address_city)?' · '+[o.location.osm_name,o.location.osm_address_city].filter(Boolean).join(', '):''}`}))}catch(_){return null}};
    const [cm,op]=await Promise.all([communityPrices(i),off()]);opRes[i.id]=[...cm,...(op||[])];if(op===null&&!cm.length)toast('No se pudieron consultar los precios');render()},
@@ -4171,7 +4219,7 @@ function render(){if(!langReady)return;const same=lastTab===tab;lastTab=tab;cons
   if($('#app .measure'))mountMeasures();
   if(aid){const e=document.getElementById(aid);if(e&&e.focus)try{e.focus({preventScroll:true})}catch(_){}}}
 
-function afterRender(){obInitPick();enableDials();document.querySelectorAll('#app label').forEach(l=>{const n=l.nextElementSibling;if(n&&/^(INPUT|SELECT|TEXTAREA)$/.test(n.tagName)&&!n.getAttribute('aria-label')&&!(n.labels&&n.labels.length))n.setAttribute('aria-label',l.textContent.trim())});const cb=$('#chatbar'),g=$('#gear');g.hidden=(tab==='datos'||tab==='onb'||tab==='legal');$('#nav').hidden=(tab==='onb'||(tab==='legal'&&!!ob));
+function afterRender(){refreshWaits();obInitPick();enableDials();document.querySelectorAll('#app label').forEach(l=>{const n=l.nextElementSibling;if(n&&/^(INPUT|SELECT|TEXTAREA)$/.test(n.tagName)&&!n.getAttribute('aria-label')&&!(n.labels&&n.labels.length))n.setAttribute('aria-label',l.textContent.trim())});const cb=$('#chatbar'),g=$('#gear');g.hidden=(tab==='datos'||tab==='onb'||tab==='legal');$('#nav').hidden=(tab==='onb'||(tab==='legal'&&!!ob));
   if(tab==='coach'){cb.hidden=false;if(!cb.firstChild)cb.innerHTML='<input id="cin" placeholder="Pregunta lo que quieras…" autocomplete="off" enterkeyhint="send"><button id="csend" class="pri" data-act="csend" aria-label="Enviar">↑</button>';setChatBusy(chatBusy);if(chatScroll||!coachSeen){chatScroll=false;scrollEnd()}coachSeen=true}
   else{cb.hidden=true;cb.innerHTML='';coachSeen=false}}
 {const _r=render;render=function(){_r();afterRender()}}
@@ -4370,12 +4418,12 @@ cysum:async()=>{const a=cycAnalysis(),s=a.s,c=S.cycle,T=trStr,D=' '+T('días'),U
  cyflow:el=>{const v=+el.dataset.v,e=cyDayE();if(!v||e.flow===v)delete e.flow;else e.flow=v;cyClean();save();render()},
  cypain:el=>{const v=+el.dataset.v,e=cyDayE();if(!v||e.pain===v)delete e.pain;else e.pain=v;cyClean();save();render()},
  cysym:el=>{const e=cyDayE(),k=el.dataset.v,a=e.sym||[];e.sym=a.includes(k)?a.filter(x=>x!==k):[...a,k];if(!e.sym.length)delete e.sym;cyClean();save();render()},
- fbsend:async()=>{if(fbBusy)return;const m=fbClean(val('fbmsg'));if(m.length<5){toast('Escribe al menos unas palabras');return}
+ fbsend:async button=>{if(fbBusy)return;const m=fbClean(val('fbmsg'));if(m.length<5){toast('Escribe al menos unas palabras');return}
    if(!navigator.onLine){toast('Sin conexión. Inténtalo cuando tengas internet');return}
    if(Date.now()-fbLast<20000){toast('Espera un momento antes de enviar otra');return}
-   fbBusy=true;try{const r=await fetch(FB_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(fbBody(m,val('fbname'),isIOS()?'ios':/android/i.test(navigator.userAgent)?'android':'otro')),signal:tmo(15000)});
+   fbBusy=true;return waitCheck(button,async()=>{try{const r=await fetch(FB_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(fbBody(m,val('fbname'),isIOS()?'ios':/android/i.test(navigator.userAgent)?'android':'otro')),signal:tmo(15000)});
      if(r.status===429)toast('Hay muchas sugerencias ahora mismo, prueba más tarde');else if(!r.ok)throw new Error('fb '+r.status);else{fbLast=Date.now();const e=$('#fbmsg');if(e)e.value='';toast('¡Gracias! Lo he recibido 🙌')}}
-   catch(_){toast('No se pudo enviar. Inténtalo de nuevo')}finally{fbBusy=false}},
+   catch(_){toast('No se pudo enviar. Inténtalo de nuevo')}finally{fbBusy=false}},'Enviando…')},
  retimes:()=>{S.remind={};save();pushResync();toast('Horas restablecidas');render()},
  toghaptics:()=>{S.haptics=S.haptics===false;saveFeedback('tic');render()},
  togwater:()=>{S.showWater=!S.showWater;save();render()},
@@ -4398,9 +4446,9 @@ cysum:async()=>{const a=cycAnalysis(),s=a.s,c=S.cycle,T=trStr,D=' '+T('días'),U
  pok:()=>{if(!coachProp)return;const its=coachProp.items;its.forEach(propApply);const l=its.filter(x=>Object.keys(x.vals).length).map(x=>x.msg||x.lines.join(' · '));coachProp=null;if(l.length){S.chat.push({role:'assistant',content:'✅ '+(its.some(x=>x.kind==='rt')?'':'Apuntado: ')+l.join(' · ')});if(S.chat.length>40)S.chat=S.chat.slice(-40);save();toast('Apuntado ✓')}chatScroll=true;render()},
  pno:()=>{coachProp=null;render()},
  cclear:()=>{if(confirm('¿Borrar la conversación con el Coach?')){coachProp=null;S.chat=[];save();render()}},
- gtest:()=>checkGoogle(),
- gactivate:()=>checkGoogle('both'),
- pcactivate:()=>checkComputer(true),
+ gtest:e=>waitCheck(e,()=>checkGoogle()),
+ gactivate:e=>waitCheck(e,()=>checkGoogle('both')),
+ pcactivate:e=>waitCheck(e,()=>checkComputer(true)),
  aioff:()=>{S.ai.vp=S.ai.cp='none';try{localStorage.removeItem('hoysumo_coach_ok')}catch(_){}save();render()},
  aisettings:()=>{tab='datos';grpOpen.cuenta=true;render();$('#aiSettings').scrollIntoView()},
  estimateMeal,mealAdd,
@@ -4432,7 +4480,7 @@ cysum:async()=>{const a=cycAnalysis(),s=a.s,c=S.cycle,T=trStr,D=' '+T('días'),U
    if(!items.length)return invalidEntry('Añade algún alimento');const n=new Date();
    S.food.push({id:uid(),date:foodDate,time:pad(n.getHours())+':'+pad(n.getMinutes()),meal:fd.meal,items,photo:fd.photo,src:fd.src});saveFeedback();aiTok++;aiCtl&&aiCtl.abort();fd=newFD();aiState='';{const sp=tot(items).p,dp=dayTot(foodDate).p,meta=dp>=S.goals.protein&&dp-sp<S.goals.protein;felicita(meta?'🎯 ¡Proteína del día conseguida! ✓':'Comida guardada ✓',meta)}render()},
  fdelm:e=>{if(confirm('¿Borrar esta comida?')){S.food=S.food.filter(x=>x.id!==e.dataset.id);save();render()}},
- aitest:()=>checkComputer(false)
+ aitest:e=>waitCheck(e,()=>checkComputer(false))
 });
 document.addEventListener('input',e=>{const t=e.target,p=t.dataset?.fp;if(p&&!t.dataset.sc){setPath(fd,p,t.value);if(p.endsWith('.name')){const a=t.closest('.sub-card')?.querySelector('[data-food-alert]');if(a)a.innerHTML=algB(t.value,fd.items[+p.split('.')[1]]?.n100?.alg)}const m=p.match(/^items\.(\d+)\.(kcal|p|c|f)$/);if(m&&fd.items[+m[1]])delete fd.items[+m[1]].base}});
 document.addEventListener('change',async e=>{const t=e.target,p=t.dataset?.fp;
@@ -4453,7 +4501,7 @@ document.addEventListener('change',async e=>{const t=e.target,p=t.dataset?.fp;
   if(t.id==='ffile'&&t.files[0]){const f=t.files[0];t.value='';const tok=++aiTok,mine=fd;
     try{const im=await loadImg(f);if(tok!==aiTok)return;fd.photo=shrink(im,140,.6);const big=shrink(im,S.ai.vp==='gemini'||S.ai.vp==='srv'?1024:640,.8).split(',')[1];
       if(!aiReady('v')){aiState='⚠ Para estimar con foto, activa antes el Coach en su pestaña. Mientras, añade los alimentos buscándolos, escaneándolos o a mano.';render();return}
-      aiState=S.ai.vp==='gemini'||S.ai.vp==='srv'?'⏳ Analizando la foto…':'⏳ Analizando la foto con tu IA… puede tardar 20-60 s';render();
+      aiState='loading';render();
       const items=await visionAnalyze(big);if(tok!==aiTok||fd!==mine)return;fd.items.push(...items);fd.src='ia';
       aiState=items.length?'✓ Estimación lista. Es aproximada: corrige los gramos si hace falta.':'No he reconocido comida en la foto.';render()
     }catch(err){if(tok!==aiTok)return;aiState='⚠ '+(err.name==='AbortError'?'Tiempo agotado.':(err.message==='Load failed'||err.message==='Failed to fetch'?'No se pudo conectar con la IA.':err.message))+(S.ai.vp==='ollama'?' · ¿PC encendido, Ollama abierto y Tailscale conectado?':'');render()}}
