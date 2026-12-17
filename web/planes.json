@@ -1,6 +1,13 @@
 {
-  "enabled": false,
-  "prices": [],
+  "monthly": {
+    "enabled": true
+  },
+  "quarterly": {
+    "enabled": true
+  },
+  "annual": {
+    "enabled": true
+  },
   "es": {
     "title": "Planes",
     "off": "Gratis hoy",
