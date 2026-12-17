@@ -813,6 +813,14 @@ zh|含有|白面包,小麦粉,意大利面,啤酒,燕麦片|牛奶,酸奶,奶酪
   const old=product({product_name:'Antiguo',nutriments:{'energy-kcal_100g':25}});
   t('Ficha incompleta no inventa nota ni nutrientes',index(old).score===null&&html(old,'meal').includes('Datos insuficientes')&&!html(old,'meal').includes('natural-score'));
   const base=examples[4][0],withAdds=adds=>index({...base,meta:{...base.meta,adds}});
+  const plainCard=html(examples[0][0],'meal');
+  t('Desglose sin ceros con signo',plainCard.includes('NOVA 1 · <bdi>0</bdi>')&&plainCard.includes('Aditivos (0) · <bdi>0</bdi>')&&!/<bdi>[+−-]0(?:[.,]0+)?<\/bdi>/.test(plainCard));
+  const localized=html({...base,meta:{...base.meta,sold:['en:spain','en:france'],labels:['en:organic','en:gluten-free','en:otra-etiqueta']}},'meal');
+  t('Países y etiquetas traducidos y limpios',localized.includes('España, Francia')&&localized.includes('Ecológico, Sin gluten, Otra etiqueta'));
+  t('NOVA 3 limita la etiqueta sin cambiar la nota',index(examples[5][0]).score===8&&html(examples[5][0],'meal').includes('Algo procesado')&&plainCard.includes('Poco procesado'));
+  t('Caramelos y carotenoides cuentan una vez por familia',withAdds(['e150','e150a','e150d','e160a','e160b']).score===6&&withAdds(['e150']).adds[0].role==='colour');
+  t('Subtipos con letras y romanos, máximo por familia',withAdds(['e472d','e472e','e472f']).adds[0].loss===.25&&['322','331','332','333','421','471'].every(n=>withAdds(['e'+n+'i','e'+n+'ii']).adds.length===1)&&withAdds(['e150','e1503']).adds.length===2);
+
   t('Ausencia de aditivos declarada y datos ausentes son distintos',withAdds([]).score===7.5&&withAdds(null).score===null);
   t('Sin NOVA solo hay estimación marcada',index({...base,nova:null}).score===9.5&&html({...base,nova:null}).includes('≈'));
   t('Aditivos: topes y excepciones',withAdds(['e300','e330','e322','e440']).score===7.5&&withAdds(['e200','e202','e211','e220']).score===4.5&&withAdds(['e950','e951','e955']).score===5.5);

@@ -4,7 +4,7 @@ Orientación propia de WellMaxxing AI sobre la composición declarada. No es una
 
 ## Cómo se calcula
 
-Se parte de 10, se aplican todos los ajustes y **al final** se limita a 0–10 y se redondea a una décima, con las mitades hacia arriba. Desde 8 se muestra «Poco procesado», desde 5 hasta menos de 8 «Algo procesado» y por debajo de 5 «Muy procesado». Son etiquetas del índice, que mezcla formulación y nutrición. Pueden diferir de NOVA. Nutri-Score no suma ni resta.
+Se parte de 10, se aplican todos los ajustes y **al final** se limita a 0–10 y se redondea a una décima, con las mitades hacia arriba. Desde 8 se muestra «Poco procesado», salvo con NOVA 3 o 4. En esos casos se mantiene «Algo procesado» aunque las bonificaciones eleven la nota. Desde 5 hasta menos de 8 se muestra «Algo procesado» y por debajo de 5 «Muy procesado». El límite de la etiqueta no cambia la puntuación. Son etiquetas del índice, que mezcla formulación y nutrición. Pueden diferir de NOVA. Nutri-Score no suma ni resta.
 
 | Señal | Ajuste |
 |---|---|
@@ -29,7 +29,7 @@ Los cortes «alto» y la regla de bebidas proceden de [Food.pm de Open Food Fact
 
 Extracto de la [taxonomía de OFF](https://github.com/openfoodfacts/openfoodfacts-server/blob/main/taxonomies/additives.txt), nombres en inglés. La función es una posible función tecnológica, no una confirmación de su uso en esa receta. Al aparecer varias funciones se elige una, por orden de conservante, colorante, edulcorante, potenciador, emulsionante, espesante, antioxidante, estabilizante, soporte, humectante y secuestrante. Para E270/E330 se presenta regulación de acidez, E450/E500/E503 gasificante y E621–625, E627, E631 y E635 potenciador. Referencia de clasificación y nombres en el [Reglamento 1333/2008, anexos I y II](https://eur-lex.europa.eu/legal-content/ES/TXT/HTML/?uri=CELEX%3A02008R1333-20260818).
 
-Las etiquetas repetidas solo cuentan una vez. Si aparecen la familia y su subtipo romano no se duplica la penalización. Un código sin función verificada queda visible sin penalización y reduce la confianza. Estas cuatro excepciones y sus subtipos tampoco restan puntos. El criterio es evitar equiparar automáticamente estas funciones comunes con un grado alto de procesamiento.
+Las etiquetas repetidas solo cuentan una vez. Si aparecen la familia y su subtipo romano no se duplica la penalización. En E150 (a–d), E160 (a–f), E322 (incluida la variante a), E331, E332, E333, E421, E471 y E472 (a–f) también se agrupan los subtipos entre sí, incluso sin el código padre. Se conservan los códigos y se aplica una sola vez la mayor penalización conocida antes de los topes. E150 y E160 cuentan como colorantes. Un código sin función verificada queda visible sin penalización y reduce la confianza. Estas cuatro excepciones y sus subtipos tampoco restan puntos. El criterio es evitar equiparar automáticamente estas funciones comunes con un grado alto de procesamiento.
 
 | Código | Nombre y razón para la excepción |
 |---|---|
