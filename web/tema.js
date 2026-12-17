@@ -15,7 +15,7 @@
       play.textContent = video.paused ? (en?'▶ Play demo':'▶ Ver demo') : (en?'Ⅱ Pause':'Ⅱ Pausar')
     }
     function run() {
-      if (!video.src) video.src = video.dataset.base + root.dataset.theme + '.webm'
+
       video.play().catch(updatePlay)
     }
     function apply() {
@@ -24,7 +24,9 @@
       document.querySelectorAll('source.night').forEach(s => s.media = dark?'all':'not all')
       if (!video) return
       video.poster = video.dataset.base+'hoy-'+root.dataset.theme+'.webp'
-      video.removeAttribute('src')
+      for (const source of video.querySelectorAll('source')) {
+        source.src = video.dataset.base + root.dataset.theme + (source.type==='video/mp4'?'.mp4':'.webm')
+      }
       video.load()
       if (!paused) run()
       updatePlay()
@@ -37,6 +39,22 @@
     }
     apply()
     if (!video) return
+    const raw = new URLSearchParams(location.search).get('precios')
+    if (/^[1-9]\d{0,6}(,[1-9]\d{0,6}){2}$/.test(raw)) {
+      const prices=raw.split(',').map(Number)
+      const fmt=new Intl.NumberFormat(root.lang,{style:'currency',currency:'EUR'})
+      document.querySelector('#plans>p').append(en?' Preview · tax included.':' Vista previa · precio con impuestos incluidos.')
+      ;['monthly','quarterly','annual'].forEach((id,i)=>{
+        const card=document.querySelector('[data-plan="'+id+'"]')
+        if(!card)return
+        card.querySelector('.price').textContent=fmt.format(prices[i]/100)
+        const saving=Math.floor(100*(prices[0]*12-prices[i])/(prices[0]*12))
+        if(i===2){
+          if(saving>0&&document.querySelector('[data-plan=monthly]'))card.querySelector('small').textContent=saving+(en?'% off vs monthly':'% de ahorro frente al mensual')
+          if(prices[i]>=prices[0]*12||document.querySelector('[data-plan=quarterly]')&&prices[i]>=prices[1]*4)card.querySelector('strong').remove()
+        }
+      })
+    }
     video.controls = false
     play.disabled = false
     video.onplay = video.onpause = updatePlay
