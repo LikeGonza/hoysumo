@@ -764,6 +764,22 @@ zh|含有|白面包,小麦粉,意大利面,啤酒,燕麦片|牛奶,酸奶,奶酪
    for(const [key,title] of Object.entries({layout:'cuatro tarjetas dentro de 340 px',off:'foto sin Coach ofrece activarlo',photo:'foto abre el selector en un toque',text:'descripción directa',search:'buscador y escáner',manual:'un alimento editable sin guardar'}))t('Añadir: '+title,checks[key]);
   }finally{f.style.cssText=prevStyle}
  }
+ {
+  const en=await (await fetch('lang/en.json')).json();
+  const check=E(`(dict=>{
+   const prev={S,LANG,DICT,fTab,fd,foodDate,recents};
+   try{
+    S=norm({});fTab='registro';fd=newFD();foodDate=today();
+    LANG=dict?'en':'es';DICT=dict?new Map(Object.entries(dict)):null;TC.clear();
+    const box=document.createElement('div');box.innerHTML=V.comida();i18nApply(box);
+    const titles=[...box.querySelectorAll(':scope > .card > h2')].map(h=>h.textContent);
+    return titles.length===3&&titles.includes(dict?dict['Añadir']:'Añadir')&&
+     !titles.some(h=>/Te falta hoy|You're missing today/i.test(h))&&!!box.querySelector('.food-actions')
+   }finally{S=prev.S;LANG=prev.LANG;DICT=prev.DICT;fTab=prev.fTab;fd=prev.fd;foodDate=prev.foodDate;recents=prev.recents;TC.clear()}
+  })`);
+  t('Registro sin tarjeta de sugerencias de proteína en español',check(null));
+  t('Registro sin tarjeta de sugerencias de proteína en inglés',check(en));
+ }
  t('Plan y compra: una sola pestaña con el menú y la lista de la compra',E(`(()=>{S=norm({});tab='comida';const s=segComida('plan');const n=s.split('<button').length-1;fTab='compra';const h=V.comida();fTab='plan';const h2=V.comida();fTab='registro';tab='hoy';return n===3&&!s.includes('data-v="compra"')&&h.includes('id="grp-compra"')&&h.includes('Plan de comidas')&&h2.includes('id="grp-compra"')&&/aria-pressed="true" class="on" data-act="ftab" data-v="plan"/.test(segComida('plan'))})()`));
  t('precios de la comunidad: compartir es opcional, se guarda bien y "Usar" respeta la tienda',E(`(()=>{S=norm({shop:{share:'yes'}});if(S.shop.share!==false)return false;S=norm({shop:{share:true,stores:['Mercadona','Lidl'],items:[{id:'a',name:'Leche'}]}});if(S.shop.share!==true)return false;opRes.a=[{p:1.234,st:'mercadona',txt:'x'},{p:0.99,st:'Aldi',txt:'y'}];A.shuse({dataset:{id:'a',k:'0'}});A.shuse({dataset:{id:'a',k:'1'}});const x=S.shop.prices['leche'];const h=shopHtml(true);return x.Mercadona.p===1.23&&x.Aldi.p===0.99&&S.shop.stores.includes('Aldi')&&S.shop.stores.length===3&&h.includes('data-act-change="shshare" checked')&&h.includes('data-act="shop" data-id="a"')})()`));
  t('copia manipulada: fechas inexistentes, kcal negativas y sueño de 24 h se descartan o acotan',E(`(()=>{const d=norm({weights:[{id:'a',date:'2026-02-31',kg:70},{id:'b',date:'2026-03-01',kg:70},{id:'c',date:'2026-03-02',kg:1e9}],sleep:[{id:'s',date:'2026-03-01',bed:'23:00',wake:'23:00'}],food:[{id:'f',date:'2026-03-01',items:[{name:'x',g:-5,kcal:-5000,p:-1,c:1e9,f:2}]}]});const it=d.food[0].items[0];return d.weights.length===1&&d.weights[0].date==='2026-03-01'&&d.sleep.length===0&&it.kcal===0&&it.g===0&&it.p===0&&it.c===3000&&it.f===2})()`));
