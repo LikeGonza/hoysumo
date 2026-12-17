@@ -43,6 +43,16 @@ t('Frase: tarjeta por defecto, aviso opcional, hora y apagado conjunto',E(`(()=>
  t('Avisos propios: límites, días, desactivar y frase',E(`(()=>{const a={id:'u-x',t:'12:00',title:'x'.repeat(60),days:[1,1,6,9]},alerts=ownClean(Array.from({length:12},(_,i)=>({...a,id:a.id+i})));if(alerts.length!==10||alerts[0].title.length!==40||alerts[0].days.join()!=='1,6')return false;alerts[1].on=false;const r=pushReminders({ownAlerts:alerts},{},true,{frase:true});return r.some(x=>x.kind==='frase')&&r.filter(x=>x.kind==='custom').length===9&&!ownClean([{...a,days:[]}]).length})()`));
  t('Historial: vacío, noche, edición, borrado y deshacer',E(`(()=>{const old=S;try{S=norm({});if(histRows('sleep').length)return false;S.sleep.push({date:today(),bed:'22:00',wake:'06:00',q:3});const r=histRows('sleep')[0],f=document.createElement('form');f.innerHTML=histForm('sleep',r.v);f.elements.q.value='5';if(!histEdit('sleep',r,f))return false;const undo=histRemove('sleep',histRows('sleep')[0]);if(S.sleep.length)return false;undo();return S.sleep[0].q===5}finally{S=old}})()`));
  t('Historial: mil días y calendario mensual',E(`(()=>{const old=S;try{S=norm({});for(let i=0;i<1000;i++)S.water[addDays(today(),-i)]=200;const r=histRows('water');return r.length===1000&&r[0].date===today()&&histCalendar('water',today().slice(0,7),r).includes('200 ml')}finally{S=old}})()`));
+ t('IA propia: acceso por función y exclusión de copias',E(`(()=>{const old=S,flag=globalThis.AI_PAID_ONLY;try{S=norm({ai:{cp:'gemini',vp:'gemini',gKey:'TEST_LOCAL_ONLY'}});if(!aiAccess('chat'))return false;globalThis.AI_PAID_ONLY=true;const modes=['chat','vision','meal'];if(modes.some(aiAccess))return false;S.ai.verified='gemini';return modes.every(aiAccess)&&!JSON.stringify([exportState(S),cloudPayload(S)]).includes('TEST_LOCAL_ONLY')}finally{S=old;globalThis.AI_PAID_ONLY=flag}})()`));
+ t('IA propia: descripción sin clave en URL, cuerpo ni error',await E(`(async()=>{const old=S,original=window.fetch;try{
+ const fake='LOCAL_TEST_VALUE';S=norm({ai:{cp:'gemini',verified:'gemini',gKey:fake}});
+ let checked=false;
+ window.fetch=async(url,o)=>{checked=o.headers['x-goog-api-key']===fake&&!String(url).includes(fake)&&!o.body.includes(fake)&&!o.body.includes('userName');return {ok:true,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify({items:[{name:'Test',qty:1,unit:'unit',kcal:5,p:0,c:1,f:0}]})}]}}]})}};
+ const result=await requestMeal('Test',undefined,undefined,true);
+ window.fetch=async()=>{throw new Error(fake)};
+ const failed=await requestMeal('Test',undefined,undefined,true);
+ return checked&&result.items?.length===1&&!!failed.error&&!JSON.stringify(failed).includes(fake)
+ }finally{window.fetch=original;S=old}})()`));
  t('Frase: hay 48 y ninguna deja {n} sin sustituir (con y sin nombre)',E(`(()=>{let ok=FRASES.length===48;for(let i=0;i<120;i++){const d=new Date(Date.UTC(2026,0,1+i)).toISOString().slice(0,10);for(const n of ['','Ana']){if(/[{}]/.test(fraseDelDia(d,n)))ok=false}}return ok})()`));
  t('Frase: 48 días seguidos no se repite ninguna',E(`(()=>{const s=new Set();for(let i=0;i<48;i++)s.add(fraseDelDia(new Date(Date.UTC(2026,5,1+i)).toISOString().slice(0,10),''));return s.size===48})()`));
  t('Frase: el mismo día da la misma frase',E(`fraseDelDia('2026-12-11','Ana')===fraseDelDia('2026-12-11','Ana')`));
@@ -113,7 +123,7 @@ t('Frase: tarjeta por defecto, aviso opcional, hora y apagado conjunto',E(`(()=>
   const prev={S,chatBusy,fMode,aiState};
   try{
     S=norm({});S.chat=[{role:'assistant',content:''}];chatBusy=true;
-    const chat=V.coach();S.ai.vp='ollama';S.ai.url='https://localhost';fMode='foto';aiState='loading';
+    const chat=V.coach();S.ai.vp='ollama';S.ai.verified='ollama';S.ai.url='https://localhost';fMode='foto';aiState='loading';
     const photo=V.comida0();
     return chat.includes('El Coach está escribiendo…')&&photo.includes('Analizando la foto…')&&[chat,photo].every(x=>x.includes('class="spin"'))&&Array.from(document.styleSheets).some(sheet=>!sheet.href&&Array.from(sheet.cssRules).some(rule=>rule.conditionText?.includes('prefers-reduced-motion')&&Array.from(rule.cssRules||[]).some(r=>r.selectorText?.includes('.spin')&&r.style.animationName==='none')))
   }finally{S=prev.S;chatBusy=prev.chatBusy;fMode=prev.fMode;aiState=prev.aiState}
@@ -804,7 +814,7 @@ zh|含有|白面包,小麦粉,意大利面,啤酒,燕麦片|牛奶,酸奶,奶酪
       const r=b.getBoundingClientRect();return r.left>=0&&r.right<=340&&r.height>=88&&b.scrollWidth<=b.clientWidth
      });
      tile('foto').click();result.off=!!$('.food-panel [data-act="aigo"]');
-     S.ai.vp='ollama';S.ai.url='http://127.0.0.1:11434';
+     S.ai.vp='ollama';S.ai.verified='ollama';S.ai.url='http://127.0.0.1:11434';
      A.fpick=()=>{result.photo=$('#ffile')?.accept==='image/*'};tile('foto').click();
      tile('describe').click();result.text=!!$('#mealText')&&!!$('[data-act="estimateMeal"]');
      tile('buscar').click();result.search=!!$('#fq')&&!!$('[data-act="fscan"]');

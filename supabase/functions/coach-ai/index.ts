@@ -1,3 +1,4 @@
+import '../../../ai-policy.js';
 // WellMaxxing AI · IA del Coach en el servidor. La clave de Google vive aquí (secreto GEMINI_API_KEY) y nunca llega a la app.
 // Solo atiende a personas con sesión y correo confirmado, con límite diario por persona (más bajo el primer día) y otro global.
 // Reconstruye la petición campo a campo: solo pasa texto, UNA foto JPEG (en vision), instrucciones del Coach y sus funciones.
@@ -111,6 +112,10 @@ Deno.serve(async (req) => {
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: u, error: ue } = await admin.auth.getUser(token);
   if (ue || !u?.user) return json(req, { error: 'auth' }, 401);
+  // TODO verificar el plan del usuario autenticado antes de habilitar pagos.
+  const activePlan = false;
+  if ((globalThis as typeof globalThis & {AI_PAID_ONLY?: boolean}).AI_PAID_ONLY && !activePlan)
+    return json(req, { error: 'plan_requerido' }, 403);
   // Sin correo confirmado no hay Coach (frena cuentas inventadas).
   if (!(u.user.email_confirmed_at || (u.user as any).confirmed_at)) return json(req, { error: 'auth' }, 401);
 
