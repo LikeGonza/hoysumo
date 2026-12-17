@@ -842,13 +842,13 @@ zh|含有|白面包,小麦粉,意大利面,啤酒,燕麦片|牛奶,酸奶,奶酪
    }finally{S=state.S;tab=state.tab;fTab=state.fTab;window.fetch=state.fetch;render()}
   })()`));
   const old=product({product_name:'Antiguo',nutriments:{'energy-kcal_100g':25}});
-  t('Ficha incompleta no inventa nota ni nutrientes',index(old).score===null&&html(old,'meal').includes('Datos insuficientes')&&!html(old,'meal').includes('natural-score'));
+  t('Ficha incompleta no inventa nota ni nutrientes',index(old).score===null&&html(old).includes('Datos insuficientes')&&!html(old).includes('natural-score'));
   const base=examples[4][0],withAdds=adds=>index({...base,meta:{...base.meta,adds}});
-  const plainCard=html(examples[0][0],'meal');
+  const plainCard=html(examples[0][0]);
   t('Desglose sin ceros con signo',plainCard.includes('NOVA 1 · <bdi>0</bdi>')&&plainCard.includes('Aditivos (0) · <bdi>0</bdi>')&&!/<bdi>[+−-]0(?:[.,]0+)?<\/bdi>/.test(plainCard));
   const localized=html({...base,meta:{...base.meta,sold:['en:spain','en:france'],labels:['en:organic','en:gluten-free','en:otra-etiqueta']}},'meal');
   t('Países y etiquetas traducidos y limpios',localized.includes('España, Francia')&&localized.includes('Ecológico, Sin gluten, Otra etiqueta'));
-  t('NOVA 3 limita la etiqueta sin cambiar la nota',index(examples[5][0]).score===8&&html(examples[5][0],'meal').includes('Algo procesado')&&plainCard.includes('Poco procesado'));
+  t('NOVA 3 limita la etiqueta sin cambiar la nota',index(examples[5][0]).score===8&&html(examples[5][0]).includes('Algo procesado')&&plainCard.includes('Poco procesado'));
   t('Caramelos y carotenoides cuentan una vez por familia',withAdds(['e150','e150a','e150d','e160a','e160b']).score===6&&withAdds(['e150']).adds[0].role==='colour');
   t('Subtipos con letras y romanos, máximo por familia',withAdds(['e472d','e472e','e472f']).adds[0].loss===.25&&['322','331','332','333','421','471'].every(n=>withAdds(['e'+n+'i','e'+n+'ii']).adds.length===1)&&withAdds(['e150','e1503']).adds.length===2);
 
@@ -858,17 +858,56 @@ zh|含有|白面包,小麦粉,意大利面,啤酒,燕麦片|牛奶,酸奶,奶酪
   t('Nutri-Score no cambia la nota, no se infiere origen del código',index({...base,nutri:'e'}).score===7.5&&!html({...base,code:'8410000810004'}).includes('Origen de ingredientes'));
   t('Ficha: alergias en ingredientes y trazas',E(`(()=>{const old=S;try{S=norm({allergies:['lacteos','gluten']});const p=offProduct({product_name:'Postre',ingredients_text:'Leche',traces_tags:['en:gluten']});return productHits(p).length===2&&productHTML(p,'meal').includes('⚠️')}finally{S=old}})()`));
   t('Caché: 200 fichas como máximo y copias antiguas',E(`(()=>{const x=norm({prod:Object.fromEntries(Array.from({length:202},(_,i)=>[String(800000+i),{name:'Producto',kcal:6}]))}).prod;return Object.keys(x).length===200&&x['800201'].kcal===6&&naturalIndex(x['800201']).score===null})()`));
-  t('Ficha: una consulta, cerrar no añade, confirmar una vez, reabrir sin red',await E(`(async()=>{
-   const state={S,fd,fetch,offRes,offBusy,lastQ,fMode,tab,fTab};let calls=0;
+  t('Historial de Plan: máximo, repetidos, datos corruptos, copia local y exclusión de nube',E(`(()=>{
+    const prev=S;try{
+      S=blank();const rows=Array.from({length:105},(_,i)=>({code:String(100000+i),at:Date.now(),name:'Prueba',score:90}));
+      S=norm({scanHistory:[null,{},...rows,rows[0]]});
+      if(S.scanHistory.length!==100||S.scanHistory[0].score!==null||norm({scanHistory:'x'}).scanHistory.length)return false;
+      const code=rows[6].code;rememberScan({name:'Prueba'},code);S.prod[code]={name:'Prueba',scanLocal:true};
+      const copy=norm(JSON.parse(JSON.stringify(S))),remote=cloudPayload(S);
+      if(copy.scanHistory[0].code!==code||copy.scanHistory.length!==100||copy.scanHistory.filter(x=>x.code===code).length!==1||'scanHistory' in remote||remote.prod[code])return false;
+      clearScans();return !S.scanHistory.length&&!S.prod[code]&&!blank().scanHistory.length
+    }finally{S=prev;render()}
+  })()`));
+  t('Plan: abrir, recuperar la ficha sin caché, consultar sin red y borrar con confirmación',await E(`(async()=>{
+    const prev={S,tab,fTab,fetch,confirm:window.confirm,open:grpOpen.scanner};
+    try{
+      S=blank();tab='comida';fTab='plan';grpOpen.scanner=false;
+      const code='12345678';rememberScan({name:'Prueba'},code);render();
+      const panel=document.querySelector('#grp-scanner');if(!panel||panel.open)return false;
+      panel.open=true;let calls=0;
+      window.fetch=async()=>{calls++;return Response.json({status:1,product:{product_name:'Prueba',nutriments:{'energy-kcal_100g':80}}})};
+      const read=openScan(code);await new Promise(r=>setTimeout(r,25));
+      const first=document.querySelector('.natural [data-dismiss]');if(!first)return false;first.click();await read;
+      if(calls!==1||!S.prod[code]?.scanLocal||S.shop.items.length)return false;
+      delete S.prod[code];window.fetch=async()=>{throw Error('offline')};
+      const offline=openScan(code);await new Promise(r=>setTimeout(r,25));
+      const modal=document.querySelector('.natural');if(!modal?.textContent.includes('Ficha completa no disponible'))return false;
+      modal.querySelector('[data-confirm]').click();await offline;
+      window.confirm=()=>false;A.scanClear();if(!S.scanHistory.length)return false;
+      window.confirm=()=>true;A.scanClear();return !S.scanHistory.length&&S.shop.items[0].code===code
+    }finally{window.confirm=prev.confirm;window.fetch=prev.fetch;S=prev.S;tab=prev.tab;fTab=prev.fTab;grpOpen.scanner=prev.open;render()}
+  })()`));
+  t('Borrar todo elimina el historial del perfil',await E(`(async()=>{
+    const prev=S,ask=window.confirm;
+    try{S=blank();rememberScan({name:'Prueba'},'12345678');window.confirm=()=>true;await A.wipe();return !S.scanHistory.length&&!JSON.parse(localStorage.getItem(KEY)).scanHistory.length}
+    finally{window.confirm=ask;S=prev;render()}
+  })()`));
+  t('Ficha: los ajustes técnicos solo se ven al desplegar',(()=>{
+    const div=document.createElement('div');div.innerHTML=html(examples[2][0]);
+    const tech=div.querySelector('details');if(!tech.textContent.includes('NOVA'))return false;
+    tech.remove();return !div.textContent.includes('NOVA')&&div.textContent.includes('A tener en cuenta')&&div.querySelectorAll('.scan-summary li').length>0
+  })());
+  t('Registro: sin ficha, confirmación por alergia y sin historial de Plan',await E(`(async()=>{
+   const state={confirm:window.confirm,S,fd,fetch,offRes,offBusy,lastQ,fMode,tab,fTab};let calls=0;
    try{
     S=norm({});tab='comida';fTab='registro';fd=newFD();const code='8410000810004';
     window.fetch=async url=>{calls++;if(!url.includes('fields=')||!url.includes('User-Agent='))throw Error('OFF');return {ok:true,json:async()=>({status:1,product:{product_name:'Prueba',ingredients_text:'leche',nutriments:{'energy-kcal_100g':120}}})}};
-    const scan=handleCode(code);
-    await new Promise(r=>setTimeout(r,10));if(fd.items.length)return false;
-    document.querySelector('.natural [data-dismiss]').click();await scan;if(fd.items.length)return false;
-    const second=handleCode(code);await new Promise(r=>setTimeout(r,10));document.querySelector('.natural [data-confirm]').click();await second;
-    return fd.items.length===1&&fd.items[0].g===100&&fd.items[0].kcal===120&&!!document.querySelector('[data-act=product]')&&calls===1
-   }finally{window.fetch=state.fetch;S=state.S;fd=state.fd;offRes=state.offRes;offBusy=state.offBusy;lastQ=state.lastQ;fMode=state.fMode;tab=state.tab;fTab=state.fTab;render()}
+    S.allergies=['lacteos'];let warnings=0;window.confirm=()=>{warnings++;return false};
+    await handleCode(code);if(fd.items.length||warnings!==1)return false;
+    window.confirm=()=>true;await handleCode(code);
+    return fd.items.length===1&&fd.items[0].g===100&&fd.items[0].kcal===120&&!document.querySelector('.natural,[data-act=product]')&&!!document.querySelector('[data-food-alert] .alb')&&calls===1&&!S.scanHistory.length
+   }finally{window.confirm=state.confirm;window.fetch=state.fetch;S=state.S;fd=state.fd;offRes=state.offRes;offBusy=state.offBusy;lastQ=state.lastQ;fMode=state.fMode;tab=state.tab;fTab=state.fTab;render()}
   })()`));
  }
  t('Plan y compra: una sola pestaña con el menú y la lista de la compra',E(`(()=>{S=norm({});tab='comida';const s=segComida('plan');const n=s.split('<button').length-1;fTab='compra';const h=V.comida();fTab='plan';const h2=V.comida();fTab='registro';tab='hoy';return n===3&&!s.includes('data-v="compra"')&&h.includes('id="grp-compra"')&&h.includes('Plan de comidas')&&h2.includes('id="grp-compra"')&&/aria-pressed="true" class="on" data-act="ftab" data-v="plan"/.test(segComida('plan'))})()`));
