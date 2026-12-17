@@ -37,7 +37,8 @@
     }
     apply()
     if (!video) return
-    play.hidden = false
+    video.controls = false
+    play.disabled = false
     video.onplay = video.onpause = updatePlay
     play.onclick = () => {
       paused = !video.paused
