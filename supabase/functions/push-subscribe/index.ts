@@ -1,4 +1,5 @@
 // Guarda o borra la suscripción push de un móvil. Sin cuenta: la propia suscripción es el identificador.
+import { cleanReminders } from "./reminders.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const ORIGINS = ["https://likegonza.github.io", "http://127.0.0.1:8123", "http://localhost:8123"];
@@ -17,7 +18,7 @@ const json = (req: Request, body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors(req), "Content-Type": "application/json" } });
 
 const okTz = (tz: unknown) => { try { new Intl.DateTimeFormat("es", { timeZone: String(tz) }); return typeof tz === "string" && tz.length < 60; } catch { return false; } };
-const clean = (s: unknown, n: number) => String(s ?? "").replace(/[\u0000-\u001f<>]/g, "").slice(0, n);
+
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
@@ -47,10 +48,7 @@ Deno.serve(async (req) => {
     const { count } = await db.from("push_subs").select("endpoint", { count: "exact", head: true });
     if ((count ?? 0) >= 50000) return json(req, { error: "no disponible" }, 503);
   }
-  const reminders = (Array.isArray(b.reminders) ? b.reminders : []).slice(0, 14).map((r: any) => ({
-    id: clean(r?.id, 24), t: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(r?.t)) ? String(r.t) : "", title: clean(r?.title, 80), body: clean(r?.body, 140),
-  })).filter((r: any) => r.id && r.t && r.title);
-
+  const reminders = cleanReminders(b.reminders);
   const { error } = await db.from("push_subs").upsert({ endpoint, p256dh, auth, tz: b.tz, reminders, updated_at: new Date().toISOString() }, { onConflict: "endpoint" });
   if (error) return json(req, { error: "no se pudo guardar" }, 500);
   return json(req, { ok: true, avisos: reminders.length });

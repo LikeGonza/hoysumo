@@ -263,7 +263,7 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;bac
 .pill{display:inline-block;background:var(--card2);border-radius:14px;padding:5px 11px;font-size:13px;margin:0 6px 6px 0}.rec{display:flex;gap:10px;align-items:flex-start;background:var(--card2);border-radius:10px;padding:10px 12px;margin-top:8px}.rec span{font-size:20px;line-height:1.2}.rec p{margin:0;font-size:14px;line-height:1.4}
 .dias{flex-wrap:nowrap;gap:4px}.dias .chip{flex:1;min-width:0;padding:8px 0;font-size:13px;text-align:center}.dias .chip.has::after{width:5px;height:5px;margin-left:3px}[hidden]{display:none!important}
 .chip.has::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acf);margin-left:6px;vertical-align:middle}.chip.on.has::after{background:#fff}
-.avr{padding:10px 0;border-top:1px solid var(--line)}.avr:first-of-type{border-top:0}.avr .swr{padding:0;border-top:0}.avt{display:grid;grid-template-columns:minmax(0,130px);gap:8px;margin:8px 0 0}.avt.three{grid-template-columns:repeat(3,minmax(0,1fr))}.tmi{display:flex;flex-direction:column;gap:2px;margin:0;min-width:0}.tmi small{font-size:11px;color:var(--mut);margin-left:2px}.tmi input{width:100%;padding:8px 4px;text-align:center;font-size:16px}
+.avt input[data-k="frase"]{min-height:44px}.avr .swr:has([data-k="frase"]){min-height:44px}.avr{padding:10px 0;border-top:1px solid var(--line)}.avr:first-of-type{border-top:0}.avr .swr{padding:0;border-top:0}.avt{display:grid;grid-template-columns:minmax(0,130px);gap:8px;margin:8px 0 0}.avt.three{grid-template-columns:repeat(3,minmax(0,1fr))}.tmi{display:flex;flex-direction:column;gap:2px;margin:0;min-width:0}.tmi small{font-size:11px;color:var(--mut);margin-left:2px}.tmi input{width:100%;padding:8px 4px;text-align:center;font-size:16px}
 .swr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}.swr:first-of-type{border-top:0}.swt{display:flex;flex-direction:column;min-width:0}.swt small{color:var(--mut);font-size:12px;margin-top:2px}
 input.sw{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:51px;min-width:51px;height:31px;padding:0;margin:0;border-radius:16px;background:var(--card2);box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;transition:background .2s}
 input.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .2s}
@@ -366,6 +366,7 @@ function setDict(j){
   for(const k in j){const v=j[k];if(typeof v!=='string'||!v||v===k)continue;
     if(k.startsWith('cat:')){DICT.set(k,v);continue}
     if(k.includes('{n}')){
+      if(FRASES.includes(k))DICT.set(k,v); // La frase se formatea en su idioma antes de insertar el nombre.
       if(k.replace(/\{[nm]\}/g,'').replace(/[\s,.;:]/g,'').length<8)continue; // un "{n}" suelto casaría con todo
       PATS.push([k.length,new RegExp('^'+escRe(k).replace('\\{n\\}','(.+?)').replace('\\{m\\}','(.+?)')+'$','u'),v]);
       // versión sin nombre: se quita "{n}," y se pone mayúscula (como hace la frase del día)
@@ -529,7 +530,7 @@ function norm(d){d=(d&&typeof d==='object'&&!Array.isArray(d))?d:{};
     cycle:normCycle(d.cycle),
     extraAllergies:cleanExtras(d.extraAllergies),
     allergies:Array.isArray(d.allergies)?[...new Set(d.allergies.filter(a=>['gluten','lacteos','huevo','frutos_secos','cacahuete','pescado','marisco','soja','sesamo'].includes(a)))]:[],
-haptics:d.haptics!==false,burnAdd:d.burnAdd===true,showWater:d.showWater===undefined?Object.values(obj('water')).some(v=>+v>0):!!d.showWater,
+showPhrase:d.showPhrase!==false,haptics:d.haptics!==false,burnAdd:d.burnAdd===true,showWater:d.showWater===undefined?Object.values(obj('water')).some(v=>+v>0):!!d.showWater,
     chat:arr('chat').filter(m=>ok(m)&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string').slice(-40),scanHistory:cleanScans(d.scanHistory),prod:normalizeProducts(obj('prod')),
     plan:d.plan&&typeof d.plan==='object'&&DATE_RE.test(d.plan.at)&&isFinite(+d.plan.seed)?{at:d.plan.at,seed:Math.max(1,Math.min(100000,Math.round(+d.plan.seed)))}:null,
     tpl:(Array.isArray(d.tpl)?d.tpl:[]).filter(t=>t&&typeof t==='object'&&typeof t.name==='string'&&Array.isArray(t.exercises)).slice(0,30).map(t=>({id:cid(t.id),name:t.name.slice(0,40),sport:spOk(t.sport)?t.sport:'gym',exercises:t.exercises.filter(e=>e&&typeof e==='object').slice(0,30).map(e=>({name:String(e.name||'').slice(0,60),sets:Array.isArray(e.sets)?e.sets.filter(x=>x&&typeof x==='object').slice(0,15).map(x=>({kg:isFinite(+x.kg)?+x.kg:0,reps:isFinite(+x.reps)?+x.reps:0})):[]}))})),
@@ -933,8 +934,8 @@ let supD={form:'pastilla',unit:'pastillas',edit:''};
 // ── Avisos push (iPhone: solo con la app añadida a la pantalla de inicio) ──
 const PUSH_URL='https://yourqtlqbqklhrtoedru.supabase.co/functions/v1/push-subscribe',PUSH_KEY='BC_ii_TBs7iJuHF_UAZ1Ysrt9zOC7vqYctcJEiI2hfRaIb6zribKMH-nSjPcEezC9hv23mllJippZ7KScMcld7w';
 const HABITS=[['peso','⚖️ Pésate en ayunas','07:30','Al levantarte y antes de comer. Tarda 10 segundos.'],['sueno','🌙 Anota cómo has dormido','07:45','Cuéntame cuántas horas has dormido y cómo te sientes.'],['agua1','💧 Bebe agua','11:00','Un vaso ahora para empezar bien el día.'],['agua2','💧 Bebe agua','16:00','Un vaso de agua y esquivas el bajón de la tarde.'],['agua3','💧 Bebe agua','20:00','El último vaso del día. Sin pasarte antes de dormir.'],['comida','🍽️ Registra tu comida','21:30','Apunta lo de hoy y cierra el día con los números claros.']];
-const HAB_DEF=Object.fromEntries(HABITS.map(([k,,hm])=>[k,hm]));
-const AVISOS=[['sup','💊 Suplementos','a tu hora'],['peso','⚖️ Pesarte','7:30'],['sueno','🌙 Anotar el sueño','7:45'],['agua','💧 Beber agua','11:00, 16:00 y 20:00'],['comida','🍽️ Registrar la comida','21:30']];
+const HAB_DEF={...Object.fromEntries(HABITS.map(([k,,hm])=>[k,hm])),frase:'09:00'};
+const AVISOS=[['sup','💊 Suplementos','a tu hora'],['peso','⚖️ Pesarte','7:30'],['sueno','🌙 Anotar el sueño','7:45'],['agua','💧 Beber agua','11:00, 16:00 y 20:00'],['comida','🍽️ Registrar la comida','21:30'],['frase','💬 Frase del día','09:00']];
 const pushCfg=()=>{try{const o=JSON.parse(localStorage.getItem(PK)||'{}')||{},G=['peso','sueno','agua','comida'];if(o.hab===false)o.off=G;o.hab=true;o.off=Array.isArray(o.off)?o.off.filter(x=>G.includes(x)):[];return o}catch(_){return{hab:true,off:[]}}};
 const pushSave=o=>{try{localStorage.setItem(PK,JSON.stringify({...pushCfg(),...o}))}catch(_){}};
 // El aviso lleva los nombres (y dosis) de lo que tomas en esa franja; al servidor solo viaja ese texto, sin historial ni otros datos de salud.
@@ -958,6 +959,7 @@ function pushReminders(st,T,hab,cfg){
    flush();
  });
  if(hab)HABITS.forEach(([k,ti,hm,bd])=>{if(!off.has(k.replace(/\d$/,'')))r.push({id:'h-'+k,t:T&&HM_RE.test(String(T[k]))?T[k]:hm,title:trStr(ti),body:trStr(bd)})});
+ if(hab&&st.showPhrase!==false&&cfg.frase===true)r.push({id:'frase',kind:'frase',t:HM_RE.test(String(T?.frase))?T.frase:'09:00',name:phraseName(st.userName||st.profile?.name),lang:LANG});
  return r;
 }
 const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
@@ -1693,11 +1695,11 @@ const fbBody=(m,nm,plat)=>{const o={msg:m,plat};const n=fbName(nm);if(n)o.name=n
 const fbClean=s=>String(s==null?'':s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f<>]/g,'').replace(/\s+\n/g,'\n').trim().slice(0,500);
 let fbBusy=false,fbLast=0;
 function fbCard(){return '<div class="card"><h2>Sugerencias</h2><div class="sub" style="margin:0 0 8px">¿Algo que mejorar o que te falte? Cuéntamelo, lo leo yo.</div><textarea id="fbmsg" rows="4" maxlength="500" placeholder="Escribe aquí tu idea o lo que no te gusta…" aria-label="Tu sugerencia"></textarea><input id="fbname" maxlength="40" autocomplete="off" placeholder="Tu nombre (opcional)" aria-label="Tu nombre (opcional)" style="margin-top:8px"><button class="pri full" style="margin-top:8px" data-act="fbsend">Enviar</button><div class="sub" style="margin-top:6px">Si dejas el nombre vacío, es anónimo. Solo se envía el texto y el nombre, sin tus datos de salud.</div></div>'}
-function avisosCard(){const c=pushCfg(),off=new Set(c.off||[]),on=k=>k==='sup'?c.sup!==false:!off.has(k),T=remTimes();
+function avisosCard(){const c=pushCfg(),off=new Set(c.off||[]),on=k=>k==='frase'?c.frase===true:k==='sup'?c.sup!==false:!off.has(k),T=remTimes();
   const tin=(k,cap)=>'<label class="tmi">'+(cap?'<small>'+cap+'</small>':'')+'<input type="time" data-act-change="rtime" data-k="'+k+'" value="'+T[k]+'" aria-label="Hora'+(cap?' '+cap.toLowerCase():'')+'"></label>';
-  const hrs={sup:SLOTS.map(([k,n])=>tin(k,n)).join(''),peso:tin('peso'),sueno:tin('sueno'),agua:tin('agua1','1ª')+tin('agua2','2ª')+tin('agua3','3ª'),comida:tin('comida')};
+  const hrs={sup:SLOTS.map(([k,n])=>tin(k,n)).join(''),peso:tin('peso'),sueno:tin('sueno'),agua:tin('agua1','1ª')+tin('agua2','2ª')+tin('agua3','3ª'),comida:tin('comida'),frase:tin('frase')};
   const custom=Object.keys(S.remind||{}).some(k=>k in remTimes()&&remTimes()[k]!==({...REM_DEF,...HAB_DEF})[k]);
-  return '<div class="card"><h2>Avisos</h2><div class="sub" style="margin:0 0 8px">Elige cuáles quieres recibir y a qué hora.</div>'+AVISOS.map(([k,n])=>'<div class="avr"><label class="swr"><span class="swt"><b>'+n+'</b></span><input type="checkbox" class="sw" role="switch" data-act-change="pushopt" data-k="'+k+'"'+(on(k)?' checked':'')+' aria-label="'+esc(n)+'"></label>'+(on(k)?'<div class="avt'+(k==='sup'||k==='agua'?' three':'')+'">'+hrs[k]+'</div>':'')+'</div>').join('')+(custom?'<button class="full ghost" style="margin-top:8px" data-act="retimes">Restablecer las horas</button>':'')+pushBtn()+'</div>'}
+  return '<div class="card"><h2>Avisos</h2><div class="sub" style="margin:0 0 8px">Elige cuáles quieres recibir y a qué hora.</div>'+AVISOS.filter(([k])=>k!=='frase'||S.showPhrase).map(([k,n])=>'<div class="avr"><label class="swr"><span class="swt"><b>'+n+'</b>'+(k==='frase'?'<small>Si activas el aviso de la frase del día, se guardan en el servidor tu nombre de pila y tu idioma.</small>':'')+'</span><input type="checkbox" class="sw" role="switch" data-act-change="pushopt"  data-k="'+k+'"'+(on(k)?' checked':'')+' aria-label="'+esc(n)+'"></label>'+(on(k)?'<div class="avt'+(k==='sup'||k==='agua'?' three':'')+'">'+hrs[k]+'</div>':'')+'</div>').join('')+(custom?'<button class="full ghost" style="margin-top:8px" data-act="retimes">Restablecer las horas</button>':'')+pushBtn()+'</div>'}
 let grpOpen={perfil:true};
 const gO=(k,e,n)=>`<details class="grp" id="grp-${k}"${grpOpen[k]?' open':''}><summary>${e} ${n}</summary><div class="grpb">`,gC=()=>'</div></details>';
 V.datos=()=>{
@@ -1708,6 +1710,7 @@ V.datos=()=>{
   ${gO('perfil','👤','Perfil y pantalla')}
   <div class="card"><h2>Pantalla y extras</h2><div class="seg">${[['auto','Automático'],['light','Claro'],['dark','Noche']].map(([k,n])=>`<button class="${th===k?'on':''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div>
   <div class="lab" style="margin-top:14px">Funciones extra</div>
+  ${extraRow('togphrase','💬','Frase del día','',S.showPhrase)}
   ${extraRow('toghaptics','📳','Vibración y destellos','Vibra en Android y destella suave en todos los móviles.',S.haptics!==false)}
   ${extraRow('togwater','💧','Contador de agua','',S.showWater)}
   ${extraRow('togcycle','🌸','Seguimiento del ciclo','',S.cycle.on)}
@@ -2273,9 +2276,19 @@ function ringsCard(){const t=today(),log=S.suppLog[t]||{},n=S.supps.length,done=
 const userName=()=>cleanName(S.userName||(S.profile&&S.profile.name)||'');
 const FRASES=["{n}, hoy suma. Un paso pequeño, pero hoy.", "{n}, no hace falta que sea perfecto: hace falta que cuente.", "{n}, las ganas llegan después de empezar, no antes.", "{n}, lo que hagas hoy es lo que notarás dentro de unos meses.", "{n}, la constancia le gana a la motivación. Aparece hoy.", "{n}, tu cuerpo te escucha: háblale bien y cuídalo mejor 💪", "{n}, un entreno corto sigue siendo un entreno.", "{n}, hoy es un buen día para sumar algo bueno.", "{n}, tu yo de dentro de seis meses te lo agradecerá.", "{n}, comer bien también es entrenar 🥗", "{n}, descansar bien es parte del plan, no una pausa.", "{n}, si hoy cuesta, hoy vale el doble.", "{n}, compárate solo con quien eras ayer.", "{n}, una buena noche de sueño hoy es un mejor entreno mañana 😴", "{n}, bebe agua, muévete y sonríe. Lo básico funciona 💧", "{n}, el progreso casi nunca se nota en un día, pero se construye en uno.", "Cada día cuenta, {n} 🔥", "Hoy te toca a ti, {n}.", "Tú puedes con esto, {n}.", "Me alegra que sigas aquí, {n} 😊", "Sigue así, {n}: lo estás haciendo mejor de lo que crees.", "Respira, {n}: vas a tu ritmo y eso está bien.", "Un día más sumando, {n} ✨", "No esperes a sentirte listo para empezar, {n}.", "Hoy suma.", "Pequeños hábitos, grandes resultados.", "El progreso se construye en los días normales.", "La mejor rutina es la que puedes mantener.", "Un mal día no borra una semana buena.", "Mide el progreso en meses, no en horas.", "Come para rendir, entrena para durar.", "Hazlo imperfecto, pero hazlo.", "Lo que repites cada día termina siendo lo que eres.", "Más sueño, mejor mañana 😴", "Moverte hoy es regalarle energía a tu yo de mañana.", "No necesitas motivación: necesitas un primer paso.", "Cuidarte no es un castigo, es un regalo.", "Empieza donde estás, con lo que tienes.", "Descansar también es avanzar.", "La disciplina es hacerlo incluso cuando no apetece.", "Cada comida es una nueva oportunidad de cuidarte 🍽️", "Tu cuerpo es el único lugar en el que vas a vivir siempre. Trátalo bien.", "Un poco cada día pesa más que mucho un solo día.", "Sé constante, no perfecto.", "Respira hondo. Ya has hecho lo más difícil: empezar.", "Lo importante no es la velocidad, es no parar.", "Hoy es un buen día para sentirte bien.", "Cuando dudes, camina diez minutos. Casi siempre ayuda 🚶"];
 // Una frase por día, sin repetir hasta que se acaban las 48. El multiplicador 7 es primo con 48: recorre todas. El nombre desplaza el orden, así dos personas en el mismo móvil no ven la misma.
-function fraseDelDia(date,name){const n=cleanName(name||''),[y,m,d]=String(date).split('-').map(Number),day=Math.floor(Date.UTC(y,(m||1)-1,d||1)/864e5);let h=0;for(const c of n)h+=c.codePointAt(0);
-  const s=FRASES[(((day*7+h)%FRASES.length)+FRASES.length)%FRASES.length].replace('{n}, ',n?n+', ':'').replace(', {n}',n?', '+n:'');return s.charAt(0).toLocaleUpperCase('es')+s.slice(1)}
-const fraseCard=()=>`<div class="card frase"><h2>Frase del día</h2><div class="fq">${esc(fraseDelDia(today(),userName()))}</div></div>`;
+function phraseName(value){
+  const first=typeof value==='string'?value.trim().split(/\s+/)[0]:'';
+  return Array.from(first.replace(/[^\p{L}\p{M}\p{N}'-]/gu,'')).slice(0,30).join('')
+}
+function fraseDelDia(date,name){
+  const n=phraseName(name),day=Math.floor(Date.parse(date+'T00:00:00Z')/864e5);
+  let hash=0;for(const c of n)hash+=c.codePointAt(0);
+  const key=FRASES[((day*7+hash)%FRASES.length+FRASES.length)%FRASES.length];
+  const template=DICT?.get(key)||key;
+  const text=n?template.replace('{n}',n):template.replace(/^\{n\}[,،，]\s*|[,،，]\s*\{n\}/gu,'').trim();
+  return text.charAt(0).toLocaleUpperCase(LANG)+text.slice(1)
+}
+const fraseCard=()=>!S.showPhrase?'':`<div class="card frase"><h2>Frase del día</h2><div class="fq" data-notr>${esc(fraseDelDia(today(),userName()))}</div></div>`;
 const greet=()=>{const h=new Date().getHours();return h<6?'Buenas noches':h<13?'Buenos días':h<20?'Buenas tardes':'Buenas noches'};
 /* ============ IA: motores, visión (Gemini), coach y escáner ============ */
 ICON.coach='<svg viewBox="0 0 24 24"><path d="M4.5 5.5h15v11H10l-4.5 3.5v-3.5h-1z"/></svg>';
@@ -2841,7 +2854,7 @@ V.legal=()=>`<div class="legal"><button class="ghost" data-act="legalback">‹ V
     <li><b>En tu cuenta</b><br>Tu correo electrónico, para que puedas entrar.</li>
     <li><b>Copia en la nube (opcional)</b><br>Si la activas, tus datos se cifran en tu móvil con tu contraseña antes de subirse. Ni nosotros ni nadie más puede leerlos. Si pierdes la contraseña y la clave de recuperación, no podremos recuperarlos.</li>
     <li><b>Coach de IA (opcional)</b><br>Al activarlo, cada pregunta envía a Google (Gemini), a través de nuestro servidor, un resumen de tus datos de salud y de tu perfil, y las fotos de comida que analices. No enviamos tu correo. En el servicio gratuito de Google, esos datos pueden usarse para mejorar sus productos. Guardamos solo un contador de usos diarios para aplicar límites.</li>
-    <li><b>Avisos en el móvil (opcional)</b><br>Guardamos la dirección de aviso de tu dispositivo, la hora y el texto del aviso (por ejemplo, el nombre de un suplemento).</li>
+    <li><b>Avisos en el móvil (opcional)</b><br>Guardamos la dirección de aviso de tu dispositivo, la hora y el texto del aviso (por ejemplo, el nombre de un suplemento). <span>Si activas el aviso de la frase del día, se guardan en el servidor tu nombre de pila y tu idioma.</span></li>
     <li><b>Precios compartidos (opcional)</b><br>Si activas «Compartir mis precios», guardamos el producto, la tienda y el precio que apuntas. Tu identificador de cuenta se guarda solo para poner límites y para borrarlo todo si eliminas tu cuenta. Los demás ven la mediana por tienda, sin saber quién la aportó.</li>
     <li><b>Compartir y sugerencias</b><br>Contamos las veces que se comparte la app (con tu identificador de cuenta, si has entrado) y guardamos las sugerencias que nos envías, con el nombre que quieras añadir.</li></ul></div>
   <div class="card"><h2>5. Tus derechos</h2><p>Puedes borrar los datos de tu móvil en Ajustes con «Borrar todo». Puedes eliminar tu cuenta y todo lo que hay en la nube con «Eliminar mi cuenta y todo lo de la nube». Para ejercer tus derechos de acceso, rectificación, supresión u oposición, escríbenos desde Ajustes, en Sugerencias.</p></div>
@@ -4464,7 +4477,7 @@ Object.assign(A,{
  legalopen:()=>{legalFrom=tab;tab='legal';render();window.scrollTo(0,0)},
  legalback:()=>{tab=legalFrom||'datos';render();window.scrollTo(0,0)},
  obfinish:()=>{S.extraAllergies=cleanExtras(ob.d.extraAllergies);S.allergies=[...new Set((ob.d.allergies||[]))].filter(a=>ALERG.some(x=>x[0]===a));clearTimeout(ob.t);clearTimeout(ob.pt);clearInterval(ob.ci);const p=obProfile(),r=calcPlan(p),k=num(ob.d.kcalO),pt=num(ob.d.protO);
-   S.profile={...p,done:true,at:today()};if(cleanName(ob.d.name))S.userName=cleanName(ob.d.name);S.goals={kcal:k&&k>=800&&k<=6000?Math.round(k):r.kcal,protein:pt&&pt>=30&&pt<=400?Math.round(pt):r.protein,carbs:r.carbs,fat:r.fat};
+   S.profile={...p,done:true,at:today()};if(cleanName(ob.d.name)){S.userName=cleanName(ob.d.name);pushResync()}S.goals={kcal:k&&k>=800&&k<=6000?Math.round(k):r.kcal,protein:pt&&pt>=30&&pt<=400?Math.round(pt):r.protein,carbs:r.carbs,fat:r.fat};
    if(p.weight&&!S.weights.some(w=>w.date===today()))S.weights.push({id:uid(),date:today(),kg:p.weight});
    (ob.d.sup||[]).forEach(s=>{const c=SUPCAT.find(x=>x.id===s.id);if(!c||S.supps.some(x=>x.name.toLowerCase()===c.n.toLowerCase()))return;const am=String(s.amtS||'').trim(),dose=supDose(am,s.unit);S.supps.push({id:uid(),added:today(),name:c.n,dose:dose===null?'':dose,form:c.form,unit:s.unit,amt:am&&dose!==null?num(am):null,slot:s.slot})});
    if(!mySports().includes(draft.sport))draft.sport=mySports()[0];
@@ -4549,6 +4562,7 @@ cysum:async()=>{const a=cycAnalysis(),s=a.s,c=S.cycle,T=trStr,D=' '+T('días'),U
    const toggle=$('[data-k="togburn"]');
    toggle.focus({preventScroll:true});toggle.closest('label').scrollIntoView({block:'center'})
  },
+ togphrase:()=>{S.showPhrase=!S.showPhrase;if(!S.showPhrase)pushSave({frase:false});save();pushResync();render()},
  togburn:()=>{S.burnAdd=!S.burnAdd;save();render()},
  water:e=>{const t=today();S.water[t]=Math.max(0,Math.min(10000,(S.water[t]||0)+(+e.dataset.d)));save();render()},
  ftab:e=>{const v=e.dataset.v;if(v==='supl')tab='supl';else{fTab=v;tab='comida'}render();window.scrollTo(0,0)},
@@ -4642,14 +4656,14 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset?.actChange==='shshare'){if(t.checked&&!cloudLoad().at){toast('Crea tu cuenta para compartir precios');render();return}S.shop.share=!!t.checked;save();render();return}
   if(t.dataset?.actChange==='shstore'){S.shop.store=t.value;save();render();return}
   if(t.dataset?.actChange==='rtime'){if(!HM_RE.test(t.value)||!(t.dataset.k in remTimes())){render();return}S.remind={...(S.remind||{}),[t.dataset.k]:t.value};save();pushResync();toast('Hora guardada ✓');render();return}
-  if(t.dataset?.actChange==='uname'){S.userName=cleanName(t.value);if(S.profile)S.profile.name=S.userName;save();toast(S.userName?'Nombre guardado':'Nombre borrado');render();return}
+  if(t.dataset?.actChange==='uname'){S.userName=cleanName(t.value);if(S.profile)S.profile.name=S.userName;save();pushResync();toast(S.userName?'Nombre guardado':'Nombre borrado');render();return}
   if(t.dataset?.actChange==='cytemp'){const e=cyDayE(),v=num(t.value);if(t.value.trim()==='')delete e.temp;else if(v!=null&&v>=35&&v<=38.5)e.temp=Math.round(v*100)/100;else{toast('La temperatura va entre 35 y 38,5');cyClean();render();return}cyClean();save();render();return}
   if(t.dataset?.actChange==='cypill'){const e=cyDayE();if(t.checked)e.pill=true;else delete e.pill;cyClean();save();render();return}
   if(t.dataset?.actChange==='cynote'){const e=cyDayE(),v=t.value.replace(/[\u0000-\u001f<>]/g,' ').trim().slice(0,200);if(v)e.note=v;else delete e.note;cyClean();save();render();return}
   if(t.dataset?.actChange==='cyset'){const k=t.dataset.k,v=Math.round(num(t.value)||0),r=k==='len'?[21,45]:[2,10];if(v&&(v<r[0]||v>r[1])){toast('Tiene que estar entre '+r[0]+' y '+r[1]+' días');render();return}S.cycle.set={...S.cycle.set,[k]:v||0};save();toast(v?'Guardado ✓':'En automático');render();return}
   if(t.dataset?.actChange==='cycoach'){S.cycle.coach=t.checked;save();toast(t.checked?'El Coach verá tu ciclo':'El Coach ya no ve tu ciclo');return}
   if(t.dataset?.actChange==='extra'){const f=A[t.dataset.k];if(f)f();return}
-  if(t.dataset?.actChange==='pushopt'){const k=t.dataset.k;if(k==='sup')pushSave({sup:t.checked});else{const o=new Set(pushCfg().off);t.checked?o.delete(k):o.add(k);pushSave({off:[...o]})}pushResync();toast(t.checked?'Aviso activado ✓':'Aviso desactivado');render();return}
+  if(t.dataset?.actChange==='pushopt'){const k=t.dataset.k;if(k==='frase')pushSave({frase:S.showPhrase&&t.checked});else if(k==='sup')pushSave({sup:t.checked});else{const o=new Set(pushCfg().off);t.checked?o.delete(k):o.add(k);pushSave({off:[...o]})}pushResync();toast(t.checked?'Aviso activado ✓':'Aviso desactivado');render();return}
   if(t.dataset?.p){setPath(draft,t.dataset.p,t.value);if(t.dataset.rr)render()}
   if(t.id==='imf'&&t.files[0]){const f=t.files[0];t.value='';try{let d=await readBackupFile(f);if(d&&d.vitalisEnc){const pw=prompt('Esta copia está cifrada. Escribe su contraseña:');if(!pw)return;try{d=JSON.parse(await decryptObj(d,pw))}catch(_){return toast('Contraseña incorrecta o archivo dañado')}}
       if(!Array.isArray(d.weights)||!Array.isArray(d.workouts))throw 0;if(confirm('Esto reemplazará tus datos actuales. ¿Continuar?')){try{localStorage.setItem(PV,JSON.stringify(S))}catch(_){}const a=S.ai;S=norm(d);S.ai=a;{const cs=cloudLoad(),conNube=!!(cs.at&&cs.dek);cNoSched=true;save();cNoSched=false;if(conNube){if(confirm('Tienes una copia en la nube. ¿Quieres que esta copia restaurada la reemplace?\n\nAceptar: reemplazar la nube.\nCancelar: dejar la nube como está.'))cloudSchedule();else cloudSet({conflict:true,srvRev:cs.rev})}}toast('Restaurado ✓');render()}}catch(_){toast('Archivo no válido')}}});

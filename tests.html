@@ -24,7 +24,23 @@ t('Avisos: un suplemento crea su aviso a la hora elegida',E(`(()=>{const r=pushR
  t('Avisos: los hábitos añaden 6 avisos',E(`pushReminders({supps:[]},{manana:'08:00',tarde:'15:00',noche:'22:00'},true).length===6`));
  t('Avisos: el texto lleva el nombre y la dosis de lo que toca',E(`(()=>{const r=pushReminders({supps:[{slot:'noche',name:'Creatina',dose:'5 g'},{slot:'noche',name:'Omega 3',dose:''},{slot:'manana',name:'Zinc',dose:''}]},{manana:'08:00',tarde:'15:00',noche:'22:00'},false).find(x=>x.id==='s-noche');return r.body==='Toca tomar: Creatina 5 g, Omega 3'&&!r.body.includes('Zinc')})()`));
  t('Avisos: la clave pública VAPID decodifica a 65 bytes',E(`b64u(PUSH_KEY).length===65`));
-t('Frase: hay 48 y ninguna deja {n} sin sustituir (con y sin nombre)',E(`(()=>{let ok=FRASES.length===48;for(let i=0;i<120;i++){const d=new Date(Date.UTC(2026,0,1+i)).toISOString().slice(0,10);for(const n of ['','Ana']){if(/[{}]/.test(fraseDelDia(d,n)))ok=false}}return ok})()`));
+t('Frase: tarjeta por defecto, aviso opcional, hora y apagado conjunto',E(`(()=>{
+  const prev={S,tab,pk:localStorage.getItem(PK),pushOn};
+  try{
+    pushOn=false;localStorage.removeItem(PK);S=norm({userName:'Luz Prueba'});tab='datos';render();
+    const payload=()=>pushReminders(S,remTimes(),true,pushCfg()).find(r=>r.id==='frase');
+    if(!fraseCard()||payload()||!norm({showPhrase:'false'}).showPhrase)return false;
+    document.querySelector('[data-act-change=pushopt][data-k=frase]').click();
+    const r=payload(),time=document.querySelector('[data-act-change=rtime][data-k=frase]');
+    if(!r||r.kind!=='frase'||r.lang!==LANG||r.name!=='Luz'||r.t!=='09:00'||r.body||r.title||time.value!=='09:00')return false;
+    time.value='12:34';time.dispatchEvent(new Event('change',{bubbles:true}));
+    if(payload()?.t!=='12:34')return false;
+    A.togphrase();if(fraseCard()||payload()||avisosCard().includes('data-k="frase"'))return false;
+    A.togphrase();return !!fraseCard()&&!payload()
+  }finally{S=prev.S;tab=prev.tab;pushOn=prev.pushOn;if(prev.pk===null)localStorage.removeItem(PK);else localStorage.setItem(PK,prev.pk);render()}
+ })()`));
+ t('Frase: evita enviar apellidos, emojis y nombres largos',E(`phraseName(' Ana🌿 Ejemplo')==='Ana'&&phraseName('🌿')===''&&phraseName('A'.repeat(60)).length===30&&phraseName(null)===''`));
+ t('Frase: hay 48 y ninguna deja {n} sin sustituir (con y sin nombre)',E(`(()=>{let ok=FRASES.length===48;for(let i=0;i<120;i++){const d=new Date(Date.UTC(2026,0,1+i)).toISOString().slice(0,10);for(const n of ['','Ana']){if(/[{}]/.test(fraseDelDia(d,n)))ok=false}}return ok})()`));
  t('Frase: 48 días seguidos no se repite ninguna',E(`(()=>{const s=new Set();for(let i=0;i<48;i++)s.add(fraseDelDia(new Date(Date.UTC(2026,5,1+i)).toISOString().slice(0,10),''));return s.size===48})()`));
  t('Frase: el mismo día da la misma frase',E(`fraseDelDia('2026-12-11','Ana')===fraseDelDia('2026-12-11','Ana')`));
  t('Frase: con nombre sale el nombre en algunas y siempre empieza en mayúscula',E(`(()=>{let con=0,may=true;for(let i=0;i<48;i++){const d=new Date(Date.UTC(2026,5,1+i)).toISOString().slice(0,10),f=fraseDelDia(d,'Ana');if(f.includes('Ana'))con++;if(f[0]!==f[0].toLocaleUpperCase('es'))may=false}return con>=20&&con<=28&&may})()`));
@@ -289,7 +305,7 @@ t('coach urgencia: agujetas en el pecho NO dispara el aviso',E(`urgenciaCoach('T
  t('Avisos: apagar suplementos quita los de suplementos y deja los hábitos',E(`(()=>{const r=pushReminders({supps:[{slot:'manana',name:'Creatina'}]},{manana:'08:00',tarde:'15:00',noche:'22:00'},true,{sup:false});return r.length===6&&!r.some(x=>x.id.startsWith('s-'))})()`));
  t('Avisos: sin configuración todo sigue activo',E(`pushReminders({supps:[{slot:'manana',name:'Zinc'}]},{manana:'08:00',tarde:'15:00',noche:'22:00'},true).length===7`));
  t('Avisos: el interruptor antiguo apagado se traduce a todos los hábitos apagados',E(`(()=>{localStorage.setItem('hoysumo_push',JSON.stringify({hab:false}));const c=pushCfg();localStorage.removeItem('hoysumo_push');return c.hab===true&&c.off.length===4})()`));
- t('Avisos: la tarjeta de Ajustes tiene 5 interruptores, todos activos por defecto',E(`(()=>{localStorage.removeItem('hoysumo_push');const h=avisosCard();return (h.match(/data-act-change="pushopt"/g)||[]).length===5&&(h.match(/class="sw" role="switch" data-act-change="pushopt"[^>]* checked/g)||[]).length===5&&(h.match(/type="time"/g)||[]).length===9})()`));
+ t('Avisos: la tarjeta de Ajustes tiene 6 interruptores, los 5 anteriores activos y la frase apagada por defecto',E(`(()=>{localStorage.removeItem('hoysumo_push');const h=avisosCard();return (h.match(/data-act-change="pushopt"/g)||[]).length===6&&(h.match(/class="sw" role="switch" data-act-change="pushopt"[^>]* checked/g)||[]).length===5&&(h.match(/type="time"/g)||[]).length===9})()`));
  // ciclo ampliado
  const CYX=`(()=>{const T=today(),a=n=>addDays(T,-n);return {on:true,coach:true,periods:[{id:'a',start:a(84),end:a(80)},{id:'b',start:a(56),end:a(52)},{id:'c',start:a(28),end:a(24)}],days:{}}})()`;
  t('ciclo: ajuste manual de la duración manda sobre la media',E(`(()=>{const s=cycStats({periods:[],days:{},set:{len:30,plen:6}});return s.len===30&&s.plen===6&&s.man===true})()`));
@@ -316,7 +332,7 @@ t('coach urgencia: agujetas en el pecho NO dispara el aviso',E(`urgenciaCoach('T
  t('sugerencias: un texto casi vacío queda por debajo del mínimo',E(`(()=>fbClean('   ho  ').length<5&&fbClean(null)===''&&fbClean(undefined)==='')()`));
  t('sugerencias: se conservan los saltos de línea y los acentos',E(`(()=>fbClean('Más'+String.fromCharCode(10)+'rápido, por favor ñ').includes(String.fromCharCode(10))&&fbClean('Más rápido ñ')==='Más rápido ñ')()`));
  t('extras: cada función es un interruptor con su estado',E(`(()=>{const a=extraRow('togwater','💧','Contador de agua','x',true),b=extraRow('togcycle','🌸','Ciclo','x',false);return /type="checkbox" class="sw"/.test(a)&&/ checked/.test(a)&&!/ checked/.test(b)&&/data-k="togcycle"/.test(b)&&/role="switch"/.test(a)})()`));
- t('ajustes: los extras salen como interruptores y está la tarjeta de sugerencias',E(`(()=>{S=norm({});const h=V.datos();return (h.match(/data-act-change="extra"/g)||[]).length===4&&/data-k="toghaptics"/.test(h)&&/Funciones extra/.test(h)&&/id="fbmsg"/.test(h)&&/data-act="fbsend"/.test(h)&&!/Ocultar el contador de agua/.test(h)})()`));
+ t('ajustes: los extras salen como interruptores y está la tarjeta de sugerencias',E(`(()=>{S=norm({});const h=V.datos();return (h.match(/data-act-change="extra"/g)||[]).length===5&&h.includes('data-k="togphrase"')&&/data-k="toghaptics"/.test(h)&&/Funciones extra/.test(h)&&/id="fbmsg"/.test(h)&&/data-act="fbsend"/.test(h)&&!/Ocultar el contador de agua/.test(h)})()`));
  t('ajustes: el interruptor del agua refleja el estado guardado',E(`(()=>{S=norm({showWater:true});const a=V.datos();S=norm({showWater:false});const b=V.datos();const w=h=>(h.match(/data-k="togwater"[^>]*>/)||[''])[0];return /checked/.test(w(a))&&!/checked/.test(w(b))})()`));
  // selector de día de Comida
  t('día: hoy, ayer y mañana se nombran y el resto sale con su fecha',E(`(()=>{const T=today();return dayLabel(T,T)==='Hoy'&&dayLabel(addDays(T,-1),T)==='Ayer'&&dayLabel(addDays(T,1),T)==='Mañana'&&/\\d/.test(dayLabel(addDays(T,-5),T))&&dayLabel(addDays(T,-5),T)[0]===dayLabel(addDays(T,-5),T)[0].toUpperCase()})()`));
@@ -361,7 +377,7 @@ t('análisis: constancia, duración y recomendaciones con datos',E(`(()=>{try{co
  t('rutina: sin rutina la tarjeta de Registro ofrece crearla',E(`(()=>{try{S=norm({});S.routine=[];eTab='reg';const h=V.entreno();return h.includes('Crear la mía')&&h.includes('Con el Coach')}finally{eTab='reg'}})()`));
  t('rutina: «Descartar» y el aviso están ocultos hasta que haya cambios',E(`(()=>{try{S=norm({});S.routine=[{day:2,name:'A',exercises:[{name:'Remo',sets:3,reps:10}]}];RD=null;eTab='rut';let h=V.entreno();const limpio=h.includes('id="rdbtn" data-act="rdreset" hidden')&&h.includes('id="rdhint" style="text-align:center" hidden');RD.dirty=true;h=V.entreno();return limpio&&!h.includes('id="rdbtn" data-act="rdreset" hidden')&&h.includes('class="chips dias"')}finally{eTab='reg';RD=null}})()`));
  // avisos con interruptor, sugerencias con nombre, Coach desde abajo
- t('avisos: la hora solo aparece cuando el aviso está activado',E(`(()=>{localStorage.setItem('hoysumo_push',JSON.stringify({off:['agua','sueno'],sup:false}));S=norm({});const h=avisosCard();localStorage.removeItem('hoysumo_push');const t=(h.match(/type="time"/g)||[]).length;return (h.match(/class="sw" role="switch" data-act-change="pushopt"/g)||[]).length===5&&(h.match(/class="sw" role="switch" data-act-change="pushopt"[^>]* checked/g)||[]).length===2&&t===2&&!h.includes('rtime" data-k="agua1"')&&!h.includes('rtime" data-k="sueno"')&&!h.includes('rtime" data-k="manana"')&&h.includes('rtime" data-k="peso"')&&h.includes('rtime" data-k="comida"')})()`));
+ t('avisos: la hora solo aparece cuando el aviso está activado',E(`(()=>{localStorage.setItem('hoysumo_push',JSON.stringify({off:['agua','sueno'],sup:false}));S=norm({});const h=avisosCard();localStorage.removeItem('hoysumo_push');const t=(h.match(/type="time"/g)||[]).length;return (h.match(/class="sw" role="switch" data-act-change="pushopt"/g)||[]).length===6&&(h.match(/class="sw" role="switch" data-act-change="pushopt"[^>]* checked/g)||[]).length===2&&t===2&&!h.includes('rtime" data-k="agua1"')&&!h.includes('rtime" data-k="sueno"')&&!h.includes('rtime" data-k="manana"')&&h.includes('rtime" data-k="peso"')&&h.includes('rtime" data-k="comida"')})()`));
  t('avisos: con todos activos salen las 9 horas y sin la casilla antigua',E(`(()=>{localStorage.removeItem('hoysumo_push');S=norm({});const h=avisosCard();return (h.match(/type="time"/g)||[]).length===9&&!h.includes('type="checkbox" data-act-change="pushopt"')&&h.includes('class="swr"')})()`));
  t('sugerencias: el nombre quita símbolos y espacios dobles',E(`(()=>{const n=fbName('  Ana   <b>María</b>  ');return n==='Ana b María /b'&&!n.includes('<')&&!n.includes('>')&&!n.includes('  ')})()`));
  t('sugerencias: el nombre se limita a 40 letras y vacío queda vacío',E(`fbName('x'.repeat(80)).length===40&&fbName('   ')===''&&fbName(null)===''&&fbName(undefined)===''&&fbName('Ñandú Peña')==='Ñandú Peña'`));
