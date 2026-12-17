@@ -4,6 +4,9 @@ const app='https://likegonza.github.io/hoysumo/'
 const site=app+'web/'
 const plans=require('./planes.json')
 const write=(file,data)=>fs.writeFileSync('web/'+file,data+'\n')
+const qr=require('./vendor/qrcode.cjs')(0,'M')
+qr.addData(app);qr.make()
+write('media/app-qr.svg',qr.createSvgTag({cellSize:4,margin:16,scalable:true}))
 const pages=[]
 const render=(en)=>{
 const t=(a,b)=>en?b:a,lang=t('es','en'),root=t('../','../../'),w=t('','../'),url=site+t('','en/'),legal=t('privacidad.html','privacy.html');
@@ -103,12 +106,13 @@ ${head}
  <div class="lead">
   <h1>${t('Tu comida, tu entreno','Your meals, workouts')}<br><em>${t('y tu sueño.','and sleep.')}<svg aria-hidden="true" viewBox="0 0 360 23" preserveAspectRatio="none"><path fill="currentColor" d="M2 19Q104 -11 347 8Q370 13 349 14Q146 7 6 23Z"/></svg></em></h1>
   <p>${t('Registra tu día y pregúntale al Coach de IA qué hacer hoy. Tú decides qué ajustes guardar. Gratis, sin anuncios.','Log your day and ask your AI coach what to do next. You decide which changes to save. Free, with no ads.')}</p>
-  ${cta}
+  <div class="launch"><div>${cta}<a class="browser-link" href="${app}">${t('Abrir en el navegador','Open in browser')} ↗</a></div>
+  <figure><img src="${w}media/app-qr.svg" width="116" height="116" alt="${t('Código QR para abrir la app','QR code to open the app')}"><figcaption>${t('Escanéalo con tu móvil','Scan with your phone')}</figcaption></figure></div>
   ${badges}
   <a class="guide" href="${guide}">${t('Ver cómo se instala','See how to install')} →</a>
  </div>
  <div class="stage"><figure><div class="phone">
- <video controls muted loop playsinline preload="none" poster="${w}media/${lang}-hoy-light.webp" width="390" height="804" data-base="${w}media/${lang}-" aria-label="${t('Demo de Hoy, Comida, Entreno y Sueño','Demo of Today, Food, Training and Sleep')}"><source src="${w}media/${lang}-light.webm" type="video/webm"></video></div>
+ <video controls muted loop playsinline preload="none" poster="${w}media/${lang}-hoy-light.webp" width="390" height="804" data-base="${w}media/${lang}-" aria-label="${t('Demo de Hoy, Comida, Entreno y Sueño','Demo of Today, Food, Training and Sleep')}"><source src="${w}media/${lang}-light.webm" type="video/webm"><source src="${w}media/${lang}-light.mp4" type="video/mp4"></video></div>
  <figcaption>${sample}<br><button class="play" disabled>${t('Pausar vídeo','Pause video')}</button></figcaption></figure></div>
 </section>
 <div class="wrap" id="features">${areas.map(([id,es,enLabel,h,hEn,...items])=>`
@@ -119,7 +123,17 @@ ${id==='entreno'?motion:''}
 <div class="preview">${id==='scanner'?scanner:phone(id,t(es,enLabel))}</div></section>`).join('')}</div>
 <section class="wrap block"><h2>${t('En tu idioma','In your language')}</h2><p>${t('10 idiomas, incluido el árabe con lectura de derecha a izquierda.','10 languages, including Arabic with right-to-left support.')}</p></section>
 <section class="languages"><div class="wrap"><h2>${t('Tus datos, tu control','Your data, your control')}</h2><p>${control}</p></div></section>
-<section class="wrap block" id="plans"><h2>${plan.off}</h2><p>${t('Puedes usar todas las funciones gratis. Si el Coach de IA pasa a tener coste, te avisaremos antes de ofrecerlo como plan de pago.','All features are free today. We’ll let you know before introducing a paid plan for the AI coach.')}</p></section>
+<section class="wrap block" id="plans">
+<h2>${plan.title}</h2><p>${t('Hoy todo es gratis. Cuando la IA tenga coste, estas serán las opciones.','Everything is free today. These are the options we plan to offer when AI has a cost.')}</p>
+<div class="plans">${['free','monthly','quarterly','annual'].map((id,i)=>{
+ if(i&&!plans[id].enabled)return ''
+ return `<article data-plan="${id}">
+ ${i===3?`<strong>${t('Mejor valor','Best value')}</strong>`:''}
+ <h3>${i?plan.labels[i]:t('Gratis','Free')}</h3>
+ <div class="price">${i?t('Precio próximamente','Price coming soon'):plan.off}</div><small></small>
+ <p>${i?t('Todo lo gratis, más el Coach de IA y la estimación de comidas por foto o texto.','Everything in Free, plus the AI coach and meal estimates from photos or text.'):t('Comida, entreno, sueño, cuerpo, ciclo, suplementos y escáner con Índice natural. 10 idiomas y copia opcional.','Food, workouts, sleep, body, cycle, supplements and the Natural Index scanner. 10 languages and optional backup.')}</p>
+ ${i?`<button disabled>${plan.choose} · ${t('Próximamente','Coming soon')}</button>`:login}</article>`
+}).join('')}</div></section>
 <section class="faq wrap" id="faq"><h2>${t('Preguntas frecuentes','Frequently asked questions')}</h2><div>${faq.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div></section>
 <section class="closing"><h2>${t('Empieza por hoy.','Start with today.')}</h2><p>${account}</p>${cta}</section>
 </main>
