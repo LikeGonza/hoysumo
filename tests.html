@@ -3,6 +3,7 @@
 <h1>Tests de WellMaxxing AI</h1>
 <p>Se ejecutan sobre una copia aislada en memoria: no leen ni cambian tus datos reales. Abre esta página y mira si todo sale en verde.</p>
 <pre id="out">Cargando…</pre>
+<script src="scan-samples.js"></script>
 <iframe id="f" src="index.html" style="display:none"></iframe>
 <script>
 const out=document.getElementById('out'),f=document.getElementById('f');
@@ -816,15 +817,41 @@ zh|含有|白面包,小麦粉,意大利面,啤酒,燕麦片|牛奶,酸奶,奶酪
  t('alergias: detecta nombres en inglés, francés, alemán, italiano y portugués, respeta excepciones y usa las etiquetas de Open Food Facts',E(`(()=>{S.allergies=['gluten','lacteos','huevo','frutos_secos','cacahuete','pescado','marisco','soja','sesamo'];const h=(n,tg)=>alergHit(n,tg).join(',');const okk=[['Whole wheat bread','gluten'],['Cheddar cheese','lacteos'],['Scrambled eggs','huevo'],['Almond croissant','gluten,frutos_secos'],['Peanut butter','cacahuete'],['Grilled salmon','pescado'],['Garlic shrimp','marisco'],['Tofu stir fry','soja'],['Tahini','sesamo'],['Fromage blanc','lacteos'],['Pain complet','gluten'],['Thon en boîte','pescado'],['Käsebrot','gluten,lacteos'],['Vollkornbrot','gluten'],['Spaghetti al pomodoro','gluten'],['Formaggio fresco','lacteos'],['Leite meio gordo','lacteos'],['Bacalhau com natas','pescado,lacteos'],['Tortilla de patata','huevo']].every(([n,e])=>{const g=h(n).split(',').filter(Boolean).sort().join(','),w=e.split(',').sort().join(',');return g===w||(console.warn(n,g,w),false)});const neg=['Almond milk','Soy milk','Oat milk','Coconut milk','Gluten free bread','Pain sans gluten','Glutenfreies Brot','Pane senza glutine','Pão sem glúten','Lait d\\'amande','Noix de coco','Cocoa butter','Mantequilla de cacahuete'].map(n=>h(n));const negOk=neg[0]==='frutos_secos'&&neg[1]==='soja'&&neg[2]==='gluten'&&neg[3]===''&&neg[4]===''&&neg[5]===''&&neg[6]===''&&neg[7]===''&&neg[8]===''&&neg[9]==='frutos_secos'&&neg[10]===''&&neg[11]===''&&neg[12]==='cacahuete'&&h('Mandelmilch')==='frutos_secos'&&h('Kokosmehl')===''&&h('Thunfischsalat')==='pescado';const tags=h('Producto sin nombre claro',['en:milk','en:sesame-seeds','es:gluten'])==='gluten,lacteos,sesamo'&&algFromTags(['en:crustaceans','en:molluscs','en:soybeans']).join()==='marisco,soja';S.allergies=[];return okk&&negOk&&tags})()`));
  t('importar: las libras se convierten a kg (columna weight_lbs o unidad) y los kg no cambian',E(`(()=>{const a=importWorkoutsCSV('start_time,title,exercise_title,weight_lbs,reps\\n2026-01-05,Torso,Press banca,100,5');const b=importWorkoutsCSV('start_time,title,exercise_title,weight_kg,reps\\n2026-01-06,Pierna,Sentadilla,100,5');const c=importWorkoutsCSV('Date,Workout Name,Exercise Name,Weight,Weight Unit,Reps\\n2026-01-07,Empuje,Fondos,50,lb,8');const s=n=>S.workouts.find(w=>w.name===n).exercises[0].sets[0].kg;return a.add===1&&b.add===1&&c.add===1&&s('Torso')===45.4&&s('Pierna')===100&&s('Empuje')===22.7})()`));
  t('Cuestionario: se puede terminar sin cuenta y la app queda lista, y sin cuenta el Coach pide registrarse',E(`(()=>{S=norm({});obStart();ob.d.goal='maintain';ob.d.sex='m';ob.d.birthYear=1990;ob.d.height=175;ob.d.weight=75;ob.d.activity='mod';ob.d.daysWeek=3;ob.d.sports=[SPORTS[0].id];ob.step=OBSEQ().indexOf('acct');const a=OBSEQ().includes('acct')&&ob.needAcct;const h=V.onb();const b=h.includes('data-act="obfinish"')&&h.includes('Ahora no, seguir sin cuenta');ob.login=true;const d=!V.onb().includes('seguir sin cuenta');ob.login=false;A.obfinish();const c=S.profile&&S.profile.done===true&&!cloudLoad().at&&S.goals.kcal>800;ob=null;return a&&b&&c&&d})()`));
- t('escáner: lee el número y lo pone en la casilla, se busca con Buscar, y se puede repetir, cerrar, usar la foto o escribirlo a mano',await E(`(async()=>{const log=[];const wt=ms=>new Promise(r=>setTimeout(r,ms));window.Html5QrcodeSupportedFormats={EAN_13:1,EAN_8:2,UPC_A:3,UPC_E:4,CODE_128:5};window.Html5Qrcode=class{constructor(id){this.id=id}async scanFile(){return '8410000000019'}async start(a,c,ok){this.ok=ok;window.__sc=this;log.push('start')}async stop(){log.push('stop')}async clear(){log.push('clear')}};const got=[];const open=()=>scanBarcode(c=>got.push(c));const sub=()=>document.getElementById('scman').dispatchEvent(new Event('submit',{cancelable:true}));
-await open();const a=!!document.getElementById('scanov');await open();const b=document.querySelectorAll('#scanov').length===1;
-window.__sc.ok('8410000000019');await wt(300);const c=!!document.getElementById('scanov')&&document.getElementById('scnum').value==='8410000000019'&&got.length===0&&document.getElementById('scagain').style.display==='flex';
-sub();await wt(800);const d=got[0]==='8410000000019'&&!document.getElementById('scanov');
-await open();window.__sc.ok('5449000000996');await wt(300);document.getElementById('scx').click();await wt(800);const e=!document.getElementById('scanov')&&got.length===1;
-await open();document.getElementById('scnum').value='84-1000000 0019x';sub();await wt(800);const f=got[1]==='8410000000019';
-await open();document.getElementById('scpic').onchange({target:{files:[{}]}});await wt(300);const g=document.getElementById('scnum').value==='8410000000019';document.getElementById('scx').click();await wt(800);
-await open();window.__sc.ok('5449000000996');await wt(300);document.getElementById('scagain').click();await wt(300);const h=document.getElementById('scnum').value===''&&document.getElementById('scagain').style.display==='none'&&log.filter(x=>x==='start').length>=6;document.getElementById('scx').click();await wt(800);
-return a&&b&&c&&d&&e&&f&&g&&h&&log.filter(x=>x==='stop').length>=3})()`));
+ {
+  const valid=E('scanValid'),accept=E('scanAccept'),reader=E('scanReader()');
+  try{
+   for(const sample of scanSamples){
+    const [format,text]=sample,miss=[],wrong=[];
+    for(const test of scanCases){
+     const c=scanCanvas(sample,test),frame=()=>c.getContext('2d').getImageData(0,0,c.width,c.height);
+     const r=await reader.read(frame());
+     const ok=accept(r)||r?.format==='Code128'&&accept(await reader.read(frame()),r);
+     if(ok&&r.text!==text)wrong.push(test[0]);
+     if(!ok&&test[0]!=='blur 3')miss.push(test[0]);
+    }
+    t('Escáner real '+format+' sin números erróneos ni fallos hasta 2 px '+[...miss,...wrong].join(', '),!wrong.length&&!miss.length);
+    if(format!=='Code128'){
+     const key=format.replace('-','');
+     t('Control '+format,valid({format:key,text})&&!valid({format:key,text:text.slice(0,-1)+((+text.slice(-1)+1)%10)}))
+    }
+   }
+  }finally{reader.close()}
+  const r={format:'Code128',text:'12345678'};
+  t('Code128 requiere dos lecturas seguidas',!accept(r)&&!accept(r,{...r,text:'12345679'})&&accept(r,r));
+  const open=E("cb=>scanBarcode(cb,async()=>{throw new DOMException('','NotAllowedError')})"),got=[];
+  const q=id=>W.document.getElementById(id);
+  await open(c=>got.push(c));await open(()=>{});
+  t('Con permiso denegado quedan foto y teclado',W.document.querySelectorAll('#scanov').length===1&&q('scpic')&&q('scnum')&&!q('scagain').hidden);
+  const c=scanCanvas(scanSamples[0],scanCases[8]),file=new File([await new Promise(r=>c.toBlob(r))],'ean.png',{type:'image/png'});
+  await q('scpic').onchange({target:{files:[file]}});
+  t('Foto real: muestra el código antes de buscar',q('scnum').value===scanSamples[0][1]&&!got.length);
+  q('scagain').click();await Promise.resolve();
+  t('Repetir limpia el código',q('scnum').value==='');
+  q('scnum').value='84-10000810004';q('scman').dispatchEvent(new W.Event('submit',{cancelable:true}));
+  t('Buscar entrega una vez el código manual',got.join()==='8410000810004'&&!q('scanov'));
+  await open(c=>got.push(c));q('scx').click();
+  t('Cerrar sin buscar',!q('scanov')&&got.length===1)
+ }
  t('escáner: un código que no existe se puede registrar a mano y la próxima vez sale solo; con «Ahora no» no se guarda',await E(`(async()=>{S=norm({});const code='8437000000099';const old=offSearch;offSearch=async()=>[];const p0=await lookupCode(code);const pr=askNewProduct(code);const ok0=!!document.getElementById('newprod');document.getElementById('npn').value='Jamón de prueba';document.getElementById('npk').value='120';document.getElementById('npp').value='20,5';document.getElementById('npc').value='1';document.getElementById('npf').value='4';document.getElementById('npok').click();const p=await pr;const p1=await lookupCode(code);const a=p0===null&&ok0&&p&&p.name==='Jamón de prueba'&&p.kcal===120&&p.p===20.5&&p1&&p1.name===p.name&&!document.getElementById('newprod');const pr2=askNewProduct('8437000000100');document.getElementById('npok').click();const sin=!!document.getElementById('newprod')&&!S.prod['8437000000100'];document.getElementById('npno').click();const n2=await pr2;offSearch=old;return a&&sin&&n2===null&&!S.prod['8437000000100']&&!document.getElementById('newprod')})()`));
  t('seguridad: no se propone déficit con IMC bajo, el peso objetivo por debajo de IMC 18,5 se rechaza y el Coach guarda el consentimiento',E(`(()=>{const b=calcPlan({sex:'f',birthYear:1995,height:170,weight:50,goal:'lose',pace:'normal',activity:'light',daysWeek:3});const n=calcPlan({sex:'f',birthYear:1995,height:170,weight:50,goal:'maintain',pace:'normal',activity:'light',daysWeek:3});const a=Math.abs(b.kcal-n.kcal)<=5&&b.notes.some(x=>x.includes('IMC actual'));S=norm({});obStart();ob.d.goal='lose';ob.d.height=170;ob.d.weight=70;ob.d.targetKg=50;const c=!!obValid('target')&&obValid('target').includes('IMC saludable');ob.d.targetKg=62;const d=!obValid('target');ob=null;tab='hoy';localStorage.setItem(CK,JSON.stringify({at:'tok'}));aiEnable();const e=!!localStorage.getItem('hoysumo_coach_ok');A.aioff();const f=!localStorage.getItem('hoysumo_coach_ok');localStorage.removeItem(CK);return a&&c&&d&&e&&f})()`));
  t('espacio: el medidor avisa al pasar del 70 %, archivar guarda en un archivo solo lo de hace más de un año y lo quita, y cancelar no toca nada',await E(`(async()=>{const old1=confirm,oldDl=download;let dl=null;const hace=n=>addDays(today(),-n);Object.defineProperty(navigator,'canShare',{value:()=>false,configurable:true});
