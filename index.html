@@ -2071,9 +2071,15 @@ function burnExample(){
   const burned=burnDay(d);
   return `<span>Hoy has gastado unas ${burned} kcal entrenando.</span> <span>Con el ajuste activo, tu objetivo sube ${Math.round(burned/2)} kcal.</span>`
 }
-function burnLine(d){
+function burnLine(d,meal=false){
   const extra=burnAdd(d);
-  return extra>0?`<div class="sub" data-burn style="margin:8px 0 0;font-size:13px">+${extra} kcal por tu entreno</div>`:''
+  if(meal&&!S.burnAdd){
+    const spent=burnDay(d);
+    if(!spent)return '';
+    const msg=d===today()?'Hoy has gastado unas {n} kcal entrenando · no se suman a tu objetivo':'Ese día gastaste unas {n} kcal entrenando · no se suman a tu objetivo';
+    return `<div class="sub" data-burn-off style="margin-top:8px;font-size:13px"><span>${esc(catText(msg).replace('{n}',spent))}</span> <button type="button" class="ghost" style="min-height:44px;font-size:13px" data-act="burnsettings">${esc(catText('Activar'))}</button></div>`
+  }
+  return extra>0?`<div class="sub" data-burn style="margin:8px 0 0;font-size:13px">${meal?'<span aria-hidden="true">🔥</span> ':''}+${extra} kcal por tu entreno</div>`:''
 }
 const foodCard=()=>{const T=dayTot(today()),G={...S.goals,kcal:kcalGoal(today())},pct=Math.min(100,G.kcal?T.kcal/G.kcal*100:0);
   return`<div class="card"><h2>Comida de hoy</h2><div class="row" style="align-items:flex-end"><div><b style="font-size:28px">${r0(T.kcal)}</b> <small style="color:var(--mut)">/ ${G.kcal} kcal</small></div><div style="text-align:right;color:var(--mut);font-size:14px">${r0(T.p)} / ${G.protein} g prot.</div></div>
@@ -2105,7 +2111,7 @@ V.comida0=()=>{
   ${dayNav()}
   <div class="card"><div class="row" style="align-items:flex-end"><div><b style="font-size:30px">${r0(T.kcal)}</b> <small style="color:var(--mut)">/ ${G.kcal} kcal</small></div><div style="text-align:right;font-size:14px;color:${left<0?'var(--bad)':'var(--mut)'}">${left>=0?r0(left)+' restantes':r0(-left)+' de más'}</div></div>
   <div class="bar"><i style="width:${pct}%;${left<0?'background:var(--bad)':''}"></i></div>
-  ${burnLine(foodDate)}<div class="stats" style="margin-top:12px"><div class="stat"><b>${r0(T.p)}</b><small>prot / ${G.protein} g</small></div><div class="stat"><b>${r0(T.c)}</b><small>carb g</small></div><div class="stat"><b>${r0(T.f)}</b><small>grasa g</small></div></div></div>
+  ${burnLine(foodDate,true)}<div class="stats" style="margin-top:12px"><div class="stat"><b>${r0(T.p)}</b><small>prot / ${G.protein} g</small></div><div class="stat"><b>${r0(T.c)}</b><small>carb g</small></div><div class="stat"><b>${r0(T.f)}</b><small>grasa g</small></div></div></div>
   <div class="card"><h2>Añadir</h2>
     <div class="food-actions" data-notr>
       <button type="button" class="pri" data-act="foodCatalog" aria-haspopup="dialog"><span><span aria-hidden="true">🍽️</span> ${esc(catText('Elegir de la lista'))}</span><small>${esc(catText('Alimentos y platos'))}</small></button>
@@ -2115,7 +2121,7 @@ V.comida0=()=>{
     ${area?`<div class="food-panel" tabindex="-1">${area}</div>`:''}${rec}</div>
   ${draft_}
   <div class="card"><h2>Registro del día</h2>${log}</div>
-  <div class="card"><h2>Objetivos diarios</h2><div class="row"><div><label>Calorías</label><input inputmode="numeric" data-act-change="goal" data-k="kcal" value="${S.goals.kcal}"></div><div><label>Proteína (g)</label><input inputmode="numeric" data-act-change="goal" data-k="protein" value="${G.protein}"></div></div></div>`};
+`};
 
 /* ============ análisis por periodos ============ */
 function slope(pts){if(pts.length<2)return null;const mx=avg(pts.map(p=>p.x)),my=avg(pts.map(p=>p.y));let n=0,d=0;pts.forEach(p=>{n+=(p.x-mx)*(p.y-my);d+=(p.x-mx)**2});return d?n/d:null}
@@ -4368,6 +4374,11 @@ cysum:async()=>{const a=cycAnalysis(),s=a.s,c=S.cycle,T=trStr,D=' '+T('días'),U
  retimes:()=>{S.remind={};save();pushResync();toast('Horas restablecidas');render()},
  toghaptics:()=>{S.haptics=S.haptics===false;saveFeedback('tic');render()},
  togwater:()=>{S.showWater=!S.showWater;save();render()},
+ burnsettings:()=>{
+   tab='datos';grpOpen.perfil=true;render();
+   const toggle=$('[data-k="togburn"]');
+   toggle.focus({preventScroll:true});toggle.closest('label').scrollIntoView({block:'center'})
+ },
  togburn:()=>{S.burnAdd=!S.burnAdd;save();render()},
  water:e=>{const t=today();S.water[t]=Math.max(0,Math.min(10000,(S.water[t]||0)+(+e.dataset.d)));save();render()},
  ftab:e=>{const v=e.dataset.v;if(v==='supl')tab='supl';else{fTab=v;tab='comida'}render();window.scrollTo(0,0)},
@@ -4420,7 +4431,6 @@ cysum:async()=>{const a=cycAnalysis(),s=a.s,c=S.cycle,T=trStr,D=' '+T('días'),U
 });
 document.addEventListener('input',e=>{const t=e.target,p=t.dataset?.fp;if(p&&!t.dataset.sc){setPath(fd,p,t.value);if(p.endsWith('.name')){const a=t.closest('.sub-card')?.querySelector('[data-food-alert]');if(a)a.innerHTML=algB(t.value,fd.items[+p.split('.')[1]]?.n100?.alg)}const m=p.match(/^items\.(\d+)\.(kcal|p|c|f)$/);if(m&&fd.items[+m[1]])delete fd.items[+m[1]].base}});
 document.addEventListener('change',async e=>{const t=e.target,p=t.dataset?.fp;
-  if(t.dataset?.actChange==='goal'){const raw=String(t.value).trim(),v=num(/^\d{1,3}(\.\d{3})+$/.test(raw)?raw.replace(/\./g,''):raw),k=t.dataset.k,R={kcal:[800,6000],protein:[30,400],carbs:[0,900],fat:[0,300]}[k]||[1,100000];if(v!=null&&v>=R[0]&&v<=R[1]){S.goals[k]=Math.round(v);save();render()}else{invalidEntry('Valor fuera de rango');render()}return}
   if(t.dataset?.actChange==='ai'){const k=t.dataset.k,v=t.value.trim();if((k==='cp'||k==='vp')&&v==='gemini'){t.value=S.ai[k];checkGoogle(k);return}S.ai[k]=k==='gModel'?googleModel(v):v;if(k==='gModel')t.value=S.ai[k];save();if(k==='cp'||k==='vp')render();return}
   if(p){if(t.dataset.sc){const i=+p.split('.')[1],it=fd.items[i],ng=num(t.value)||0;
     if(!it.base){const og=num(it.g)||0;if(og>0)it.base={g:og,kcal:num(it.kcal)||0,p:num(it.p)||0,c:num(it.c)||0,f:num(it.f)||0}}
