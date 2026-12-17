@@ -273,6 +273,17 @@ summary:active,.item[data-act]:active,[data-act].item:active{opacity:.6}
   @keyframes hap-aviso{20%,60%{translate:-3px 0}40%,80%{translate:3px 0}}
 }
 .sup-fields>*{min-width:0;flex:1 1 0}.sup-row{flex-wrap:wrap}.sup-row>div{min-width:0;flex:1 1 115px}.sup-row select,#su{width:100%;min-width:0}.sup-row label,.nm,.item .t{overflow-wrap:anywhere}
+.food-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.food-actions button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;min-height:96px;border-radius:14px;padding:10px 6px;font-size:15px;font-weight:600;line-height:1.2;color:var(--tx);text-align:center;overflow-wrap:anywhere}
+.food-actions button.pri{grid-column:1/-1;min-height:72px;gap:3px;padding:12px;color:var(--onac);font-size:17px}
+.food-actions .pri small{font-size:13px;font-weight:500;color:inherit}
+.food-actions button[data-v]{display:grid;grid-template-rows:30px minmax(36px,auto);align-content:center;align-items:start;justify-items:center;grid-template-columns:minmax(0,1fr)}
+.food-actions .food-icon{font-size:26px;line-height:1.15}
+.food-actions button[data-v]>span:last-child{align-self:center}
+.food-actions button:focus-visible{outline:3px solid var(--ac);outline-offset:3px}
+.food-actions button:active{transform:scale(.97)}
+.food-panel{margin-top:12px;scroll-margin-block:72px}
+@media(prefers-reduced-motion:reduce){.food-actions button:active{transform:none}}
 </style>
 </head>
 <body>
@@ -1817,7 +1828,7 @@ document.addEventListener('input',e=>{
   }
 });
 
-let foodDate=today(),fMode='foto',fd=newFD(),aiState='',offRes=[],offBusy=false,lastQ='',recents=[];
+let foodDate=today(),fMode='',fd=newFD(),aiState='',offRes=[],offBusy=false,lastQ='',recents=[];
 const tot=items=>items.reduce((a,i)=>({kcal:a.kcal+(num(i.kcal)||0),p:a.p+(num(i.p)||0),c:a.c+(num(i.c)||0),f:a.f+(num(i.f)||0)}),{kcal:0,p:0,c:0,f:0});
 const dayFood=d=>S.food.filter(x=>x.date===d);
 const dayTot=d=>tot(dayFood(d).flatMap(m=>m.items));
@@ -1864,14 +1875,15 @@ V.comida0=()=>{
   const T=dayTot(foodDate),G={...S.goals,kcal:kcalGoal(foodDate)},pct=Math.min(100,G.kcal?T.kcal/G.kcal*100:0),left=G.kcal-T.kcal,dt=tot(fd.items);
   const cnt=Object.create(null);S.food.filter(m=>m.date>=addDays(today(),-60)).forEach(m=>m.items.forEach(i=>{const k=i.name.toLowerCase();cnt[k]=cnt[k]||{n:0,i};cnt[k].n++;cnt[k].i=i}));
   recents=Object.values(cnt).sort((a,b)=>b.n-a.n).slice(0,8).map(x=>x.i);
-  const modes=[['foto','📷 Foto del plato'],['describe','✍️ Descríbelo'],['buscar','🔎 Buscar o escanear producto'],['manual','✏️ Escribir yo']].map(([k,n])=>`<button class="${fMode===k?'on':''}" data-act="fmode" data-v="${k}">${n}</button>`).join('');
+  const shortcuts=[['foto','📷','Foto del plato'],['describe','✍️','Descríbelo'],['buscar','🔎','Buscar o escanear'],['manual','✏️','Escribir yo']].map(([k,icon,label])=>
+    `<button type="button" data-act="fmode" data-v="${k}"><span class="food-icon" aria-hidden="true">${icon}</span><span>${esc(catText(label))}</span></button>`).join('');
   let area='';
-  if(fMode==='foto')area=`<button class="pri full" data-act="fpick">📷 Hacer o elegir foto</button><input type="file" id="ffile" accept="image/*" hidden>${fd.photo?`<img class="ph" src="${fd.photo}">`:''}${aiState?`<div class="ins ${aiState.startsWith('⚠')?'w':''}" style="margin-top:10px">${esc(aiState)}</div>`:'<div class="sub" style="margin:10px 0 0;font-size:13px">La IA estima alimentos, gramos y macros. Es una aproximación: revísala antes de guardar.</div>'}`;
+  if(fMode==='foto')area=`${fd.photo?`<img class="ph" src="${fd.photo}">`:''}${aiState?`<div class="ins ${aiState.startsWith('⚠')?'w':''}">${esc(aiState)}</div>`:''}`;
   if(fMode==='foto'&&!aiReady('v'))area=`<p>Para estimar la comida con una foto, primero activa el Coach con tu cuenta.</p><button data-act="aigo">Activar el Coach</button><button class="ghost" data-act="fmode" data-v="manual" style="margin-top:8px;min-height:44px">Añadir comida a mano</button>`;
   if(fMode==='buscar')area=`<button class="pri full" style="margin:0 0 12px" data-act="fscan">📷 Escanear código de barras</button><div class="row"><input id="fq" placeholder="Nombre o código de barras" value="${esc(lastQ)}"><button class="pri" data-act="fsearch" style="flex:none">${offBusy?'…':'Buscar'}</button></div>
     ${offRes.map((r,i)=>`<div class="item"><div class="t">${DOT[assess(nutOf(r)).level]} ${esc(r.name)}${algB(r.name,r.alg)}<br><small>${r0(r.kcal)} kcal · P${r0(r.p)} C${r0(r.c)} G${r0(r.f)} <i>por 100 g</i></small></div><button class="sm" data-act="offadd" data-i="${i}">Añadir</button></div>`).join('')}<div class="sub" style="margin:8px 0 0;font-size:13px">Tras añadir, ajusta los gramos.</div>`;
   if(fMode==='describe')area=mealPreview();
-  if(fMode==='manual')area=`<button class="full" data-act="fadd">+ Añadir alimento a mano</button>`;
+
   const rec=recents.length?`<div class="lab">Frecuentes</div><div class="chips">${recents.map((r,i)=>`<button class="chip" data-act="recent" data-i="${i}">${esc(r.name)}</button>`).join('')}</div>`:'';
   const editor=fd.items.map((it,i)=>`<div class="card sub-card">${dishDraft.has(it)&&!dishDraft.has(fd.items[i-1])?'<small data-notr>'+esc(dishNote())+'</small>':''}<div class="row"><input data-fp="items.${i}.name" value="${esc(it.name)}"><button class="sm ghost dng" data-act="fdel" data-i="${i}" style="flex:none">✕</button></div><div data-food-alert>${algB(it.name,it.n100?.alg||it.alg)}</div>
     ${it.qty?`<small>${esc(mealDecimal(it.qty))} ${mealUnit(it.unit)}</small>`:''}<div class="ig">${[['g','g'],['kcal','kcal'],['p','Prot'],['c','Carb'],['f','Grasa']].filter(([k])=>k!=='g'||!it.qty).map(([k,l])=>`<div><label>${l}</label><input inputmode="decimal" data-fp="items.${i}.${k}" ${k==='g'?'data-sc="1"':''} value="${esc(mealDecimal(it[k]))}"></div>`).join('')}</div>${assessHtml(it,i)}</div>`).join('');
@@ -1885,7 +1897,13 @@ V.comida0=()=>{
   <div class="card"><div class="row" style="align-items:flex-end"><div><b style="font-size:30px">${r0(T.kcal)}</b> <small style="color:var(--mut)">/ ${G.kcal} kcal</small></div><div style="text-align:right;font-size:14px;color:${left<0?'var(--bad)':'var(--mut)'}">${left>=0?r0(left)+' restantes':r0(-left)+' de más'}</div></div>
   <div class="bar"><i style="width:${pct}%;${left<0?'background:var(--bad)':''}"></i></div>
   ${burnLine(foodDate)}<div class="stats" style="margin-top:12px"><div class="stat"><b>${r0(T.p)}</b><small>prot / ${G.protein} g</small></div><div class="stat"><b>${r0(T.c)}</b><small>carb g</small></div><div class="stat"><b>${r0(T.f)}</b><small>grasa g</small></div></div></div>
-  <div class="card"><h2>Añadir</h2><button class="full pri" data-act="foodCatalog" aria-haspopup="dialog" data-notr>${esc(catText('Elegir de la lista'))}</button><div class="seg" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow-wrap:anywhere">${modes}</div><div style="margin-top:12px">${area}</div>${rec}</div>
+  <div class="card"><h2>Añadir</h2>
+    <div class="food-actions" data-notr>
+      <button type="button" class="pri" data-act="foodCatalog" aria-haspopup="dialog"><span><span aria-hidden="true">🍽️</span> ${esc(catText('Elegir de la lista'))}</span><small>${esc(catText('Alimentos y platos'))}</small></button>
+      ${shortcuts}
+    </div>
+    <input type="file" id="ffile" accept="image/*" hidden>
+    ${area?`<div class="food-panel" tabindex="-1">${area}</div>`:''}${rec}</div>
   ${draft_}
   <div class="card"><h2>Registro del día</h2>${log}</div>
   <div class="card"><h2>Objetivos diarios</h2><div class="row"><div><label>Calorías</label><input inputmode="numeric" data-act-change="goal" data-k="kcal" value="${S.goals.kcal}"></div><div><label>Proteína (g)</label><input inputmode="numeric" data-act-change="goal" data-k="protein" value="${G.protein}"></div></div></div>`};
@@ -3441,7 +3459,7 @@ function shopHtml(inner){
   <div class="card"><h2>¿Dónde sale más barato?</h2>${cmp.length?cmp.map(([s,v])=>`<div class="item"><div class="t"><b>${esc(s)}</b>${best&&best[0]===s?' 🏆':''}<br><small>${v.miss?`falta${v.miss>1?'n':''} ${v.miss} precio${v.miss>1?'s':''}`:'todos los precios puestos'}</small></div><b>${eur(v.t)}</b></div>`).join('')+(best?`<div class="sub" style="margin-top:8px">Con los precios que has anotado, <b>${esc(best[0])}</b> es la opción más barata (${eur(best[1].t)}).</div>`:'<div class="sub" style="margin-top:8px">Apunta el precio de todos los productos en un supermercado para poder compararlo con justicia.</div>'):'<div class="sub">Pon el precio de cada producto y aquí verás dónde sale más barato.</div>'}</div>
   <div class="card"><label class="swr"><span class="swt"><b>🤝 Compartir mis precios</b><small>Solo producto, tienda y precio, sin tu nombre. Ayudas a otros a ahorrar.</small></span><input type="checkbox" class="sw" role="switch" data-act-change="shshare"${sh.share?' checked':''} aria-label="Compartir mis precios"></label></div>`}
 const shopActs={
- foodCatalog,
+ foodCatalog:()=>{hap('tic');foodCatalog()},
  shopCatalog:()=>catOpen(),
  shadd:()=>{const el=$('#shn');if(shopAdd(el.value,null,null,false,!catRows().some(x=>pKey(x.name)===pKey(catClean(el.value))))){noKeep.add('shn');render();setTimeout(()=>$('#shn')&&$('#shn').focus(),0)}},
  shdone:e=>{const i=S.shop.items.find(x=>x.id===e.dataset.id);if(i){i.done=!i.done;saveFeedback('tic');render()}},
@@ -4076,7 +4094,18 @@ cysum:async()=>{const a=cycAnalysis(),s=a.s,c=S.cycle,T=trStr,D=' '+T('días'),U
  estimateMeal,mealAdd,
  mealSize:e=>{estimate.size=+e.dataset.v;render()},
  mealRemove:e=>{estimate.items.splice(+e.dataset.i,1);render()},
- fmode:e=>{fMode=e.dataset.v;render()},
+ fmode:e=>{
+  hap('tic');fMode=e.dataset.v;
+  if(fMode==='manual'){
+    A.fadd();
+    const field=$('[data-fp="items.'+(fd.items.length-1)+'.name"]');
+    field?.focus();field?.scrollIntoView({block:'center'});return
+  }
+  render();
+  if(fMode==='foto'&&aiReady('v'))return A.fpick();
+  const panel=$('.food-panel');
+  panel?.focus({preventScroll:true});panel?.scrollIntoView({block:'nearest'})
+ },
  fday:e=>{foodDate=addDays(foodDate,+e.dataset.v);render()},
  fgotoday:()=>{if(foodDate!==today()){foodDate=today();render()}},
  fpick:()=>$('#ffile').click(),

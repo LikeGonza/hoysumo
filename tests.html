@@ -740,6 +740,30 @@ zh|含有|白面包,小麦粉,意大利面,啤酒,燕麦片|牛奶,酸奶,奶酪
   t(path+' acceso y llamada principal',page.querySelector('.hero .cta')?.getAttribute('href')===app&&[...page.querySelectorAll('nav a')].some(a=>a.textContent===(en?'Open app':'Abrir la app')&&a.getAttribute('href')===app));
   t(path+' inicio sin cuenta, aviso orientativo y enlaces internos',page.body.textContent.includes(en?'without an account':'sin cuenta')&&page.body.textContent.includes(en?'Always check the label':'Revisa siempre la etiqueta')&&[...page.querySelectorAll('a[href^="#"]')].every(a=>page.getElementById(a.hash.slice(1))));
  }
+ {
+  const prevStyle=f.style.cssText;
+  try{
+   f.style.cssText='display:block;position:fixed;inset:0 auto auto 0;visibility:hidden;width:340px;height:780px;border:0';
+   const checks=E(`(()=>{
+    const old={S,tab,fTab,fMode,fd,estimate,aiState,pick:A.fpick},result={};
+    try{
+     S=norm({});tab='comida';fTab='registro';fMode='';fd=newFD();estimate=mealDraft();aiState='';render();
+     const tile=k=>$('.food-actions [data-v="'+k+'"]'),grid=$('.food-actions'),tiles=[...grid.querySelectorAll('[data-v]')];
+     result.layout=tiles.length===4&&grid.querySelectorAll('.pri').length===1&&!$('.food-panel')&&tiles.every(b=>{
+      const r=b.getBoundingClientRect();return r.left>=0&&r.right<=340&&r.height>=88&&b.scrollWidth<=b.clientWidth
+     });
+     tile('foto').click();result.off=!!$('.food-panel [data-act="aigo"]');
+     S.ai.vp='ollama';S.ai.url='http://127.0.0.1:11434';
+     A.fpick=()=>{result.photo=$('#ffile')?.accept==='image/*'};tile('foto').click();
+     tile('describe').click();result.text=!!$('#mealText')&&!!$('[data-act="estimateMeal"]');
+     tile('buscar').click();result.search=!!$('#fq')&&!!$('[data-act="fscan"]');
+     tile('manual').click();result.manual=fd.items.length===1&&!!$('[data-fp="items.0.name"]')&&!!$('[data-act="fsave"]');
+     return result
+    }finally{S=old.S;tab=old.tab;fTab=old.fTab;fMode=old.fMode;fd=old.fd;estimate=old.estimate;aiState=old.aiState;A.fpick=old.pick;render()}
+   })()`);
+   for(const [key,title] of Object.entries({layout:'cuatro tarjetas dentro de 340 px',off:'foto sin Coach ofrece activarlo',photo:'foto abre el selector en un toque',text:'descripción directa',search:'buscador y escáner',manual:'un alimento editable sin guardar'}))t('Añadir: '+title,checks[key]);
+  }finally{f.style.cssText=prevStyle}
+ }
  t('Plan y compra: una sola pestaña con el menú y la lista de la compra',E(`(()=>{S=norm({});tab='comida';const s=segComida('plan');const n=s.split('<button').length-1;fTab='compra';const h=V.comida();fTab='plan';const h2=V.comida();fTab='registro';tab='hoy';return n===3&&!s.includes('data-v="compra"')&&h.includes('id="grp-compra"')&&h.includes('Plan de comidas')&&h2.includes('id="grp-compra"')&&/aria-pressed="true" class="on" data-act="ftab" data-v="plan"/.test(segComida('plan'))})()`));
  t('precios de la comunidad: compartir es opcional, se guarda bien y "Usar" respeta la tienda',E(`(()=>{S=norm({shop:{share:'yes'}});if(S.shop.share!==false)return false;S=norm({shop:{share:true,stores:['Mercadona','Lidl'],items:[{id:'a',name:'Leche'}]}});if(S.shop.share!==true)return false;opRes.a=[{p:1.234,st:'mercadona',txt:'x'},{p:0.99,st:'Aldi',txt:'y'}];A.shuse({dataset:{id:'a',k:'0'}});A.shuse({dataset:{id:'a',k:'1'}});const x=S.shop.prices['leche'];const h=shopHtml(true);return x.Mercadona.p===1.23&&x.Aldi.p===0.99&&S.shop.stores.includes('Aldi')&&S.shop.stores.length===3&&h.includes('data-act-change="shshare" checked')&&h.includes('data-act="shop" data-id="a"')})()`));
  t('copia manipulada: fechas inexistentes, kcal negativas y sueño de 24 h se descartan o acotan',E(`(()=>{const d=norm({weights:[{id:'a',date:'2026-02-31',kg:70},{id:'b',date:'2026-03-01',kg:70},{id:'c',date:'2026-03-02',kg:1e9}],sleep:[{id:'s',date:'2026-03-01',bed:'23:00',wake:'23:00'}],food:[{id:'f',date:'2026-03-01',items:[{name:'x',g:-5,kcal:-5000,p:-1,c:1e9,f:2}]}]});const it=d.food[0].items[0];return d.weights.length===1&&d.weights[0].date==='2026-03-01'&&d.sleep.length===0&&it.kcal===0&&it.g===0&&it.p===0&&it.c===3000&&it.f===2})()`));
