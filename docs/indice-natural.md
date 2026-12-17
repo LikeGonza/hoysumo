@@ -50,18 +50,18 @@ La nota no depende del perfil. Primero se comprueban nombre e ingredientes por s
 
 ## Ejemplos reales de Open Food Facts
 
-Consulta del 17 de diciembre de 2026, misma fecha para las fuentes anteriores. Lecturas de la API pública por código y cálculo local en Chromium. No se verificaron los envases ni la web desplegada. Los registros son colaborativos y cambian con el tiempo.
+Consulta del 17 de diciembre de 2026, misma fecha para las fuentes anteriores. Lecturas de la API pública por código y cálculo local en Chromium. No se verificaron los envases ni la web desplegada. Los nombres, marcas y códigos de esos registros no se publican en este documento; se conservan fuera del repositorio. Los registros son colaborativos y cambian con el tiempo.
 
-| Producto y enlace | Nota | Operación antes de limitar y redondear |
+| Tipo de producto | Nota | Operación antes de limitar y redondear |
 |---|---:|---|
-| [Copos de avena integral](https://world.openfoodfacts.org/product/3168930009078) | 10,0 | 10 + 0,5 fibra + 0,5 proteína + 0,5 por un ingrediente |
-| [100% mie complet](https://world.openfoodfacts.org/product/3228857000166) | 5,5 | 10 − 5 NOVA 4 + 0,5 fibra |
-| [Coca-Cola Original](https://world.openfoodfacts.org/product/5449000000996) | ≈ 2,8 | 10 − 5 NOVA 4 − 0,75 E150d − 1,5 por 10,9 g de azúcares en 100 ml. Sin fibra informada |
-| [Prince](https://world.openfoodfacts.org/product/7622210449283) | 0,0 | 10 − 5 NOVA 4 − 0,5 E500 y E503 − 2,5 azúcar − 1 saturadas − 1 por 17 ingredientes − 0,5 palma |
-| [Pesto alla Genovese](https://world.openfoodfacts.org/product/8076809513753) | 2,8 | 10 − 5 NOVA 4 − 0,25 E270 − 1 saturadas − 1 sal |
-| [Nutella](https://world.openfoodfacts.org/product/3017620422003) | 1,0 | 10 − 5 NOVA 4 − 2,5 azúcar − 1 saturadas − 0,5 palma. E322 exento |
-| [Volvic Zest citron](https://world.openfoodfacts.org/product/3057640385148) | ≈ 5,5 | 10 − 5 NOVA 4 + 0,5 por cinco ingredientes. E330 exento. Sin fibra informada |
-| [Ficha 3274080005003](https://world.openfoodfacts.org/product/3274080005003) | Sin nota | Sin datos de azúcares ni saturadas. No se presupone que sean cero |
+| Copos de avena integral | 10,0 | 10 + 0,5 fibra + 0,5 proteína + 0,5 por un ingrediente |
+| Pan de molde integral industrial | 5,5 | 10 − 5 NOVA 4 + 0,5 fibra |
+| Refresco de cola con azúcar | ≈ 2,8 | 10 − 5 NOVA 4 − 0,75 E150d − 1,5 por 10,9 g de azúcares en 100 ml. Sin fibra informada |
+| Galleta rellena de chocolate | 0,0 | 10 − 5 NOVA 4 − 0,5 E500 y E503 − 2,5 azúcar − 1 saturadas − 1 por 17 ingredientes − 0,5 palma |
+| Salsa pesto de albahaca | 2,8 | 10 − 5 NOVA 4 − 0,25 E270 − 1 saturadas − 1 sal |
+| Crema de cacao y avellanas | 1,0 | 10 − 5 NOVA 4 − 2,5 azúcar − 1 saturadas − 0,5 palma. E322 exento |
+| Agua aromatizada con limón | ≈ 5,5 | 10 − 5 NOVA 4 + 0,5 por cinco ingredientes. E330 exento. Sin fibra informada |
+| Ficha con datos de nutrición incompletos | Sin nota | Sin datos de azúcares ni saturadas. No se presupone que sean cero |
 
 El buscador por nombre respondió HTTP 503 al tratar de completar las categorías solicitadas. Los casos fijos de tests.html son simulaciones independientes de los registros reales. Cubren yogur natural, aceite de oliva, refresco, galletas, pan integral, atún al natural, cereal azucarado y snack.
 
