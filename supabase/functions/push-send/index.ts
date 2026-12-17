@@ -1,5 +1,6 @@
 // Se ejecuta cada minuto (pg_cron). Manda los avisos que toquen y no se hayan mandado hoy. Es idempotente.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { notificationText } from "./frases.ts";
 import webpush from "npm:web-push@3.6.7";
 
 webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT")!, Deno.env.get("VAPID_PUBLIC_KEY")!, Deno.env.get("VAPID_PRIVATE_KEY")!);
@@ -40,7 +41,7 @@ Deno.serve(async (req) => {
     for (const r of due) {
       try {
         await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-          JSON.stringify({ title: r.title, body: r.body || "", tag: r.id, url: "./" }), { TTL: 3600, urgency: "high" });
+          JSON.stringify({ ...notificationText(r, now.date), tag: r.id, url: "./" }), { TTL: 3600, urgency: "high" });
         nuevo[r.id] = now.date; enviados++;
       } catch (e: any) {
         if (e?.statusCode === 404 || e?.statusCode === 410) { await db.from("push_subs").delete().eq("endpoint", s.endpoint); borrados++; return; }
