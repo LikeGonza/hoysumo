@@ -285,6 +285,17 @@ summary:active,.item[data-act]:active,[data-act].item:active{opacity:.6}
 .food-actions button:active{transform:scale(.97)}
 .food-panel{margin-top:12px;scroll-margin-block:72px}
 @media(prefers-reduced-motion:reduce){.food-actions button:active{transform:none}}
+#scanov{overflow:auto}
+#scanov [hidden]{display:none}
+#scanov #qr-reader{position:relative;min-height:145px;display:grid;place-items:center}
+#qr-reader video{position:absolute;width:100%;height:100%;object-fit:cover}
+.scan-frame{position:relative;width:94%;height:min(58%,48vw,300px);border:2px solid #fff;border-radius:12px;box-shadow:0 0 0 100vmax #0006;pointer-events:none}
+#scdiag{color:#fff;font-size:13px;text-align:center;padding:6px 12px 0}
+#scanov .sch{padding:8px 14px;font-size:14px}
+#scanov .scbar{gap:8px}
+#scanov button{min-height:44px}
+#scanov .scph{text-align:center;padding:4px 10px}
+#scanov .scbig b{font-size:clamp(20px,7vw,30px);direction:ltr}
 </style>
 </head>
 <body>
@@ -2164,8 +2175,6 @@ V.coach=()=>{
   return`<h1 class="hcoach"><svg role="img" aria-label="WellMaxxing AI" viewBox="0 0 100 100"><use href="logo-icono.svg#icono"/></svg>${esc(S.coachName||'Coach')}</h1><div class="sub">Tu coach de salud: directo y sin rodeos. Usa tus datos de WellMaxxing AI. No sustituye a un médico.</div>${nameCard}${note}<div class="msgs">${msgs}</div>${propCard()}${chips}${S.chat.length?'<button class="sm ghost" data-act="cclear" style="margin-top:12px">Borrar conversación</button>':''}${S.coachName?'<button class="sm ghost" data-act="crename" style="margin-top:12px">Cambiar nombre del coach</button>':''}<div style="height:90px"></div>`};
 
 /* ---- Escáner de códigos de barras ---- */
-const loadScript=src=>new Promise((res,rej)=>{if(window.Html5Qrcode)return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('lector'));document.head.appendChild(s)});
-let scanner=null;
 async function lookupCode(code){const c=S.prod[code];if(c)return c;
   const r=await offSearch(code),p=r[0];if(!p)return null;
   S.prod[code]={name:p.name,...nutOf(p)};const ks=Object.keys(S.prod);if(ks.length>200)delete S.prod[ks[0]];save();return p}
@@ -2186,49 +2195,138 @@ async function handleCode(code){fMode='buscar';lastQ=code;offBusy=true;offRes=[]
     fd.items.push({name:p.name,g:100,kcal:r0(p.kcal),p:round1(p.p),c:round1(p.c),f:round1(p.f),n100:nutOf(p)});if(fd.src==='manual')fd.src='off';toast('Producto añadido · ajusta los gramos')
   }catch(e){toast('No pude buscar el producto. Prueba más tarde')}
   offBusy=false;render()}
-let scanBusy=false;
-const scanSleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function scanBarcode(cb){
-  if(scanBusy||document.getElementById('scanov'))return;scanBusy=true;
-  try{await loadScript('html5-qrcode.min.js')}catch(e){scanBusy=false;return toast('Sin conexión: no puedo abrir el escáner')}
-  const ov=document.createElement('div');ov.id='scanov';ov.innerHTML='<div class="scbar"><b>Escanea el código de barras</b><button id="scx">Cerrar</button></div><div id="qr-reader"></div><div class="sch">Apunta al código dentro del recuadro</div><button type="button" class="scph" id="scagain" style="display:none">Escanear otra vez</button><label class="scph">📷 <span>Hacer foto del código</span><input id="scpic" type="file" accept="image/*" capture="environment" hidden></label><form class="scman" id="scman"><input id="scnum" inputmode="numeric" autocomplete="off" placeholder="¿No lo lee? Escribe el número" aria-label="Número del código de barras"><button class="pri" type="submit">Buscar</button></form><div id="qr-file" style="display:none"></div>';document.body.appendChild(ov);
-  let closed=false,done=false,cur=null,hint=null,got=null,grabT=null,fileSc=null,grabBusy=false;
-  const F=Html5QrcodeSupportedFormats,FM=[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.CODE_128];
-  const stopCur=async()=>{const sc=cur;cur=null;if(scanner===sc)scanner=null;if(sc){try{await sc.stop()}catch(_){}try{await sc.clear()}catch(_){}}};
-  const close=async()=>{if(closed)return;closed=true;clearTimeout(hint);clearInterval(grabT);await stopCur();
-    ov.querySelectorAll('video').forEach(v=>{try{const s=v.srcObject;if(s&&s.getTracks)s.getTracks().forEach(x=>x.stop());v.srcObject=null}catch(_){}});
-    ov.remove();await scanSleep(600);scanBusy=false};
-  const fin=async code=>{if(done)return;done=true;await close();cb?cb(code):handleCode(code)};
-  const onRead=async code=>{code=String(code||'').replace(/\D/g,'');if(closed||done||got||!/^\d{6,14}$/.test(code))return;got=code;clearInterval(grabT);clearTimeout(hint);await stopCur();
-    const n=$('#scnum');if(n)n.value=code;const q=ov.querySelector('#qr-reader');if(q)q.innerHTML='<div class="scbig"><span>Código leído:</span><b>'+esc(code)+'</b></div>';
-    const h=ov.querySelector('.sch');if(h)h.textContent='Pulsa Buscar para comprobarlo.';const ag=$('#scagain');if(ag)ag.style.display='flex'};
+// En UPC-E el control se calcula sobre los once dígitos UPC-A expandidos.
+function scanValid({format,text:s}){
+  if(!/^\d+$/.test(s)||s.length!==({EAN13:13,EAN8:8,UPCA:12,UPCE:8})[format])return false;
+  if(format==='UPCE'){
+    const [n,a,b,c,d,e,f,k]=s;
+    if(+n>1)return false;
+    s=n+a+b+(+f<3?f+'0000'+c+d+e:f==='3'?c+'00000'+d+e:f==='4'?c+d+'00000'+e:c+d+e+'0000'+f)+k
+  }
+  return [...s].reverse().reduce((sum,d,i)=>sum+d*(i%2?3:1),0)%10===0
+}
+function scanAccept(r,previous){
+  if(!r)return false;
+  return r.format==='Code128'?/^\d{6,14}$/.test(r.text)&&previous?.format===r.format&&previous.text===r.text:scanValid(r)
+}
+// Una única petición en vuelo. Al cerrar se libera el módulo y cualquier lectura pendiente.
+function scanReader(){
+  const worker=new Worker('barcode/worker.js');
+  let pending=null,failed=false;
+  const fail=()=>{failed=true;pending?.reject(new Error('lector'));pending=null};
+  worker.onerror=worker.onmessageerror=fail;
+  worker.onmessage=({data})=>{if(data?.error)return fail();pending?.resolve(data);pending=null};
+  return {read:img=>new Promise((resolve,reject)=>{
+    if(failed||pending)return reject(new Error('lector'));
+    pending={resolve,reject};worker.postMessage(img,[img.data.buffer])
+  }),close(){worker.terminate();fail()}}
+}
+function scanImage(source,w,h,crop,angle,limit){
+  const cw=w*crop,ch=h*crop,scale=Math.min(limit/Math.max(cw,ch),2);
+  const c=document.createElement('canvas'),turn=angle===90;
+  c.width=Math.round((turn?ch:cw)*scale);c.height=Math.round((turn?cw:ch)*scale);
+  const ctx=c.getContext('2d',{willReadFrequently:true});
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.translate(c.width/2,c.height/2);ctx.rotate(angle*Math.PI/180);
+  ctx.drawImage(source,(w-cw)/2,(h-ch)/2,cw,ch,-cw*scale/2,-ch*scale/2,cw*scale,ch*scale);
+  const data=ctx.getImageData(0,0,c.width,c.height);c.width=c.height=1;return data
+}
+async function scanPhoto(im,reader){
+  for(const [crop,angle,limit] of [[1,0,2048],[.72,0,1600],[1,90,1200],[.85,12,1600],[.85,-12,1600],[1,0,800]]){
+    const frame=()=>scanImage(im,im.naturalWidth,im.naturalHeight,crop,angle,limit);
+    const r=await reader.read(frame());
+    if(scanAccept(r)||r?.format==='Code128'&&scanAccept(await reader.read(frame()),r))return r.text
+  }
+}
+async function scanBarcode(cb,camera=opts=>navigator.mediaDevices.getUserMedia(opts)){
+  if(document.getElementById('scanov'))return;
+  const ov=document.createElement('div');ov.id='scanov';ov.innerHTML='<div class="scbar"><b>Escanea el código de barras</b><button id="scx">Cerrar</button></div><div id="qr-reader"></div><small id="scdiag" data-notr></small><div class="sch" role="status">Apunta al código dentro del recuadro</div><button type="button" class="scph" id="scagain" hidden>Escanear otra vez</button><button type="button" class="scph" id="scphoto">📷 <span>Hacer foto del código</span></button><input id="scpic" type="file" accept="image/*" capture="environment" hidden><form class="scman" id="scman"><input id="scnum" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="¿No lo lee? Escribe el número" aria-label="Número del código de barras"><button class="pri" type="submit">Buscar</button></form>';document.body.appendChild(ov);
+  const q=$('#qr-reader'),hint=ov.querySelector('.sch'),diag=$('#scdiag'),again=$('#scagain'),num=$('#scnum');
+  const prompt=hint.textContent,canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+  let epoch=0,stream,reader,timer,watch;
+  const stop=()=>{
+    epoch++;clearTimeout(timer);clearTimeout(watch);reader?.close();reader=null;
+    stream?.getTracks().forEach(t=>t.stop());stream=null;
+    const v=q.querySelector('video');if(v)v.srcObject=null
+  };
+  const close=()=>{stop();ov.remove();window.removeEventListener('pagehide',close)};
+  window.addEventListener('pagehide',close);
+  const retry=msg=>{stop();hint.textContent=trStr(msg);again.hidden=false};
+  const found=code=>{
+    stop();hap('tic');num.value=code;
+    q.innerHTML='<div class="scbig"><span>Código leído:</span><b>'+esc(code)+'</b></div>';
+    hint.textContent=trStr('Pulsa Buscar para comprobarlo.');again.hidden=false
+  };
   $('#scx').onclick=close;
-  $('#scman').onsubmit=e=>{e.preventDefault();const v=($('#scnum').value||'').replace(/\D/g,'');if(!/^\d{6,14}$/.test(v))return toast('Escribe entre 6 y 14 cifras');fin(v)};
-  $('#scpic').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;toast('Leyendo el código…');
-    try{const t=new Html5Qrcode('qr-file',{formatsToSupport:FM,verbose:false});const code=await t.scanFile(f,false);try{t.clear()}catch(_){}if(!code)throw 0;onRead(String(code))}
-    catch(_){toast('No he podido leer el código en la foto. Prueba con más luz o escribe el número')}};
-  const cfg={fps:10,qrbox:(w,h)=>({width:Math.floor(w*.94),height:Math.floor(Math.max(120,Math.min(h*.6,320)))}),videoConstraints:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}};
-  const startCam=async()=>{let err=null;
-    for(let i=0;i<2&&!closed;i++){
-      const sc=new Html5Qrcode('qr-reader',{formatsToSupport:FM,verbose:false,experimentalFeatures:{useBarCodeDetectorIfSupported:true}});cur=sc;scanner=sc;
-      try{await sc.start({facingMode:'environment'},cfg,code=>{onRead(code)},()=>{});err=null;if(closed)await stopCur();break}
-      catch(e){err=e;try{await sc.clear()}catch(_){}if(cur===sc){cur=null;scanner=null}if(/NotAllowed|Permission|denied/i.test(String(e&&e.name||'')+' '+String(e)))break;await scanSleep(700)}}
-    return err};
-  const err=await startCam();
-  if(err&&!closed){await close();alert(trStr(/NotAllowed|Permission|denied/i.test(String(err&&err.name||'')+' '+String(err))?'No se pudo abrir la cámara. Permite el acceso a la cámara para esta app en Ajustes de iOS, o escribe el número del código a mano.':'La cámara no ha arrancado. Ciérrala y vuelve a abrir el escáner, o escribe el número del código a mano.'));return}
-  if(closed)return;
-  $('#scagain').onclick=async()=>{got=null;$('#scagain').style.display='none';const q=ov.querySelector('#qr-reader');if(q)q.innerHTML='';const h=ov.querySelector('.sch');if(h)h.textContent='Apunta al código dentro del recuadro';$('#scnum').value='';const e2=await startCam();if(e2&&!closed){toast('La cámara no ha arrancado. Escribe el número del código a mano.')}else armWatch()};
-  const grab=async()=>{if(closed||done||got||grabBusy)return;const v=ov.querySelector('video');if(!v||v.readyState<2||!v.videoWidth)return;grabBusy=true;
-    try{const sw=Math.min(1280,v.videoWidth),cv=document.createElement('canvas');cv.width=sw;cv.height=Math.round(v.videoHeight*sw/v.videoWidth);cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);
-      const bl=await new Promise(r=>cv.toBlob(r,'image/jpeg',.9));if(!bl||closed||done||got)return;
-      fileSc=fileSc||new Html5Qrcode('qr-file',{formatsToSupport:FM,verbose:false});
-      const c=await fileSc.scanFile(new File([bl],'f.jpg',{type:'image/jpeg'}),false);if(c)onRead(String(c))}
-    catch(_){}finally{grabBusy=false}};
-  const armWatch=()=>{clearInterval(grabT);grabT=setInterval(grab,1500);clearTimeout(hint);hint=setTimeout(()=>{const h=ov.querySelector('.sch');if(h)h.textContent='Acércate un poco, con buena luz y sin mover el móvil. O usa la foto o escribe el número.'},12000);
-    setTimeout(async()=>{if(closed||done||got)return;const v=ov.querySelector('video');
-      if(v&&(v.readyState<2||v.currentTime<0.2)){await stopCur();await scanSleep(500);if(!closed&&!done&&!got)await startCam()}},2500)};
-  armWatch()}
-
+  $('#scman').onsubmit=e=>{
+    e.preventDefault();const code=num.value.replace(/\D/g,'');
+    if(!/^\d{6,14}$/.test(code))return toast('Escribe entre 6 y 14 cifras');
+    close();cb?cb(code):handleCode(code)
+  };
+  const readerError='No se pudo cargar el lector. Vuelve a abrir la app con conexión o escribe el número.';
+  $('#scphoto').onclick=()=>$('#scpic').click();
+  $('#scpic').onchange=async e=>{
+    const f=e.target.files[0];if(!f)return;e.target.value='';
+    stop();const id=epoch;again.hidden=true;diag.textContent='';hint.textContent=trStr('Leyendo el código…');
+    try{
+      const im=await loadImg(f);if(id!==epoch)return;
+      try{reader=scanReader()}catch{return retry(readerError)}const code=await scanPhoto(im,reader);
+      if(id===epoch)code?found(code):retry('No he podido leer el código en la foto. Prueba con más luz o escribe el número')
+    }catch{if(id===epoch)retry(reader?readerError:'No he podido leer el código en la foto. Prueba con más luz o escribe el número')}
+  };
+  const start=async()=>{
+    stop();const id=epoch;again.hidden=true;num.value='';hint.textContent=prompt;diag.textContent='';
+    q.innerHTML='<video autoplay muted playsinline></video><div class="scan-frame"></div>';
+    const v=q.firstChild,frame=q.lastChild;v.muted=true;
+    const camError='Cámara no disponible. Cierra otras apps que la usen y vuelve a intentarlo.';
+    try{
+      const media=await camera({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+      if(id!==epoch){media.getTracks().forEach(t=>t.stop());return}
+      stream=media;v.srcObject=media;
+      const track=media.getVideoTracks()[0];
+      track.onended=()=>{if(id===epoch)retry(camError)};
+      await v.play();if(id!==epoch)return;
+      try{
+        const caps=track.getCapabilities?.()||{};
+        const tune=setting=>track.applyConstraints({advanced:[setting]}).catch(()=>{});
+        if(caps.focusMode?.includes('continuous'))await tune({focusMode:'continuous'});
+        if(caps.zoom?.max>=1.5&&id===epoch)await tune({zoom:Math.max(caps.zoom.min||1,Math.min(1.7,caps.zoom.max))})
+      }catch{} // Safari puede omitir estas capacidades.
+    }catch(e){
+      if(id===epoch)retry(e.name==='NotAllowedError'?'No se pudo abrir la cámara. Permite el acceso a la cámara para esta app en Ajustes de iOS, o escribe el número del código a mano.':camError);
+      return
+    }
+    if(id!==epoch)return;
+    let continuous=false;
+    try{continuous=stream.getVideoTracks()[0].getSettings?.().focusMode==='continuous'}catch{}
+    let previous=null,tries=0,lastTime=-1,changed=performance.now();
+    watch=setTimeout(()=>{if(id===epoch)hint.textContent=trStr('Acércate un poco, con buena luz y sin mover el móvil. O usa la foto o escribe el número.')},12000);
+    try{reader=scanReader()}catch{return retry(readerError)}
+    const tick=async()=>{
+      if(id!==epoch)return;
+      const begin=performance.now(),w=v.videoWidth,h=v.videoHeight;
+      if(v.readyState<2||!w||!h||lastTime===v.currentTime){
+        if(begin-changed>4500)return retry(camError);
+        timer=setTimeout(tick,180);return
+      }
+      lastTime=v.currentTime;changed=begin;
+      try{
+        // Invertir object-fit:cover para leer exactamente el marco visible.
+        const scale=Math.max(v.clientWidth/w,v.clientHeight/h);
+        const cw=frame.offsetWidth/scale,ch=frame.offsetHeight/scale;
+        if(!cw||!ch)return retry(camError);
+        const width=Math.min(1920,Math.round(cw)),height=Math.round(ch*width/cw);
+        if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
+        ctx.drawImage(v,(w-cw)/2,(h-ch)/2,cw,ch,0,0,width,height);
+        const result=await reader.read(ctx.getImageData(0,0,width,height));if(id!==epoch)return;
+        diag.textContent=['\u2066'+w+'×'+h+'\u2069',trStr(continuous?'Enfoque continuo':'Si está borroso, aléjate un poco'),trStr('Intentos de lectura')+': '+(++tries)].join(' · ');
+        if(scanAccept(result,previous))return found(result.text);
+        previous=result;timer=setTimeout(tick,Math.max(30,180-(performance.now()-begin)))
+      }catch{if(id===epoch)retry(readerError)}
+    };
+    tick()
+  };
+  again.onclick=start;return start()
+}
 /* ============ deportes, perfil y cuestionario inicial ============ */
 const SPORTS=[
  {id:'gym',n:'Gimnasio',k:'strength',e:'🏋️'},{id:'calis',n:'Calistenia',k:'strength',e:'🤸'},{id:'crossfit',n:'Funcional / CrossFit',k:'strength',e:'🔥'},

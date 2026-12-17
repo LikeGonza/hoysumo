@@ -41,7 +41,7 @@ Pestañas (ids internos entre paréntesis): **Hoy** (`hoy`), **Entreno** (`entre
 
 ## 5. Arquitectura
 - **Repo:** `LikeGonza/hoysumo` (público), GitHub Pages desde `main`, carpeta raíz.
-- **Archivos:** `index.html` (toda la app: HTML+CSS+JS, sin build ni dependencias), `sw.js`, `manifest.webmanifest`, `icon-*.png`, `html5-qrcode.min.js` (terceros, Apache-2.0, escáner), `tests.html`, `HANDOFF.md`, `AGENTS.md`.
+- **Archivos:** `index.html` (toda la app: HTML+CSS+JS, sin build ni dependencias), `sw.js`, `manifest.webmanifest`, `icon-*.png`, `barcode/` (lector local zxing-wasm 3.1.9, ver docs/escaner.md), `tests.html`, `HANDOFF.md`, `AGENTS.md`.
 - **Sin frameworks, sin npm, sin build.** Decisión consciente. Si crece demasiado, **consulta antes** de modularizar y mantén que se sirva como estático.
 - **Estado global `S`** en `localStorage`: `vitalis_v1` (persona principal) o `vitalis_p_<id>` (otras personas). Otras claves: `vitalis_theme`, `vitalis_profiles`, `vitalis_active`, `vitalis_bk` (fecha última copia), `vitalis_noinst`, `vitalis_prev` (copia previa a restaurar), `vitalis_corrupt_<ts>` (datos ilegibles conservados).
 - **`norm(d)`** valida y normaliza TODO al cargar/restaurar/borrar (tipos, rangos, ids con `cid()`, fotos con regex estricta). Cualquier campo nuevo del modelo **debe añadirse a `norm`**.
