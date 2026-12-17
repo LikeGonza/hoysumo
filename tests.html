@@ -40,6 +40,7 @@ t('Frase: tarjeta por defecto, aviso opcional, hora y apagado conjunto',E(`(()=>
   }finally{S=prev.S;tab=prev.tab;pushOn=prev.pushOn;if(prev.pk===null)localStorage.removeItem(PK);else localStorage.setItem(PK,prev.pk);render()}
  })()`));
  t('Frase: evita enviar apellidos, emojis y nombres largos',E(`phraseName(' Ana🌿 Ejemplo')==='Ana'&&phraseName('🌿')===''&&phraseName('A'.repeat(60)).length===30&&phraseName(null)===''`));
+ t('Avisos propios: límites, días, desactivar y frase',E(`(()=>{const a={id:'u-x',t:'12:00',title:'x'.repeat(60),days:[1,1,6,9]},alerts=ownClean(Array.from({length:12},(_,i)=>({...a,id:a.id+i})));if(alerts.length!==10||alerts[0].title.length!==40||alerts[0].days.join()!=='1,6')return false;alerts[1].on=false;const r=pushReminders({ownAlerts:alerts},{},true,{frase:true});return r.some(x=>x.kind==='frase')&&r.filter(x=>x.kind==='custom').length===9&&!ownClean([{...a,days:[]}]).length})()`));
  t('Frase: hay 48 y ninguna deja {n} sin sustituir (con y sin nombre)',E(`(()=>{let ok=FRASES.length===48;for(let i=0;i<120;i++){const d=new Date(Date.UTC(2026,0,1+i)).toISOString().slice(0,10);for(const n of ['','Ana']){if(/[{}]/.test(fraseDelDia(d,n)))ok=false}}return ok})()`));
  t('Frase: 48 días seguidos no se repite ninguna',E(`(()=>{const s=new Set();for(let i=0;i<48;i++)s.add(fraseDelDia(new Date(Date.UTC(2026,5,1+i)).toISOString().slice(0,10),''));return s.size===48})()`));
  t('Frase: el mismo día da la misma frase',E(`fraseDelDia('2026-12-11','Ana')===fraseDelDia('2026-12-11','Ana')`));

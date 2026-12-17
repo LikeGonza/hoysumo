@@ -331,6 +331,7 @@ dialog.natural[open]{display:flex;flex-direction:column}
 .natural details{border-block-start:1px solid var(--line);margin-block:10px}
 .nat-ref{display:inline-block;padding:6px 10px;background:var(--card2);border-radius:16px;font-size:14px}
 .natural-link{font-size:14px;max-width:55%;padding-inline:8px;overflow-wrap:anywhere}
+dialog.own{max-width:min(94vw,420px);box-sizing:border-box;background:var(--card);color:var(--tx);border:none;border-radius:16px}.own::backdrop{background:#0008}.own-days{display:flex;flex-wrap:wrap;gap:6px}.own label,.own button{display:block;min-height:44px;margin-block:6px;min-width:44px}.own-days label{display:flex;align-items:center;padding:5px;border-radius:12px;background:var(--bg)}.own-days input{width:20px;height:20px}.own button{width:100%}
 </style>
 </head>
 <body>
@@ -519,6 +520,7 @@ function norm(d){d=(d&&typeof d==='object'&&!Array.isArray(d))?d:{};
     workouts:arr('workouts').filter(x=>ok(x)&&DATE_RE.test(x.date)).map(w=>{const o={...w,id:cid(w.id)};if(Array.isArray(w.exercises))o.exercises=w.exercises.filter(e=>ok(e)&&Array.isArray(e.sets)).map(e=>({...e,name:String(e.name||''),sets:e.sets.filter(ok).map(t=>({kg:isFinite(+t.kg)?+t.kg:0,reps:isFinite(+t.reps)?+t.reps:0}))}));['dur','dist','hr','rpe'].forEach(k=>{if(o[k]!=null)o[k]=isFinite(+o[k])?+o[k]:null});if(!sessionChoices(o.sport).includes(o.sessionType))delete o.sessionType;
     if(ok(o.mma))o.mma={focus:['','tecnica','striking','grappling','sparring','fisico'].includes(o.mma.focus)?o.mma.focus:'tecnica',rounds:isFinite(+o.mma.rounds)?+o.mma.rounds:null};return o}),
     sleep:arr('sleep').filter(x=>ok(x)&&DATE_RE.test(x.date)&&TIME_RE.test(x.bed)&&TIME_RE.test(x.wake)&&x.bed!==x.wake).map(x=>({...x,id:cid(x.id),q:x.q!=null&&x.q!==''&&isFinite(+x.q)?+x.q:3,wk:x.wk!=null&&x.wk!==''&&[0,1,2].includes(+x.wk)?+x.wk:undefined})),
+    ownAlerts:ownClean(d.ownAlerts),
     checkins:arr('checkins').filter(x=>ok(x)&&DATE_RE.test(x.date)),
     supps:arr('supps').filter(x=>ok(x)&&x.id&&['manana','tarde','noche'].includes(x.slot)).map(x=>({...x,id:cid(x.id),name:String(x.name||''),dose:String(x.dose||''),form:['pastilla','polvo','liquido','gominola','otro'].includes(x.form)?x.form:'',unit:String(x.unit||'').slice(0,12),amt:isFinite(+x.amt)&&+x.amt>0?+x.amt:null})),
     food:arr('food').filter(m=>ok(m)&&DATE_RE.test(m.date)&&Array.isArray(m.items)).map(m=>({...m,id:cid(m.id),time:TIME_RE.test(m.time)?m.time:'',meal:['desayuno','comida','merienda','cena','snack'].includes(m.meal)?m.meal:'snack',items:m.items.filter(ok).map(i=>({...i,alg:foodTags(i.alg),name:String(i.name||'Alimento'),g:isFinite(+i.g)&&+i.g>0?Math.min(+i.g,20000):0,kcal:isFinite(+i.kcal)&&+i.kcal>0?Math.min(+i.kcal,20000):0,p:isFinite(+i.p)&&+i.p>0?Math.min(+i.p,2000):0,c:isFinite(+i.c)&&+i.c>0?Math.min(+i.c,3000):0,f:isFinite(+i.f)&&+i.f>0?Math.min(+i.f,2000):0})),photo:typeof m.photo==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(m.photo)?m.photo:null})),
@@ -939,6 +941,37 @@ const AVISOS=[['sup','💊 Suplementos','a tu hora'],['peso','⚖️ Pesarte','7
 const pushCfg=()=>{try{const o=JSON.parse(localStorage.getItem(PK)||'{}')||{},G=['peso','sueno','agua','comida'];if(o.hab===false)o.off=G;o.hab=true;o.off=Array.isArray(o.off)?o.off.filter(x=>G.includes(x)):[];return o}catch(_){return{hab:true,off:[]}}};
 const pushSave=o=>{try{localStorage.setItem(PK,JSON.stringify({...pushCfg(),...o}))}catch(_){}};
 // El aviso lleva los nombres (y dosis) de lo que tomas en esa franja; al servidor solo viaja ese texto, sin historial ni otros datos de salud.
+function ownClean(list){
+ const out=[],seen=new Set();
+ for(const r of Array.isArray(list)?list:[]){
+   if(typeof r?.id!=='string'||!/^u-[a-z0-9]{1,20}$/.test(r.id)||seen.has(r.id)||!TIME_RE.test(r.t)||typeof r.title!=='string'||!Array.isArray(r.days))continue;
+   const days=[...new Set(r.days.filter(n=>Number.isInteger(n)&&n>=0&&n<=6))],title=r.title.replace(/[<>\x00-\x1f]/g,'').trim().slice(0,40);
+   if(!days.length||!title)continue;
+   seen.add(r.id);out.push({id:r.id,title,t:r.t,days,on:r.on!==false});
+   if(out.length>=10)break
+ }
+ return out
+}
+const ownDay=n=>new Date(2026,0,4+n).toLocaleDateString(LOC(),{weekday:'short'});
+function ownList(){
+ return '<div data-notr>'+S.ownAlerts.map((r,i)=>'<button class="full ghost" style="min-height:44px;overflow-wrap:anywhere" data-act="own" data-i="'+i+'">'+(r.on?'🔔':'🔕')+' '+r.t+' · '+esc(r.title)+'<br>'+r.days.map(ownDay).join(' ')+'</button>').join('')+(S.ownAlerts.length<10?'<button class="full ghost" style="min-height:44px" data-act="own">➕ '+catText('Aviso personalizado')+'</button>':'')+'<small>'+S.ownAlerts.length+'/10</small></div>'
+}
+function ownDialog(el){
+ const i=+el.dataset.i,owner=S,r=S.ownAlerts[i]||{id:'u-'+uid(),title:'',t:'09:00',days:[1,2,3,4,5,6,0],on:true};
+ const d=document.createElement('dialog');d.className='own';d.dataset.notr='';d.setAttribute('aria-label',catText('Aviso personalizado'));
+ d.innerHTML='<form><label>'+catText('Aviso personalizado')+' 🔔<input name="msg" required maxlength="40" value="'+esc(r.title)+'"></label><small>'+catText('No escribas datos personales o de salud')+'. '+catText('El texto y los días del aviso se guardan en el servidor al activar los avisos.')+'</small><label>'+catText('Hora')+'<input name="at" type="time" required value="'+r.t+'"></label><div class="own-days">'+[1,2,3,4,5,6,0].map(n=>'<label><input type="checkbox" name="day" value="'+n+'" '+(r.days.includes(n)?'checked':'')+'>'+ownDay(n)+'</label>').join('')+'</div><label>🔔 '+catText('Activo')+'<input class="sw" type="checkbox" name="enabled" '+(r.on?'checked':'')+'></label><p role="alert"></p><button class="pri">'+trStr('Guardar')+'</button><button type="button" class="ghost" data-back>'+trStr('Cancelar')+'</button>'+(S.ownAlerts[i]?'<button type="button" class="ghost" data-remove>'+trStr('Borrar')+'</button>':'')+'</form>';
+ const done=()=>{d.close();save();pushResync();render()};
+ d.querySelector('[data-back]').onclick=()=>d.close();
+ if(S.ownAlerts[i])d.querySelector('[data-remove]').onclick=()=>{if(owner===S&&confirm(trStr('Borrar')+'?')){S.ownAlerts.splice(i,1);done()}};
+ d.onsubmit=e=>{
+   e.preventDefault();if(owner!==S)return d.close();
+   const f=new FormData(e.target),[x]=ownClean([{id:r.id,title:f.get('msg'),days:f.getAll('day').map(Number),t:f.get('at'),on:f.has('enabled')}]);
+   if(!x){d.querySelector('[role=alert]').textContent=catText('Escribe un texto y elige al menos un día.');return}
+   if(S.ownAlerts[i])S.ownAlerts[i]=x;else if(S.ownAlerts.length<10)S.ownAlerts.push(x);
+   done()
+ };
+ d.onclose=()=>d.remove();document.body.append(d);d.showModal()
+}
 function pushReminders(st,T,hab,cfg){
  cfg=cfg||{};const off=new Set(cfg.off||[]),r=[];
  if(cfg.sup!==false)SLOTS.forEach(([k,n])=>{
@@ -958,6 +991,7 @@ function pushReminders(st,T,hab,cfg){
    }
    flush();
  });
+ if(hab)for(const {id,title,days,t,on} of ownClean(st.ownAlerts))if(on)r.push({kind:"custom",id,title,days,t,body:""});
  if(hab)HABITS.forEach(([k,ti,hm,bd])=>{if(!off.has(k.replace(/\d$/,'')))r.push({id:'h-'+k,t:T&&HM_RE.test(String(T[k]))?T[k]:hm,title:trStr(ti),body:trStr(bd)})});
  if(hab&&st.showPhrase!==false&&cfg.frase===true)r.push({id:'frase',kind:'frase',t:HM_RE.test(String(T?.frase))?T.frase:'09:00',name:phraseName(st.userName||st.profile?.name),lang:LANG});
  return r;
@@ -1699,7 +1733,7 @@ function avisosCard(){const c=pushCfg(),off=new Set(c.off||[]),on=k=>k==='frase'
   const tin=(k,cap)=>'<label class="tmi">'+(cap?'<small>'+cap+'</small>':'')+'<input type="time" data-act-change="rtime" data-k="'+k+'" value="'+T[k]+'" aria-label="Hora'+(cap?' '+cap.toLowerCase():'')+'"></label>';
   const hrs={sup:SLOTS.map(([k,n])=>tin(k,n)).join(''),peso:tin('peso'),sueno:tin('sueno'),agua:tin('agua1','1ª')+tin('agua2','2ª')+tin('agua3','3ª'),comida:tin('comida'),frase:tin('frase')};
   const custom=Object.keys(S.remind||{}).some(k=>k in remTimes()&&remTimes()[k]!==({...REM_DEF,...HAB_DEF})[k]);
-  return '<div class="card"><h2>Avisos</h2><div class="sub" style="margin:0 0 8px">Elige cuáles quieres recibir y a qué hora.</div>'+AVISOS.filter(([k])=>k!=='frase'||S.showPhrase).map(([k,n])=>'<div class="avr"><label class="swr"><span class="swt"><b>'+n+'</b>'+(k==='frase'?'<small>Si activas el aviso de la frase del día, se guardan en el servidor tu nombre de pila y tu idioma.</small>':'')+'</span><input type="checkbox" class="sw" role="switch" data-act-change="pushopt"  data-k="'+k+'"'+(on(k)?' checked':'')+' aria-label="'+esc(n)+'"></label>'+(on(k)?'<div class="avt'+(k==='sup'||k==='agua'?' three':'')+'">'+hrs[k]+'</div>':'')+'</div>').join('')+(custom?'<button class="full ghost" style="margin-top:8px" data-act="retimes">Restablecer las horas</button>':'')+pushBtn()+'</div>'}
+  return '<div class="card"><h2>Avisos</h2><div class="sub" style="margin:0 0 8px">Elige cuáles quieres recibir y a qué hora.</div>'+AVISOS.filter(([k])=>k!=='frase'||S.showPhrase).map(([k,n])=>'<div class="avr"><label class="swr"><span class="swt"><b>'+n+'</b>'+(k==='frase'?'<small>Si activas el aviso de la frase del día, se guardan en el servidor tu nombre de pila y tu idioma.</small>':'')+'</span><input type="checkbox" class="sw" role="switch" data-act-change="pushopt"  data-k="'+k+'"'+(on(k)?' checked':'')+' aria-label="'+esc(n)+'"></label>'+(on(k)?'<div class="avt'+(k==='sup'||k==='agua'?' three':'')+'">'+hrs[k]+'</div>':'')+'</div>').join('')+(custom?'<button class="full ghost" style="margin-top:8px" data-act="retimes">Restablecer las horas</button>':'')+ownList()+pushBtn()+'</div>'}
 let grpOpen={perfil:true};
 const gO=(k,e,n)=>`<details class="grp" id="grp-${k}"${grpOpen[k]?' open':''}><summary>${e} ${n}</summary><div class="grpb">`,gC=()=>'</div></details>';
 V.datos=()=>{
@@ -2854,7 +2888,7 @@ V.legal=()=>`<div class="legal"><button class="ghost" data-act="legalback">‹ V
     <li><b>En tu cuenta</b><br>Tu correo electrónico, para que puedas entrar.</li>
     <li><b>Copia en la nube (opcional)</b><br>Si la activas, tus datos se cifran en tu móvil con tu contraseña antes de subirse. Ni nosotros ni nadie más puede leerlos. Si pierdes la contraseña y la clave de recuperación, no podremos recuperarlos.</li>
     <li><b>Coach de IA (opcional)</b><br>Al activarlo, cada pregunta envía a Google (Gemini), a través de nuestro servidor, un resumen de tus datos de salud y de tu perfil, y las fotos de comida que analices. No enviamos tu correo. En el servicio gratuito de Google, esos datos pueden usarse para mejorar sus productos. Guardamos solo un contador de usos diarios para aplicar límites.</li>
-    <li><b>Avisos en el móvil (opcional)</b><br>Guardamos la dirección de aviso de tu dispositivo, la hora y el texto del aviso (por ejemplo, el nombre de un suplemento). <span>Si activas el aviso de la frase del día, se guardan en el servidor tu nombre de pila y tu idioma.</span></li>
+    <li><b>Avisos en el móvil (opcional)</b><br>Guardamos la dirección de aviso de tu dispositivo, la hora y el texto del aviso (por ejemplo, el nombre de un suplemento). <span>Si activas el aviso de la frase del día, se guardan en el servidor tu nombre de pila y tu idioma.</span> <span data-notr>${catText('El texto y los días del aviso se guardan en el servidor al activar los avisos.')}</span></li>
     <li><b>Precios compartidos (opcional)</b><br>Si activas «Compartir mis precios», guardamos el producto, la tienda y el precio que apuntas. Tu identificador de cuenta se guarda solo para poner límites y para borrarlo todo si eliminas tu cuenta. Los demás ven la mediana por tienda, sin saber quién la aportó.</li>
     <li><b>Compartir y sugerencias</b><br>Contamos las veces que se comparte la app (con tu identificador de cuenta, si has entrado) y guardamos las sugerencias que nos envías, con el nombre que quieras añadir.</li></ul></div>
   <div class="card"><h2>5. Tus derechos</h2><p>Puedes borrar los datos de tu móvil en Ajustes con «Borrar todo». Puedes eliminar tu cuenta y todo lo que hay en la nube con «Eliminar mi cuenta y todo lo de la nube». Para ejercer tus derechos de acceso, rectificación, supresión u oposición, escríbenos desde Ajustes, en Sugerencias.</p></div>
@@ -4562,6 +4596,7 @@ cysum:async()=>{const a=cycAnalysis(),s=a.s,c=S.cycle,T=trStr,D=' '+T('días'),U
    const toggle=$('[data-k="togburn"]');
    toggle.focus({preventScroll:true});toggle.closest('label').scrollIntoView({block:'center'})
  },
+ own:ownDialog,
  togphrase:()=>{S.showPhrase=!S.showPhrase;if(!S.showPhrase)pushSave({frase:false});save();pushResync();render()},
  togburn:()=>{S.burnAdd=!S.burnAdd;save();render()},
  water:e=>{const t=today();S.water[t]=Math.max(0,Math.min(10000,(S.water[t]||0)+(+e.dataset.d)));save();render()},

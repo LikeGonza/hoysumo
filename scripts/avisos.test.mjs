@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import { matchesDay, localNow } from "../supabase/functions/push-send/calendar.ts";
+import { cleanReminders } from "../supabase/functions/push-subscribe/reminders.ts";
+const at = new Date("2026-03-29T01:30Z");
+const es = localNow("Europe/Madrid",at), us = localNow("America/New_York",at);
+assert.equal(es.min,210);
+assert.ok(matchesDay(es.date,[0]) && !matchesDay(us.date,[0]) && matchesDay(us.date,[6]));
+assert.ok(matchesDay(us.date));
+for(const h of ["00","01"])assert.equal(localNow("Europe/Madrid",new Date("2026-10-25T"+h+":30Z")).min,150);
+const r={id:"u-1",kind:"custom",title:"a".repeat(45),t:"15:30",body:"b".repeat(140),days:[1,6]};
+for(const bad of [{days:[7]},{days:[]},{id:"bad"},{t:"24:00"}]) assert.equal(cleanReminders([{...r,...bad}]).length,0);
+const rows=cleanReminders(Array.from({length:15},(_,i)=>({...r,id:"u-"+i})));
+assert.equal(rows.length,10);
+assert.equal(rows[0].title.length,40);
+assert.equal(rows[0].body.length,120);
+console.log("Calendario y límites OK");
