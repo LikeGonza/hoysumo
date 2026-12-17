@@ -1,4 +1,5 @@
 import '../../../ai-policy.js';
+import {callProvider, modelFor, provider, reserveTokens} from './provider.ts';
 // WellMaxxing AI · IA del Coach en el servidor. La clave de Google vive aquí (secreto GEMINI_API_KEY) y nunca llega a la app.
 // Solo atiende a personas con sesión y correo confirmado, con límite diario por persona (más bajo el primer día) y otro global.
 // Reconstruye la petición campo a campo: solo pasa texto, UNA foto JPEG (en vision), instrucciones del Coach y sus funciones.
@@ -25,8 +26,9 @@ const LIMITS = { chat: num('AI_CHAT_LIMIT', 40), vision: num('AI_VISION_LIMIT', 
 const NEW_LIMITS = { chat: num('AI_NEW_CHAT_LIMIT', 12), vision: num('AI_NEW_VISION_LIMIT', 4) };
 const NEW_MS = 24 * 3600 * 1000;
 const GLOBAL = num('AI_GLOBAL_LIMIT', 900);
-const MODEL = (Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite').replace(/[^a-zA-Z0-9._-]/g, '');
-const BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
+const P=provider(Deno.env.get('AI_PROVIDER'));
+const MODEL = modelFor(P, (Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite').replace(/[^a-zA-Z0-9._-]/g, ''));
+const DAILY=num('AI_DAILY_TOKENS',200000);
 
 const B64 = /^[A-Za-z0-9+/]+={0,2}$/;
 const onlyKeys = (o: any, n: number) => o && typeof o === 'object' && !Array.isArray(o) && Object.keys(o).length === n;
@@ -104,7 +106,10 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
   if (req.method !== 'POST') return json(req, { error: 'metodo' }, 405);
   if (!ORIGINS.includes(req.headers.get('origin') ?? '')) return json(req, { error: 'origen' }, 403);
-  const key = Deno.env.get('GEMINI_API_KEY');
+  // Impide un cambio de proveedor sin actualizar el aviso público.
+  const label=(globalThis as typeof globalThis & {WM_PROVIDER?:string}).WM_PROVIDER;
+  if (!label || (P==='anthropic')!==label.startsWith('Anthropic')) return json(req,{error:'no_disponible'},503);
+  const key = Deno.env.get(P==='anthropic'?'ANTHROPIC_API_KEY':'GEMINI_API_KEY');
   if (!key) return json(req, { error: 'no_disponible' }, 503);
 
   const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
@@ -138,10 +143,19 @@ Deno.serve(async (req) => {
   if (hit.data === 'user') return json(req, { error: 'limite_usuario' }, 429);
   if (hit.data === 'global') return json(req, { error: 'limite_global' }, 429);
 
+  const day=new Date().toISOString().slice(0,10),reserved=reserveTokens(out);
+  const budget=(delta:number)=>admin.rpc('ai_budget',{p_user:u.user.id,p_kind:kind,p_day:day,p_delta:delta,p_limit:DAILY});
+  const hold=await budget(reserved);
+  if(hold.error)return json(req,{error:'no_disponible'},503);
+  if(!hold.data)return json(req,{error:'limite_usuario'},429);
+
   // Solo datos técnicos. Un fallo de telemetría no altera la respuesta del Coach.
   const save = (row: Usage) => {
     const work = (async () => {
       try {
+        // Mantener la reserva conservadora si se interrumpe el flujo.
+        if(row.total_tokens!=null && row.total_tokens<reserved)await budget(row.total_tokens-reserved);
+        if(row.outcome==='upstream_error')await budget(-reserved);
         const result = await admin.from('ai_token_usage').insert({ model: MODEL, kind, ...row })
           .abortSignal(AbortSignal.timeout(3000));
         if (result.error) console.warn('ai_token_usage: insert failed');
@@ -152,10 +166,9 @@ Deno.serve(async (req) => {
     }).EdgeRuntime;
     runtime?.waitUntil(work);
   };
-  const url = BASE + MODEL + (!meal && kind === 'chat' ? ':streamGenerateContent?alt=sse' : ':generateContent');
   let up: Response;
   try {
-    up = await fetch(url, { method: 'POST', headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' }, body: JSON.stringify(out), signal: AbortSignal.timeout(55_000) });
+    up=await callProvider({p:P,key,model:MODEL,out,stream:kind==='chat'&&!meal});
   } catch { save({ outcome: 'upstream_error' }); return json(req, { error: 'no_disponible' }, 502); }
   if (!up.ok) { save({ outcome: 'upstream_error' }); await up.body?.cancel(); return json(req, { error: up.status === 429 ? 'limite_global' : 'no_disponible' }, up.status === 429 ? 429 : 502); }
   if (meal) {
