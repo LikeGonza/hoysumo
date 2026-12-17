@@ -339,6 +339,14 @@ dialog.history{box-sizing:border-box;width:min(100%,480px);max-width:100%;margin
 .hist-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;align-items:center;row-gap:3px}
 .hist-grid button{padding:0;width:100%;min-width:0}.hist-grid small{display:block;font-size:11px}.hist-grid i{display:block;margin:auto;width:8px;height:8px;border-radius:50%}
 .history ul{list-style:none;padding:0}.history li button{width:100%;text-align:start;margin-bottom:4px;padding:8px}.history form label{display:block;margin:10px}
+.own input[name=msg]{min-height:44px}
+dialog.guided{width:min(94vw,460px);max-height:90dvh;overflow:auto;overflow-wrap:anywhere}
+.guided button,.portion header button{min-width:44px;min-height:44px;white-space:normal;height:auto;width:auto}
+.guided section button{width:100%;margin-block:4px;padding:12px;overflow-wrap:anywhere}
+.guided progress{width:100%;accent-color:var(--ac);height:6px}
+.guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.guide-grid span{font-size:34px;display:block}
+@media(prefers-reduced-motion:no-preference){.guided section{animation:guide-in .18s ease-out}@keyframes guide-in{from{opacity:.5;transform:translateY(5px)}}}
 </style>
 <script src="./ai-policy.js"></script></head>
 <body>
@@ -2439,7 +2447,8 @@ V.comida0=()=>{
   ${burnLine(foodDate,true)}<div class="stats" style="margin-top:12px"><div class="stat"><b>${r0(T.p)}</b><small>prot / ${G.protein} g</small></div><div class="stat"><b>${r0(T.c)}</b><small>carb g</small></div><div class="stat"><b>${r0(T.f)}</b><small>grasa g</small></div></div></div>
   <div class="card"><h2>Añadir</h2>
     <div class="food-actions" data-notr>
-      <button type="button" class="pri" data-act="foodCatalog" aria-haspopup="dialog"><span><span aria-hidden="true">🍽️</span> ${esc(catText('Elegir de la lista'))}</span><small>${esc(catText('Alimentos y platos'))}</small></button>
+      <button type="button" class="pri" data-act="guidedFood" aria-haspopup="dialog">✨ ${esc(catText('Guiado'))}</button>
+      <button type="button" style="grid-column:1/-1" data-act="foodCatalog" aria-haspopup="dialog" ><span><span aria-hidden="true">🍽️</span> ${esc(catText('Elegir de la lista'))}</span><small>${esc(catText('Alimentos y platos'))}</small></button>
       ${shortcuts}
     </div>
     <input type="file" id="ffile" accept="image/*" hidden>
@@ -3949,8 +3958,8 @@ function addDish(dish,grams,factor){
     fd.items.push(entry)
   })
 }
-function choosePortion(item,parent,apply){
-  const sizes=item.parts?dishSizes(item):portionSizes(item.key);
+function choosePortion(item,parent,apply,guided=false){
+  const sizes=item.sizes||(item.parts?dishSizes(item):portionSizes(item.key));
   function precise(write){
     openDial(parent,{config:[item.name,'g',1,20000,1,50,Math.max(1,Math.round(sizes[1]?.g??100))],apply});
     if(write)document.querySelector('dialog.dial[open] .m-write')?.click()
@@ -3970,18 +3979,108 @@ function choosePortion(item,parent,apply){
       const hint=unit==='Ración'&&n===3&&i===1?portionText('Como la palma de la mano'):'';
       const desc=[label,spoken,hint,ml&&portionText('unos {n} mililitros').replace('{n}',ml),portionText('unos {n} gramos').replace('{n}',displayG)].filter(Boolean).join(', ');
       return `<button class="portion-choice" ${i===1?'autofocus':''} aria-label="${esc(desc)}">
-        ${portionDrawing(ml,i)}<span><strong>${esc(label)}</strong>
+        ${portionDrawing(ml||item.drinkBase,i)}<span><strong>${esc(label)}</strong>
         <span>${byWeight?esc(measure)+' · <bdi>≈ '+displayG+' g</bdi>':'<bdi>'+amount+'</bdi> '+esc(measure)}${ml?' · <bdi>≈ '+ml+' ml</bdi>':''}</span>
         ${byWeight?'':'<small><bdi>≈ '+displayG+' g</bdi></small>'}${hint?'<small>'+esc(hint)+'</small>':''}</span><i aria-hidden="true">${i===1?'✓':''}</i></button>`
     }).join('')}
     <footer><button class="ghost">${esc(portionText('Ajustar'))}</button><button class="ghost">${esc(portionText('Escribir gramos'))}</button></footer>`;
   document.body.append(d);
   d.onclose=()=>d.remove();
+  if(guided){
+    d.querySelector('header button').textContent='‹ '+catText('Atrás');
+    d.querySelector('header button').setAttribute('aria-label',catText('Atrás'));
+    d.querySelector('header').insertAdjacentHTML('afterend','<progress style="width:100%" value="3" max="4"></progress>')
+  }
   d.querySelector('header button').onclick=()=>d.close();
   d.querySelectorAll('.portion-choice').forEach((b,i)=>b.onclick=()=>{d.close();apply(sizes[i].g,sizes[i].factor)});
   d.querySelectorAll('footer button').forEach((b,i)=>b.onclick=()=>{d.close();precise(i===1)});
   d.showModal()
 }
+// Registro guiado. Conserva el borrador hasta la confirmación final.
+function guidedGroups(){
+ const foods=catalogFoods(),dishes=catalogDishes(foods);
+ const byKey=new Map([...foods,...dishes].map(x=>[x.key,x]));
+ const list=(keys)=>keys.split('|').map(k=>byKey.get(k)).filter(x=>x&&(x.parts||portionSizes(x.key).length));
+ const drink=(key,kcal,p,c,f,g)=>({key,name:catText(key),drinkBase:{g:100,kcal,p,c,f},
+   sizes:['Poco','Normal','Mucho'].map((title,i)=>({title,unit:'Ración',n:1,g:round1(g*(i+1)/2)}))});
+ const glass=[...list('Agua del grifo|Leche entera|Leche 2%|Leche desnatada|Zumo de naranja|Zumo de manzana|Zumo de pomelo|Zumo de mandarina|Batido de plátano y fresa'),
+  drink('Refresco de cola',42,0,10.36,.25,185),drink('Cerveza',43,.46,3.55,0,178),drink('Vino tinto',85,.07,2.61,0,147)];
+ const cups=list('Café solo|Té negro|Leche entera|Leche 2%|Leche desnatada|Cacao puro en polvo');
+ const mix=(a,b)=>({key:a+' + '+b,name:byKey.get(a).name+' + '+byKey.get(b).name,
+   parts:[a,b].map(key=>({food:byKey.get(key),grams:PORTIONS.get(key)[2]/2}))});
+ cups.splice(1,0,mix('Café solo','Leche entera'));
+ const cocoa=mix('Leche entera','Cacao puro en polvo');
+ cocoa.scoop=true;cocoa.parts[0].grams*=2;cocoa.parts[1].grams*=2;
+ cups.push(cocoa);
+ const bowls=list('Yogur natural entero|Yogur natural desnatado|Yogur griego 0%|Avena cocida con leche y plátano|Yogur con fresas y nueces|Macedonia de frutas|Bol de quinoa y aguacate|Bol de salmón y arroz integral|Gazpacho|Crema de calabaza|Arándano|Mora|Uva|Piña|Frambuesa|Sandía|Mango|Helado de vainilla|Garbanzos · cocido|Arroz blanco largo · cocido|Pasta · cocido|Quinoa · cocido|Cuscús · cocido');
+ const pieces=list('Manzana|Plátano|Higo|Pomelo rosa|Níspero|Nectarina|Mandarina|Melocotón|Pera|Fresa|Kiwi|Naranja|Papaya|Caqui|Ciruela|Clementina|Aguacate|Chirimoya|Guayaba|Cruasán de mantequilla|Pan blanco|Pan integral|Pan de pita|Pan de centeno|Huevos · duros|Huevos · fritos|Chocolate negro 70–85%|Patatas fritas de bolsa|Almendras|Nueces|Anacardos|Cacahuetes|Avellanas|Pistachos|Aceitunas verdes|Aceitunas negras');
+ const spoons=foods.filter(x=>['cucharada','cucharadita'].includes(PORTIONS.get(x.key)?.[0])&&portionSizes(x.key).length);
+ const plates=dishes.filter(x=>![...glass,...bowls].includes(x));
+ return [['🥛','Vaso',glass],['☕','Taza',cups],['🥣','Bol',bowls],['🍽️','Plato',plates],['🍎','Pieza o snack',pieces],['🥄','Cucharada',spoons]]
+}
+function guidedEntries(item,g,factor){
+ if(item.parts){
+  const amounts=dishAmounts(item,factor??g/item.parts.reduce((n,x)=>n+x.grams,0));
+  return item.parts.map((x,i)=>catalogPortion(x.food,amounts[i]))
+ }
+ if(!item.drinkBase)return [catalogPortion(item,g)];
+ const entry={name:item.name,base:item.drinkBase};setItemGrams(entry,g);return [entry]
+}
+function guidedFood(){
+ const d=document.createElement('dialog'),groups=guidedGroups(),owner=fd;
+ d.className='portion guided';d.dataset.notr='';d.setAttribute('aria-label',catText('Guiado'));
+ let group,item,stage,entries;
+ const label=k=>esc(catText(k));
+ const button=(act,html)=>'<button type="button" class="ghost" data-guide="'+act+'">'+html+'</button>';
+ function paint(n,title,body){
+  stage=n;
+  d.innerHTML='<header>'+button('back','‹ '+label('Atrás'))+'<strong>'+title+'</strong>'+button('close','✕')+'</header><progress max="4" value="'+n+'"></progress><section>'+body+'</section>';
+  d.querySelector('[data-guide=close]').setAttribute('aria-label',trStr('Cerrar'));d.scrollTop=0;
+  d.querySelector('section button')?.focus({preventScroll:true})
+ }
+ function first(){paint(1,label('¿Qué era?'),'<div class="guide-grid">'+groups.map(([icon,k],i)=>button(i,'<span>'+icon+'</span>'+label(k))).join('')+'</div>')}
+ function second(){
+  paint(2,label(group[1]),button('buscar','🔎 '+label('Buscar o escanear'))+button('describe','✍️ '+label('Descríbelo'))+
+   group[2].map((x,i)=>button(i,esc(x.name)+' '+catRowsAlert(x))).join(''))
+ }
+ function sizes(){
+  if(item.scoop){
+   choosePortion(item.parts[0].food,d,milk=>{
+    choosePortion(item.parts[1].food,d,powder=>{
+     item={...item,parts:[{...item.parts[0],grams:milk},{...item.parts[1],grams:powder}]};
+     review(milk+powder,1)
+    },true)
+   },true);return
+  }
+  choosePortion(item,d,(g,f)=>{hap('tic');review(g,f)},true)
+ }
+ function review(g,f){
+  entries=guidedEntries(item,g,f);
+  const a=tot(entries);
+  paint(4,esc(item.name),'<p>USDA · ≈ '+Math.round(g)+' g · '+Math.round(a.kcal)+' kcal</p>'+
+   (item.parts?'<p>'+esc(dishNote())+'</p><ul>'+entries.map(x=>'<li>'+esc(x.name)+' · '+x.g+' g</li>').join('')+'</ul>':'')+
+   '<p>'+catRowsAlert(item)+'</p>'+button('edit',esc(portionText('Ajustar'))+' · g')+
+   '<button class="pri" data-guide="add">'+label('Añadir a esta comida')+'</button>');
+  d.querySelector('[data-guide=edit]').onclick=()=>openDial(d,{config:[item.name,'g',1,20000,1,50,Math.round(g)],apply:n=>review(n)})
+ }
+ d.onclick=e=>{
+  const k=e.target.closest('button')?.dataset.guide;if(!k)return;
+  hap('tic');
+  if(k==='close'||owner!==fd)return d.close();
+  if(k==='back'){if(stage===4){second();sizes()}else if(stage===2)first();else d.close();return}
+  if(k==='buscar'||k==='describe'){d.close();document.querySelector('.food-actions [data-v="'+k+'"]')?.click();return}
+  if(k==='add'){
+   if(!d.open)return;const alerts=catRowsAlert(item);
+   if(alerts&&!confirm(d.querySelector('section p:last-of-type').textContent+' · '+catText('Añadir a esta comida')+'?'))return;
+   if(item.parts)entries.forEach(x=>dishDraft.add(x));
+   fd.items.push(...entries);d.close();render();document.querySelector('#app [data-fp$=".name"]')?.scrollIntoView({block:'center'});return
+  }
+  if(stage===1){group=groups[+k];second()}
+  else if(stage===2){item=group[2][+k];sizes()}
+ };
+ d.onclose=()=>d.remove();document.body.append(d);first();d.showModal()
+}
+
 function foodCatalog(){
   const rows=catalogFoods(),dishes=catalogDishes(rows);
   pickSheet({rows,dishes,groups:CAT_GROUPS,prompt:'Buscar plato o alimento',alertFor:catRowsAlert,choose(item,d){
@@ -4589,6 +4688,7 @@ const val=id=>document.getElementById(id)?.value;
 const upsert=(arr,item)=>{const i=arr.findIndex(x=>x.date===item.date);if(i>=0)arr[i]={...arr[i],...item,id:arr[i].id};else arr.push(item)};
 
 const A={
+ guidedFood,
  go:e=>{tab=e.dataset.t;render();if(tab!=='coach')window.scrollTo(0,0)},
  tog:e=>{const t=today();S.suppLog[t]=S.suppLog[t]||{};S.suppLog[t][e.dataset.id]=!S.suppLog[t][e.dataset.id];saveFeedback('tic');render()},
  ci:e=>{const t=today();let c=S.checkins.find(x=>x.date===t);if(!c){c={id:uid(),date:t};S.checkins.push(c)}c[e.dataset.k]=+e.dataset.v;save();render()},
