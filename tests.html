@@ -781,6 +781,57 @@ zh|含有|白面包,小麦粉,意大利面,啤酒,燕麦片|牛奶,酸奶,奶酪
   t('Registro sin tarjeta de sugerencias de proteína en español',check(null));
   t('Registro sin tarjeta de sugerencias de proteína en inglés',check(en));
  }
+ {
+  const product=E('offProduct'),index=E('naturalIndex'),html=E('productHTML');
+  const fixture=(name,nova,count,sugar,sat,salt,fiber,protein,tags=[],extra={})=>product({
+   product_name:name,nova_group:nova,ingredients_text:'a, b',ingredients_n:count,additives_tags:tags.map(x=>'en:'+x),
+   nutriments:{'energy-kcal_100g':180,sugars_100g:sugar,'saturated-fat_100g':sat,salt_100g:salt,fiber_100g:fiber,proteins_100g:protein,carbohydrates_100g:10,fat_100g:8},...extra});
+  // Ejemplos sintéticos, no declaraciones de marcas reales.
+  const examples=[
+   [fixture('Yogur natural',1,2,4,2,.1,0,4),10],
+   [fixture('Aceite de oliva',2,1,0,14,0,0,0),8.5],
+   [fixture('Refresco',4,8,10.9,0,0,0,0,['e150d'],{categories_tags:['en:beverages']}),2.8],
+   [fixture('Galletas',4,19,30,7,.2,1,5,['e500','e322'],{ingredients_analysis_tags:['en:palm-oil']}),0],
+   [fixture('Pan integral',3,6,2,1,1,7,9),7.5],
+   [fixture('Atún al natural',3,3,0,1,.8,0,23),8],
+   [fixture('Cereal azucarado',4,11,26,2,1,6,6),3],
+   [fixture('Snack ultraprocesado',4,18,4,7,2,2,6,['e621']),1]
+  ];
+  for(const [p,n] of examples)t('Índice natural simulado: '+p.name+' '+n,index(p).score===n);
+  t('Ficha de compra: cerrar sin añadir, confirmar y abrir sin red',await E(`(async()=>{
+   const state={S,tab,fTab,fetch};try{
+    S=norm({});tab='comida';fTab='compra';const code='8410000810004';
+    S.prod[code]=offProduct({product_name:'Kiwi',ingredients_text:'kiwi'},code);
+    let calls=0;window.fetch=async()=>{calls++;throw Error('offline')};
+    const cached=await offSearch(code);
+    const cancel=scanShopProduct(code);await Promise.resolve();document.querySelector('.natural [data-dismiss]').click();await cancel;
+    if(S.shop.items.length)return false;
+    const add=scanShopProduct(code);await Promise.resolve();document.querySelector('.natural [data-confirm]').click();await add;
+    return !calls&&cached.length===1&&S.shop.items[0].code===code&&shopHtml(true).includes('data-act="product"')
+   }finally{S=state.S;tab=state.tab;fTab=state.fTab;window.fetch=state.fetch;render()}
+  })()`));
+  const old=product({product_name:'Antiguo',nutriments:{'energy-kcal_100g':25}});
+  t('Ficha incompleta no inventa nota ni nutrientes',index(old).score===null&&html(old,'meal').includes('Datos insuficientes')&&!html(old,'meal').includes('natural-score'));
+  const base=examples[4][0],withAdds=adds=>index({...base,meta:{...base.meta,adds}});
+  t('Ausencia de aditivos declarada y datos ausentes son distintos',withAdds([]).score===7.5&&withAdds(null).score===null);
+  t('Sin NOVA solo hay estimación marcada',index({...base,nova:null}).score===9.5&&html({...base,nova:null}).includes('≈'));
+  t('Aditivos: topes y excepciones',withAdds(['e300','e330','e322','e440']).score===7.5&&withAdds(['e200','e202','e211','e220']).score===4.5&&withAdds(['e950','e951','e955']).score===5.5);
+  t('Nutri-Score no cambia la nota, no se infiere origen del código',index({...base,nutri:'e'}).score===7.5&&!html({...base,code:'8410000810004'}).includes('Origen de ingredientes'));
+  t('Ficha: alergias en ingredientes y trazas',E(`(()=>{const old=S;try{S=norm({allergies:['lacteos','gluten']});const p=offProduct({product_name:'Postre',ingredients_text:'Leche',traces_tags:['en:gluten']});return productHits(p).length===2&&productHTML(p,'meal').includes('⚠️')}finally{S=old}})()`));
+  t('Caché: 200 fichas como máximo y copias antiguas',E(`(()=>{const x=norm({prod:Object.fromEntries(Array.from({length:202},(_,i)=>[String(800000+i),{name:'Producto',kcal:6}]))}).prod;return Object.keys(x).length===200&&x['800201'].kcal===6&&naturalIndex(x['800201']).score===null})()`));
+  t('Ficha: una consulta, cerrar no añade, confirmar una vez, reabrir sin red',await E(`(async()=>{
+   const state={S,fd,fetch,offRes,offBusy,lastQ,fMode,tab,fTab};let calls=0;
+   try{
+    S=norm({});tab='comida';fTab='registro';fd=newFD();const code='8410000810004';
+    window.fetch=async url=>{calls++;if(!url.includes('fields=')||!url.includes('User-Agent='))throw Error('OFF');return {ok:true,json:async()=>({status:1,product:{product_name:'Prueba',ingredients_text:'leche',nutriments:{'energy-kcal_100g':120}}})}};
+    const scan=handleCode(code);
+    await new Promise(r=>setTimeout(r,10));if(fd.items.length)return false;
+    document.querySelector('.natural [data-dismiss]').click();await scan;if(fd.items.length)return false;
+    const second=handleCode(code);await new Promise(r=>setTimeout(r,10));document.querySelector('.natural [data-confirm]').click();await second;
+    return fd.items.length===1&&fd.items[0].g===100&&fd.items[0].kcal===120&&!!document.querySelector('[data-act=product]')&&calls===1
+   }finally{window.fetch=state.fetch;S=state.S;fd=state.fd;offRes=state.offRes;offBusy=state.offBusy;lastQ=state.lastQ;fMode=state.fMode;tab=state.tab;fTab=state.fTab;render()}
+  })()`));
+ }
  t('Plan y compra: una sola pestaña con el menú y la lista de la compra',E(`(()=>{S=norm({});tab='comida';const s=segComida('plan');const n=s.split('<button').length-1;fTab='compra';const h=V.comida();fTab='plan';const h2=V.comida();fTab='registro';tab='hoy';return n===3&&!s.includes('data-v="compra"')&&h.includes('id="grp-compra"')&&h.includes('Plan de comidas')&&h2.includes('id="grp-compra"')&&/aria-pressed="true" class="on" data-act="ftab" data-v="plan"/.test(segComida('plan'))})()`));
  t('precios de la comunidad: compartir es opcional, se guarda bien y "Usar" respeta la tienda',E(`(()=>{S=norm({shop:{share:'yes'}});if(S.shop.share!==false)return false;S=norm({shop:{share:true,stores:['Mercadona','Lidl'],items:[{id:'a',name:'Leche'}]}});if(S.shop.share!==true)return false;opRes.a=[{p:1.234,st:'mercadona',txt:'x'},{p:0.99,st:'Aldi',txt:'y'}];A.shuse({dataset:{id:'a',k:'0'}});A.shuse({dataset:{id:'a',k:'1'}});const x=S.shop.prices['leche'];const h=shopHtml(true);return x.Mercadona.p===1.23&&x.Aldi.p===0.99&&S.shop.stores.includes('Aldi')&&S.shop.stores.length===3&&h.includes('data-act-change="shshare" checked')&&h.includes('data-act="shop" data-id="a"')})()`));
  t('copia manipulada: fechas inexistentes, kcal negativas y sueño de 24 h se descartan o acotan',E(`(()=>{const d=norm({weights:[{id:'a',date:'2026-02-31',kg:70},{id:'b',date:'2026-03-01',kg:70},{id:'c',date:'2026-03-02',kg:1e9}],sleep:[{id:'s',date:'2026-03-01',bed:'23:00',wake:'23:00'}],food:[{id:'f',date:'2026-03-01',items:[{name:'x',g:-5,kcal:-5000,p:-1,c:1e9,f:2}]}]});const it=d.food[0].items[0];return d.weights.length===1&&d.weights[0].date==='2026-03-01'&&d.sleep.length===0&&it.kcal===0&&it.g===0&&it.p===0&&it.c===3000&&it.f===2})()`));
