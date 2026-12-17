@@ -2745,7 +2745,12 @@ const backupCta=()=>{let last=null;try{last=localStorage.getItem(BK)}catch(_){}i
 const profileCta=()=>S.profile&&S.profile.done?'':'<div class="card"><h2>Personaliza WellMaxxing AI</h2><div class="sub" style="margin:0 0 8px">Responde unas preguntas y calculo tus objetivos de calorías, proteína y entreno.</div><button class="pri full" data-act="obstart" style="margin-top:0">Hacer el cuestionario</button></div>';
 const profileCard=()=>{const p=S.profile,G=S.goals;
   return`<div class="card"><h2>Perfil y objetivos</h2><label>Tu nombre</label><input id="uname" maxlength="20" autocomplete="given-name" placeholder="¿Cómo te llamas?" value="${esc(userName())}" data-act-change="uname"><div class="row" style="gap:12px;margin-top:10px"><div><label>Peso</label>${unitSeg('w')}</div><div><label>Altura</label>${unitSeg('h')}</div></div>${p&&p.done?`<div class="item"><div class="t"><b>${userName()?esc(userName()):'Tu perfil'}</b><br><small>${ageTxt(p)?ageTxt(p)+' · ':''}${hTxt(p.height)} · ${GOAL_TXT[p.goal]||''}</small></div></div>
-  <div class="stats" style="margin-top:8px"><div class="stat"><b>${G.kcal}</b><small>kcal/día</small></div><div class="stat"><b>${G.protein} g</b><small>proteína</small></div><div class="stat"><b>${p.daysWeek>0?p.daysWeek:'–'}</b><small>entrenos/sem</small></div></div>`:'<div class="sub" style="margin:0">Aún no has hecho el cuestionario.</div>'}
+  `:'<div class="sub" style="margin:0">Aún no has hecho el cuestionario.</div>'}
+  <div class="row" style="margin-top:8px">
+    <div><label for="goal-kcal">Calorías/día</label><input id="goal-kcal" inputmode="numeric" data-act-change="goal" data-k="kcal" value="${G.kcal}"></div>
+    <div><label for="goal-protein">Proteína (g)</label><input id="goal-protein" inputmode="numeric" data-act-change="goal" data-k="protein" value="${G.protein}"></div>
+  </div>
+  ${p?.done?`<div class="stats" style="margin-top:8px"><div class="stat"><b>${p.daysWeek>0?p.daysWeek:'–'}</b><small>entrenos/sem</small></div></div>`:''}
   <button class="pri full" data-act="obstart">${p&&p.done?'Rehacer cuestionario':'Hacer el cuestionario'}</button>
   <div class="lab" style="margin-top:14px">Mis alergias</div>${alergChips('tgalg',myAlerg())}
   <div class="lab" style="margin-top:14px">Mis deportes</div><div class="chips">${SPORTS.map(x=>`<button class="chip ${mySports().includes(x.id)?'on':''}" data-act="tgsport" data-id="${x.id}">${x.e} ${x.n}</button>`).join('')}</div></div>`};
@@ -4431,6 +4436,15 @@ cysum:async()=>{const a=cycAnalysis(),s=a.s,c=S.cycle,T=trStr,D=' '+T('días'),U
 });
 document.addEventListener('input',e=>{const t=e.target,p=t.dataset?.fp;if(p&&!t.dataset.sc){setPath(fd,p,t.value);if(p.endsWith('.name')){const a=t.closest('.sub-card')?.querySelector('[data-food-alert]');if(a)a.innerHTML=algB(t.value,fd.items[+p.split('.')[1]]?.n100?.alg)}const m=p.match(/^items\.(\d+)\.(kcal|p|c|f)$/);if(m&&fd.items[+m[1]])delete fd.items[+m[1]].base}});
 document.addEventListener('change',async e=>{const t=e.target,p=t.dataset?.fp;
+  if(t.dataset?.actChange==='goal'){
+    const k=t.dataset.k,raw=t.value.trim();
+    const [min,max]=k==='kcal'?[800,6000]:[30,400];
+    const v=/^\d{1,3}(\.\d{3})+$/.test(raw)?Number(raw.replace(/\./g,'')):/^\d+([.,]\d+)?$/.test(raw)?num(raw):null;
+    if((k==='kcal'||k==='protein')&&v>=min&&v<=max){
+      S.goals[k]=Math.round(v);save()
+    }else invalidEntry('Valor fuera de rango');
+    render();return
+  }
   if(t.dataset?.actChange==='ai'){const k=t.dataset.k,v=t.value.trim();if((k==='cp'||k==='vp')&&v==='gemini'){t.value=S.ai[k];checkGoogle(k);return}S.ai[k]=k==='gModel'?googleModel(v):v;if(k==='gModel')t.value=S.ai[k];save();if(k==='cp'||k==='vp')render();return}
   if(p){if(t.dataset.sc){const i=+p.split('.')[1],it=fd.items[i],ng=num(t.value)||0;
     if(!it.base){const og=num(it.g)||0;if(og>0)it.base={g:og,kcal:num(it.kcal)||0,p:num(it.p)||0,c:num(it.c)||0,f:num(it.f)||0}}

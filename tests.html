@@ -852,7 +852,22 @@ zh|含有|白面包,小麦粉,意大利面,啤酒,燕麦片|牛奶,酸奶,奶酪
     return burnW(w)===263&&burnAdd(today())===132&&['60 min','75 kg','263 kcal','+132 kcal'].every(x=>example.includes(x))
   }finally{S=prev}
  })()`));
- t('Comida: sin editor duplicado ni aviso si no hay entreno',E(`(()=>{const prev=S;try{S=norm({});return !/data-burn|data-act-change="goal"|Objetivos diarios/.test(V.comida0())}finally{S=prev}})()`));
+ t('Ajustes: editar objetivos sin rehacer el cuestionario, límites y resumen del Coach',E(`(()=>{
+  const prev={S,tab,stored:localStorage.getItem(KEY),invalidEntry},errors=[];
+  try{
+    invalidEntry=m=>errors.push(m);
+    S=norm({goals:{kcal:2300,protein:110},burnAdd:true});tab='datos';render();
+    const edit=(k,v)=>{const el=document.getElementById('goal-'+k);el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}))};
+    edit('kcal','2.000');edit('protein','125');
+    for(const v of ['799','6001',''])edit('kcal',v);
+    for(const v of ['29','401'])edit('protein',v);
+    if(JSON.parse(localStorage.getItem(KEY)).goals.protein!==125||errors.length!==5||!errors.every(m=>m==='Valor fuera de rango')||S.goals.kcal!==2000||S.goals.protein!==125)return false;
+    if(!V.hoy().includes('/ 2000 kcal')||!V.comida0().includes('125 g')||!coachContext().includes('2000 kcal y 125 g'))return false;
+    S.workouts=[{date:today(),sport:'gym',dur:45}];
+    return burnAdd(today())>0&&kcalGoal(today())===2000+burnAdd(today())&&V.hoy().includes('/ '+kcalGoal(today())+' kcal')
+  }finally{S=prev.S;tab=prev.tab;if(prev.stored==null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,prev.stored);invalidEntry=prev.invalidEntry;render()}
+ })()`));
+ t('Comida: sin editor de objetivos ni aviso si no hay entreno',E(`(()=>{const prev=S;try{S=norm({});return !/data-burn|data-act-change="goal"|Objetivos diarios/.test(V.comida0())}finally{S=prev}})()`));
  t('Comida: gasto desactivado y extra activo en la fecha consultada',E(`(()=>{
   const prev=S,back=foodDate;try{
     foodDate=today();S=norm({profile:{weight:80},goals:{kcal:2000}});
