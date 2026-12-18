@@ -347,6 +347,15 @@ dialog.guided{width:min(94vw,460px);max-height:90dvh;overflow:auto;overflow-wrap
 .guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .guide-grid span{font-size:34px;display:block}
 @media(prefers-reduced-motion:no-preference){.guided section{animation:guide-in .18s ease-out}@keyframes guide-in{from{opacity:.5;transform:translateY(5px)}}}
+button:is([data-act=swk],[data-act=obday],[data-act=legalback],[data-act=shadd]){min-width:44px;min-height:44px}
+.scale.big:has([data-k=daysWeek]){display:grid;grid-template-columns:repeat(4,1fr)}
+.scale.big [data-k=daysWeek]{width:100%;min-width:44px}
+.chips.dias{flex-wrap:wrap}.dias button.chip{min-width:44px;flex:1 0 22%;overflow-wrap:anywhere}
+.cyg{column-gap:0;margin-inline:min(0px,50% - 154px);grid-template-columns:repeat(7,minmax(0,1fr))}
+.cyg .cyc{min-height:44px}.cyg .cyc.p{background:#bd1641;color:#fff}
+button[data-act=oblogin]{min-width:44px}
+.cyt button.chip{white-space:normal;overflow-wrap:anywhere;min-height:44px}
+@media(max-width:390px){.cyt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <script src="./ai-policy.js"></script></head>
 <body>
@@ -532,14 +541,14 @@ function norm(d){d=(d&&typeof d==='object'&&!Array.isArray(d))?d:{};
   return{...d,v:1,
     exerciseBook:arr('exerciseBook').filter(x=>ok(x)&&['gym','calis','crossfit'].includes(x.sport)&&typeof x.name==='string'&&x.name.trim()&&x.name.length<=60&&typeof x.key==='string'&&x.key.length<=80).slice(0,500).map(({key,name,sport})=>({key,name:name.trim(),sport})),created:typeof d.created==='string'?d.created:new Date().toISOString(),
     weights:arr('weights').filter(x=>ok(x)&&DATE_RE.test(x.date)&&isFinite(+x.kg)&&x.kg!==null&&x.kg!==''&&+x.kg>=10&&+x.kg<=700).map(x=>({...x,id:cid(x.id),kg:+x.kg})),
-    workouts:arr('workouts').filter(x=>ok(x)&&DATE_RE.test(x.date)).map(w=>{const o={...w,id:cid(w.id)};if(Array.isArray(w.exercises))o.exercises=w.exercises.filter(e=>ok(e)&&Array.isArray(e.sets)).map(e=>({...e,name:String(e.name||''),sets:e.sets.filter(ok).map(t=>({kg:isFinite(+t.kg)?+t.kg:0,reps:isFinite(+t.reps)?+t.reps:0}))}));['dur','dist','hr','rpe'].forEach(k=>{if(o[k]!=null)o[k]=isFinite(+o[k])?+o[k]:null});if(!sessionChoices(o.sport).includes(o.sessionType))delete o.sessionType;
+    workouts:arr('workouts').filter(x=>ok(x)&&DATE_RE.test(x.date)).map(w=>{const o={...w,id:cid(w.id)};if(!Array.isArray(w.exercises))delete o.exercises;else o.exercises=w.exercises.filter(e=>ok(e)&&Array.isArray(e.sets)).map(e=>({...e,name:String(e.name||''),sets:e.sets.filter(ok).map(t=>({kg:isFinite(+t.kg)?+t.kg:0,reps:isFinite(+t.reps)?+t.reps:0}))}));['dur','dist','hr','rpe'].forEach(k=>{if(o[k]!=null)o[k]=isFinite(+o[k])?+o[k]:null});if(!sessionChoices(o.sport).includes(o.sessionType))delete o.sessionType;
     if(ok(o.mma))o.mma={focus:['','tecnica','striking','grappling','sparring','fisico'].includes(o.mma.focus)?o.mma.focus:'tecnica',rounds:isFinite(+o.mma.rounds)?+o.mma.rounds:null};return o}),
     sleep:arr('sleep').filter(x=>ok(x)&&DATE_RE.test(x.date)&&TIME_RE.test(x.bed)&&TIME_RE.test(x.wake)&&x.bed!==x.wake).map(x=>({...x,id:cid(x.id),q:x.q!=null&&x.q!==''&&isFinite(+x.q)?+x.q:3,wk:x.wk!=null&&x.wk!==''&&[0,1,2].includes(+x.wk)?+x.wk:undefined})),
     ownAlerts:ownClean(d.ownAlerts),
     checkins:arr('checkins').filter(x=>ok(x)&&DATE_RE.test(x.date)),
     supps:arr('supps').filter(x=>ok(x)&&x.id&&['manana','tarde','noche'].includes(x.slot)).map(x=>({...x,id:cid(x.id),name:String(x.name||''),dose:String(x.dose||''),form:['pastilla','polvo','liquido','gominola','otro'].includes(x.form)?x.form:'',unit:String(x.unit||'').slice(0,12),amt:isFinite(+x.amt)&&+x.amt>0?+x.amt:null})),
     food:arr('food').filter(m=>ok(m)&&DATE_RE.test(m.date)&&Array.isArray(m.items)).map(m=>({...m,id:cid(m.id),time:TIME_RE.test(m.time)?m.time:'',meal:['desayuno','comida','merienda','cena','snack'].includes(m.meal)?m.meal:'snack',items:m.items.filter(ok).map(i=>({...i,alg:foodTags(i.alg),name:String(i.name||'Alimento'),g:isFinite(+i.g)&&+i.g>0?Math.min(+i.g,20000):0,kcal:isFinite(+i.kcal)&&+i.kcal>0?Math.min(+i.kcal,20000):0,p:isFinite(+i.p)&&+i.p>0?Math.min(+i.p,2000):0,c:isFinite(+i.c)&&+i.c>0?Math.min(+i.c,3000):0,f:isFinite(+i.f)&&+i.f>0?Math.min(+i.f,2000):0})),photo:typeof m.photo==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(m.photo)?m.photo:null})),
-    suppLog:obj('suppLog'),remind:obj('remind'),goals:{kcal:2500,protein:150,...Object.fromEntries(Object.entries(obj('goals')).filter(([k,v])=>isFinite(+v)&&+v>=0).map(([k,v])=>[k,+v]).filter(([k,v])=>k!=='kcal'||(v>=800&&v<=6000)).filter(([k,v])=>k!=='protein'||(v>=30&&v<=400)))},ai:(a=>{const ok=['ollama','gemini','srv','none'];return{...a,vp:ok.includes(a.vp)?a.vp:'ollama',cp:ok.includes(a.cp)?a.cp:'ollama',srv:a.srv===true}})({vp:'ollama',cp:'ollama',url:'',model:'qwen2.5vl:3b',chatModel:'qwen2.5:3b',gKey:'',...obj('ai'),gModel:googleModel(obj('ai').gModel)}),
+    suppLog:Object.fromEntries(Object.entries(obj('suppLog')).filter(([k,v])=>DATE_RE.test(k)&&ok(v)&&!Array.isArray(v))),remind:obj('remind'),goals:{kcal:2500,protein:150,...Object.fromEntries(Object.entries(obj('goals')).filter(([k,v])=>isFinite(+v)&&+v>=0).map(([k,v])=>[k,+v]).filter(([k,v])=>k!=='kcal'||(v>=800&&v<=6000)).filter(([k,v])=>k!=='protein'||(v>=30&&v<=400)))},ai:(a=>{const ok=['ollama','gemini','srv','none'];return{...a,vp:ok.includes(a.vp)?a.vp:'ollama',cp:ok.includes(a.cp)?a.cp:'ollama',srv:a.srv===true}})({vp:'ollama',cp:'ollama',url:'',model:'qwen2.5vl:3b',chatModel:'qwen2.5:3b',gKey:'',...obj('ai'),gModel:googleModel(obj('ai').gModel)}),
     routine:normRoutine(d.routine),skips:Array.isArray(d.skips)?[...new Set(d.skips.filter(x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)))].slice(-60):[],badgesSeen:Array.isArray(d.badgesSeen)?d.badgesSeen.filter(x=>typeof x==='string').slice(0,40):null,
     profile:ok(d.profile)?{...d.profile,name:typeof d.profile.name==='string'?d.profile.name.slice(0,40):'',sex:cleanId(d.profile.sex),goal:cleanId(d.profile.goal),activity:cleanId(d.profile.activity),pace:cleanId(d.profile.pace),paceV:(d.profile.paceV!=null&&isFinite(+d.profile.paceV))?Math.min(1,Math.max(0,+d.profile.paceV)):null,sports:Array.isArray(d.profile.sports)?[...new Set(d.profile.sports.filter(spOk))].slice(0,20):[],trainDays:Array.isArray(d.profile.trainDays)?[...new Set(d.profile.trainDays.map(Number).filter(n=>n>=1&&n<=7))]:[],level:['p','i','a'].includes(d.profile.level)?d.profile.level:'',diet:cleanId(d.profile.diet),barrier:cleanId(d.profile.barrier),achieve:cleanId(d.profile.achieve),pro:['y','n'].includes(d.profile.pro)?d.profile.pro:'',...Object.fromEntries(['height','weight','birthYear','daysWeek','sleepGoal','targetKg'].filter(k=>d.profile[k]!=null).map(k=>[k,d.profile[k]===''||!isFinite(+d.profile[k])?null:+d.profile[k]]))}:null,
     coachName:cleanName(d.coachName),
@@ -745,7 +754,18 @@ const STORE_MAX=4500000;
 const storeUse=()=>{let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);n+=k.length+(localStorage.getItem(k)||'').length}}catch(_){}return n};
 const storeCard=()=>{const n=storeUse(),pct=Math.min(100,Math.round(n/STORE_MAX*100)),mb=(n/1e6).toFixed(1).replace('.',',');
   return`<div class="lab" style="margin-top:14px">Espacio en este móvil</div><div class="sbar${pct>=70?' hi':''}"><i style="width:${pct}%"></i></div><div class="sub" style="margin:0">Espacio usado: <b>${mb} MB</b> · <b>${pct} %</b></div><div class="sub" style="margin:2px 0 0">${pct>=70?'Se está llenando: archiva lo más antiguo para que la app siga guardando.':'Hay sitio de sobra.'}</div>${pct>=70?'<button class="full" style="margin-top:8px" data-act="archivar">🗄️ Archivar datos de hace más de un año</button>':''}`};
-function movAvg(ws){return sortD(ws).map(w=>{const lo=addDays(w.date,-6);const g=ws.filter(x=>x.date>=lo&&x.date<=w.date).map(x=>x.kg);return{date:w.date,kg:w.kg,ma:avg(g)}})}
+function movAvg(ws){
+  const sorted=sortD(ws);let first=0,end=0,ma=null,date=null;
+  return sorted.map(w=>{
+    if(date!==w.date){
+      date=w.date;const lo=addDays(date,-6);
+      while(first<sorted.length&&sorted[first].date<lo)first++;
+      while(end<sorted.length&&sorted[end].date<=date)end++;
+      ma=avg(sorted.slice(first,end).map(x=>x.kg))
+    }
+    return {date,kg:w.kg,ma}
+  })
+}
 function lastEx(name){const n=name.trim().toLowerCase();if(!n)return null;
   for(const w of sortD(S.workouts).reverse()){const e=(w.exercises||[]).find(e=>e.name.trim().toLowerCase()===n);if(e)return{date:w.date,sets:e.sets}}return null}
 const exNames=()=>{const m=new Map();S.workouts.forEach(w=>(w.exercises||[]).forEach(e=>{const n=String(e.name||'').trim(),k=n.toLowerCase();if(n&&!m.has(k))m.set(k,n)}));return[...m.values()]};
@@ -777,7 +797,7 @@ function sleepChart(days=14){
 function insights(){
   const out=[];const add=(t,c='')=>out.push(`<div class="ins ${c}">${t}</div>`);
   const ws=movAvg(S.weights);
-  if(ws.length){const last=ws.at(-1);const prev=ws.filter(w=>w.date<=addDays(last.date,-7)).at(-1);
+  if(ws.length){const last=ws.at(-1);const cutoff=addDays(last.date,-7),prev=ws.filter(w=>w.date<=cutoff).at(-1);
     if(prev){const d=last.ma-prev.ma;add(`Peso (media 7d): <b>${wShow(last.ma)} ${uW()}</b>, ${d>=0?'+':''}${wD(d)} ${uW()} respecto a hace una semana.`)}
     if(last.date<addDays(today(),-6))add('Hace más de una semana que no registras tu peso.','w')}
   const sl=within(S.sleep,7);
@@ -792,7 +812,8 @@ function insights(){
   const c=within(S.checkins,7);if(c.length>=3){const e=avg(c.map(x=>x.energy).filter(Boolean));if(e!=null)add(`Energía media 7d: <b>${r1(e)}/5</b>.`,e<2.5?'w':'')}
   const fl=[];for(let i=0;i<7;i++){const d=addDays(today(),-i);if(dayFood(d).length)fl.push(dayTot(d))}
   if(fl.length>=2){const k=avg(fl.map(x=>x.kcal)),pr=avg(fl.map(x=>x.p));add(`Comida (${fl.length} días registrados): <b>${Math.round(k)} kcal</b> y <b>${Math.round(pr)} g</b> de proteína de media.`,pr<S.goals.protein*.8?'w':'')}
-  const pr=S.checkins.filter(c=>c.energy).map(c=>{const sl2=S.sleep.find(x=>x.date===c.date);return sl2?{h:sleepMins(sl2)/60,e:c.energy}:null}).filter(Boolean);
+  const nights=new Map();for(const night of S.sleep)if(!nights.has(night.date))nights.set(night.date,night);
+  const pr=S.checkins.filter(c=>c.energy).map(c=>{const sl2=nights.get(c.date);return sl2?{h:sleepMins(sl2)/60,e:c.energy}:null}).filter(Boolean);
   const lo2=pr.filter(x=>x.h<6.5),hi2=pr.filter(x=>x.h>=7);
   if(lo2.length>=3&&hi2.length>=3)add(`Con menos de 6h30 de sueño tu energía media es <b>${r1(avg(lo2.map(x=>x.e)))}</b>, frente a <b>${r1(avg(hi2.map(x=>x.e)))}</b> cuando duermes 7h o más.`)
   if(!out.length)add('Empieza registrando peso, sueño y entrenos. Con unos días de datos aparecerán aquí los primeros análisis.');
@@ -985,7 +1006,10 @@ function ownDialog(el){
    if(S.ownAlerts[i])S.ownAlerts[i]=x;else if(S.ownAlerts.length<10)S.ownAlerts.push(x);
    done()
  };
- d.onclose=()=>d.remove();document.body.append(d);d.showModal()
+ d.onclose=()=>{
+   d.remove();
+   if(owner===S&&!el.isConnected)(document.querySelector('[data-act="own"][data-i="'+i+'"]')||document.querySelector('[data-act="own"]:not([data-i])')||document.querySelector('[data-act="own"]'))?.focus()
+ };document.body.append(d);d.showModal()
 }
 function pushReminders(st,T,hab,cfg){
  cfg=cfg||{};const off=new Set(cfg.off||[]),r=[];
@@ -1090,7 +1114,7 @@ function histForm(k,v){
   const input=(key,title,value,type='number',attrs='')=>`<label>${esc(trStr(title))}<input name="${key}" type="${type}" value="${esc(value??'')}" ${attrs}></label>`;
   const select=(key,title,values)=>`<label>${esc(trStr(title))}<select name="${key}"><option value="">–</option>${values.map(([id,n])=>`<option value="${id}" ${v[key]===id?'selected':''}>${esc(trStr(n))}</option>`).join('')}</select></label>`;
   const scale=[1,2,3,4,5].map(x=>[x,String(x)]);
-  if(k==='sleep')return input('bed','Me acosté',v.bed,'time','required')+input('wake','Me desperté',v.wake,'time','required')+select('q','Cómo dormiste',scale)+select('wk','¿Te despertaste por la noche?',histWake.map((n,i)=>[i,n]));
+  if(k==='sleep')return input('bed','Me acosté',v.bed,'time','required')+input('wake','Me levanté',v.wake,'time','required')+select('q','Cómo dormiste',scale)+select('wk','¿Te despertaste por la noche?',histWake.map((n,i)=>[i,n]));
   if(k==='weights')return input('kg',trStr('Peso')+' ('+uW()+')',wShow(v.kg),'number','step="any" required')+input('waist','Cintura (cm)',v.waist,'number','min="30" max="250" step="any"')+input('bf','% de grasa',v.bf,'number','min="0" max="100" step="any"');
   if(k==='water')return input('ml',trStr('Agua')+' (ml)',v,'number','min="1" max="10000" required');
   if(k==='periods')return input('end','Último día',v.end,'date','min="'+v.start+'" max="'+today()+'"');
@@ -1751,7 +1775,7 @@ V.ciclo=()=>{const c=S.cycle,t=today(),i=cycInfo(c,t),s=cycStats(c),open=c.perio
     let cells='';for(let k=0;k<lead;k++)cells+='<div></div>';
     for(let d=1;d<=nd;d++){const ds=y+'-'+pad(m)+'-'+pad(d),mk=cycMark(c,ds,t,s),dy=c.days[ds];cells+='<button class="cyc '+mk+(ds===t?' today':'')+(ds===cyDay?' sel':'')+(ds>t?' fut':'')+'" data-act="cyday" data-d="'+ds+'" aria-label="'+ds+'">'+d+(dy?'<i></i>':'')+'</button>'}
     body='<div class="card"><h2>Calendario</h2><div class="cyh"><button class="sm ghost" data-act="cymonth" data-v="-1" aria-label="Mes anterior">‹</button><b>'+(x=>x.charAt(0).toLocaleUpperCase('es')+x.slice(1))(new Date(y,m-1,1).toLocaleDateString(LOC(),{month:'long',year:'numeric'}))+'</b><button class="sm ghost" data-act="cymonth" data-v="1" aria-label="Mes siguiente">›</button></div>'
-    +'<div class="cyg">'+['L','M','X','J','V','S','D'].map(x=>'<div class="cyw">'+x+'</div>').join('')+cells+'</div><div class="cyleg"><span class="a">Periodo</span><span class="b">Previsto</span><span class="c">Fértil (estimado)</span></div><div class="sub" style="margin-top:8px">Toca un día para ver o apuntar cómo estabas.</div></div>'+cyDayCard()
+    +'<div class="cyg">'+Array.from({length:7},(_,i)=>'<div class="cyw" data-notr>'+new Date(2026,0,5+i).toLocaleDateString(LOC(),{weekday:'narrow'})+'</div>').join('')+cells+'</div><div class="cyleg"><span class="a">Periodo</span><span class="b">Previsto</span><span class="c">Fértil (estimado)</span></div><div class="sub" style="margin-top:8px">Toca un día para ver o apuntar cómo estabas.</div></div>'+cyDayCard()
   }else if(cyTab==='ana'){
     const a=cycAnalysis(),ins=cycInsights(a),has=a.lens.length>0,ic={ok:'✅',w:'⚠️',i:'💡'};
     const hist=c.periods.slice(-8).reverse().map(p=>'<div class="item"><div class="t"><b>'+cyShort(p.start)+(p.end?' – '+cyShort(p.end):'')+'</b> <small>'+(p.end?(dd(p.start,p.end)+1)+' <span>días</span>':'en curso')+'</small></div><button class="sm ghost dng" data-act="cydel" data-id="'+p.id+'" aria-label="Quitar periodo">✕</button></div>').join('')||'<div class="sub">Todavía no hay periodos apuntados.</div>';
@@ -2818,7 +2842,21 @@ async function scanBarcode(cb,camera=opts=>navigator.mediaDevices.getUserMedia(o
     stream?.getTracks().forEach(t=>t.stop());stream=null;
     const v=q.querySelector('video');if(v)v.srcObject=null
   };
-  const close=()=>{stop();ov.remove();window.removeEventListener('pagehide',close)};
+  const trigger=document.activeElement;
+  ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
+  ov.querySelector('.scbar b').id='scanTitle';ov.setAttribute('aria-labelledby','scanTitle');
+  const close=()=>{
+    stop();ov.remove();window.removeEventListener('pagehide',close);
+    if(trigger?.isConnected)trigger.focus({preventScroll:true})
+  };
+  ov.onkeydown=e=>{
+    if(e.key==='Escape'){e.preventDefault();close();return}
+    if(e.key!=='Tab')return;
+    const controls=[...ov.querySelectorAll('button,input')].filter(x=>!x.disabled&&x.getClientRects().length);
+    const first=controls[0],last=controls.at(-1);
+    if(e.shiftKey&&e.target===first){e.preventDefault();last.focus()}
+    else if(!e.shiftKey&&e.target===last){e.preventDefault();first.focus()}
+  };
   window.addEventListener('pagehide',close);
   const retry=msg=>{stop();hint.textContent=trStr(msg);again.hidden=false};
   const found=code=>{
@@ -2826,7 +2864,7 @@ async function scanBarcode(cb,camera=opts=>navigator.mediaDevices.getUserMedia(o
     q.innerHTML='<div class="scbig"><span>Código leído:</span><b>'+esc(code)+'</b></div>';
     hint.textContent=trStr('Pulsa Buscar para comprobarlo.');again.hidden=false
   };
-  $('#scx').onclick=close;
+  $('#scx').onclick=close;$('#scx').focus();
   $('#scman').onsubmit=e=>{
     e.preventDefault();const code=num.value.replace(/\D/g,'');
     if(!/^\d{6,14}$/.test(code))return toast('Escribe entre 6 y 14 cifras');
@@ -4079,7 +4117,10 @@ function guidedFood(){
   if(stage===1){group=groups[+k];second()}
   else if(stage===2){item=group[2][+k];sizes()}
  };
- d.onclose=()=>d.remove();document.body.append(d);first();d.showModal()
+ d.onclose=()=>{
+  d.remove();
+  if(document.activeElement===document.body)document.querySelector('[data-act="guidedFood"]')?.focus()
+ };document.body.append(d);first();d.showModal()
 }
 
 function foodCatalog(){
@@ -4651,6 +4692,26 @@ async function ahStart(file){
   catch(e){const m=String(e&&e.message);AH={err:m==='nodecomp'?'Tu iPhone no puede abrir el .zip (necesita iOS 16.4 o más). Abre el .zip en Archivos, y elige el archivo export.xml de dentro.':m==='noxml'?'No he encontrado export.xml dentro del .zip. Exporta otra vez desde la app Salud.':m==='zip64'?'El archivo es demasiado grande. Abre el .zip en Archivos y elige el archivo export.xml de dentro.':'No he podido leer ese archivo. Elige el export.zip (o el export.xml) que te da la app Salud.'}}
   render()}
 const b64e=u=>{let s='';u.forEach(b=>s+=String.fromCharCode(b));return btoa(s)},b64d=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+function backupState(d){
+  if(!Array.isArray(d?.weights)||!Array.isArray(d?.workouts))throw Error('backup');
+  const next=norm(d);
+  for(const key of ['weights','workouts','food','sleep','checkins','supps']){
+    if(d[key]!=null&&(!Array.isArray(d[key])||d[key].length!==next[key].length))throw Error('backup')
+  }
+  return next
+}
+function restoreLocal(next){
+  const old=S,scheduled=cNoSched;
+  next.ai=old.ai;
+  try{localStorage.setItem(PV,JSON.stringify(old))}catch(_){
+    alert(trStr('⚠ No se pudo guardar: la app se ha quedado sin espacio. Ve a Ajustes → Datos y copia: guarda una copia y archiva los datos antiguos.'));return false
+  }
+  try{
+    cNoSched=true;S=next;
+    if(save())return true;
+    S=old;return false
+  }finally{cNoSched=scheduled}
+}
 async function readBackupFile(file){return JSON.parse(await file.text())}
 async function encKey(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 async function encryptText(txt,pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),key=await encKey(pw,salt),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(txt)));return JSON.stringify({vitalisEnc:1,salt:b64e(salt),iv:b64e(iv),data:b64e(ct)})}
@@ -5004,7 +5065,7 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset?.actChange==='pushopt'){const k=t.dataset.k;if(k==='frase')pushSave({frase:S.showPhrase&&t.checked});else if(k==='sup')pushSave({sup:t.checked});else{const o=new Set(pushCfg().off);t.checked?o.delete(k):o.add(k);pushSave({off:[...o]})}pushResync();toast(t.checked?'Aviso activado ✓':'Aviso desactivado');render();return}
   if(t.dataset?.p){setPath(draft,t.dataset.p,t.value);if(t.dataset.rr)render()}
   if(t.id==='imf'&&t.files[0]){const f=t.files[0];t.value='';try{let d=await readBackupFile(f);if(d&&d.vitalisEnc){const pw=prompt('Esta copia está cifrada. Escribe su contraseña:');if(!pw)return;try{d=JSON.parse(await decryptObj(d,pw))}catch(_){return toast('Contraseña incorrecta o archivo dañado')}}
-      if(!Array.isArray(d.weights)||!Array.isArray(d.workouts))throw 0;if(confirm('Esto reemplazará tus datos actuales. ¿Continuar?')){try{localStorage.setItem(PV,JSON.stringify(S))}catch(_){}const a=S.ai;S=norm(d);S.ai=a;{const cs=cloudLoad(),conNube=!!(cs.at&&cs.dek);cNoSched=true;save();cNoSched=false;if(conNube){if(confirm('Tienes una copia en la nube. ¿Quieres que esta copia restaurada la reemplace?\n\nAceptar: reemplazar la nube.\nCancelar: dejar la nube como está.'))cloudSchedule();else cloudSet({conflict:true,srvRev:cs.rev})}}toast('Restaurado ✓');render()}}catch(_){toast('Archivo no válido')}}});
+      const next=backupState(d);if(confirm('Esto reemplazará tus datos actuales. ¿Continuar?')&&restoreLocal(next)){{const cs=cloudLoad(),conNube=!!(cs.at&&cs.dek);if(conNube){if(confirm('Tienes una copia en la nube. ¿Quieres que esta copia restaurada la reemplace?\n\nAceptar: reemplazar la nube.\nCancelar: dejar la nube como está.'))cloudSchedule();else cloudSet({conflict:true,srvRev:cs.rev})}}toast('Restaurado ✓');render()}}catch(_){toast('Archivo no válido')}}});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
 try{if(localStorage.getItem(CK+'_d')&&cloudLoad().dek)setTimeout(()=>cloudUpload().catch(()=>{}),8000)}catch(_){}
 window.addEventListener('online',()=>{try{if(localStorage.getItem(CK+'_d'))cloudSchedule()}catch(_){}});

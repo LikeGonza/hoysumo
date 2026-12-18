@@ -31,3 +31,11 @@ test('refusal',async()=>assert.match(await stream([{type:'message_delta',delta:{
 for(const status of [429,529])test('retry '+status,async()=>{let n=0;const r=await callProvider(a,async()=>{n++;return new Response('private',{status})});assert.equal(n,2);assert.equal(r.status,429);assert.equal(await r.text(),'')});
 test('meal',async()=>{const r=await callProvider({...a,stream:false},async()=>Response.json({content:[{type:'text',text:JSON.stringify({items:[{name:'arroz',qty:1,unit:'g',kcal:2,p:0,c:0,f:0}]})}]}));assert.equal((await mealResult(r.body)).length,1)});
 test('image',()=>assert.match(JSON.stringify(messages({...out,contents:[{role:'user',parts:[{inline_data:{data:'fake'}}]}]},false)),/image\/jpeg/));
+test('foto: mantiene 1000 tokens de margen total y pensamiento por defecto',()=>{
+ const image={contents:[{role:'user',parts:[{inline_data:{data:'fake'}}]}],
+   generationConfig:{maxOutputTokens:1000,responseMimeType:'application/json'}};
+ const b=messages(image,false);
+ assert.equal(b.max_tokens,1000);
+ assert.ok(b.max_tokens>messages(out,true).max_tokens);
+ assert.ok(!('thinking' in b));
+});

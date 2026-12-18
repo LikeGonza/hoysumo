@@ -85,6 +85,32 @@ t('Frase: tarjeta por defecto, aviso opcional, hora y apagado conjunto',E(`(()=>
   }
   return true
  })()`));
+ t('Peso: ventanas de siete días, huecos y fechas repetidas',E(`JSON.stringify(movAvg([{date:'2026-01-09',kg:90},{date:'2026-01-01',kg:60},{date:'2026-01-07',kg:70},{date:'2026-01-07',kg:80}]).map(x=>x.ma))==='[60,70,70,80]'`));
+ t('Copia anterior: historial, avisos, catálogo, escáner y campo desconocido',E(`(()=>{const old=S;try{S=backupState({v:1,weights:[{date:today(),kg:70}],workouts:[],food:[{date:today(),items:[{name:'Test',g:100,kcal:80}]}],future:{ok:true}});return S.future.ok&&histRows('weights').length===1&&histRows('food')[0].v===80&&!S.ownAlerts.length&&guidedGroups().length===6&&!!scanPanel()}finally{S=old}})()`));
+ t('Copia corrupta: se rechaza antes de sustituir datos',E(`(()=>{const old=S;try{backupState({weights:[null],workouts:[]});return false}catch{return old===S}})()`));
+ t('Copia sin espacio: mantiene el perfil anterior',E(`(()=>{const old=S,fn=localStorage.setItem,warn=window.alert;let called=false;try{window.alert=()=>{};localStorage.setItem=(k,v)=>{if(k===KEY){called=true;throw Error('quota')}};return !restoreLocal(norm({}))&&old===S&&called}finally{localStorage.setItem=fn;window.alert=warn}})()`));
+ t('Historial de sueño: usa la misma etiqueta de despertar que el registro',E(`histForm('sleep',{bed:'22:00',wake:'06:00'}).includes(trStr('Me levanté'))`));
+ t('Ciclo: los siete encabezados siguen el idioma de la fecha',E(`(()=>{const old=S,prev=cyTab;try{S=norm({cycle:{on:true}});cyTab='cal';const box=document.createElement('div');box.innerHTML=V.ciclo();const days=box.querySelectorAll('.cyw');return days.length===7&&days[0].textContent===new Date(2026,0,5).toLocaleDateString(LOC(),{weekday:'narrow'})}finally{S=old;cyTab=prev}})()`));
+ {
+  const box=document.createElement('iframe');box.hidden=true;
+  const ok=await new Promise(resolve=>{
+   box.onload=()=>{try{const doc=box.contentDocument;
+    const value=id=>doc.querySelector('[data-plan="'+id+'"] small').textContent;
+    resolve(value('quarterly').includes('20%')&&value('annual').includes('30%')&&!value('monthly').includes('%'))}catch{resolve(false)}};
+   box.src='web/index.html?precios=100,240,840';document.body.append(box)
+  });
+  box.remove();t('Web: ahorro trimestral y anual comparado con 3 y 12 mensualidades',ok)
+ }
+ {const prev=f.style.cssText;try{f.style.cssText='display:block;position:fixed;opacity:0;pointer-events:none;width:340px';
+ t('Escáner: foco en Cerrar, Escape vuelve al botón de origen',E(`(()=>{
+  const trigger=document.createElement('button');document.body.append(trigger);trigger.focus();
+  try{
+   scanBarcode(()=>{},async()=>{throw new Error('test')});
+   const close=document.getElementById('scx'),focused=document.activeElement===close;
+   close.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+   return focused&&!document.getElementById('scanov')&&document.activeElement===trigger
+  }finally{document.getElementById('scx')?.click();trigger.remove()}
+ })()`));}finally{f.style.cssText=prev}}
  t('Frase: hay 48 y ninguna deja {n} sin sustituir (con y sin nombre)',E(`(()=>{let ok=FRASES.length===48;for(let i=0;i<120;i++){const d=new Date(Date.UTC(2026,0,1+i)).toISOString().slice(0,10);for(const n of ['','Ana']){if(/[{}]/.test(fraseDelDia(d,n)))ok=false}}return ok})()`));
  t('Frase: 48 días seguidos no se repite ninguna',E(`(()=>{const s=new Set();for(let i=0;i<48;i++)s.add(fraseDelDia(new Date(Date.UTC(2026,5,1+i)).toISOString().slice(0,10),''));return s.size===48})()`));
  t('Frase: el mismo día da la misma frase',E(`fraseDelDia('2026-12-11','Ana')===fraseDelDia('2026-12-11','Ana')`));
