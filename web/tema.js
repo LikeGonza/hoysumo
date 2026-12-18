@@ -48,9 +48,10 @@
         const card=document.querySelector('[data-plan="'+id+'"]')
         if(!card)return
         card.querySelector('.price').textContent=fmt.format(prices[i]/100)
-        const saving=Math.floor(100*(prices[0]*12-prices[i])/(prices[0]*12))
+        const monthlyTotal=prices[0]*[1,3,12][i]
+        const saving=Math.floor(100*(monthlyTotal-prices[i])/monthlyTotal)
+        if(saving>0&&document.querySelector('[data-plan=monthly]'))card.querySelector('small').textContent=saving+(en?'% off vs monthly':'% de ahorro frente al mensual')
         if(i===2){
-          if(saving>0&&document.querySelector('[data-plan=monthly]'))card.querySelector('small').textContent=saving+(en?'% off vs monthly':'% de ahorro frente al mensual')
           if(prices[i]>=prices[0]*12||document.querySelector('[data-plan=quarterly]')&&prices[i]>=prices[1]*4)card.querySelector('strong').remove()
         }
       })
