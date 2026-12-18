@@ -347,6 +347,12 @@ dialog.guided{width:min(94vw,460px);max-height:90dvh;overflow:auto;overflow-wrap
 .guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .guide-grid span{font-size:34px;display:block}
 @media(prefers-reduced-motion:no-preference){.guided section{animation:guide-in .18s ease-out}@keyframes guide-in{from{opacity:.5;transform:translateY(5px)}}}
+button:is([data-act=swk],[data-act=obday],[data-act=legalback],[data-act=shadd]){min-width:44px;min-height:44px}
+.scale.big:has([data-k=daysWeek]){display:grid;grid-template-columns:repeat(4,1fr)}
+.scale.big [data-k=daysWeek]{width:100%;min-width:44px}
+.chips.dias{flex-wrap:wrap}.dias button.chip{min-width:44px;flex:1 0 22%;overflow-wrap:anywhere}
+.cyg{column-gap:0;margin-inline:min(0px,50% - 154px);grid-template-columns:repeat(7,minmax(0,1fr))}
+.cyg .cyc{min-height:44px}.cyg .cyc.p{background:#bd1641;color:#fff}
 </style>
 <script src="./ai-policy.js"></script></head>
 <body>
@@ -997,7 +1003,10 @@ function ownDialog(el){
    if(S.ownAlerts[i])S.ownAlerts[i]=x;else if(S.ownAlerts.length<10)S.ownAlerts.push(x);
    done()
  };
- d.onclose=()=>d.remove();document.body.append(d);d.showModal()
+ d.onclose=()=>{
+   d.remove();
+   if(owner===S&&!el.isConnected)(document.querySelector('[data-act="own"][data-i="'+i+'"]')||document.querySelector('[data-act="own"]:not([data-i])')||document.querySelector('[data-act="own"]'))?.focus()
+ };document.body.append(d);d.showModal()
 }
 function pushReminders(st,T,hab,cfg){
  cfg=cfg||{};const off=new Set(cfg.off||[]),r=[];
@@ -1102,7 +1111,7 @@ function histForm(k,v){
   const input=(key,title,value,type='number',attrs='')=>`<label>${esc(trStr(title))}<input name="${key}" type="${type}" value="${esc(value??'')}" ${attrs}></label>`;
   const select=(key,title,values)=>`<label>${esc(trStr(title))}<select name="${key}"><option value="">–</option>${values.map(([id,n])=>`<option value="${id}" ${v[key]===id?'selected':''}>${esc(trStr(n))}</option>`).join('')}</select></label>`;
   const scale=[1,2,3,4,5].map(x=>[x,String(x)]);
-  if(k==='sleep')return input('bed','Me acosté',v.bed,'time','required')+input('wake','Me desperté',v.wake,'time','required')+select('q','Cómo dormiste',scale)+select('wk','¿Te despertaste por la noche?',histWake.map((n,i)=>[i,n]));
+  if(k==='sleep')return input('bed','Me acosté',v.bed,'time','required')+input('wake','Me levanté',v.wake,'time','required')+select('q','Cómo dormiste',scale)+select('wk','¿Te despertaste por la noche?',histWake.map((n,i)=>[i,n]));
   if(k==='weights')return input('kg',trStr('Peso')+' ('+uW()+')',wShow(v.kg),'number','step="any" required')+input('waist','Cintura (cm)',v.waist,'number','min="30" max="250" step="any"')+input('bf','% de grasa',v.bf,'number','min="0" max="100" step="any"');
   if(k==='water')return input('ml',trStr('Agua')+' (ml)',v,'number','min="1" max="10000" required');
   if(k==='periods')return input('end','Último día',v.end,'date','min="'+v.start+'" max="'+today()+'"');
@@ -1763,7 +1772,7 @@ V.ciclo=()=>{const c=S.cycle,t=today(),i=cycInfo(c,t),s=cycStats(c),open=c.perio
     let cells='';for(let k=0;k<lead;k++)cells+='<div></div>';
     for(let d=1;d<=nd;d++){const ds=y+'-'+pad(m)+'-'+pad(d),mk=cycMark(c,ds,t,s),dy=c.days[ds];cells+='<button class="cyc '+mk+(ds===t?' today':'')+(ds===cyDay?' sel':'')+(ds>t?' fut':'')+'" data-act="cyday" data-d="'+ds+'" aria-label="'+ds+'">'+d+(dy?'<i></i>':'')+'</button>'}
     body='<div class="card"><h2>Calendario</h2><div class="cyh"><button class="sm ghost" data-act="cymonth" data-v="-1" aria-label="Mes anterior">‹</button><b>'+(x=>x.charAt(0).toLocaleUpperCase('es')+x.slice(1))(new Date(y,m-1,1).toLocaleDateString(LOC(),{month:'long',year:'numeric'}))+'</b><button class="sm ghost" data-act="cymonth" data-v="1" aria-label="Mes siguiente">›</button></div>'
-    +'<div class="cyg">'+['L','M','X','J','V','S','D'].map(x=>'<div class="cyw">'+x+'</div>').join('')+cells+'</div><div class="cyleg"><span class="a">Periodo</span><span class="b">Previsto</span><span class="c">Fértil (estimado)</span></div><div class="sub" style="margin-top:8px">Toca un día para ver o apuntar cómo estabas.</div></div>'+cyDayCard()
+    +'<div class="cyg">'+Array.from({length:7},(_,i)=>'<div class="cyw" data-notr>'+new Date(2026,0,5+i).toLocaleDateString(LOC(),{weekday:'narrow'})+'</div>').join('')+cells+'</div><div class="cyleg"><span class="a">Periodo</span><span class="b">Previsto</span><span class="c">Fértil (estimado)</span></div><div class="sub" style="margin-top:8px">Toca un día para ver o apuntar cómo estabas.</div></div>'+cyDayCard()
   }else if(cyTab==='ana'){
     const a=cycAnalysis(),ins=cycInsights(a),has=a.lens.length>0,ic={ok:'✅',w:'⚠️',i:'💡'};
     const hist=c.periods.slice(-8).reverse().map(p=>'<div class="item"><div class="t"><b>'+cyShort(p.start)+(p.end?' – '+cyShort(p.end):'')+'</b> <small>'+(p.end?(dd(p.start,p.end)+1)+' <span>días</span>':'en curso')+'</small></div><button class="sm ghost dng" data-act="cydel" data-id="'+p.id+'" aria-label="Quitar periodo">✕</button></div>').join('')||'<div class="sub">Todavía no hay periodos apuntados.</div>';
@@ -4091,7 +4100,10 @@ function guidedFood(){
   if(stage===1){group=groups[+k];second()}
   else if(stage===2){item=group[2][+k];sizes()}
  };
- d.onclose=()=>d.remove();document.body.append(d);first();d.showModal()
+ d.onclose=()=>{
+  d.remove();
+  if(document.activeElement===document.body)document.querySelector('[data-act="guidedFood"]')?.focus()
+ };document.body.append(d);first();d.showModal()
 }
 
 function foodCatalog(){
