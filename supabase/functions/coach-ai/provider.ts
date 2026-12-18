@@ -18,7 +18,9 @@ export function messages(out:any,stream:boolean){
  const tools=out.tools?.[0]?.functionDeclarations?.map((t:any)=>({name:t.name,description:t.description,input_schema:schema(t.parameters||{type:'object',properties:{}})}));
  const system=(out.systemInstruction?.parts||[]).map((p:any)=>p.text).join('\n')+
  (out.generationConfig.responseSchema?'\nReturn only JSON matching '+JSON.stringify(out.generationConfig.responseSchema):'');
- return {model:modelFor('anthropic',''),stream,system,messages,...(tools?.length?{tools}:{}),max_tokens:stream?400:Math.ceil(out.generationConfig.maxOutputTokens)}
+ return {model:modelFor('anthropic',''),stream,system,messages,...(tools?.length?{tools}:{}),...(stream || !out.contents.some((c:any)=>c.parts.some((p:any)=>p.inline_data))
+   ? {thinking:{type:'disabled'}} : {}),
+   max_tokens:stream?700:Math.ceil(out.generationConfig.maxOutputTokens)}
 }
 const envelope=(parts:any[],u?:any)=>({candidates:[{content:{parts}}],...(u?{usageMetadata:{
  promptTokenCount:u.input_tokens,candidatesTokenCount:u.output_tokens,thoughtsTokenCount:0,
