@@ -4587,7 +4587,7 @@ function badges(){const nw=S.workouts.length,st=streak(),wts=sortD(S.weights),da
    ['📅','30 días con datos',days>=30,`${days}/30 días con registros`],['🌙','Semana de buen sueño',!!sOk,'Duerme tu objetivo 5 noches de 7'],
    ['🎯','Peso objetivo conseguido',!!(tg&&w0&&wl&&((tg<w0&&wl<=tg)||(tg>w0&&wl>=tg))),'Llega a tu peso objetivo'],['📈','Récords en 3 ejercicios',rec>=3,`${rec}/3 ejercicios con récord`]]}
 function badgeCard(){const b=badges(),n=b.filter(x=>x[2]).length;
-  return`<div class="card"><h2>Logros · ${n}/${b.length}</h2><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;text-align:center">${b.map(x=>`<div style="opacity:${x[2]?1:.35}" aria-label="${esc(x[1])}${x[2]?' (conseguido)':' (pendiente)'}" role="img"><div style="font-size:26px">${x[0]}</div><div style="font-size:10px;line-height:1.2;color:var(--mut)">${esc(x[1])}</div></div>`).join('')}</div>${b.find(x=>!x[2])?`<div class="sub" style="margin:10px 0 0">Siguiente: <b>${esc(b.find(x=>!x[2])[1])}</b> · ${esc(b.find(x=>!x[2])[3])}</div>`:''}</div>`}
+  return`<div class="card"><h2>Logros · ${n}/${b.length}</h2><div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;text-align:center;overflow-wrap:anywhere">${b.map(x=>`<div style="opacity:${x[2]?1:.35}" aria-label="${esc(x[1])}${x[2]?' (conseguido)':' (pendiente)'}" role="img"><div style="font-size:26px">${x[0]}</div><div style="font-size:10px;line-height:1.2;color:var(--mut)">${esc(x[1])}</div></div>`).join('')}</div>${b.find(x=>!x[2])?`<div class="sub" style="margin:10px 0 0">Siguiente: <b>${esc(b.find(x=>!x[2])[1])}</b> · ${esc(b.find(x=>!x[2])[3])}</div>`:''}</div>`}
 function profCard(){const cur=ACT?PROF.find(p=>p.id===ACT).name:(userName()||'Principal');
   const row=(id,n)=>`<div class="item"><div class="t"><b>${esc(n)}</b>${id===ACT?' <small>(en uso)</small>':''}</div>${id!==ACT?`<button class="sm" data-act="profsw" data-id="${id}">Usar</button>${id?`<button class="sm ghost dng" data-act="profdel" data-id="${id}" aria-label="Borrar perfil ${esc(n)}">✕</button>`:''}`:''}</div>`;
   return`<div class="card"><h2>Personas en este móvil</h2><div class="sub" style="margin:0 0 8px">Si compartes móvil con tu pareja o familia, cada persona tiene sus propios datos separados. Ahora usas el perfil de <b>${esc(cur)}</b>.</div>${row('',ACT?'Principal':(userName()||'Principal'))}${PROF.map(p=>row(p.id,p.name)).join('')}
@@ -4692,13 +4692,28 @@ async function ahStart(file){
   catch(e){const m=String(e&&e.message);AH={err:m==='nodecomp'?'Tu iPhone no puede abrir el .zip (necesita iOS 16.4 o más). Abre el .zip en Archivos, y elige el archivo export.xml de dentro.':m==='noxml'?'No he encontrado export.xml dentro del .zip. Exporta otra vez desde la app Salud.':m==='zip64'?'El archivo es demasiado grande. Abre el .zip en Archivos y elige el archivo export.xml de dentro.':'No he podido leer ese archivo. Elige el export.zip (o el export.xml) que te da la app Salud.'}}
   render()}
 const b64e=u=>{let s='';u.forEach(b=>s+=String.fromCharCode(b));return btoa(s)},b64d=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
-function backupState(d){
-  if(!Array.isArray(d?.weights)||!Array.isArray(d?.workouts))throw Error('backup');
+const backupSections={weights:'Peso',workouts:'Entreno',food:'Comidas registradas',sleep:'Sueño',checkins:'Ánimo y energía',supps:'Suplementos'};
+function backupState(d,losses=[]){
+  if(!d||typeof d!=='object'||Array.isArray(d)||!Array.isArray(d.weights)||!Array.isArray(d.workouts))throw Error('backup');
+  for(const key of Object.keys(backupSections)){
+    if(d[key]!=null&&!Array.isArray(d[key]))throw Error('backup')
+  }
   const next=norm(d);
-  for(const key of ['weights','workouts','food','sleep','checkins','supps']){
-    if(d[key]!=null&&(!Array.isArray(d[key])||d[key].length!==next[key].length))throw Error('backup')
+  for(const [key,label] of Object.entries(backupSections)){
+    const count=(d[key]?.length||0)-next[key].length;
+    if(count>0)losses.push({label,count})
   }
   return next
+}
+function confirmBackup(d){
+  const losses=[],next=backupState(d,losses);
+  let message=trStr('Esto reemplazará tus datos actuales. ¿Continuar?');
+  if(losses.length){
+    const total=losses.reduce((sum,x)=>sum+x.count,0);
+    const detail=losses.map(({label,count})=>(label==='Comidas registradas'||label==='Ánimo y energía'?catText(label):trStr(label))+' · '+count).join('\n');
+    message=catText('Entradas que la app no puede leer en esta copia: {n}').replace('{n}',total)+'\n'+detail+'\n\n'+catText('¿Restaurar el resto y sustituir tus datos actuales?')
+  }
+  return confirm(message)&&restoreLocal(next)
 }
 function restoreLocal(next){
   const old=S,scheduled=cNoSched;
@@ -5065,7 +5080,7 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset?.actChange==='pushopt'){const k=t.dataset.k;if(k==='frase')pushSave({frase:S.showPhrase&&t.checked});else if(k==='sup')pushSave({sup:t.checked});else{const o=new Set(pushCfg().off);t.checked?o.delete(k):o.add(k);pushSave({off:[...o]})}pushResync();toast(t.checked?'Aviso activado ✓':'Aviso desactivado');render();return}
   if(t.dataset?.p){setPath(draft,t.dataset.p,t.value);if(t.dataset.rr)render()}
   if(t.id==='imf'&&t.files[0]){const f=t.files[0];t.value='';try{let d=await readBackupFile(f);if(d&&d.vitalisEnc){const pw=prompt('Esta copia está cifrada. Escribe su contraseña:');if(!pw)return;try{d=JSON.parse(await decryptObj(d,pw))}catch(_){return toast('Contraseña incorrecta o archivo dañado')}}
-      const next=backupState(d);if(confirm('Esto reemplazará tus datos actuales. ¿Continuar?')&&restoreLocal(next)){{const cs=cloudLoad(),conNube=!!(cs.at&&cs.dek);if(conNube){if(confirm('Tienes una copia en la nube. ¿Quieres que esta copia restaurada la reemplace?\n\nAceptar: reemplazar la nube.\nCancelar: dejar la nube como está.'))cloudSchedule();else cloudSet({conflict:true,srvRev:cs.rev})}}toast('Restaurado ✓');render()}}catch(_){toast('Archivo no válido')}}});
+      if(confirmBackup(d)){{const cs=cloudLoad(),conNube=!!(cs.at&&cs.dek);if(conNube){if(confirm('Tienes una copia en la nube. ¿Quieres que esta copia restaurada la reemplace?\n\nAceptar: reemplazar la nube.\nCancelar: dejar la nube como está.'))cloudSchedule();else cloudSet({conflict:true,srvRev:cs.rev})}}toast('Restaurado ✓');render()}}catch(_){toast('Archivo no válido')}}});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
 try{if(localStorage.getItem(CK+'_d')&&cloudLoad().dek)setTimeout(()=>cloudUpload().catch(()=>{}),8000)}catch(_){}
 window.addEventListener('online',()=>{try{if(localStorage.getItem(CK+'_d'))cloudSchedule()}catch(_){}});
