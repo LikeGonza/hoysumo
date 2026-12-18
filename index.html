@@ -2842,7 +2842,21 @@ async function scanBarcode(cb,camera=opts=>navigator.mediaDevices.getUserMedia(o
     stream?.getTracks().forEach(t=>t.stop());stream=null;
     const v=q.querySelector('video');if(v)v.srcObject=null
   };
-  const close=()=>{stop();ov.remove();window.removeEventListener('pagehide',close)};
+  const trigger=document.activeElement;
+  ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
+  ov.querySelector('.scbar b').id='scanTitle';ov.setAttribute('aria-labelledby','scanTitle');
+  const close=()=>{
+    stop();ov.remove();window.removeEventListener('pagehide',close);
+    if(trigger?.isConnected)trigger.focus({preventScroll:true})
+  };
+  ov.onkeydown=e=>{
+    if(e.key==='Escape'){e.preventDefault();close();return}
+    if(e.key!=='Tab')return;
+    const controls=[...ov.querySelectorAll('button,input')].filter(x=>!x.disabled&&x.getClientRects().length);
+    const first=controls[0],last=controls.at(-1);
+    if(e.shiftKey&&e.target===first){e.preventDefault();last.focus()}
+    else if(!e.shiftKey&&e.target===last){e.preventDefault();first.focus()}
+  };
   window.addEventListener('pagehide',close);
   const retry=msg=>{stop();hint.textContent=trStr(msg);again.hidden=false};
   const found=code=>{
@@ -2850,7 +2864,7 @@ async function scanBarcode(cb,camera=opts=>navigator.mediaDevices.getUserMedia(o
     q.innerHTML='<div class="scbig"><span>Código leído:</span><b>'+esc(code)+'</b></div>';
     hint.textContent=trStr('Pulsa Buscar para comprobarlo.');again.hidden=false
   };
-  $('#scx').onclick=close;
+  $('#scx').onclick=close;$('#scx').focus();
   $('#scman').onsubmit=e=>{
     e.preventDefault();const code=num.value.replace(/\D/g,'');
     if(!/^\d{6,14}$/.test(code))return toast('Escribe entre 6 y 14 cifras');
