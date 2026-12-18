@@ -159,6 +159,34 @@ t('Frase: tarjeta por defecto, aviso opcional, hora y apagado conjunto',E(`(()=>
    return false
   }finally{input.remove()}
  })()`));
+ for(const time of ['99:10','24:00','24:61','23:60','7:5','','00:00','23:59']){
+  const valid=['00:00','23:59'].includes(time);
+  t('Horas: sueño y avisos · '+(time||'vacío'),E(`((time,valid)=>{
+   const old=S;
+   try{
+    const d={weights:[],workouts:[],sleep:[{date:today(),bed:time,wake:'06:00'},{date:addDays(today(),-1),bed:'22:00',wake:time}],
+     remind:{manana:time},ownAlerts:[{id:'u-x',t:time,title:'Test',days:[1]}]};
+    const losses=[],copy=backupState(d,losses);
+    S=norm(JSON.parse(JSON.stringify(d)));
+    return d.remind.manana===time&&S.sleep.length===2&&S.sleep[0].bed===time&&S.ownAlerts.length===1&&
+     remTimes().manana===(valid?time:REM_DEF.manana)&&ownClean(S.ownAlerts).length===Number(valid)&&
+     copy.sleep.length===(valid?2:0)&&copy.ownAlerts.length===Number(valid)&&
+     ('manana' in copy.remind)===valid&&losses.reduce((sum,x)=>sum+x.count,0)===(valid?0:4)
+   }finally{S=old}
+  })`)(time,valid));
+ }
+ t('Horas: conserva comidas sin hora y cuenta una noche con dos horas malas una sola vez',E(`(()=>{
+  const losses=[],m={date:today(),items:[]};
+  const copy=backupState({weights:[],workouts:[],sleep:[{date:today(),bed:'99:10',wake:'24:61'}],food:[m,{...m,time:''},{...m,time:'99:10'}]},losses);
+  return copy.food.length===2&&losses.length===2&&losses.every(x=>x.count===1)&&losses.some(x=>x.label==='Sueño')
+ })()`));
+ t('Horas: cancelar el desglose conserva el estado local',E(`(()=>{
+  const old=S,ask=window.confirm;let msg='';
+  try{window.confirm=m=>{msg=m;return false};
+   const result=confirmBackup({weights:[],workouts:[],sleep:[{date:today(),bed:'99:10',wake:'07:00'}],remind:{noche:'24:00'}});
+   return !result&&S===old&&msg.includes('Sueño · 1')&&msg.includes('Avisos · 1')
+  }finally{window.confirm=ask}
+ })()`));
  t('Frase: hay 48 y ninguna deja {n} sin sustituir (con y sin nombre)',E(`(()=>{let ok=FRASES.length===48;for(let i=0;i<120;i++){const d=new Date(Date.UTC(2026,0,1+i)).toISOString().slice(0,10);for(const n of ['','Ana']){if(/[{}]/.test(fraseDelDia(d,n)))ok=false}}return ok})()`));
  t('Frase: 48 días seguidos no se repite ninguna',E(`(()=>{const s=new Set();for(let i=0;i<48;i++)s.add(fraseDelDia(new Date(Date.UTC(2026,5,1+i)).toISOString().slice(0,10),''));return s.size===48})()`));
  t('Frase: el mismo día da la misma frase',E(`fraseDelDia('2026-12-11','Ana')===fraseDelDia('2026-12-11','Ana')`));

@@ -473,7 +473,11 @@ const PROF=(()=>{try{const a=JSON.parse(localStorage.getItem('vitalis_profiles')
 const ACT=(()=>{try{const a=localStorage.getItem('vitalis_active')||'';return PROF.some(p=>p.id===a)?a:''}catch(_){return''}})();
 const PSFX=ACT?'_'+ACT:'',PK='hoysumo_push'+PSFX,PV='vitalis_prev'+PSFX,BK='vitalis_bk'+PSFX;
 const KEY=ACT?'vitalis_p_'+ACT:'vitalis_v1';
-const DATE_RE={test:s=>{if(typeof s!=='string'||!/^\d{4}-\d\d-\d\d$/.test(s))return false;const[y,m,d]=s.split('-').map(Number),x=new Date(Date.UTC(y,m-1,d));return y>=1900&&y<=2200&&x.getUTCFullYear()===y&&x.getUTCMonth()===m-1&&x.getUTCDate()===d}},TIME_RE=/^\d\d:\d\d$/;
+const DATE_RE={test:s=>{if(typeof s!=='string'||!/^\d{4}-\d\d-\d\d$/.test(s))return false;const[y,m,d]=s.split('-').map(Number),x=new Date(Date.UTC(y,m-1,d));return y>=1900&&y<=2200&&x.getUTCFullYear()===y&&x.getUTCMonth()===m-1&&x.getUTCDate()===d}},TIME_RE=/^([01]\d|2[0-3]):[0-5]\d$/;
+const validTime=t=>typeof t==='string'&&TIME_RE.test(t);
+const timedNight=x=>validTime(x?.bed)&&validTime(x?.wake)&&x.bed!==x.wake;
+// Las horas antiguas de forma numérica siguen editables. No interpretar texto libre como hora.
+const storedTime=t=>typeof t==='string'&&(t===''||/^\d{1,2}:\d{1,2}$/.test(t));
 const DIAS=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
 const cleanId=v=>typeof v==='string'?v.replace(/[^\w-]/g,'').slice(0,20):'';
 const spOk=id=>{try{return typeof id==='string'&&SPORTS.some(s=>s.id===id)}catch(_){return typeof id==='string'&&/^[a-z]{2,12}$/.test(id)}};
@@ -543,11 +547,11 @@ function norm(d){d=(d&&typeof d==='object'&&!Array.isArray(d))?d:{};
     weights:arr('weights').filter(x=>ok(x)&&DATE_RE.test(x.date)&&isFinite(+x.kg)&&x.kg!==null&&x.kg!==''&&+x.kg>=10&&+x.kg<=700).map(x=>({...x,id:cid(x.id),kg:+x.kg})),
     workouts:arr('workouts').filter(x=>ok(x)&&DATE_RE.test(x.date)).map(w=>{const o={...w,id:cid(w.id)};if(!Array.isArray(w.exercises))delete o.exercises;else o.exercises=w.exercises.filter(e=>ok(e)&&Array.isArray(e.sets)).map(e=>({...e,name:String(e.name||''),sets:e.sets.filter(ok).map(t=>({kg:isFinite(+t.kg)?+t.kg:0,reps:isFinite(+t.reps)?+t.reps:0}))}));['dur','dist','hr','rpe'].forEach(k=>{if(o[k]!=null)o[k]=isFinite(+o[k])?+o[k]:null});if(!sessionChoices(o.sport).includes(o.sessionType))delete o.sessionType;
     if(ok(o.mma))o.mma={focus:['','tecnica','striking','grappling','sparring','fisico'].includes(o.mma.focus)?o.mma.focus:'tecnica',rounds:isFinite(+o.mma.rounds)?+o.mma.rounds:null};return o}),
-    sleep:arr('sleep').filter(x=>ok(x)&&DATE_RE.test(x.date)&&TIME_RE.test(x.bed)&&TIME_RE.test(x.wake)&&x.bed!==x.wake).map(x=>({...x,id:cid(x.id),q:x.q!=null&&x.q!==''&&isFinite(+x.q)?+x.q:3,wk:x.wk!=null&&x.wk!==''&&[0,1,2].includes(+x.wk)?+x.wk:undefined})),
-    ownAlerts:ownClean(d.ownAlerts),
+    sleep:arr('sleep').filter(x=>ok(x)&&DATE_RE.test(x.date)&&storedTime(x.bed)&&storedTime(x.wake)&&(x.bed!==x.wake||!validTime(x.bed))).map(x=>({...x,id:cid(x.id),q:x.q!=null&&x.q!==''&&isFinite(+x.q)?+x.q:3,wk:x.wk!=null&&x.wk!==''&&[0,1,2].includes(+x.wk)?+x.wk:undefined})),
+    ownAlerts:ownClean(d.ownAlerts,true),
     checkins:arr('checkins').filter(x=>ok(x)&&DATE_RE.test(x.date)),
     supps:arr('supps').filter(x=>ok(x)&&x.id&&['manana','tarde','noche'].includes(x.slot)).map(x=>({...x,id:cid(x.id),name:String(x.name||''),dose:String(x.dose||''),form:['pastilla','polvo','liquido','gominola','otro'].includes(x.form)?x.form:'',unit:String(x.unit||'').slice(0,12),amt:isFinite(+x.amt)&&+x.amt>0?+x.amt:null})),
-    food:arr('food').filter(m=>ok(m)&&DATE_RE.test(m.date)&&Array.isArray(m.items)).map(m=>({...m,id:cid(m.id),time:TIME_RE.test(m.time)?m.time:'',meal:['desayuno','comida','merienda','cena','snack'].includes(m.meal)?m.meal:'snack',items:m.items.filter(ok).map(i=>({...i,alg:foodTags(i.alg),name:String(i.name||'Alimento'),g:isFinite(+i.g)&&+i.g>0?Math.min(+i.g,20000):0,kcal:isFinite(+i.kcal)&&+i.kcal>0?Math.min(+i.kcal,20000):0,p:isFinite(+i.p)&&+i.p>0?Math.min(+i.p,2000):0,c:isFinite(+i.c)&&+i.c>0?Math.min(+i.c,3000):0,f:isFinite(+i.f)&&+i.f>0?Math.min(+i.f,2000):0})),photo:typeof m.photo==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(m.photo)?m.photo:null})),
+    food:arr('food').filter(m=>ok(m)&&DATE_RE.test(m.date)&&Array.isArray(m.items)).map(m=>({...m,id:cid(m.id),time:storedTime(m.time)?m.time:'',meal:['desayuno','comida','merienda','cena','snack'].includes(m.meal)?m.meal:'snack',items:m.items.filter(ok).map(i=>({...i,alg:foodTags(i.alg),name:String(i.name||'Alimento'),g:isFinite(+i.g)&&+i.g>0?Math.min(+i.g,20000):0,kcal:isFinite(+i.kcal)&&+i.kcal>0?Math.min(+i.kcal,20000):0,p:isFinite(+i.p)&&+i.p>0?Math.min(+i.p,2000):0,c:isFinite(+i.c)&&+i.c>0?Math.min(+i.c,3000):0,f:isFinite(+i.f)&&+i.f>0?Math.min(+i.f,2000):0})),photo:typeof m.photo==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(m.photo)?m.photo:null})),
     suppLog:Object.fromEntries(Object.entries(obj('suppLog')).filter(([k,v])=>DATE_RE.test(k)&&ok(v)&&!Array.isArray(v))),remind:obj('remind'),goals:{kcal:2500,protein:150,...Object.fromEntries(Object.entries(obj('goals')).filter(([k,v])=>isFinite(+v)&&+v>=0).map(([k,v])=>[k,+v]).filter(([k,v])=>k!=='kcal'||(v>=800&&v<=6000)).filter(([k,v])=>k!=='protein'||(v>=30&&v<=400)))},ai:(a=>{const ok=['ollama','gemini','srv','none'];return{...a,vp:ok.includes(a.vp)?a.vp:'ollama',cp:ok.includes(a.cp)?a.cp:'ollama',srv:a.srv===true}})({vp:'ollama',cp:'ollama',url:'',model:'qwen2.5vl:3b',chatModel:'qwen2.5:3b',gKey:'',...obj('ai'),gModel:googleModel(obj('ai').gModel)}),
     routine:normRoutine(d.routine),skips:Array.isArray(d.skips)?[...new Set(d.skips.filter(x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)))].slice(-60):[],badgesSeen:Array.isArray(d.badgesSeen)?d.badgesSeen.filter(x=>typeof x==='string').slice(0,40):null,
     profile:ok(d.profile)?{...d.profile,name:typeof d.profile.name==='string'?d.profile.name.slice(0,40):'',sex:cleanId(d.profile.sex),goal:cleanId(d.profile.goal),activity:cleanId(d.profile.activity),pace:cleanId(d.profile.pace),paceV:(d.profile.paceV!=null&&isFinite(+d.profile.paceV))?Math.min(1,Math.max(0,+d.profile.paceV)):null,sports:Array.isArray(d.profile.sports)?[...new Set(d.profile.sports.filter(spOk))].slice(0,20):[],trainDays:Array.isArray(d.profile.trainDays)?[...new Set(d.profile.trainDays.map(Number).filter(n=>n>=1&&n<=7))]:[],level:['p','i','a'].includes(d.profile.level)?d.profile.level:'',diet:cleanId(d.profile.diet),barrier:cleanId(d.profile.barrier),achieve:cleanId(d.profile.achieve),pro:['y','n'].includes(d.profile.pro)?d.profile.pro:'',...Object.fromEntries(['height','weight','birthYear','daysWeek','sleepGoal','targetKg'].filter(k=>d.profile[k]!=null).map(k=>[k,d.profile[k]===''||!isFinite(+d.profile[k])?null:+d.profile[k]]))}:null,
@@ -740,9 +744,9 @@ const toast=m=>{if(/✓/.test(m)&&save.ok===false)return;clearTimeout(toastT);do
 
 /* ============ cálculos ============ */
 const REM_DEF={manana:'08:00',tarde:'15:00',noche:'22:00'};
-const HM_RE=/^([01]\d|2[0-3]):[0-5]\d$/;
+
 // Horas de los avisos: las de fábrica más las que haya cambiado la persona (solo se aceptan horas válidas de avisos conocidos).
-const remTimes=()=>{const o={...REM_DEF,...HAB_DEF};for(const [k,v] of Object.entries(S.remind||{}))if(k in o&&HM_RE.test(String(v)))o[k]=v;return o};
+const remTimes=()=>{const o={...REM_DEF,...HAB_DEF};for(const [k,v] of Object.entries(S.remind||{}))if(k in o&&validTime(v))o[k]=v;return o};
 const sleepMins=s=>{let d=toMin(s.wake)-toMin(s.bed);if(d<=0)d+=1440;return d};
 const bedNorm=s=>{let b=toMin(s.bed);return b<720?b+1440:b}; // minutos tras mediodía, para variabilidad
 const setsOf=w=>(w.exercises||[]).flatMap(e=>e.sets);
@@ -786,7 +790,7 @@ function lineChart(pts,{h=110,unit='',color='var(--ok)'}={}){
   <div class="sub" style="margin:2px 0 0">● registros · <span style="color:${color}">━</span> media 7 días</div>`}
 function sleepChart(days=14){
   const W=300,H=110,pb=16,bw=W/days;let b='';const max=10;
-  for(let i=0;i<days;i++){const d=addDays(today(),-(days-1-i));const s=S.sleep.find(x=>x.date===d);
+  for(let i=0;i<days;i++){const d=addDays(today(),-(days-1-i));const s=S.sleep.find(x=>x.date===d&&timedNight(x));
     if(s){const h=sleepMins(s)/60,bh=(Math.min(h,max)/max)*(H-pb-6);const c=h>=7?'var(--ok)':h>=6?'var(--warn)':'var(--bad)';
       b+=`<rect x="${i*bw+2}" y="${H-pb-bh}" width="${bw-4}" height="${bh}" rx="3" style="fill:${c}"/>`}
     b+=`<text x="${i*bw+bw/2}" y="${H-3}" class="gt" font-size="8" text-anchor="middle">${d.slice(8)}</text>`}
@@ -800,7 +804,7 @@ function insights(){
   if(ws.length){const last=ws.at(-1);const cutoff=addDays(last.date,-7),prev=ws.filter(w=>w.date<=cutoff).at(-1);
     if(prev){const d=last.ma-prev.ma;add(`Peso (media 7d): <b>${wShow(last.ma)} ${uW()}</b>, ${d>=0?'+':''}${wD(d)} ${uW()} respecto a hace una semana.`)}
     if(last.date<addDays(today(),-6))add('Hace más de una semana que no registras tu peso.','w')}
-  const sl=within(S.sleep,7);
+  const sl=within(S.sleep,7).filter(timedNight);
   if(sl.length>=3){const m=avg(sl.map(sleepMins));const v=sd(sl.map(bedNorm));
     add(`Sueño medio 7d: <b>${hm(m)}</b>${m<390?' · por debajo de 6h30, es poco.':''}`,m<390?'b':m<420?'w':'');
     if(v!=null&&v>60)add(`Tu hora de acostarte varía ±${Math.round(v)} min. La regularidad pesa tanto como las horas.`,'w');
@@ -812,7 +816,7 @@ function insights(){
   const c=within(S.checkins,7);if(c.length>=3){const e=avg(c.map(x=>x.energy).filter(Boolean));if(e!=null)add(`Energía media 7d: <b>${r1(e)}/5</b>.`,e<2.5?'w':'')}
   const fl=[];for(let i=0;i<7;i++){const d=addDays(today(),-i);if(dayFood(d).length)fl.push(dayTot(d))}
   if(fl.length>=2){const k=avg(fl.map(x=>x.kcal)),pr=avg(fl.map(x=>x.p));add(`Comida (${fl.length} días registrados): <b>${Math.round(k)} kcal</b> y <b>${Math.round(pr)} g</b> de proteína de media.`,pr<S.goals.protein*.8?'w':'')}
-  const nights=new Map();for(const night of S.sleep)if(!nights.has(night.date))nights.set(night.date,night);
+  const nights=new Map();for(const night of S.sleep)if(timedNight(night)&&!nights.has(night.date))nights.set(night.date,night);
   const pr=S.checkins.filter(c=>c.energy).map(c=>{const sl2=nights.get(c.date);return sl2?{h:sleepMins(sl2)/60,e:c.energy}:null}).filter(Boolean);
   const lo2=pr.filter(x=>x.h<6.5),hi2=pr.filter(x=>x.h>=7);
   if(lo2.length>=3&&hi2.length>=3)add(`Con menos de 6h30 de sueño tu energía media es <b>${r1(avg(lo2.map(x=>x.e)))}</b>, frente a <b>${r1(avg(hi2.map(x=>x.e)))}</b> cuando duermes 7h o más.`)
@@ -977,10 +981,10 @@ const AVISOS=[['sup','💊 Suplementos','a tu hora'],['peso','⚖️ Pesarte','7
 const pushCfg=()=>{try{const o=JSON.parse(localStorage.getItem(PK)||'{}')||{},G=['peso','sueno','agua','comida'];if(o.hab===false)o.off=G;o.hab=true;o.off=Array.isArray(o.off)?o.off.filter(x=>G.includes(x)):[];return o}catch(_){return{hab:true,off:[]}}};
 const pushSave=o=>{try{localStorage.setItem(PK,JSON.stringify({...pushCfg(),...o}))}catch(_){}};
 // El aviso lleva los nombres (y dosis) de lo que tomas en esa franja; al servidor solo viaja ese texto, sin historial ni otros datos de salud.
-function ownClean(list){
+function ownClean(list,keepLocal=false){
  const out=[],seen=new Set();
  for(const r of Array.isArray(list)?list:[]){
-   if(typeof r?.id!=='string'||!/^u-[a-z0-9]{1,20}$/.test(r.id)||seen.has(r.id)||!TIME_RE.test(r.t)||typeof r.title!=='string'||!Array.isArray(r.days))continue;
+   if(typeof r?.id!=='string'||!/^u-[a-z0-9]{1,20}$/.test(r.id)||seen.has(r.id)||!(keepLocal?storedTime:validTime)(r.t)||typeof r.title!=='string'||!Array.isArray(r.days))continue;
    const days=[...new Set(r.days.filter(n=>Number.isInteger(n)&&n>=0&&n<=6))],title=r.title.replace(/[<>\x00-\x1f]/g,'').trim().slice(0,40);
    if(!days.length||!title)continue;
    seen.add(r.id);out.push({id:r.id,title,t:r.t,days,on:r.on!==false});
@@ -1018,7 +1022,7 @@ function pushReminders(st,T,hab,cfg){
    let body='',part=0;
    function flush(){
      if(!body)return;
-     r.push({id:'s-'+k+(part?'-'+part:''),t:T&&HM_RE.test(String(T[k]))?T[k]:REM_DEF[k],title:trStr('💊 Suplementos · '+n),body:prefix+body});
+     r.push({id:'s-'+k+(part?'-'+part:''),t:T&&validTime(T[k])?T[k]:REM_DEF[k],title:trStr('💊 Suplementos · '+n),body:prefix+body});
      part++;body='';
    }
    for(const x of (st.supps||[]).filter(x=>x.slot===k)){
@@ -1031,8 +1035,8 @@ function pushReminders(st,T,hab,cfg){
    flush();
  });
  if(hab)for(const {id,title,days,t,on} of ownClean(st.ownAlerts))if(on)r.push({kind:"custom",id,title,days,t,body:""});
- if(hab)HABITS.forEach(([k,ti,hm,bd])=>{if(!off.has(k.replace(/\d$/,'')))r.push({id:'h-'+k,t:T&&HM_RE.test(String(T[k]))?T[k]:hm,title:trStr(ti),body:trStr(bd)})});
- if(hab&&st.showPhrase!==false&&cfg.frase===true)r.push({id:'frase',kind:'frase',t:HM_RE.test(String(T?.frase))?T.frase:'09:00',name:phraseName(st.userName||st.profile?.name),lang:LANG});
+ if(hab)HABITS.forEach(([k,ti,hm,bd])=>{if(!off.has(k.replace(/\d$/,'')))r.push({id:'h-'+k,t:T&&validTime(T[k])?T[k]:hm,title:trStr(ti),body:trStr(bd)})});
+ if(hab&&st.showPhrase!==false&&cfg.frase===true)r.push({id:'frase',kind:'frase',t:validTime(T?.frase)?T.frase:'09:00',name:phraseName(st.userName||st.profile?.name),lang:LANG});
  return r;
 }
 const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
@@ -1086,7 +1090,7 @@ function histRows(k){
 function histSummary(k,v){
   const tr=trStr;
   switch(k){
-    case 'sleep':return [hm(sleepMins(v)),tr(sqText(v.q)),v.wk==null?'':tr('¿Te despertaste por la noche?')+' '+tr(histWake[v.wk])].filter(Boolean).join(' · ');
+    case 'sleep':return [timedNight(v)?hm(sleepMins(v)):tr('Pon las dos horas'),tr(sqText(v.q)),v.wk==null?'':tr('¿Te despertaste por la noche?')+' '+tr(histWake[v.wk])].filter(Boolean).join(' · ');
     case 'weights':return [wShow(v.kg)+' '+uW(),v.waist!=null?v.waist+' cm':'',v.bf!=null?v.bf+'%':''].filter(Boolean).join(' · ');
     case 'water':return v+' ml';
     case 'checkins':return Object.keys(histScales).filter(x=>v[x]!=null).map(x=>tr(histScales[x].split(' (')[0])+' '+v[x]).join(' · ');
@@ -1126,7 +1130,7 @@ function histEdit(k,row,form){
   const {v,date}=row,src=histSource(k),data=new FormData(form),x={...v};
   if(k==='sleep'){
     x.bed=data.get('bed');x.wake=data.get('wake');x.q=+data.get('q');x.wk=data.get('wk')===''?undefined:+data.get('wk');
-    if(!x.q||sleepMins(x)>960||x.bed===x.wake)return false
+    if(!x.q||!timedNight(x)||sleepMins(x)>960)return false
   }
   if(k==='weights'){
     const kg=wIn(data.get('kg'));if(kg<20||kg>400)return false;
@@ -1213,7 +1217,7 @@ function openHistory(trigger){
 
 V.hoy=()=>{
   const t=today(),log=S.suppLog[t]||{},ck=S.checkins.find(c=>c.date===t)||{};
-  const w=S.weights.find(x=>x.date===t)||sortD(S.weights).at(-1),sl=S.sleep.find(x=>x.date===t),wk=S.workouts.filter(x=>x.date===t);
+  const w=S.weights.find(x=>x.date===t)||sortD(S.weights).at(-1),sl=S.sleep.find(x=>x.date===t&&timedNight(x)),wk=S.workouts.filter(x=>x.date===t);
   const supHtml=S.supps.length?SLOTS.map(([k,n])=>{const l=S.supps.filter(s=>s.slot===k);if(!l.length)return'';
     return`<div class="slot ${k===curSlot()?'now':''}">${n}${k===curSlot()?' · ahora':''}</div>`+l.map(s=>`<div class="chk ${log[s.id]?'done':''}" data-act="tog" data-id="${s.id}" role="checkbox" tabindex="0" aria-checked="${!!log[s.id]}"><div class="box">${log[s.id]?'✓':''}</div><div class="t nm" style="flex:1">${supEmoji(s.form)} ${esc(s.name)}<small style="color:var(--mut)"> ${esc(supShown(s))}</small></div></div>`).join('')}).join('')
     :'<div class="sub">Aún no has añadido suplementos. Añádelos en la pestaña Suplementos.</div>';
@@ -1354,7 +1358,7 @@ const ENT_SUB={reg:'',ana:'Cómo vas: constancia, volumen y récords.',rut:'Tu s
 const entSeg=()=>`<h1>Entreno</h1>${ENT_SUB[eTab]?`<div class="sub">${ENT_SUB[eTab]}</div>`:''}<div class="seg" data-tabs style="margin-bottom:12px">${[['reg','📝 Registro'],['ana','📈 Análisis'],['rut','🗓️ Rutina'],['ej','🏋️ Ejercicios']].map(([k,n])=>`<button aria-pressed="${eTab===k}" class="${eTab===k?'on':''}" data-act="etab" data-v="${k}">${n}</button>`).join('')}</div>`;
 function anaCard(){
   if(!S.workouts.length)return`<div class="card"><h2>📈 Tu análisis</h2><div class="sub" style="margin:0">Aquí verás tu constancia, la duración de tus entrenos y recomendaciones. Empieza apuntando tu primer entreno.</div><button class="pri full" data-act="etab" data-v="reg" style="margin-top:10px">Ir a Registro</button></div>`;
-  const t=today(),goal=((S.profile&&S.profile.trainDays)||[]).length||(S.routine||[]).length||3,st=entStats(S.workouts,goal,t,S.sleep);
+  const t=today(),goal=((S.profile&&S.profile.trainDays)||[]).length||(S.routine||[]).length||3,st=entStats(S.workouts,goal,t,S.sleep.filter(timedNight));
   const pr=records().filter(r=>r.date>=addDays(t,-13)).length,min=anaMode==='min';
   const mx=Math.max(1,...st.weeks.map(w=>min?w.min:w.days),min?0:st.goal),H=80;
   const bars=st.weeks.map((w,i)=>{const v=min?w.min:w.days;return`<div class="wkc${i===7?' cur':''}"><b>${v||''}</b><i style="height:${Math.max(v?4:0,Math.round(v/mx*H))}px"></i><small>${shortD(w.start)}</small></div>`}).join('');
@@ -1653,7 +1657,7 @@ V.cuerpo=()=>{
   ${histLaunch('weights')}`};
 
 V.salud=()=>{
-  const sl=sortD(S.sleep).reverse().slice(0,8);const l7=within(S.sleep,7);
+  const sl=sortD(S.sleep).reverse().slice(0,8);const l7=within(S.sleep,7).filter(timedNight);
   const m=l7.length?avg(l7.map(sleepMins)):null,v=l7.length>2?sd(l7.map(bedNorm)):null;
   const ex=S.sleep.find(x=>x.date===today());
   return`${segCuerpo()}<h1>Sueño</h1>
@@ -1703,7 +1707,7 @@ function cycAnalysis(){const c=S.cycle,s=cycStats(c),ps=c.periods,t=today(),cycl
   for(let i=1;i<ps.length;i++){const len=dd(ps[i-1].start,ps[i].start);if(len>=15&&len<=60)cycles.push({start:ps[i-1].start,len})}
   const lens=cycles.map(x=>x.len),pl=ps.filter(p=>p.end).map(p=>dd(p.start,p.end)+1).filter(x=>x>=1&&x<=14);
   const ph={};for(const k of Object.keys(CY_PHN))ph[k]={days:0,logged:0,pain:[],flow:[],sym:{},energy:[],mood:[],sleep:[],sess:0};
-  const by=a=>{const m=new Map();for(const x of a){if(!m.has(x.date))m.set(x.date,x)}return m},ck=by(S.checkins),sl=by(S.sleep),wk=new Map();
+  const by=a=>{const m=new Map();for(const x of a){if(!m.has(x.date))m.set(x.date,x)}return m},ck=by(S.checkins),sl=by(S.sleep.filter(timedNight)),wk=new Map();
   for(const w of S.workouts)wk.set(w.date,(wk.get(w.date)||0)+1);
   if(ps.length){let d=ps[0].start;const lim=addDays(t,-730);if(d<lim)d=lim;
     for(;d<=t;d=addDays(d,1)){const k=cycPhaseAt(c,d);if(!k)continue;const P=ph[k];P.days++;const e=c.days[d];
@@ -2485,7 +2489,7 @@ V.comida0=()=>{
 function slope(pts){if(pts.length<2)return null;const mx=avg(pts.map(p=>p.x)),my=avg(pts.map(p=>p.y));let n=0,d=0;pts.forEach(p=>{n+=(p.x-mx)*(p.y-my);d+=(p.x-mx)**2});return d?n/d:null}
 function periodStats(days){
   const lo=addDays(today(),-days+1),inR=a=>a.filter(x=>x.date>=lo);
-  const w=inR(S.weights),wk=inR(S.workouts),sl=inR(S.sleep),ck=inR(S.checkins);
+  const w=inR(S.weights),wk=inR(S.workouts),sl=inR(S.sleep).filter(timedNight),ck=inR(S.checkins);
   const ft=[...new Set(inR(S.food).map(x=>x.date))].map(dayTot).filter(t=>t.kcal>=800);
   const sp=w.length>=3&&new Set(w.map(x=>x.date)).size>=3?slope(w.map(x=>({x:dayNum(x.date),y:x.kg}))):null;
   const en=ck.map(c=>c.energy).filter(Boolean);
@@ -2528,7 +2532,7 @@ salud:'<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 
 datos:'<svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>'};
 function ring(p,col,val,lab){const C=2*Math.PI*18,d=Math.min(1,Math.max(0,p||0))*C;return`<div class="rg"><div class="rw"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="rt"/><circle cx="22" cy="22" r="18" class="rp" style="stroke:${col};stroke-dasharray:${d.toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 22 22)"/></svg><b>${val}</b></div><small>${lab}</small></div>`}
 function ringsCard(){const t=today(),log=S.suppLog[t]||{},n=S.supps.length,done=S.supps.filter(x=>log[x.id]).length,
-  kc=dayTot(t).kcal,G=kcalGoal(t)||1,sl=S.sleep.find(x=>x.date===t),sh=sl?sleepMins(sl)/60:0,ss=within(S.workouts,7).length;
+  kc=dayTot(t).kcal,G=kcalGoal(t)||1,sl=S.sleep.find(x=>x.date===t&&timedNight(x)),sh=sl?sleepMins(sl)/60:0,ss=within(S.workouts,7).length;
   return`<div class="card"><div class="rings">${ring(n?done/n:0,'var(--ok)',n?done+'/'+n:'–','Suplementos')}${ring(kc/G,'var(--warn)',kc?r0(kc):'–','Calorías')}${ring(sh/(S.profile&&S.profile.sleepGoal||8),'var(--ac)',sl?r1(sh):'–','Sueño (h)')}${ring(ss/(S.profile&&S.profile.daysWeek>0?S.profile.daysWeek:S.profile&&S.profile.daysWeek===0?Math.max(ss,1):4),'var(--pur)',(S.profile&&S.profile.daysWeek===0)?String(ss):ss+'/'+(S.profile&&S.profile.daysWeek>0?S.profile.daysWeek:4),'Entreno 7d')}</div></div>`}
 const userName=()=>cleanName(S.userName||(S.profile&&S.profile.name)||'');
 const FRASES=["{n}, hoy suma. Un paso pequeño, pero hoy.", "{n}, no hace falta que sea perfecto: hace falta que cuente.", "{n}, las ganas llegan después de empezar, no antes.", "{n}, lo que hagas hoy es lo que notarás dentro de unos meses.", "{n}, la constancia le gana a la motivación. Aparece hoy.", "{n}, tu cuerpo te escucha: háblale bien y cuídalo mejor 💪", "{n}, un entreno corto sigue siendo un entreno.", "{n}, hoy es un buen día para sumar algo bueno.", "{n}, tu yo de dentro de seis meses te lo agradecerá.", "{n}, comer bien también es entrenar 🥗", "{n}, descansar bien es parte del plan, no una pausa.", "{n}, si hoy cuesta, hoy vale el doble.", "{n}, compárate solo con quien eras ayer.", "{n}, una buena noche de sueño hoy es un mejor entreno mañana 😴", "{n}, bebe agua, muévete y sonríe. Lo básico funciona 💧", "{n}, el progreso casi nunca se nota en un día, pero se construye en uno.", "Cada día cuenta, {n} 🔥", "Hoy te toca a ti, {n}.", "Tú puedes con esto, {n}.", "Me alegra que sigas aquí, {n} 😊", "Sigue así, {n}: lo estás haciendo mejor de lo que crees.", "Respira, {n}: vas a tu ritmo y eso está bien.", "Un día más sumando, {n} ✨", "No esperes a sentirte listo para empezar, {n}.", "Hoy suma.", "Pequeños hábitos, grandes resultados.", "El progreso se construye en los días normales.", "La mejor rutina es la que puedes mantener.", "Un mal día no borra una semana buena.", "Mide el progreso en meses, no en horas.", "Come para rendir, entrena para durar.", "Hazlo imperfecto, pero hazlo.", "Lo que repites cada día termina siendo lo que eres.", "Más sueño, mejor mañana 😴", "Moverte hoy es regalarle energía a tu yo de mañana.", "No necesitas motivación: necesitas un primer paso.", "Cuidarte no es un castigo, es un regalo.", "Empieza donde estás, con lo que tienes.", "Descansar también es avanzar.", "La disciplina es hacerlo incluso cuando no apetece.", "Cada comida es una nueva oportunidad de cuidarte 🍽️", "Tu cuerpo es el único lugar en el que vas a vivir siempre. Trátalo bien.", "Un poco cada día pesa más que mucho un solo día.", "Sé constante, no perfecto.", "Respira hondo. Ya has hecho lo más difícil: empezar.", "Lo importante no es la velocidad, es no parar.", "Hoy es un buen día para sentirte bien.", "Cuando dudes, camina diez minutos. Casi siempre ayuda 🚶"];
@@ -2663,7 +2667,7 @@ function coachContext(){
   const ws=sortD(S.weights);
   if(ws.length){const ma=movAvg(S.weights).at(-1);L.push(`Peso: último ${r1(ws.at(-1).kg)} kg (${ws.at(-1).date}); media 7 días ${r1(ma.ma)} kg; tendencia kg/semana: 7d ${w(P7.wkg)}, 30d ${w(P30.wkg)}, 90d ${w(P90.wkg)}.`);
     L.push('Últimos pesajes: '+ws.slice(-10).map(x=>`${x.date.slice(5)}:${r1(x.kg)}`).join(', '))}else L.push('Peso: sin registros.');
-  const sl=sortD(S.sleep).slice(-7);
+  const sl=sortD(S.sleep.filter(timedNight)).slice(-7);
   L.push(sl.length?`Sueño: media 7d ${r1(P7.sleepH)} h, 30d ${r1(P30.sleepH)} h. Últimas noches: `+sl.map(s=>`${s.date.slice(5)} ${s.bed}→${s.wake} (${r1(sleepMins(s)/60)}h${s.wk!=null?', '+['sin despertares','1-2 despertares','varios despertares'][s.wk]:''})`).join('; '):'Sueño: sin registros.');
   L.push(P7.foodDays?`Comida: media 7d ${r0(P7.kcal)} kcal/día y ${r0(P7.prot)} g de proteína (${P7.foodDays} días registrados); hoy ${r0(dayTot(t).kcal)} kcal.`:'Comida: sin registros esta semana.');
   const wk=sortD(S.workouts).slice(-6).map(x=>`${x.date.slice(5)} ${wSport(x).n}${x.name?' '+x.name:''}${x.dur?' '+x.dur+'min':''}${x.rpe?' RPE'+x.rpe:''}${x.exercises&&x.exercises.length?' ['+x.exercises.slice(0,4).map(e=>e.name).join(', ')+']':''}`);
@@ -4355,7 +4359,7 @@ function weekCard(){
   const n=S.workouts.filter(w=>w.date>=lo).length+S.food.filter(m=>m.date>=lo).length+S.sleep.filter(x=>x.date>=lo).length;if(n<3)return'';
   const goalD=S.profile&&S.profile.daysWeek!=null?S.profile.daysWeek:4;
   const ss=S.supps.length?(()=>{let tot=0,done=0;days.forEach(d=>{const l=S.suppLog[d]||{};S.supps.forEach(x=>{if(d<(x.added||'0000'))return;tot++;if(l[x.id])done++})});return tot?Math.round(done/tot*100):null})():null;
-  const sl=within(S.sleep,7),sm=sl.length?avg(sl.map(sleepMins)):null;
+  const sl=within(S.sleep,7).filter(timedNight),sm=sl.length?avg(sl.map(sleepMins)):null;
   const wd=days.filter(d=>(S.water[d]||0)>0).map(d=>S.water[d]);
   const row=(e,t,v,tone,go)=>`<div class="item${go?' slnk':''}"${go?` data-act="go" data-t="${go}" role="button" tabindex="0"`:''}><div class="t">${e} ${t}</div><b${tone?` style="color:var(--${tone})"`:''}>${v}</b>${go?'<span class="chev" aria-hidden="true">›</span>':''}</div>`;
   return`<div class="card"><h2>Tu semana</h2>
@@ -4373,7 +4377,7 @@ function progCard(){const ex=exNames().filter(n=>exSeries(n).length>=2);if(!ex.l
   const pts=exSeries(progEx),a=pts[0],b=pts.at(-1),d=Math.round((b.kg-a.kg)*10)/10;
   return`<div class="card"><h2>Progreso por ejercicio</h2><select id="pex" aria-label="Ejercicio" data-act-change="pex">${ex.map(n=>`<option ${n===progEx?'selected':''}>${esc(n)}</option>`).join('')}</select>
   <div class="sub" style="margin:8px 0">Fuerza máxima estimada en cada sesión. De ${r1(a.kg)} a ${r1(b.kg)} kg: <b style="color:var(--${d>=0?'ok':'warn'})">${d>0?'+':''}${r1(d)} kg</b>.</div>${lineChart(pts,{color:'var(--ac)'})}</div>`}
-function bedTip(){const g=S.profile&&S.profile.sleepGoal;const l=sortD(S.sleep).slice(-7);if(!(g>=4&&g<=12)||l.length<3)return'';
+function bedTip(){const g=S.profile&&S.profile.sleepGoal;const l=sortD(S.sleep.filter(timedNight)).slice(-7);if(!(g>=4&&g<=12)||l.length<3)return'';
   const mins=t=>{const[h,m]=t.split(':').map(Number);return h*60+m},wk=Math.round(avg(l.map(x=>mins(x.wake))));
   let b=((wk-g*60-15)%1440+1440)%1440;const f=m=>{m=Math.round(m)%1440;return`${pad(Math.floor(m/60))}:${pad(m%60)}`};
   return`<div class="card"><h2>Tu hora ideal para acostarte</h2><div style="font-size:24px;font-weight:700">${f(b)}</div><div class="sub" style="margin-top:4px">Calculada con tu hora media de levantarte (${f(wk)}), tus ${g} h de sueño objetivo y unos 15 min para dormirte.</div></div>`}
@@ -4580,7 +4584,7 @@ function felicita(msg,fiesta){const n=logroNuevo();if(n){confeti();toast('🏆 �
   const st=streak();if(fiesta)confeti();toast(msg+(st>=3&&/✓/.test(msg)?' · '+st+' días seguidos 🔥':''))}
 function badges(){const nw=S.workouts.length,st=streak(),wts=sortD(S.weights),days=new Set([...S.weights,...S.workouts,...S.food,...S.sleep].map(x=>x.date)).size;
   const tg=S.profile&&S.profile.targetKg,w0=S.profile&&S.profile.weight,wl=wts.length?wts.at(-1).kg:null;
-  const sl7=within(S.sleep,7),sOk=sl7.length>=5&&S.profile&&S.profile.sleepGoal&&avg(sl7.map(sleepMins))/60>=S.profile.sleepGoal-.5;
+  const sl7=within(S.sleep,7).filter(timedNight),sOk=sl7.length>=5&&S.profile&&S.profile.sleepGoal&&avg(sl7.map(sleepMins))/60>=S.profile.sleepGoal-.5;
   const rec=records?records().length:0;
   return[['🥇','Primer entreno',nw>=1,'Registra tu primer entreno'],['💪','10 entrenos',nw>=10,`${nw}/10 entrenos`],['🏆','50 entrenos',nw>=50,`${nw}/50 entrenos`],
    ['🔥','3 días seguidos',st>=3,`Racha actual: ${st}`],['⚡','7 días seguidos',st>=7,`Racha actual: ${st}`],['🌟','30 días seguidos',st>=30,`Racha actual: ${st}`],
@@ -4636,7 +4640,7 @@ function ahBuild(st){
   for(const x of iv){const l=un[un.length-1];if(l&&x.s<=l.e){if(x.e>l.e){l.e=x.e;l.te=x.te}}else un.push({...x})}
   const ses=[];for(const u of un){const l=ses[ses.length-1];if(l&&u.s-l.e<=60){l.e=u.e;l.te=u.te;l.tot+=u.e-u.s}else ses.push({s:u.s,e:u.e,ts:u.ts,te:u.te,tot:u.e-u.s})}
   const by=new Map();
-  for(const s of ses){const date=s.te.slice(0,10),hr=+s.te.slice(11,13);if(!DATE_RE.test(date)||date<st.cut||s.tot<180||s.tot>960)continue;if(hr>=15&&s.tot<240)continue;
+  for(const s of ses){const date=s.te.slice(0,10),hr=+s.te.slice(11,13);if(!validTime(s.ts.slice(11,16))||!validTime(s.te.slice(11,16))||!DATE_RE.test(date)||date<st.cut||s.tot<180||s.tot>960)continue;if(hr>=15&&s.tot<240)continue;
     const prev=by.get(date);if(!prev||s.tot>prev.tot)by.set(date,{date,bed:s.ts.slice(11,16),wake:s.te.slice(11,16),tot:s.tot})}
   const sleep=[...by.values()].sort((a,b)=>a.date<b.date?-1:1);
   const seen=new Set(),workouts=[];for(const w of st.k.slice().sort((a,b)=>a.date<b.date?-1:1)){const key=w.date+'|'+w.sport+'|'+w.dur;if(seen.has(key))continue;seen.add(key);workouts.push(w)}
@@ -4692,13 +4696,24 @@ async function ahStart(file){
   catch(e){const m=String(e&&e.message);AH={err:m==='nodecomp'?'Tu iPhone no puede abrir el .zip (necesita iOS 16.4 o más). Abre el .zip en Archivos, y elige el archivo export.xml de dentro.':m==='noxml'?'No he encontrado export.xml dentro del .zip. Exporta otra vez desde la app Salud.':m==='zip64'?'El archivo es demasiado grande. Abre el .zip en Archivos y elige el archivo export.xml de dentro.':'No he podido leer ese archivo. Elige el export.zip (o el export.xml) que te da la app Salud.'}}
   render()}
 const b64e=u=>{let s='';u.forEach(b=>s+=String.fromCharCode(b));return btoa(s)},b64d=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
-const backupSections={weights:'Peso',workouts:'Entreno',food:'Comidas registradas',sleep:'Sueño',checkins:'Ánimo y energía',supps:'Suplementos'};
+const backupSections={weights:'Peso',workouts:'Entreno',food:'Comidas registradas',sleep:'Sueño',checkins:'Ánimo y energía',supps:'Suplementos',ownAlerts:'Aviso personalizado'};
 function backupState(d,losses=[]){
   if(!d||typeof d!=='object'||Array.isArray(d)||!Array.isArray(d.weights)||!Array.isArray(d.workouts))throw Error('backup');
   for(const key of Object.keys(backupSections)){
     if(d[key]!=null&&!Array.isArray(d[key]))throw Error('backup')
   }
-  const next=norm(d);
+  // Solo al importar. La hora vacía de una comida es el marcador histórico de hora opcional.
+  const next=norm({...d,
+    sleep:d.sleep?.filter(timedNight),
+    ownAlerts:d.ownAlerts?.filter(r=>validTime(r?.t)),
+    food:d.food?.filter(m=>m?.time==null||m.time===''||validTime(m.time))
+  });
+  const badTimes=Object.keys(next.remind).filter(k=>!validTime(next.remind[k]));
+  if(badTimes.length){
+    losses.push({label:'Avisos',count:badTimes.length});
+    next.remind={...next.remind};
+    for(const k of badTimes)delete next.remind[k]
+  }
   for(const [key,label] of Object.entries(backupSections)){
     const count=(d[key]?.length||0)-next[key].length;
     if(count>0)losses.push({label,count})
@@ -4710,7 +4725,7 @@ function confirmBackup(d){
   let message=trStr('Esto reemplazará tus datos actuales. ¿Continuar?');
   if(losses.length){
     const total=losses.reduce((sum,x)=>sum+x.count,0);
-    const detail=losses.map(({label,count})=>(label==='Comidas registradas'||label==='Ánimo y energía'?catText(label):trStr(label))+' · '+count).join('\n');
+    const detail=losses.map(({label,count})=>(label==='Comidas registradas'||label==='Ánimo y energía'||label==='Aviso personalizado'?catText(label):trStr(label))+' · '+count).join('\n');
     message=catText('Entradas que la app no puede leer en esta copia: {n}').replace('{n}',total)+'\n'+detail+'\n\n'+catText('¿Restaurar el resto y sustituir tus datos actuales?')
   }
   return confirm(message)&&restoreLocal(next)
@@ -4804,7 +4819,7 @@ const A={
    const kg=weightForSave(val('wk'),k);
    const it={id:uid(),date:dt,kg},wc=num(val('ww')),bf=num(val('wb'));if(wc!=null&&wc>=30&&wc<=250)it.waist=wc;if(bf!=null)it.bf=bf;upsert(S.weights,it);saveFeedback();noKeep.add('wk');noKeep.add('ww');noKeep.add('wb');felicita('Guardado ✓');render()},
  delwt:e=>{if(!confirm('¿Borrar este registro de peso?'))return;S.weights=S.weights.filter(x=>x.id!==e.dataset.id);noKeep.add('wk');save();render()},
- savesleep:()=>{const b=val('sb'),w=val('sw'),dt=val('sd');if(!TIME_RE.test(b||'')||!TIME_RE.test(w||''))return toast('Pon las dos horas');if(!DATE_RE.test(dt||''))return toast('Fecha no válida');
+ savesleep:()=>{const b=val('sb'),w=val('sw'),dt=val('sd');if(!validTime(b)||!validTime(w))return toast('Pon las dos horas');if(!DATE_RE.test(dt||''))return toast('Fecha no válida');
    if(b===w||sleepMins({bed:b,wake:w})>16*60)return invalidEntry('Revisa las horas: duración no válida');upsert(S.sleep,{id:uid(),date:dt,bed:b,wake:w,q:+val('sq'),wk:(k=>k==null?undefined:+k)(document.querySelector('#swk .chip.on')?.dataset.v)});saveFeedback();felicita('Sueño guardado ✓');render()},
  swk:e=>{const was=e.classList.contains('on');document.querySelectorAll('#swk .chip').forEach(c=>{c.classList.remove('on');c.setAttribute('aria-pressed','false')});if(!was){e.classList.add('on');e.setAttribute('aria-pressed','true')}},
  supguide:e=>supGuide(e.dataset.id),
@@ -4853,10 +4868,10 @@ const A={
  ahdo:()=>{if(!AH||!AH.res)return;AH={done:ahMerge(AH.res)};render()},
  excsv:e=>{const k=e.dataset.v;let rows;
    if(k==='weights')rows=[['fecha','kg','cintura_cm','grasa_pct'],...sortD(S.weights).map(w=>[w.date,w.kg,w.waist,w.bf])];
-   if(k==='sleep')rows=[['fecha','acostarse','levantarse','horas','calidad','despertares'],...sortD(S.sleep).map(s=>[s.date,s.bed,s.wake,(sleepMins(s)/60).toFixed(2),s.q,s.wk==null?'':s.wk])];
+   if(k==='sleep')rows=[['fecha','acostarse','levantarse','horas','calidad','despertares'],...sortD(S.sleep).map(s=>[s.date,s.bed,s.wake,timedNight(s)?(sleepMins(s)/60).toFixed(2):'',s.q,s.wk==null?'':s.wk])];
    if(k==='workouts'){rows=[['fecha','deporte','nombre','duracion_min','rpe','ejercicio','serie','kg','reps','distancia_km','pulsaciones']];sortD(S.workouts).forEach(w=>{if(w.type==='gym')(w.exercises||[]).forEach(e=>e.sets.forEach((s,i)=>rows.push([w.date,wSport(w).n,w.name,w.dur,w.rpe,e.name,i+1,s.kg,s.reps,'',''])));else rows.push([w.date,wSport(w).n,w.name,w.dur,w.rpe,w.mma?.focus||'','','',w.mma?.rounds||'',w.dist||'',w.hr||''])})}
    download(`wellmaxxing-${k}-${today()}.csv`,csv(rows),'text/csv')},
- exai:async()=>{const lim=addDays(today(),-89);const out={generado:today(),peso:S.weights.filter(x=>x.date>=lim),sueno:S.sleep.filter(x=>x.date>=lim).map(s=>({...s,horas:+(sleepMins(s)/60).toFixed(2)})),entrenos:S.workouts.filter(x=>x.date>=lim),checkins:S.checkins.filter(x=>x.date>=lim),suplementos:S.supps,cumplimiento_suplementos:Object.fromEntries(Object.entries(S.suppLog).filter(([d])=>d>=lim))};
+ exai:async()=>{const lim=addDays(today(),-89);const out={generado:today(),peso:S.weights.filter(x=>x.date>=lim),sueno:S.sleep.filter(x=>x.date>=lim&&timedNight(x)).map(s=>({...s,horas:+(sleepMins(s)/60).toFixed(2)})),entrenos:S.workouts.filter(x=>x.date>=lim),checkins:S.checkins.filter(x=>x.date>=lim),suplementos:S.supps,cumplimiento_suplementos:Object.fromEntries(Object.entries(S.suppLog).filter(([d])=>d>=lim))};
    const t=JSON.stringify(out,null,1);try{await navigator.clipboard.writeText(t);toast('Resumen copiado ✓')}catch(e){download('wellmaxxing-resumen.json',t)}},
  wipe:async()=>{if(!(confirm('¿Borrar TODOS los datos? No se puede deshacer.')&&confirm('Seguro del todo. Última confirmación.')))return;
   const cs=cloudLoad(),conNube=!!(cs.at&&cs.dek);let borraNube=false;
@@ -5069,7 +5084,7 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset?.actChange==='shprice'){const i=S.shop.items.find(x=>x.id===t.dataset.id);if(i){if(t.value.trim()&&num(t.value)==null){toast('Precio no válido');render();return}{const pv=num(t.value)||0;setPrice(i,pv);sharePrice(i,pv)}setTimeout(()=>{const a=document.activeElement;if(!a||!/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))render()},350)}return}
   if(t.dataset?.actChange==='shshare'){if(t.checked&&!cloudLoad().at){toast('Crea tu cuenta para compartir precios');render();return}S.shop.share=!!t.checked;save();render();return}
   if(t.dataset?.actChange==='shstore'){S.shop.store=t.value;save();render();return}
-  if(t.dataset?.actChange==='rtime'){if(!HM_RE.test(t.value)||!(t.dataset.k in remTimes())){render();return}S.remind={...(S.remind||{}),[t.dataset.k]:t.value};save();pushResync();toast('Hora guardada ✓');render();return}
+  if(t.dataset?.actChange==='rtime'){if(!validTime(t.value)||!(t.dataset.k in remTimes())){render();return}S.remind={...(S.remind||{}),[t.dataset.k]:t.value};save();pushResync();toast('Hora guardada ✓');render();return}
   if(t.dataset?.actChange==='uname'){S.userName=cleanName(t.value);if(S.profile)S.profile.name=S.userName;save();pushResync();toast(S.userName?'Nombre guardado':'Nombre borrado');render();return}
   if(t.dataset?.actChange==='cytemp'){const e=cyDayE(),v=num(t.value);if(t.value.trim()==='')delete e.temp;else if(v!=null&&v>=35&&v<=38.5)e.temp=Math.round(v*100)/100;else{toast('La temperatura va entre 35 y 38,5');cyClean();render();return}cyClean();save();render();return}
   if(t.dataset?.actChange==='cypill'){const e=cyDayE();if(t.checked)e.pill=true;else delete e.pill;cyClean();save();render();return}
