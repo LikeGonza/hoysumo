@@ -12,7 +12,19 @@ test('default',()=>assert.equal(provider('unknown'),'gemini'));
 test('missing key',()=>assert.rejects(callProvider({...a,key:''},async()=>assert.fail())));
 test('budget before send',()=>assert.ok(reserveTokens(out)>4500));
 test('no prefill',()=>assert.throws(()=>messages({...out,contents:[{role:'model',parts:[]}]},true)));
-test('chat',()=>{const b=messages(out,true);assert.equal(b.max_tokens,400);assert.ok(!('temperature' in b)&&!b.system.includes('arroz'))});
+test('chat sin razonamiento con techo de 700',()=>{
+ const b=messages(out,true);
+ assert.equal(b.max_tokens,700);
+ assert.deepEqual(b.thinking,{type:'disabled'});
+ assert.ok(!b.system.includes('arroz'));
+ for(const k of ['temperature','top_p','top_k'])assert.ok(!(k in b));
+});
+test('Descríbelo sin razonamiento conserva su límite JSON',()=>{
+ const b=messages(out,false);
+ assert.equal(b.max_tokens,out.generationConfig.maxOutputTokens);
+ assert.deepEqual(b.thinking,{type:'disabled'});
+ for(const k of ['temperature','top_p','top_k'])assert.ok(!(k in b));
+});
 test('stream',async()=>assert.match(await stream([{delta:{type:'text_delta',text:'Hola'}},{type:'message_delta',usage:{input_tokens:12,output_tokens:2}}]),/totalTokenCount":14/));
 test('tool',async()=>assert.match(await stream([{type:'content_block_start',content_block:{type:'tool_use',name:'log'}},{type:'content_block_stop'}]),/functionCall/));
 test('refusal',async()=>assert.match(await stream([{type:'message_delta',delta:{stop_reason:'refusal'}}]),/No puedo/));

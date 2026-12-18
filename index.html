@@ -4001,10 +4001,10 @@ function guidedGroups(){
  const foods=catalogFoods(),dishes=catalogDishes(foods);
  const byKey=new Map([...foods,...dishes].map(x=>[x.key,x]));
  const list=(keys)=>keys.split('|').map(k=>byKey.get(k)).filter(x=>x&&(x.parts||portionSizes(x.key).length));
- const drink=(key,kcal,p,c,f,g)=>({key,name:catText(key),drinkBase:{g:100,kcal,p,c,f},
+ const drink=(key,kcal,p,c,f,g,reference,referenceGrams)=>({key,reference,referenceGrams,name:catText(key),drinkBase:{g:100,kcal,p,c,f},
    sizes:['Poco','Normal','Mucho'].map((title,i)=>({title,unit:'Ración',n:1,g:round1(g*(i+1)/2)}))});
  const glass=[...list('Agua del grifo|Leche entera|Leche 2%|Leche desnatada|Zumo de naranja|Zumo de manzana|Zumo de pomelo|Zumo de mandarina|Batido de plátano y fresa'),
-  drink('Refresco de cola',42,0,10.36,.25,185),drink('Cerveza',43,.46,3.55,0,178),drink('Vino tinto',85,.07,2.61,0,147)];
+  drink('Refresco de cola',42,0,10.36,.25,185,'Referencia · medio envase de {n} g',370),drink('Cerveza',43,.46,3.55,0,178,'Referencia · media lata de {n} g',356),drink('Vino tinto',85,.07,2.61,0,147,'Referencia · una porción de {n} g',147)];
  const cups=list('Café solo|Té negro|Leche entera|Leche 2%|Leche desnatada|Cacao puro en polvo');
  const mix=(a,b)=>({key:a+' + '+b,name:byKey.get(a).name+' + '+byKey.get(b).name,
    parts:[a,b].map(key=>({food:byKey.get(key),grams:PORTIONS.get(key)[2]/2}))});
@@ -4058,6 +4058,7 @@ function guidedFood(){
   entries=guidedEntries(item,g,f);
   const a=tot(entries);
   paint(4,esc(item.name),'<p>USDA · ≈ '+Math.round(g)+' g · '+Math.round(a.kcal)+' kcal</p>'+
+   (item.reference?'<small class="drink-ref">'+esc(catText(item.reference).replace('{n}',item.referenceGrams))+'</small>':'')+
    (item.parts?'<p>'+esc(dishNote())+'</p><ul>'+entries.map(x=>'<li>'+esc(x.name)+' · '+x.g+' g</li>').join('')+'</ul>':'')+
    '<p>'+catRowsAlert(item)+'</p>'+button('edit',esc(portionText('Ajustar'))+' · g')+
    '<button class="pri" data-guide="add">'+label('Añadir a esta comida')+'</button>');
