@@ -5277,10 +5277,7 @@ cysum:async()=>{const a=cycAnalysis(),s=a.s,c=S.cycle,T=trStr,D=' '+T('días'),U
  planJump:e=>jumpPlan(e.dataset.v),
  ftab:e=>{const v=e.dataset.v;if(v==='supl')tab='supl';else{fTab=v;tab='comida'}render();window.scrollTo(0,0)},
  ...shopActs,...planActs,
- fscan:()=>{
-   fTab='plan';render();jumpPlan('scanner',true);
-   return scanBarcode(code=>{fTab='registro';render();$('.food-actions')?.scrollIntoView({block:'start'});return handleCode(code)})
- },
+ fscan:()=>scanBarcode(),
  csend:()=>{if(chatBusy){chatCtl&&chatCtl.abort();return}const i=$('#cin');if(!i)return;const t=i.value;i.value='';chatAsk(t)},
  cchip:e=>chatAsk(CHIPS[+e.dataset.i]),
  csavename:()=>{const n=cleanName(($('#cname')||{}).value);if(!n)return invalidEntry('Escribe un nombre');S.coachName=n;save();render()},

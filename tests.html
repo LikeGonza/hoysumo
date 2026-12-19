@@ -311,6 +311,24 @@ t('Frase: tarjeta por defecto, aviso opcional, hora y apagado conjunto',E(`(()=>
   labels.push(labels[0].map(k=>dict['cat:'+k]))
  }
  f.style.cssText='display:block;position:fixed;opacity:0;pointer-events:none;width:340px;height:740px';
+ for(const source of ['registro','plan']){
+  t('Escáner: abrir y cerrar conserva '+source+(source==='registro'?' y el texto de búsqueda':''),E(`(()=>{
+    const prev={tab,fTab,fMode,scanBarcode},registro='${source}'==='registro';
+    try{
+      scanBarcode=cb=>prev.scanBarcode(cb,async()=>{throw new DOMException('','NotAllowedError')});
+      tab='comida';fTab='${source}';fMode='buscar';render();
+      const input=$('#fq');
+      if(registro)input.value='avena';
+      const intact=()=>tab==='comida'&&fTab==='${source}'&&(!registro||(fMode==='buscar'&&$('#fq')===input&&input.value==='avena'));
+      if(registro)A.fscan();else A.shscan();
+      const opened=!!$('#scanov')&&intact();
+      $('#scx').click();
+      return opened&&!$('#scanov')&&intact()
+    }finally{
+      $('#scx')?.click();({tab,fTab,fMode,scanBarcode}=prev);render()
+    }
+  })()`))
+ }
  t('Plan: saltos útiles con y sin semana',E(`(()=>{const old=S;try{S=norm({});const d=document.createElement('div');for(const at of [null,today()]){S.plan=at?{at,seed:1}:null;d.innerHTML=planSections();if([...d.querySelectorAll('.plan-jumps button')].map(b=>b.dataset.v).join()!==(at?'plan,compra,scanner':'compra,scanner'))return false}return true}finally{S=old}})()`));
  t('Plan: cada salto abre su destino y lleva el foco al primer control',E(`(()=>{const old=S,ot=tab,of=fTab,og=grpOpen;try{S=norm({});S.plan={at:today(),seed:2};tab='comida';fTab='plan';grpOpen={};render();for(const key of ['compra','scanner','plan']){jumpPlan(key,true);const b=$('.plan-jumps .on'),target=document.getElementById(b.getAttribute('aria-controls'));if(b.dataset.v!==key||!target.contains(document.activeElement)||key!=='plan'&&!target.open)return false}return true}finally{S=old;tab=ot;fTab=of;grpOpen=og;render()}})()`));
  t('Plan: barra de una fila a 340 px en diez idiomas',E(`(()=>{const box=document.createElement('div');box.style.cssText='position:fixed;left:0;top:0;width:308px;visibility:hidden';document.body.appendChild(box);try{for(const labels of ${JSON.stringify(labels)}){box.innerHTML='<div class="plan-jumps"><div class="seg">'+labels.map((v,i)=>'<button class="on">'+['📅','🛒','🔍'][i]+' '+esc(v)+'</button>').join('')+'</div></div>';if(box.scrollWidth>308||[...box.querySelectorAll('button')].some(b=>b.offsetHeight<44||b.scrollWidth>b.clientWidth))return false}return true}finally{box.remove()}})()`));
