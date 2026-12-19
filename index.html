@@ -370,7 +370,8 @@ body:has(.history[open]){overflow:hidden}
 .history ul{list-style:none;padding:0;margin:0}
 dialog.history button.h-row{min-height:56px;padding:9px 0;gap:8px;border-radius:0;background:transparent;border-bottom:1px solid var(--line)}
 .h-row .hi{width:36px;height:36px;font-size:19px;border-radius:11px}
-.h-row em{overflow-wrap:anywhere;max-width:33%;border-radius:10px;background:var(--card2);color:var(--ac);padding:5px 7px;font:600 13px system-ui}
+.h-row .h-tags{display:grid;justify-items:end;gap:4px;max-width:33%;min-width:0}
+.h-row em{overflow-wrap:anywhere;max-width:100%;border-radius:10px;background:var(--card2);color:var(--ac);padding:5px 7px;font:600 13px system-ui}
 .h-empty{text-align:center;padding:24px 8px}
 .h-empty .hi{margin:auto;width:72px;height:72px;font-size:38px;border-radius:24px}
 .h-empty h3{margin:16px 0}
@@ -1124,7 +1125,24 @@ const histIcon=k=>'<span class="hi" aria-hidden="true">'+histMeta[k][0]+'</span>
 const histDate=d=>new Date(d+'T12:00:00').toLocaleDateString(LOC(),{day:'numeric',month:'short'});
 const hn=n=>Number.isFinite(n)?n.toLocaleString(LOC(),{maximumFractionDigits:1}):'–';
 const hTitle=k=>catText(histMeta[k][1]);
-function histValue(k,v){
+function histValue(k,v,date){
+ if(k==='workouts'&&date){
+  const sessions=S.workouts.filter(w=>w.date===date),first=sessions[0];
+  const mins=sessions.reduce((sum,w)=>sum+(+w.dur||0),0);
+  if(sessions.length>1)return catText('{n} sesiones').replace('{n}',sessions.length)+(mins?' · '+hn(mins)+' min':'');
+  if(first){
+   const sport=trStr(wSport(first).n),count=first.exercises?.filter(e=>e.name?.trim()).length;
+   if(!mins)return sport;
+   return [hn(mins)+' min',sport,count===1?catText('1 ejercicio'):count?catText('{n} ejercicios').replace('{n}',count):''].filter(Boolean).join(' · ')
+  }
+ }
+ if(k==='suppLog'&&date){
+  const due=S.supps.filter(s=>!s.added||s.added<=date);
+  const marked=Object.keys(v).filter(id=>v[id]===true);
+  if(!marked.length)return catText('Sin marcar');
+  const total=marked.length+due.filter(s=>v[s.id]!==true).length;
+  return total===marked.length?catText('Completo'):catText('{n} de {m}').replace('{n}',marked.length).replace('{m}',total)
+ }
  if(k==='weights')return hn(wShow(v.kg))+' '+uW();
  if(k==='sleep')return timedNight(v)?hm(sleepMins(v)):trStr('Pon las dos horas');
  if(k==='checkins')return v.mood?catText('Ánimo')+' '+v.mood+'/5':v.energy?catText('Energía')+' '+v.energy+'/5':histSummary(k,v);
@@ -1159,14 +1177,17 @@ function histStats(k,rows,limit){
   const due=r=>S.supps.filter(s=>!s.added||s.added<=r.date),missing=r=>due(r).filter(x=>!r.v[x.id]).length;
   const full=r=>due(r).length&&!missing(r);add('Completos',rows.filter(full).length);add('Racha',bestRun(full));add('Sin marcar',rows.reduce((n,r)=>n+missing(r),0))
  }else if(k==='food'){
-  add('Media',hn(Math.round(avg(v))));add('Días',v.length);const gap=r=>Math.abs(kcalGoal(r.date)-r.v);
-  add('Cerca de la meta',histDate(rows.reduce((a,b)=>gap(a)<=gap(b)?a:b).date))
+  add('Media',hn(Math.round(avg(v)))+' kcal');add('Días',v.length);
+  add('Días en meta',rows.filter(r=>{
+   const goal=kcalGoal(r.date);
+   return Math.abs(goal-r.v)<=goal/10
+  }).length)
  }else if(k==='workouts'){
   const days=new Set(rows.map(r=>r.date)),all=S.workouts.filter(w=>days.has(w.date));
   add('Sesiones',all.length);add('Minutos',all.some(w=>w.dur)?hn(all.reduce((n,w)=>n+(+w.dur||0),0)):'–');add('Volumen',hn(wShow(all.reduce((n,w)=>n+volume(w),0)))+' '+uW())
  }else{
-  const c=S.cycle,st=cycStats(c),i=cycInfo(c,today());
-  add('Ciclo',st.n?hn(st.autoLen):'–');add('Periodos',c.periods.some(p=>p.end)?hn(st.autoPlen):'–');add('Previsto',i?histDate(i.next):'–')
+  const c={...S.cycle,periods:[...S.cycle.periods].sort((a,b)=>a.start.localeCompare(b.start))},st=cycStats(c),i=cycInfo(c,today());
+  add('Ciclo',st.n?hn(st.autoLen):'–');vals.push([trStr('Duración'),c.periods.some(p=>p.end)?(st.autoPlen===1?catText('1 día'):catText('{n} días').replace('{n}',st.autoPlen)):'–']);add('Previsto',i&&i.next>=today()?histDate(i.next):'–')
  }
  return vals
 }
@@ -1219,7 +1240,7 @@ function histRows(k){
     days.forEach((v,d)=>add(d,v))
   }else if(Array.isArray(src))src.forEach(v=>add(k==='periods'?v.start:v.date,v));
   else for(const [d,v] of Object.entries(src)){
-    if(k==='suppLog'&&(!v||typeof v!=='object'||!Object.values(v).some(x=>x===true)))continue;
+    if(k==='suppLog'&&(!v||typeof v!=='object'||!Object.values(v).some(x=>typeof x==='boolean')))continue;
     add(d,v)
   }
   return rows.sort((a,b)=>b.date.localeCompare(a.date))
@@ -1322,8 +1343,10 @@ function openHistory(trigger){
       const d=new Date(r.date+'T12:00:00'),week=addDays(r.date,-((d.getDay()+6)%7)),g=limit===90?r.date.slice(0,7):week;
       const title=limit===90?d.toLocaleDateString(LOC(),{month:'long',year:'numeric'}):histDate(week)+' – '+histDate(addDays(week,6));
       const heading=group===g?'':'<li class="h-week">'+title+'</li>';group=g;
-      const v=r.v,chip=k==='sleep'?trStr(sqText(v.q)):k==='checkins'&&v.energy?'⚡ '+v.energy+'/5':k==='weights'&&v.waist?hn(v.waist)+' cm':k==='cycle'&&v.flow?trStr(CY_FLOW[v.flow][1]):k==='suppLog'&&v?histSummary(k,v).split(' · ')[0]:'';
-      return heading+'<li><button class="h-row" data-h="day" data-i="'+r.i+'" data-date="'+r.date+'">'+histIcon(k)+'<span><b>'+esc(histValue(k,v))+'</b><small>'+d.toLocaleDateString(LOC(),{weekday:'short',day:'numeric',month:'short'})+'</small></span>'+(chip?'<em>'+esc(chip)+'</em>':'')+'<i>›</i></button></li>'
+      const v=r.v,chip=k==='sleep'?trStr(sqText(v.q)):k==='checkins'&&v.energy?'⚡ '+v.energy+'/5':k==='weights'&&v.waist?hn(v.waist)+' cm':k==='cycle'&&v.flow?trStr(CY_FLOW[v.flow][1]):'';
+      const tags=k==='suppLog'?S.supps.filter(s=>v[s.id]===true).map(s=>s.name):chip?[chip]:[];
+      const icon=k==='workouts'&&v===1?'<span class="hi" aria-hidden="true">'+wSport(S.workouts.find(w=>w.date===r.date)).e+'</span>':histIcon(k);
+      return heading+'<li><button class="h-row" data-h="day" data-i="'+r.i+'" data-date="'+r.date+'">'+icon+'<span><b>'+esc(histValue(k,v,r.date))+'</b><small>'+d.toLocaleDateString(LOC(),{weekday:'short',day:'numeric',month:'short'})+'</small></span>'+(tags.length?'<span class="h-tags">'+tags.map(t=>'<em>'+esc(t)+'</em>').join('')+'</span>':'')+'<i>›</i></button></li>'
     }).join('');
     const stats=filtered.length?histStats(k,filtered,limit):[];
     const summary=stats.length?'<div class="h-stats">'+stats.map(([label,n])=>'<div><b>'+esc(n)+'</b><small>'+esc(label)+'</small></div>').join('')+'</div>':'';
