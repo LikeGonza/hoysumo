@@ -65,7 +65,7 @@ S = { v:1, created,
 ```
 
 ## 6. Entorno de la IA
-- **Ollama** en el PC del usuario (Windows, ~8 GB RAM, **sin GPU**, ~5 tok/s). Modelos: `qwen2.5vl:3b` (visión), `qwen2.5:3b` (chat). Accesible desde el iPhone por **Tailscale Serve** (https, solo dentro de la red del usuario; **Funnel apagado a propósito**). La URL no está en el repo: cada dispositivo la guarda (`#ai=<url>` en el enlace la configura y limpia el hash). **No escribas esa URL en código ni commits.**
+- **Ollama** (motor opcional): ya no tiene interfaz para usuarios; el código sigue activo solo para estados antiguos. Modelos por defecto: `qwen2.5vl:3b` (visión) y `qwen2.5:3b` (chat). La dirección no está en el repo: cada dispositivo la guarda. **No escribas ninguna URL ni detalle de red en código, docs ni commits.**
 - Las peticiones a Ollama llevan `format` (JSON schema), `num_predict` y `repeat_penalty` acotados: **no los quites** (sin ellos el modelo entra en bucle y tarda minutos).
 - **Gemini** (nube de Google): clave gratuita del propio usuario, guardada solo en `S.ai.gKey` y excluida de las copias. Se probó solo con respuestas simuladas.
 - Las calorías por foto tienen un error típico de ±25–30 %: la UI las presenta como aproximadas y editables. Mantén ese principio.
@@ -97,7 +97,7 @@ S = { v:1, created,
 - [ ] Textos en español claro, sin faltas ni jerga.
 
 ## 8. Riesgos y deuda conocida
-- **Nunca probado en un iPhone real** (cámara/escáner, `.ics`, compartir a Archivos, instalación en pantalla de inicio, Tailscale). Todo se verificó en un navegador emulando móvil.
+- **Nunca probado en un iPhone real** (cámara/escáner, `.ics`, compartir a Archivos, instalación en pantalla de inicio). Todo se verificó en un navegador emulando móvil.
 - **Open Food Facts / Open Prices no verificados en vivo** desde el entorno de desarrollo.
 - **`localStorage` ~5 MB**: las miniaturas de foto lo llenan. Pendiente migrar a IndexedDB con migración sin pérdida.
 - **Sin sincronización entre dispositivos** (solo copia manual, cifrable). Cambiar de móvil = guardar copia y restaurar.
@@ -107,7 +107,7 @@ S = { v:1, created,
 
 ## 9. Backlog priorizado (el usuario puede reordenar)
 1. **Verificación en iPhone real y correcciones.** *Primero esto.* Pide al usuario, paso a paso, que pruebe: instalar en pantalla de inicio, escáner, foto, guardar copia a Archivos, importar `.ics`.
-2. **Ajustes de IA simples** para no técnicos: un único bloque «Activar IA» (Google gratis con clave / mi ordenador) y lo avanzado en «Opciones avanzadas»; avisar si se pulsa «Foto» sin IA configurada.
+2. **Ajustes de IA simples** para no técnicos: un único bloque «Activar IA» (solo la clave de Google, sin opciones técnicas); avisar si se pulsa «Foto» sin IA configurada.
 3. **Horas editables** en los avisos de hábitos (`exhabits`) y explicar «Racha» y «Logros».
 4. **Sincronización cifrada entre móviles a coste 0 €.** Proponer opciones antes de implementar (p. ej. Cloudflare Workers + KV con cifrado de extremo a extremo; la clave nunca sale del dispositivo). Crear cuentas/servicios requiere permiso explícito del usuario.
 5. **Almacenamiento robusto:** IndexedDB con migración automática y backup previo.
