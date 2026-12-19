@@ -4,6 +4,62 @@
 <p>Se ejecutan sobre una copia aislada en memoria: no leen ni cambian tus datos reales. Abre esta página y mira si todo sale en verde.</p>
 <pre id="out">Cargando…</pre>
 <script src="scan-samples.js"></script>
+<script id="hoy-fixture" type="text/plain">(n=1095)=>{
+ const data={weights:[],sleep:[],workouts:[],food:[],water:{},cycle:{on:true,periods:[],days:{}},checkins:[],supps:[{name:'D',slot:'manana',id:'s1',dose:'5 g'},{name:'C',slot:'noche',id:'s2',dose:'1 g'}],suppLog:{},showWater:true,profile:{sleepGoal:8}};
+ for(let i=0;i<n;i++){
+ const date=addDays(today(),-i);
+ data.weights.push({date,kg:70+i/16+i%3/5});data.sleep.push({date,bed:'23:00',wake:'0'+(5+i%4)+':30',q:2+i%4,wk:1});
+ data.water[date]=1450+i%5*310;data.checkins.push({date,energy:1+i%4,mood:2+i%4});data.suppLog[date]={s1:true,s2:i%3===0};
+ if(i%28===6)data.cycle.periods.push({start:date,end:addDays(date,4)});
+ if(i%3===0)data.cycle.days[date]={pain:2,flow:1};
+ if(i%2===0)data.workouts.push({date,sport:'gym',dur:25+i%5*10,exercises:[{name:'Test',sets:[{kg:25,reps:10}]}]});
+ data.food.push({date,meal:'comida',items:[{name:'Test',kcal:1300+i%5*200,g:100,p:20,c:15,f:20}]});
+ }
+ data.scanHistory=Array.from({length:Math.min(n,100)},(_,i)=>({code:String(10000000+i),name:'Ejemplo',at:Date.now()-i*86400000}));
+ data.profile.done=!!n;
+ for(const list of [data.weights,data.sleep,data.workouts,data.food,data.checkins,data.cycle.periods])list.reverse();
+ return norm(data)
+}</script>
+<script type="text/plain" id="hoy-original"><h1>Hoy</h1><div class="hello">Buenos días · sáb, 19 dic</div>
+  <div class="today-actions" data-notr>
+   <button type="button" data-act="todayFood"><span aria-hidden="true">🍽️</span>Registrar comida</button>
+   <button type="button" data-act="todayWorkout"><span aria-hidden="true">🏋️</span>Ver entreno</button>
+  </div>
+  <div class="card"><div class="rings"><div class="rg"><div class="rw"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="rt"/><circle cx="22" cy="22" r="18" class="rp" style="stroke:var(--ok);stroke-dasharray:113.1 113.1" transform="rotate(-90 22 22)"/></svg><b>2/2</b></div><small>Suplementos</small></div><div class="rg"><div class="rw"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="rt"/><circle cx="22" cy="22" r="18" class="rp" style="stroke:var(--warn);stroke-dasharray:58.8 113.1" transform="rotate(-90 22 22)"/></svg><b>1300</b></div><small>Calorías</small></div><div class="rg"><div class="rw"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="rt"/><circle cx="22" cy="22" r="18" class="rp" style="stroke:var(--ac);stroke-dasharray:91.9 113.1" transform="rotate(-90 22 22)"/></svg><b>6,5</b></div><small>Sueño (h)</small></div><div class="rg"><div class="rw"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="rt"/><circle cx="22" cy="22" r="18" class="rp" style="stroke:var(--pur);stroke-dasharray:113.1 113.1" transform="rotate(-90 22 22)"/></svg><b>4/4</b></div><small>Entreno 7d</small></div></div></div>
+  <div class="card"><h2>Suplementos</h2><div class="slot now">Mañana · ahora</div><div class="chk done" data-act="tog" data-id="s1" role="checkbox" tabindex="0" aria-checked="true"><div class="box">✓</div><div class="t nm" style="flex:1">💊 D<small style="color:var(--mut)"> 5 g</small></div></div><div class="slot ">Noche</div><div class="chk done" data-act="tog" data-id="s2" role="checkbox" tabindex="0" aria-checked="true"><div class="box">✓</div><div class="t nm" style="flex:1">💊 C<small style="color:var(--mut)"> 1 g</small></div></div></div>
+  <div class="card"><h2>Comida de hoy</h2><div class="row" style="align-items:flex-end"><div><b style="font-size:28px">1300</b> <small style="color:var(--mut)">/ 2500 kcal</small></div><div style="text-align:right;color:var(--mut);font-size:14px">20 / 150 g prot.</div></div>
+  <div class="bar"><i style="width:52%"></i></div></div>
+  <div class="card"><h2>Agua</h2><div class="row" style="align-items:baseline"><b style="font-size:24px">1,5 L</b><small style="color:var(--mut)">de 2,5 L recomendados</small></div>
+  <div style="height:8px;border-radius:4px;background:var(--card2);margin:8px 0 10px"><i style="display:block;height:100%;width:57.99999999999999%;border-radius:4px;background:var(--acf)"></i></div>
+  <div class="row"><button class="sm" data-act="water" data-d="250">+ Vaso (250 ml)</button><button class="sm" data-act="water" data-d="500">+ Botella (500 ml)</button><button class="sm ghost" data-act="water" data-d="-250" aria-label="Quitar un vaso">−</button></div></div><button data-notr class="hist-launch" style="--tint:#299ad7" data-act="history" data-kind="water" aria-haspopup="dialog"><span class="hi" aria-hidden="true">💧</span><span><b>Historial<span class="hist-sr"> · Agua</span></b><small>1450 ml · 19 dic</small></span><i aria-hidden="true">›</i></button><div class="card"><h2>Ciclo</h2><div class="cyl"><span>Día</span> 7</div><div>🌱 Fase folicular</div><div class="sub"><span>Próximo periodo previsto: en 22 días (</span><span>10 ene</span>).</div><div class="row" style="margin-top:10px"><button class="pri" data-act="cystart" data-d="2026-12-19">🩸 Apuntar periodo</button><button data-act="go" data-t="ciclo">Abrir ciclo</button></div></div>
+  <div class="card"><h2>Peso de hoy</h2>
+  <div class="measure" data-increment="" data-initial="70">
+    <div class="lab">Peso (kg)</div>
+    <div class="m-body" >
+      <div class="m-actions"><button type="button" class="ghost sm" data-step="-1">−</button>
+      <button type="button" class="m-write" >Escribir</button>
+      <button type="button" class="ghost sm" data-step="1">+</button></div>
+      <input id="qw" hidden inputmode="decimal" aria-label="Peso (kg)" value="70">
+      <div class="m-auto"><div class="rval" data-notr><b>70</b> <span>kg</span></div><div class="rbox" dir="ltr" data-notr><div class="ruler" data-k="wk" data-f="1" data-min="20" data-max="400" data-val="70"><div class="rin"><div class="rt" style="width:30401px"></div></div></div><i class="rmark"></i></div></div>
+    </div></div>
+  <button class="full pri" data-act="qweight">Guardar</button></div>
+  <div class="card"><h2>¿Cómo estás hoy?</h2><div class="lab">Energía (5 = mucha)</div><div class="scale"><button class="on" data-act="ci" data-k="energy" data-v="1">1</button><button class="" data-act="ci" data-k="energy" data-v="2">2</button><button class="" data-act="ci" data-k="energy" data-v="3">3</button><button class="" data-act="ci" data-k="energy" data-v="4">4</button><button class="" data-act="ci" data-k="energy" data-v="5">5</button></div><div class="lab">Ánimo (5 = muy bien)</div><div class="scale"><button class="" data-act="ci" data-k="mood" data-v="1">1</button><button class="on" data-act="ci" data-k="mood" data-v="2">2</button><button class="" data-act="ci" data-k="mood" data-v="3">3</button><button class="" data-act="ci" data-k="mood" data-v="4">4</button><button class="" data-act="ci" data-k="mood" data-v="5">5</button></div><div class="lab">Estrés (5 = mucho)</div><div class="scale"><button class="" data-act="ci" data-k="stress" data-v="1">1</button><button class="" data-act="ci" data-k="stress" data-v="2">2</button><button class="" data-act="ci" data-k="stress" data-v="3">3</button><button class="" data-act="ci" data-k="stress" data-v="4">4</button><button class="" data-act="ci" data-k="stress" data-v="5">5</button></div><div class="lab">Dolor/fatiga muscular (5 = mucho)</div><div class="scale"><button class="" data-act="ci" data-k="soreness" data-v="1">1</button><button class="" data-act="ci" data-k="soreness" data-v="2">2</button><button class="" data-act="ci" data-k="soreness" data-v="3">3</button><button class="" data-act="ci" data-k="soreness" data-v="4">4</button><button class="" data-act="ci" data-k="soreness" data-v="5">5</button></div></div><button data-notr class="hist-launch" style="--tint:#e59721" data-act="history" data-kind="checkins" aria-haspopup="dialog"><span class="hi" aria-hidden="true">😊</span><span><b>Historial<span class="hist-sr"> · Ánimo</span></b><small>Ánimo 2/5 · 19 dic</small></span><i aria-hidden="true">›</i></button>
+  <div class="card"><h2>Sueño y entreno</h2>
+   <div class="item"><div class="t">Anoche: <b>6h 30m</b> <small>(23:00 → 05:30)</small></div><button class="sm" data-act="go" data-t="salud">Editar</button></div>
+   <div class="item"><div class="t"><b>Gimnasio</b> hecho ✓</div></div></div>
+  <div class="card"><h2>Tu semana</h2>
+  <div class="item"><div class="t">🔥 Racha de días registrando</div><b style="color:var(--ok)">400 <span>días</span></b></div>
+  <div class="item slnk" data-act="go" data-t="entreno" role="button" tabindex="0"><div class="t">🏋️ Entrenos</div><b style="color:var(--ok)">4 / 4</b><span class="chev" aria-hidden="true">›</span></div>
+  <div class="item slnk" data-act="go" data-t="salud" role="button" tabindex="0"><div class="t">🌙 Sueño medio</div><b style="color:var(--ok)">7h 47m</b><span class="chev" aria-hidden="true">›</span></div>
+  <div class="item slnk" data-act="go" data-t="comida" role="button" tabindex="0"><div class="t">🍽️ Calorías medias al día</div><b>1614 kcal</b><span class="chev" aria-hidden="true">›</span></div>
+  <div class="item slnk" data-act="go" data-t="cuerpo" role="button" tabindex="0"><div class="t">⚖️ Peso</div><b>-0,5 kg/sem</b><span class="chev" aria-hidden="true">›</span></div>
+  <div class="item slnk" data-act="go" data-t="supl" role="button" tabindex="0"><div class="t">💊 Suplementos tomados</div><b>71 %</b><span class="chev" aria-hidden="true">›</span></div>
+  <div class="item"><div class="t">💧 Agua media</div><b>1,9 L</b></div>
+  <button class="full" style="margin-top:10px" data-act="askweek">Pedir al Coach un análisis de mi semana</button></div>
+  <div class="card"><h2>Logros · 8/10</h2><div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;text-align:center;overflow-wrap:anywhere"><div style="opacity:1" aria-label="Primer entreno (conseguido)" role="img"><div style="font-size:26px">🥇</div><div style="font-size:10px;line-height:1.2;color:var(--mut)">Primer entreno</div></div><div style="opacity:1" aria-label="10 entrenos (conseguido)" role="img"><div style="font-size:26px">💪</div><div style="font-size:10px;line-height:1.2;color:var(--mut)">10 entrenos</div></div><div style="opacity:1" aria-label="50 entrenos (conseguido)" role="img"><div style="font-size:26px">🏆</div><div style="font-size:10px;line-height:1.2;color:var(--mut)">50 entrenos</div></div><div style="opacity:1" aria-label="3 días seguidos (conseguido)" role="img"><div style="font-size:26px">🔥</div><div style="font-size:10px;line-height:1.2;color:var(--mut)">3 días seguidos</div></div><div style="opacity:1" aria-label="7 días seguidos (conseguido)" role="img"><div style="font-size:26px">⚡</div><div style="font-size:10px;line-height:1.2;color:var(--mut)">7 días seguidos</div></div><div style="opacity:1" aria-label="30 días seguidos (conseguido)" role="img"><div style="font-size:26px">🌟</div><div style="font-size:10px;line-height:1.2;color:var(--mut)">30 días seguidos</div></div><div style="opacity:1" aria-label="30 días con datos (conseguido)" role="img"><div style="font-size:26px">📅</div><div style="font-size:10px;line-height:1.2;color:var(--mut)">30 días con datos</div></div><div style="opacity:1" aria-label="Semana de buen sueño (conseguido)" role="img"><div style="font-size:26px">🌙</div><div style="font-size:10px;line-height:1.2;color:var(--mut)">Semana de buen sueño</div></div><div style="opacity:0.35" aria-label="Peso objetivo conseguido (pendiente)" role="img"><div style="font-size:26px">🎯</div><div style="font-size:10px;line-height:1.2;color:var(--mut)">Peso objetivo conseguido</div></div><div style="opacity:0.35" aria-label="Récords en 3 ejercicios (pendiente)" role="img"><div style="font-size:26px">📈</div><div style="font-size:10px;line-height:1.2;color:var(--mut)">Récords en 3 ejercicios</div></div></div><div class="sub" style="margin:10px 0 0">Siguiente: <b>Peso objetivo conseguido</b> · Llega a tu peso objetivo</div></div>
+
+  <div class="card"><h2>Lo más importante ahora</h2><div class="ins ">Peso (media 7d): <b>70.4 kg</b>, -0.5 kg respecto a hace una semana.</div><div class="ins ">Sueño medio 7d: <b>7h 47m</b></div><div class="ins ">Suplementos: <b>100%</b> de las tomas cumplidas esta semana.</div><div class="ins ">Últimos 7 días: <b>4</b> sesiones (4 Gimnasio).</div><div class="ins w">Energía media 7d: <b>2,3/5</b>.</div><div class="ins w">Comida (7 días registrados): <b>1614 kcal</b> y <b>20 g</b> de proteína de media.</div></div>
+  <div class="card frase"><h2>Frase del día</h2><div class="fq" data-notr>Descansar bien es parte del plan, no una pausa.</div></div></script>
 <iframe id="f" src="index.html" style="display:none"></iframe>
 <script>
 const out=document.getElementById('out'),f=document.getElementById('f');
@@ -328,6 +384,20 @@ t('Frase: tarjeta por defecto, aviso opcional, hora y apagado conjunto',E(`(()=>
       $('#scx')?.click();({tab,fTab,fMode,scanBarcode}=prev);render()
     }
   })()`))
+ }
+ {
+  const fixture=E('('+document.getElementById('hoy-fixture').textContent+')');
+  const snapshot=E(`(fixture=>{
+ const original=S,Clock=window.Date;
+ try{
+  window.Date=class extends Clock{constructor(...v){if(v.length)super(...v);else super(2026,11,19,12)}static now(){return +new this()}};
+  S=fixture();
+  const t=performance.now(),html=V.hoy(),ms=performance.now()-t;
+  return {ms,html:html.replace(installCta(),'').replace(backupCta(),'').replaceAll('\\n  \\n','\\n\\n')};
+ }finally{window.Date=Clock;S=original}
+})`)(fixture);
+  t('Hoy · tres años de datos en menos de 300 ms',snapshot.ms<300);
+  t('Hoy · mismo HTML que main con fecha fija, salvo avisos propios del dispositivo',snapshot.html===document.getElementById('hoy-original').textContent);
  }
  t('Plan: saltos útiles con y sin semana',E(`(()=>{const old=S;try{S=norm({});const d=document.createElement('div');for(const at of [null,today()]){S.plan=at?{at,seed:1}:null;d.innerHTML=planSections();if([...d.querySelectorAll('.plan-jumps button')].map(b=>b.dataset.v).join()!==(at?'plan,compra,scanner':'compra,scanner'))return false}return true}finally{S=old}})()`));
  t('Plan: cada salto abre su destino y lleva el foco al primer control',E(`(()=>{const old=S,ot=tab,of=fTab,og=grpOpen;try{S=norm({});S.plan={at:today(),seed:2};tab='comida';fTab='plan';grpOpen={};render();for(const key of ['compra','scanner','plan']){jumpPlan(key,true);const b=$('.plan-jumps .on'),target=document.getElementById(b.getAttribute('aria-controls'));if(b.dataset.v!==key||!target.contains(document.activeElement)||key!=='plan'&&!target.open)return false}return true}finally{S=old;tab=ot;fTab=of;grpOpen=og;render()}})()`));
