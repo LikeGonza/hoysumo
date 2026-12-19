@@ -20,9 +20,9 @@ Base `2efc241`. Revisión local en Chromium con datos ficticios. Alta indica que
 | Ajustes, vibración y compartir | Dos explicaciones ocupaban espacio y repetían información | Baja | Fila sin subtítulo y tarjeta de compartir con título y botón. Se completó la privacidad antes de retirar la nota. |
 | Cuestionario, cuenta y legales | Leer condiciones y volver parecían enlaces sin contenedor | Media | Fondo e icono o indicador de retorno. |
 | Ajustes, IA propia | Se podían confundir modelos y dirección del equipo con campos obligatorios | Alta | Una clave oculta y una prueba. Las configuraciones antiguas con dirección solo ofrecen desactivar. |
-| Hoy | Muchos bloques con la misma prioridad al llenar el perfil | Baja | Para Gonza. Valorar qué dos acciones deben quedar siempre a la vista antes de cambiar el orden. |
-| Comida, Plan | Escáner, plan y compra comparten una pantalla larga | Baja | Para Gonza. Decidir si se prioriza el plan o la compra en la cabecera. |
-| Cuestionario | La comparación inicial y la proyección ocupan pantallas enteras | Baja | Para Gonza. Valorar si conviene condensarlas en un único paso. |
+| Hoy | Muchos bloques con la misma prioridad al llenar el perfil | Baja | Resuelto por decisión de Gonza (2026-12-19). Hoy empieza con los accesos a comida y entreno. Si ya hay sesión se muestra Ver entreno. |
+| Comida, Plan | Escáner, plan y compra comparten una pantalla larga | Baja | Resuelto por decisión de Gonza (2026-12-19). Orden de Plan, lista de la compra y escáner de productos. |
+| Cuestionario | La comparación inicial y la proyección ocupan pantallas enteras | Baja | Resuelto por decisión de Gonza (2026-12-19). Decidido, se mantiene la comparación y la proyección en pantallas separadas. |
 
 ## Alcance y límites
 
