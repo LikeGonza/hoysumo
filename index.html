@@ -443,6 +443,11 @@ dialog.own strong{display:block;color:var(--tx);font-size:18px;margin-block-end:
 #aiOwn button{min-width:44px;min-height:44px;max-width:100%;overflow-wrap:anywhere;white-space:normal}
 #aiOwn [data-act=aioff]{margin-top:10px}
 .key-info{font-size:14px;line-height:1.45;color:var(--mut);margin-bottom:0}
+.today-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 14px}
+.today-actions button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;min-height:90px;padding:12px 6px;border-radius:var(--r);box-shadow:var(--sh);background:var(--card);color:var(--tx);font-size:15px;font-weight:700;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+.today-actions button span{font-size:24px;line-height:1.2}
+.today-actions button:active{background:var(--card2)}
+.today-actions button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 </style>
 <script src="./ai-policy.js"></script></head>
 <body>
@@ -1458,7 +1463,12 @@ V.hoy=()=>{
     return`<div class="slot ${k===curSlot()?'now':''}">${n}${k===curSlot()?' · ahora':''}</div>`+l.map(s=>`<div class="chk ${log[s.id]?'done':''}" data-act="tog" data-id="${s.id}" role="checkbox" tabindex="0" aria-checked="${!!log[s.id]}"><div class="box">${log[s.id]?'✓':''}</div><div class="t nm" style="flex:1">${supEmoji(s.form)} ${esc(s.name)}<small style="color:var(--mut)"> ${esc(supShown(s))}</small></div></div>`).join('')}).join('')
     :'<div class="sub">Aún no has añadido suplementos. Añádelos en la pestaña Suplementos.</div>';
   const sc=(k)=>`<div class="scale">${[1,2,3,4,5].map(v=>`<button class="${ck[k]===v?'on':''}" data-act="ci" data-k="${k}" data-v="${v}">${v}</button>`).join('')}</div>`;
-  return`<h1>Hoy</h1><div class="hello">${greet()} · ${fmtDate(t)}</div>${ringsCard()}${installCta()}${profileCta()}
+  return`<h1>Hoy</h1><div class="hello">${greet()} · ${fmtDate(t)}</div>
+  <div class="today-actions" data-notr>
+   <button type="button" data-act="todayFood"><span aria-hidden="true">🍽️</span>${esc(catText('Registrar comida'))}</button>
+   <button type="button" data-act="todayWorkout"><span aria-hidden="true">🏋️</span>${esc(catText(wk.length?'Ver entreno':'Registrar entreno'))}</button>
+  </div>
+  ${ringsCard()}${installCta()}${profileCta()}
   <div class="card"><h2>Suplementos</h2>${supHtml}</div>
   ${foodCard()}
   ${S.showWater?waterCard():''}${S.cycle.on?cycleCard():''}
@@ -1468,7 +1478,7 @@ V.hoy=()=>{
   <div class="card"><h2>¿Cómo estás hoy?</h2><div class="lab">Energía (5 = mucha)</div>${sc('energy')}<div class="lab">Ánimo (5 = muy bien)</div>${sc('mood')}<div class="lab">Estrés (5 = mucho)</div>${sc('stress')}<div class="lab">Dolor/fatiga muscular (5 = mucho)</div>${sc('soreness')}</div>${histLaunch('checkins')}
   <div class="card"><h2>Sueño y entreno</h2>
    <div class="item"><div class="t">${sl?`Anoche: <b>${hm(sleepMins(sl))}</b> <small>(${sl.bed} → ${sl.wake})</small>`:'<small>Sin registro de sueño hoy.</small>'}</div><button class="sm" data-act="go" data-t="salud">${sl?'Editar':'Registrar'}</button></div>
-   <div class="item"><div class="t">${wk.length?wk.map(x=>`<b>${esc(x.name||x.type)}</b>`).join(', ')+' hecho ✓':'<small>Sin entreno hoy.</small>'}</div><button class="sm" data-act="go" data-t="entreno">Registrar</button></div></div>
+   <div class="item"><div class="t">${wk.length?wk.map(x=>`<b>${esc(x.name||trStr(wSport(x).n))}</b>`).join(', ')+' hecho ✓':'<small>Sin entreno hoy.</small>'}</div></div></div>
   ${weekCard()}
   ${badgeCard()}
   ${backupCta()}
@@ -1696,7 +1706,7 @@ V.entreno=()=>{
   else if(kind==='endurance'){body=`<div class="row"><div><label for="distField">Distancia</label><div class="seg" data-notr>${['km','mi'].map(u=>`<button data-act="distunit" data-v="${u}" aria-pressed="${distUnit()===u}" class="${distUnit()===u?'on':''}">${u}</button>`).join('')}</div><input id="distField" inputmode="decimal" data-p="dist" value="${esc(d.dist)}"></div><div><label>Pulsaciones por minuto (si lo sabes)</label><input inputmode="numeric" data-p="hr" value="${esc(d.hr)}"></div></div>`}
   body=sessionButtons(d)+body;
   const hdet=w=>{const sp=wSport(w),k=sp.k;return k==='strength'?`${catText((w.exercises||[]).length===1?'1 ejercicio':'{n} ejercicios').replace('{n}',(w.exercises||[]).length)} · ${catText(setsOf(w).length===1?'1 serie':'{n} series').replace('{n}',setsOf(w).length)} · ${catText('Volumen')} ${hn(Math.round(volume(w)))} kg`:k==='combat'?`${[w.sessionType?'':w.mma?.focus,w.mma?.rounds?w.mma.rounds+' rounds':''].filter(Boolean).join(' · ')}`:k==='endurance'&&w.dist?`${r1(distShow(w.dist,distUnit()))} ${distUnit()}${w.dur?' · '+(sp.id==='cycling'?r1(distShow(w.dist,distUnit())/(w.dur/60))+' '+distUnit()+'/h':fmtPace(w.dur/distShow(w.dist,distUnit())).replace('min/km','min/'+distUnit())):''}${w.hr?' · '+w.hr+' ppm':''}`:''};
-  const hist=sortD(S.workouts).reverse().slice(0,15).map(w=>`<div class="item"><div class="t"><b>${wSport(w).e} ${esc(w.name||trStr(wSport(w).n))}</b> <small class="work-date">${w.name?esc(trStr(wSport(w).n))+' · ':''}${fmtDate(w.date)}</small><small>${[w.sessionType?esc(catText(w.sessionType)):"",hdet(w),w.dur?w.dur+' min':'',burnW(w)?'≈ '+burnW(w)+' kcal':'',w.rpe?catText('Esfuerzo')+' '+w.rpe+'/10':''].filter(Boolean).join(' · ')}</small></div><button class="sm ghost" data-act="delw" data-id="${w.id}">✕</button></div>`).join('');
+  const hist=sortD(S.workouts).reverse().slice(0,15).map(w=>`<div class="item" data-work-date="${esc(w.date)}"><div class="t"><b>${wSport(w).e} ${esc(w.name||trStr(wSport(w).n))}</b> <small class="work-date">${w.name?esc(trStr(wSport(w).n))+' · ':''}${fmtDate(w.date)}</small><small>${[w.sessionType?esc(catText(w.sessionType)):"",hdet(w),w.dur?w.dur+' min':'',burnW(w)?'≈ '+burnW(w)+' kcal':'',w.rpe?catText('Esfuerzo')+' '+w.rpe+'/10':''].filter(Boolean).join(' · ')}</small></div><button class="sm ghost" data-act="delw" data-id="${w.id}">✕</button></div>`).join('');
   const hasR=(S.routine||[]).length>0;
   return`${entSeg()}${rutinaCard()}
   ${hasR?`<details id="extra" class="extra"${extraOpen?' open':''}><summary>➕ Algo más: ejercicio extra u otro deporte</summary><div class="card"><div class="seg">${seg}</div>
@@ -2677,9 +2687,9 @@ function burnLine(d,meal=false){
 }
 const foodCard=()=>{const T=dayTot(today()),G={...S.goals,kcal:kcalGoal(today())},pct=Math.min(100,G.kcal?T.kcal/G.kcal*100:0);
   return`<div class="card"><h2>Comida de hoy</h2><div class="row" style="align-items:flex-end"><div><b style="font-size:28px">${r0(T.kcal)}</b> <small style="color:var(--mut)">/ ${G.kcal} kcal</small></div><div style="text-align:right;color:var(--mut);font-size:14px">${r0(T.p)} / ${G.protein} g prot.</div></div>
-  ${burnLine(today())}<div class="bar"><i style="width:${pct}%"></i></div><button class="full" data-act="go" data-t="comida">Registrar comida</button></div>`};
+  ${burnLine(today())}<div class="bar"><i style="width:${pct}%"></i></div></div>`};
 
-V.comida=()=>segComida(fTab==='compra'?'plan':fTab)+(fTab==='compra'||fTab==='plan'?scanPanel()+planHtml()+gO('compra','🛒','Lista de la compra')+shopHtml(true)+gC():V.comida0());
+V.comida=()=>segComida(fTab==='compra'?'plan':fTab)+(fTab==='compra'||fTab==='plan'?planHtml()+gO('compra','🛒','Lista de la compra')+shopHtml(true)+gC()+scanPanel():V.comida0());
 V.comida0=()=>{
   const T=dayTot(foodDate),G={...S.goals,kcal:kcalGoal(foodDate)},pct=Math.min(100,G.kcal?T.kcal/G.kcal*100:0),left=G.kcal-T.kcal,dt=tot(fd.items);
   const cnt=Object.create(null);S.food.filter(m=>m.date>=addDays(today(),-60)).forEach(m=>m.items.forEach(i=>{const k=i.name.toLowerCase();cnt[k]=cnt[k]||{n:0,i};cnt[k].n++;cnt[k].i=i}));
@@ -4989,6 +4999,22 @@ const upsert=(arr,item)=>{const i=arr.findIndex(x=>x.date===item.date);if(i>=0)a
 
 const A={
  guidedFood,
+ todayFood:()=>{
+   fTab='registro';
+   if(!fd.items.length&&!fd.photo)foodDate=today();
+   A.go({dataset:{t:'comida'}});
+   const actions=$('.food-actions');
+   actions?.scrollIntoView({block:'center'});
+   actions?.querySelector('button')?.focus({preventScroll:true})
+ },
+ todayWorkout:()=>{
+   eTab='reg';
+   A.go({dataset:{t:'entreno'}});
+   const session=document.querySelector('#workout-history [data-work-date="'+today()+'"]');
+   if(session){
+     session.tabIndex=-1;session.scrollIntoView({block:'center'});session.focus({preventScroll:true})
+   }
+ },
  go:e=>{tab=e.dataset.t;render();if(tab!=='coach')window.scrollTo(0,0)},
  tog:e=>{const t=today();S.suppLog[t]=S.suppLog[t]||{};S.suppLog[t][e.dataset.id]=!S.suppLog[t][e.dataset.id];saveFeedback('tic');render()},
  ci:e=>{const t=today();let c=S.checkins.find(x=>x.date===t);if(!c){c={id:uid(),date:t};S.checkins.push(c)}c[e.dataset.k]=+e.dataset.v;save();render()},
