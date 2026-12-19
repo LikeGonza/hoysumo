@@ -233,6 +233,75 @@ t('Frase: tarjeta por defecto, aviso opcional, hora y apagado conjunto',E(`(()=>
    if(stats[1][1]!=='5 días'||stats[2][1]!==histDate(addDays(date,23))||S.cycle.periods[0].start!==addDays(date,-5))return false;
    S.cycle.periods.shift();return histStats('cycle',[],30)[2][1]==='–'`]
  ])t('Historial · '+label,E(`(()=>{const old=S,date=today();try{S=norm({});${check}}finally{S=old}})()`));
+ for(const [title,check] of [
+  ['Dos etiquetas y resto con todos los nombres accesibles',`
+    S.supps=['A','B','C','D'].map(id=>({id,name:'Toma '+id}));
+    S.suppLog[date]={A:true,B:true,C:true,D:true};openHistory({dataset:{kind:'suppLog'}});
+    const d=document.querySelector('dialog.history[open]'),row=d.querySelector('.h-row');
+    const ok=Array.from(row.querySelectorAll('em'),e=>e.textContent).join('|')==='Toma A|Toma B|+2'&&row.getAttribute('aria-label').includes('Toma A, Toma B, Toma C, Toma D');
+    d.close();d.remove();return ok`],
+  ['Tres tomas y nombre con comillas',`
+    S.supps=['A','B','C'].map(id=>({id,name:'"'+id+'"'}));S.suppLog[date]={A:true,B:true,C:true};
+    openHistory({dataset:{kind:'suppLog'}});const d=document.querySelector('dialog.history[open]'),row=d.querySelector('.h-row');
+    const ok=row.querySelector('em:last-child').textContent==='+1'&&row.getAttribute('aria-label').includes('"C"');d.close();d.remove();return ok`],
+  ['Entreno vacío sin historial repetido',`eTab='reg';const html=V.entreno();return html.includes('hist-launch')&&!html.includes('id="workout-history"')`],
+  ['Entrenos recientes conservan borrado y explican el esfuerzo',`eTab='reg';S.workouts=[{date,id:'w',sport:'gym',exercises:[],dur:20,rpe:6}];const html=V.entreno();return html.includes('Últimos entrenos')&&html.includes('Esfuerzo 6/10')&&html.includes('data-act="delw"')`],
+  ['Un ejercicio y una serie en singular',`eTab='reg';S.workouts=[{date,id:'w',sport:'gym',exercises:[{name:'A',sets:[{kg:5,reps:2}]}]}];return V.entreno().includes('1 ejercicio · 1 serie · Volumen 10 kg')`],
+  ['Ajustes agrupa el recuento local',`S.weights=[{date,kg:70}];return V.datos().includes('class="local-info"')&&V.datos().includes('1 registro.')`],
+  ['Ajustes muestra el contador de avisos junto al acceso',`const e=document.createElement('div');e.innerHTML=V.datos();return !!e.querySelector('.alert-list [data-act=own]')&&!!e.querySelector('.alert-list small')`],
+  ['Suplementos sin límite visual cuando solo hay dos',`S.supps=['A','B'].map(id=>({id,name:id}));S.suppLog[date]={A:true,B:true};openHistory({dataset:{kind:'suppLog'}});const d=document.querySelector('dialog.history[open]'),ok=d.querySelectorAll('.h-tags em').length===2;d.close();d.remove();return ok`]
+ ])t('Diseño · '+title,E(`(()=>{const old=S,prev=eTab,date=today();try{S=norm({});${check}}finally{S=old;eTab=prev}})()`));
+ t('Ajustes · compartir solo conserva título y botón',E(`(()=>{const e=document.createElement('div');e.innerHTML=V.datos();return e.querySelector('[data-act=shareapp]').closest('.card').children.length===2})()`));
+ t('Privacidad · compartir sin salud y búsquedas',E(`V.legal().includes('sin datos de salud')&&V.legal().includes('Open Prices')`));
+ t('IA propia · solo clave y sin secretos en las copias',E(`(()=>{
+  const old=S;
+  try{
+   const secret='DEMO_LOCAL';S=norm({ai:{cp:'gemini',vp:'gemini',verified:'gemini',gKey:secret}});
+   const d=document.createElement('div');d.innerHTML=V.datos();const el=d.querySelector('#aiOwn'),field=el.querySelector('input');
+   return el.querySelectorAll('input').length===1&&field.type==='password'&&field.autocomplete==='off'&&!field.value&&!!el.querySelector('[data-act=gactivate]')&&!!el.querySelector('[data-act=aioff]')&&![d.innerHTML,JSON.stringify(exportState(S)),JSON.stringify(cloudPayload(S))].some(x=>x.includes(secret))
+  }finally{S=old}
+ })()`));
+ t('IA propia · instalaciones anteriores solo ofrecen desactivar',E(`(()=>{
+  const old=S;
+  try{return ['cp','vp'].every(k=>{
+   S=norm({ai:{vp:'none',cp:'none',[k]:'ollama',url:'https://demo.invalid'}});
+   const d=document.createElement('div');d.innerHTML=V.datos();const el=d.querySelector('#aiOwn');
+   return el.querySelectorAll('input,button').length===1&&!!el.querySelector('[data-act=aioff]')&&!el.innerHTML.includes('demo.invalid')
+  })}finally{S=old}
+ })()`));
+ {
+  const voice=/cuéntamelo|lo leo yo|cuéntame cuántas horas|\bte aviso\b|\bte mando un código\b|tell me how many hours|i read (them|it) myself|i.ll send (you )?a 6-digit code/i;
+  const technical=/ollama|tailscale|qwen|gemini-|11434|localhost/i;
+  for(const lang of ['es','en','ar','no','ru','zh','fr','de','it','pt']){
+   const dict=lang==='es'?{}:await (await fetch('lang/'+lang+'.json')).json();
+   const copy=lang==='es'?[...Object.keys(await (await fetch('lang/en.json')).json()),E("fbCard()+JSON.stringify(HABITS)")]:Object.values(dict);
+   t('Voz de equipo · '+lang,!copy.some(v=>voice.test(v)));
+   W.testDictionary=dict;
+   const panel=E(`(()=>{const old={LANG,DICT,S};try{S=norm({});LANG='${lang}';DICT=LANG==='es'?null:new Map(Object.entries(window.testDictionary));TC.clear();const d=document.createElement('div');d.innerHTML=V.datos();return d.querySelector('#aiOwn').innerHTML}finally{LANG=old.LANG;DICT=old.DICT;S=old.S;TC.clear()}})()`);
+   delete W.testDictionary;
+   t('IA propia sin términos técnicos · '+lang,!technical.test(panel)&&panel.includes('googleKey'))
+  }
+  for(const path of ['web/index.html','web/en/index.html','web/privacidad.html','web/en/privacy.html']){
+   const r=await fetch(path),html=await r.text();
+   t('Web sin configuración interna · '+path,r.ok&&!technical.test(html))
+  }
+ }
+ t('IA propia · mostrar, ocultar y comprobar sin enviar datos de salud',await E(`(async()=>{
+  const prev={S,tab,ob,fetch:window.fetch,confirm:window.confirm,alert:window.alert};
+  try{
+   ob=null;tab='datos';S=norm({ai:{cp:'none',vp:'none',gModel:'personalizado'}});render();
+   const field=document.querySelector('#googleKey'),toggle=document.querySelector('[data-act=keyVisibility]');
+   const secret='LOCAL_ONLY_DEMO';field.value=secret;toggle.click();
+   if(field.type!=='text')return false;
+   toggle.click();if(field.type!=='password')return false;
+   let safe=false;window.confirm=()=>false;window.alert=()=>{};
+   window.fetch=async (url,options)=>{
+    safe=url===GBASE+GOOGLE_MODEL.current+':generateContent'&&options.headers['x-goog-api-key']===secret&&options.redirect==='error'&&JSON.stringify(JSON.parse(options.body))===JSON.stringify({contents:[{parts:[{text:'Responde OK.'}]}]});
+    return {ok:true,json:async()=>({candidates:[{}]})}
+   };
+   await checkGoogle();return safe&&!S.ai.gKey&&S.ai.cp==='none'&&!document.querySelector('#aiOwn').innerHTML.includes(secret)
+  }finally{S=prev.S;tab=prev.tab;ob=prev.ob;window.fetch=prev.fetch;window.confirm=prev.confirm;window.alert=prev.alert;noKeep.add('googleKey');render()}
+ })()`));
  t('Frase: hay 48 y ninguna deja {n} sin sustituir (con y sin nombre)',E(`(()=>{let ok=FRASES.length===48;for(let i=0;i<120;i++){const d=new Date(Date.UTC(2026,0,1+i)).toISOString().slice(0,10);for(const n of ['','Ana']){if(/[{}]/.test(fraseDelDia(d,n)))ok=false}}return ok})()`));
  t('Frase: 48 días seguidos no se repite ninguna',E(`(()=>{const s=new Set();for(let i=0;i<48;i++)s.add(fraseDelDia(new Date(Date.UTC(2026,5,1+i)).toISOString().slice(0,10),''));return s.size===48})()`));
  t('Frase: el mismo día da la misma frase',E(`fraseDelDia('2026-12-11','Ana')===fraseDelDia('2026-12-11','Ana')`));
@@ -518,7 +587,7 @@ t('coach urgencia: agujetas en el pecho NO dispara el aviso',E(`urgenciaCoach('T
  t('ciclo: el Coach no ve el ciclo si no se activa',E(`(()=>{S=norm({cycle:{...${CYX},coach:false}});return !coachContext().includes('Ciclo menstrual')&&!coachSystem().includes('CICLO:')})()`));
  t('ciclo: si lo activa, el Coach recibe fase y medias pero no las notas',E(`(()=>{const c=${CYX};c.days[today()]={note:'secreto-privado',sym:['hinchazon']};S=norm({cycle:c});const x=coachContext();return x.includes('Ciclo menstrual')&&x.includes('ciclo medio')&&!x.includes('secreto-privado')&&coachSystem().includes('CICLO:')})()`));
  t('ciclo: con el seguimiento apagado el Coach no ve nada aunque esté marcado',E(`(()=>{S=norm({cycle:{...${CYX},on:false}});return !coachContext().includes('Ciclo menstrual')})()`));
- t('ciclo: las 4 secciones se dibujan',E(`(()=>{S=norm({cycle:${CYX}});const r=[];for(const k of ['hoy','cal','ana','aju']){cyTab=k;if(k==='hoy')cyDay=today();r.push(V.ciclo())}cyTab='hoy';return /Tu ciclo hoy/.test(r[0])&&/Calendario/.test(r[1])&&/Cómo lo veo/.test(r[2])&&/Duración del ciclo/.test(r[3])&&/Dejar que el Coach/.test(r[3])})()`));
+ t('ciclo: las 4 secciones se dibujan',E(`(()=>{S=norm({cycle:${CYX}});const r=[];for(const k of ['hoy','cal','ana','aju']){cyTab=k;if(k==='hoy')cyDay=today();r.push(V.ciclo())}cyTab='hoy';return /Tu ciclo hoy/.test(r[0])&&/Calendario/.test(r[1])&&/Cómo lo vemos/.test(r[2])&&/Duración del ciclo/.test(r[3])&&/Dejar que el Coach/.test(r[3])})()`));
  t('ciclo: el ciclo conserva tus ajustes en una copia',E(`(()=>{const c=normCycle({on:true,coach:true,set:{len:30,plen:6},days:{'2026-01-01':{temp:36.6,note:'ok',pill:true,disc:'seco'}}});const d=normCycle(JSON.parse(JSON.stringify(c)));return JSON.stringify(c)===JSON.stringify(d)&&d.set.len===30&&d.coach===true})()`));
  // sugerencias y extras
  t('sugerencias: se limpian símbolos y se limita a 500 letras',E(`(()=>{const m=fbClean('<b>hola</b> '+'x'.repeat(600));return m.length===500&&!m.includes('<')&&!m.includes('>')})()`));
@@ -1259,7 +1328,7 @@ zh|含有|白面包,小麦粉,意大利面,啤酒,燕麦片|牛奶,酸奶,奶酪
  t('Alergia propia: ayuda bajo los campos',E(`extraFields({}).includes('Si compras en otro idioma')`));
  t('Vibración: preferencia antigua, apagada y restaurada',E(`norm({}).haptics===true&&norm({haptics:false}).haptics===false`));
  t('Vibración: tres patrones, límite de tics, sin soporte y movimiento reducido',E(`(()=>{const old=S.haptics,prev=lastTick,calls=[],env={navigator:{vibrate:v=>calls.push(v)},performance:{now:()=>100},matchMedia:()=>({matches:false})};try{S.haptics=true;lastTick=-Infinity;for(const k of ['tic','tic','ok','aviso'])hap(k,env);S.haptics=false;hap('ok',env);S.haptics=true;hap('ok',{...env,matchMedia:()=>({matches:true})});hap('aviso',{...env,navigator:{}});return JSON.stringify(calls)==='[8,[14,40,22],[30,55,30]]'}finally{S.haptics=old;lastTick=prev}})()`));
- t('Respuesta visual: Ajustes siempre ofrece vibración y destellos',E(`V.datos().includes('📳 Vibración y destellos')&&V.datos().includes('Vibra en Android y destella suave en todos los móviles.')`));
+ t('Respuesta visual: Ajustes siempre ofrece vibración y destellos',E(`V.datos().includes('📳 Vibración y destellos')&&!V.datos().includes('Vibra en Android')`));
  t('Respuesta visual: éxito y aviso sin vibración, sin destello para tic',E(`(()=>{
   const old=S.haptics,flag=lastTick,draw=visualFeedback,mm=window.matchMedia,desc=Object.getOwnPropertyDescriptor(navigator,'vibrate'),seen=[];
   try{Object.defineProperty(navigator,'vibrate',{configurable:true,value:undefined});visualFeedback=k=>seen.push(k);S.haptics=true;window.matchMedia=()=>({matches:false});
