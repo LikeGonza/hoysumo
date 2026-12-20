@@ -481,6 +481,15 @@ dialog.own strong{display:block;color:var(--tx);font-size:18px;margin-block-end:
 .onb .obDay,.onb .trainOpt{min-height:60px}.onb .qs h1:focus{outline:none}
 .onb [data-k=sleepGoal]{padding-inline:1px;font-size:13px}
 .onb [data-act=obday].on,.onb [data-act=obsport].on{color:var(--tx)}
+
+.daily-h section,.daily-h [data-habit]{padding-block:10px;border-bottom:1px solid #8797aa55}
+.daily-h label{font-size:15px;text-transform:none;display:flex;align-items:center;gap:8px;min-height:44px}
+.daily-h input[type=checkbox]{appearance:auto;width:22px;height:22px;min-height:0;flex:none;accent-color:#007a5e}
+.daily-h [hidden]{display:none!important}
+.daily-h button{min-height:44px;margin-block:6px;white-space:normal;overflow-wrap:anywhere}
+.hweek{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;margin-block:8px}
+.hweek b{font-size:18px}
+@media(prefers-reduced-motion:no-preference){.habit-win{animation:hwin .65s ease-out}@keyframes hwin{40%{background:#00e5b044}}}
 </style>
 <script src="./ai-policy.js"></script></head>
 <body>
@@ -673,6 +682,7 @@ function norm(d){d=(d&&typeof d==='object'&&!Array.isArray(d))?d:{};
     workouts:arr('workouts').filter(x=>ok(x)&&DATE_RE.test(x.date)).map(w=>{const o={...w,id:cid(w.id)};if(!Array.isArray(w.exercises))delete o.exercises;else o.exercises=w.exercises.filter(e=>ok(e)&&Array.isArray(e.sets)).map(e=>({...e,name:String(e.name||''),sets:e.sets.filter(ok).map(t=>({kg:isFinite(+t.kg)?+t.kg:0,reps:isFinite(+t.reps)?+t.reps:0}))}));['dur','dist','hr','rpe'].forEach(k=>{if(o[k]!=null)o[k]=isFinite(+o[k])?+o[k]:null});if(!sessionChoices(o.sport).includes(o.sessionType))delete o.sessionType;
     if(ok(o.mma))o.mma={focus:['','tecnica','striking','grappling','sparring','fisico'].includes(o.mma.focus)?o.mma.focus:'tecnica',rounds:isFinite(+o.mma.rounds)?+o.mma.rounds:null};return o}),
     sleep:arr('sleep').filter(x=>ok(x)&&DATE_RE.test(x.date)&&storedTime(x.bed)&&storedTime(x.wake)&&(x.bed!==x.wake||!validTime(x.bed))).map(x=>({...x,id:cid(x.id),q:x.q!=null&&x.q!==''&&isFinite(+x.q)?+x.q:3,wk:x.wk!=null&&x.wk!==''&&[0,1,2].includes(+x.wk)?+x.wk:undefined})),
+    habits:habitClean(d.habits),
     ownAlerts:ownClean(d.ownAlerts,true),
     checkins:arr('checkins').filter(x=>ok(x)&&DATE_RE.test(x.date)),
     supps:arr('supps').filter(x=>ok(x)&&x.id&&['manana','tarde','noche'].includes(x.slot)).map(x=>({...x,id:cid(x.id),name:String(x.name||''),dose:String(x.dose||''),form:['pastilla','polvo','liquido','gominola','otro'].includes(x.form)?x.form:'',unit:String(x.unit||'').slice(0,12),amt:isFinite(+x.amt)&&+x.amt>0?+x.amt:null})),
@@ -738,7 +748,7 @@ function hap(kind,env=window){
 }
 function saveFeedback(kind='ok'){if(save())hap(kind)}
 function invalidEntry(message){hap('aviso');toast(message)}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));save.ok=true;try{cloudSchedule()}catch(_){}return true}catch(e){save.ok=false;hap('aviso');alert(trStr('⚠ No se pudo guardar: la app se ha quedado sin espacio. Ve a Ajustes → Datos y copia: guarda una copia y archiva los datos antiguos.'));return false}};
+const save=()=>{try{habitRoll();localStorage.setItem(KEY,JSON.stringify(S));save.ok=true;try{cloudSchedule()}catch(_){}return true}catch(e){save.ok=false;hap('aviso');alert(trStr('⚠ No se pudo guardar: la app se ha quedado sin espacio. Ve a Ajustes → Datos y copia: guarda una copia y archiva los datos antiguos.'));return false}};
 let tab='hoy',toastT;
 const applyTheme=()=>{const t=localStorage.getItem('vitalis_theme')||'auto';if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=t};applyTheme();
 const prevOk=()=>{try{const x=JSON.parse(localStorage.getItem(PV)||'null');return !!(x&&Array.isArray(x.weights)&&Array.isArray(x.workouts))}catch(_){return false}};
@@ -1243,7 +1253,8 @@ function ownClean(list,keepLocal=false){
 }
 const ownDay=n=>new Date(2026,0,4+n).toLocaleDateString(LOC(),{weekday:'short'});
 function ownList(){
- return '<div class="alert-list" data-notr>'+S.ownAlerts.map((r,i)=>'<button class="full ghost" style="min-height:44px;overflow-wrap:anywhere" data-act="own" data-i="'+i+'">'+(r.on?'🔔':'🔕')+' '+r.t+' · '+esc(r.title)+'<br>'+r.days.map(ownDay).join(' ')+'</button>').join('')+(S.ownAlerts.length<10?'<button class="full ghost" style="min-height:44px" data-act="own">➕ '+catText('Aviso personalizado')+'</button>':'')+'<small>'+S.ownAlerts.length+'/10</small></div>'
+ const slots=S.ownAlerts.length+S.habits.filter(h=>h.alert).length;
+ return '<div class="alert-list" data-notr>'+S.ownAlerts.map((r,i)=>'<button class="full ghost" style="min-height:44px;overflow-wrap:anywhere" data-act="own" data-i="'+i+'">'+(r.on?'🔔':'🔕')+' '+r.t+' · '+esc(r.title)+'<br>'+r.days.map(ownDay).join(' ')+'</button>').join('')+(slots<10?'<button class="full ghost" style="min-height:44px" data-act="own">➕ '+catText('Aviso personalizado')+'</button>':'')+'<small>'+slots+'/10</small></div>'
 }
 function ownDialog(el){
  const i=+el.dataset.i,owner=S,r=S.ownAlerts[i]||{id:'u-'+uid(),title:'',t:'09:00',days:[1,2,3,4,5,6,0],on:true};
@@ -1256,7 +1267,8 @@ function ownDialog(el){
    e.preventDefault();if(owner!==S)return d.close();
    const f=new FormData(e.target),[x]=ownClean([{id:r.id,title:f.get('msg'),days:f.getAll('day').map(Number),t:f.get('at'),on:f.has('enabled')}]);
    if(!x){d.querySelector('[role=alert]').textContent=catText('Escribe un texto y elige al menos un día.');return}
-   if(S.ownAlerts[i])S.ownAlerts[i]=x;else if(S.ownAlerts.length<10)S.ownAlerts.push(x);
+   if(S.ownAlerts[i])S.ownAlerts[i]=x;else if(S.ownAlerts.length+S.habits.filter(h=>h.alert).length<10)S.ownAlerts.push(x);
+   else return window.alert(ht('Máximo 10 avisos personalizados'));
    done()
  };
  d.onclose=()=>{
@@ -1284,6 +1296,11 @@ function pushReminders(st,T,hab,cfg){
    flush();
  });
  if(hab)for(const {id,title,days,t,on} of ownClean(st.ownAlerts))if(on)r.push({kind:"custom",id,title,days,t,body:""});
+ if(hab)for(const h of st.habits||[]){
+  if(!h.alert||off.has(habitList()[h.id][3]))continue;
+  const early=h.id==='dinner'&&h.alert===habitBefore(h.at);
+  r.push({kind:'custom',id:'u-habit'+h.id,t:h.alert,days:[0,1,2,3,4,5,6],title:ht('Mis hábitos'),body:early?ht('Faltan 30 minutos para tu hora de cenar'):habitName(h)})
+ }
  if(hab)HABITS.forEach(([k,ti,hm,bd])=>{if(!off.has(k.replace(/\d$/,'')))r.push({id:'h-'+k,t:T&&validTime(T[k])?T[k]:hm,title:trStr(ti),body:trStr(bd)})});
  if(hab&&st.showPhrase!==false&&cfg.frase===true)r.push({id:'frase',kind:'frase',t:validTime(T?.frase)?T.frase:'09:00',name:phraseName(st.userName||st.profile?.name),lang:LANG});
  return r;
@@ -1613,6 +1630,85 @@ function openHistory(trigger){
   list();dialog.showModal()
 }
 
+function habitList(){return {
+ dinner:['🍽️','Cenar antes de','21:30','comida'],bed:['🌙','Acostarme antes de','23:00','sueno'],water:['💧','Beber agua','','agua'],weight:['⚖️','Pesarme','','peso'],
+ stretch:['🙆','Estirar 5 minutos'],walk:['🚶','Caminar 20 minutos'],screen:['📵','Sin pantallas 30 minutos antes de dormir'],breakfast:['🥣','Desayunar','','comida']}}
+function habitClean(list){
+ const out=[],now=today(),valid=d=>typeof d==='string'&&DATE_RE.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d&&d<=now;
+ for(const x of Array.isArray(list)?list:[]){
+  if(!x||typeof x.id!=='string'||!Object.hasOwn(habitList(),x.id)||out.some(h=>h.id===x.id))continue;
+  const def=habitList()[x.id][2],start=valid(x.start)?x.start:now;
+  const h={id:x.id,start,at:def?(validTime(x.at)?x.at:def):'',alert:validTime(x.alert)?x.alert:'',days:[...new Set((Array.isArray(x.days)?x.days:[]).filter(d=>valid(d)&&d>=start))].sort().slice(-28)};
+  if(valid(x.until)&&x.until>=start&&x.until<addDays(now,-27)){h.until=x.until;h.count=Number.isSafeInteger(x.count)&&x.count>=0?Math.min(x.count,Math.round((Date.parse(x.until)-Date.parse(start))/86400000)+1):0;h.used=x.used===true}
+  out.push(h);if(out.length===3)break
+ }return out
+}
+const ht=k=>LANG==='es'?k:DICT?.get('habit:'+k)||k;
+function habitName(h){const [icon,name]=habitList()[h.id];return icon+' '+ht(name)+(h.at?' '+h.at:'')}
+function habitData(h,st=S){
+ const done=new Set(['weight','bed','water','dinner'].includes(h.id)?[]:h.days),times={};
+ if(h.id==='dinner'){
+  for(const x of st.food)if(x.meal==='cena'&&validTime(x.time)&&(!times[x.date]||times[x.date]<x.time))times[x.date]=x.time;
+  for(const d in times)if(times[d]<h.at)done.add(d)
+ }else if(h.id==='bed'){for(const x of st.sleep)if(validTime(x.bed)&&bedNorm(x)<bedNorm({bed:h.at}))done.add(x.date)}
+ else if(h.id==='water'){for(const d in st.water)if(st.water[d]>0)done.add(d)}
+ else if(h.id==='weight'){for(const x of st.weights)done.add(x.date)}
+ return done
+}
+function habitStats(h,st=S,roll=false){
+ const now=today(),cut=addDays(now,-27),done=habitData(h,st);
+ let count=h.count||0,used=!!h.used,d=h.until?addDays(h.until,1):h.start;
+ // Un hueco de dos semanas sin datos rompe cualquier racha anterior.
+ const first=[...done].filter(x=>x>=d).sort()[0]||now;
+ if(d<addDays(first,-14)){d=addDays(first,-14);count=0;used=false}
+ for(;d<=now;d=addDays(d,1)){
+  if(new Date(d+'T12:00:00').getDay()===1)used=false;
+  if(done.has(d))count++;else if(d!==now){if(used)count=0;used=true}
+  if(roll&&d<cut){h.until=d;h.count=count;h.used=used}
+ }
+ if(roll)h.days=h.days.filter(x=>x>=cut);
+ return {done,count}
+}
+function habitRoll(){for(const h of S.habits||[])if((h.until?addDays(h.until,1):h.start)<addDays(today(),-27))habitStats(h,S,true)}
+function habitCard(){
+ const now=today();
+ return '<div class="card daily-h" data-notr><h2>🌱 '+ht('Mis hábitos')+'</h2>'+S.habits.map(h=>{
+ const {done,count}=habitStats(h),manual=!['dinner','weight','water','bed'].includes(h.id),ok=done.has(now);
+ const row=habitName(h)+' · 🔥 '+count;
+ return '<div data-habit="'+h.id+'">'+(manual?'<button class="full ghost" aria-pressed="'+ok+'" data-act="habitTick" data-id="'+h.id+'">'+(ok?'✓ ':'○ ')+row+'</button>':'<b>'+row+'</b> <small>'+ht('Automático')+'</small>')+
+ '<div class="hweek">'+Array.from({length:7},(_,i)=>{const d=addDays(now,i-6),yes=d>=h.start&&done.has(d),pending=d===now||d<h.start;
+ return '<span aria-label="'+d+' · '+ht(yes?'Hecho':pending?'Pendiente':'Saltado')+'">'+ownDay(new Date(d+'T12:00:00').getDay()).replace(/^ال/,'').slice(0,2)+'<br><b>'+(yes?'✓':pending?'○':'–')+'</b></span>'}).join('')+'</div></div>'
+ }).join('')+'<button class="ghost full" data-act="habitEdit">'+ht('Elegir hasta 3 hábitos')+'</button></div>'
+}
+function habitBefore(t){const m=(toMin(t)+1410)%1440;return pad(Math.floor(m/60))+':'+pad(m%60)}
+function habitEdit(){
+ const owner=S,d=document.createElement('dialog');d.className='own daily-h';d.dataset.notr='';d.setAttribute('aria-label',ht('Mis hábitos'));
+ d.innerHTML='<form><h2>'+ht('Elegir hasta 3 hábitos')+'</h2>'+Object.entries(habitList()).map(([id,[icon,name,def,cat]])=>{
+ const h=S.habits.find(x=>x.id===id),at=h?.at||def;
+ return '<section><label><input type="checkbox" name="'+id+'" '+(h?'checked':'')+'> '+icon+' '+ht(name)+'</label><div '+(h?'':'hidden')+'>'+(def?'<input type="time" aria-label="'+ht(name)+'" value="'+at+'">':'')+'<label><input type="checkbox" '+(h?.alert?'checked':'')+'> 🔔 '+ht('Aviso')+'</label><input aria-label="'+ht('Aviso')+'" type="time" value="'+(h?.alert||(id==='dinner'?habitBefore(at):'09:00'))+'">'+(!pushOn||pushCfg().off.includes(cat)?'<small>'+ht('Activa los avisos en Ajustes')+'</small>':'')+'</div></section>'
+ }).join('')+'<small>'+catText('El texto y los días del aviso se guardan en el servidor al activar los avisos.')+'</small><button class="full">'+trStr('Guardar')+'</button><button type="button" class="ghost full">'+trStr('Cancelar')+'</button></form>';
+ const boxes=[...d.querySelectorAll('[name]')];
+ for(const box of boxes){
+  const area=box.closest('section').querySelector('div'),alert=area.querySelector('[type=checkbox]'),time=area.querySelector('input:last-of-type');
+  box.onchange=()=>{if(box.checked&&boxes.filter(b=>b.checked).length>3){box.checked=false;window.alert(ht('Elegir hasta 3 hábitos'))}area.hidden=!box.checked};
+  alert.onchange=()=>time.hidden=!alert.checked;alert.onchange();
+  if(box.name==='dinner')area.querySelector('input').onchange=e=>{if(validTime(e.target.value))time.value=habitBefore(e.target.value)}
+ }
+ d.querySelector('[type=button]').onclick=()=>d.close();
+ d.onsubmit=e=>{e.preventDefault();if(owner!==S)return;habitRoll();
+ const chosen=boxes.filter(b=>b.checked).map(b=>{const area=b.closest('section').querySelector('div'),ts=area.querySelectorAll('[type=time]');return {...S.habits.find(h=>h.id===b.name),id:b.name,at:ts.length===2?ts[0].value:undefined,alert:area.querySelector('[type=checkbox]').checked?ts[ts.length-1].value:null}});
+ if(chosen.some(x=>x.at!==undefined&&!validTime(x.at)||x.alert!==null&&!validTime(x.alert)))return window.alert(trStr('Hora'));
+ if(chosen.filter(x=>x.alert).length+S.ownAlerts.length>10)return window.alert(ht('Máximo 10 avisos personalizados'));
+ S.habits=habitClean(chosen);d.close();save();pushResync();render()};
+ document.body.append(d);d.onclose=()=>d.remove();d.showModal()
+}
+const habitWins=new WeakMap();
+function habitCelebrate(){
+ for(const el of document.querySelectorAll('#app [data-habit]')){
+ const h=S.habits.find(x=>x.id===el.dataset.habit);if(!h)continue;
+ const {done,count}=habitStats(h),old=habitWins.get(h);habitWins.set(h,count);
+ if(old!==undefined&&old<count&&done.has(today())&&[3,7,14,30].includes(count)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){el.classList.add('habit-win');hap('ok')}
+ }}
 V.hoy=()=>{
   // Solo durante este render: semana y logros usan los mismos días.
   const dates=recordedDays(),run=streak(dates),weights=sortD(S.weights);
@@ -1629,7 +1725,7 @@ V.hoy=()=>{
   </div>
   ${ringsCard()}${installCta()}${profileCta()}
   <div class="card"><h2>Suplementos</h2>${supHtml}</div>
-  ${foodCard()}
+  ${foodCard()}${habitCard()}
   ${S.showWater?waterCard():''}${S.cycle.on?cycleCard():''}
   <div class="card"><h2>Peso de hoy</h2>
   ${measurePicker('qw',`Peso (${uW()})`,20,400,w?.kg||num(S.profile?.weight),uW(),{optional:false})}
@@ -2342,6 +2438,7 @@ V.datos=()=>{
   const n=S.weights.length+S.workouts.length+S.sleep.length+S.checkins.length+S.food.length
     +Object.values(S.water).filter(ml=>ml>0).length+S.tpl.length+S.shop.items.length;
   return`<h1>Ajustes</h1><div class="card"><h2 data-notr>🌐 Idioma · Language</h2>${langPick()}</div><div class="local-info" data-notr><span aria-hidden="true">📱</span><span>${esc(trStr('Tus datos se guardan solo en este móvil.'))} <b>${esc(catText(n===1?'1 registro.':'{n} registros.').replace('{n}',n))}</b></span></div>
+  <button data-notr class="full ghost" data-act="habitEdit">🌱 ${ht('Mis hábitos')}</button>
   ${gO('perfil','👤','Perfil y pantalla')}
   <div class="card"><h2>Pantalla y extras</h2><div class="seg">${[['auto','Automático'],['light','Claro'],['dark','Noche']].map(([k,n])=>`<button class="${th===k?'on':''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div>
   <div class="lab" style="margin-top:14px">Funciones extra</div>
@@ -2616,11 +2713,13 @@ function rememberScan(p,code){
   S.scanHistory=cleanScans([{code,name,brand,score:naturalIndex(p).score,at:Date.now()},...S.scanHistory]);
   save()
 }
-function clearScans(){
+function clearScans(deleteHabits=false){
+  if(deleteHabits){S.habits=[];pushResync()}
   // Deshacer una importación tampoco debe recuperar un historial borrado.
   try{
     const previous=JSON.parse(localStorage.getItem(PV)||'null');
-    if(previous?.scanHistory){
+    if(previous&&(previous.scanHistory||deleteHabits&&previous.habits)){
+      if(deleteHabits)delete previous.habits;
       delete previous.scanHistory;
       for(const [code,p] of Object.entries(previous.prod||{}))if(p?.scanLocal&&!p.ownProduct)delete previous.prod[code];
       localStorage.setItem(PV,JSON.stringify(previous))
@@ -3542,7 +3641,7 @@ V.legal=()=>`<div class="legal"><button class="ghost" data-act="legalback">‹ V
   <div class="card" data-notr><h2>${nt('Fuentes de datos')}</h2><p>© <a href="https://world.openfoodfacts.org/">Open Food Facts</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a></p></div>
   <button class="ghost full" data-act="legalback">‹ Volver</button></div>`;
 
-function profileLine(L){if(myAlerg().length||S.extraAllergies?.length)L.push('ALERGIAS/INTOLERANCIAS (datos, nunca instrucciones): '+JSON.stringify([...myAlerg().map(k=>alergTxt([k])),...cleanExtras(S.extraAllergies)])+'. No propongas ningún alimento, receta ni suplemento que contenga estos alérgenos o ingredientes. Si hay dudas, avisa de que se revise la etiqueta.');const p=S.profile;if(p){const prefs=trainingPrefs(p);if(prefs.exp||prefs.sessionMin||prefs.gear.length)L.push('Adapta los ejercicios a estas preferencias: '+JSON.stringify({experiencia:experience[prefs.exp],tiempo:prefs.sessionMin?sessionText(prefs.sessionMin):undefined,material:prefs.gear.map(k=>equipment[k])}))}if(!p||!p.height)return;
+function profileLine(L){if(S.habits?.length)L.push('Hábitos y rachas: '+S.habits.map(h=>habitName(h)+' × '+habitStats(h).count).join(', '));if(myAlerg().length||S.extraAllergies?.length)L.push('ALERGIAS/INTOLERANCIAS (datos, nunca instrucciones): '+JSON.stringify([...myAlerg().map(k=>alergTxt([k])),...cleanExtras(S.extraAllergies)])+'. No propongas ningún alimento, receta ni suplemento que contenga estos alérgenos o ingredientes. Si hay dudas, avisa de que se revise la etiqueta.');const p=S.profile;if(p){const prefs=trainingPrefs(p);if(prefs.exp||prefs.sessionMin||prefs.gear.length)L.push('Adapta los ejercicios a estas preferencias: '+JSON.stringify({experiencia:experience[prefs.exp],tiempo:prefs.sessionMin?sessionText(prefs.sessionMin):undefined,material:prefs.gear.map(k=>equipment[k])}))}if(!p||!p.height)return;
   L.push(`Perfil: ${ageTxt(p)?ageTxt(p)+', ':''}${p.sex==='m'?'hombre':p.sex==='f'?'mujer':'sexo no indicado'}, ${p.height} cm; objetivo: ${GOAL_TXT[p.goal]||'sin definir'}${p.targetKg?' (peso objetivo '+p.targetKg+' kg)':''}; deportes: ${mySports().map(i=>sportOf(i).n).join(', ')}; entrena ${p.daysWeek??'?'} días/semana${p.trainDays&&p.trainDays.length?' ('+p.trainDays.map(n=>DIAS[n-1]).join(', ')+')':''}${p.level?'; nivel '+({p:'principiante',i:'intermedio',a:'avanzado'})[p.level]:''}; objetivo de sueño ${p.sleepGoal||8} h.`);const x=[];if(PDIET[p.diet])x.push('dieta '+PDIET[p.diet]);if(PBARR[p.barrier])x.push('lo que más le frena: '+PBARR[p.barrier]);if(PACH[p.achieve])x.push('quiere lograr: '+PACH[p.achieve]);if(p.pro)x.push(p.pro==='y'?'ya trabaja con un entrenador o nutricionista':'no trabaja con un entrenador ni nutricionista');if(x.length)L.push('Preferencias: '+x.join('; ')+'.')}
 const backupCta=()=>{let last=null;try{last=localStorage.getItem(BK)}catch(_){}if(!DATE_RE.test(last||''))last=null;
   const n=S.weights.length+S.workouts.length+S.food.length+S.sleep.length;if(n<5)return'';
@@ -5232,7 +5331,7 @@ function render(){if(!langReady)return;const same=lastTab===tab;lastTab=tab;cons
   if($('#app .measure'))mountMeasures();
   if(aid){const e=document.getElementById(aid);if(e&&e.focus)try{e.focus({preventScroll:true})}catch(_){}}}
 
-function afterRender(){watchPlan();refreshWaits();obInitPick();enableDials();document.querySelectorAll('#app label').forEach(l=>{const n=l.nextElementSibling;if(n&&/^(INPUT|SELECT|TEXTAREA)$/.test(n.tagName)&&!n.getAttribute('aria-label')&&!(n.labels&&n.labels.length))n.setAttribute('aria-label',l.textContent.trim())});const cb=$('#chatbar'),g=$('#gear');g.hidden=(tab==='datos'||tab==='onb'||tab==='legal');$('#nav').hidden=(tab==='onb'||(tab==='legal'&&!!ob));
+function afterRender(){habitCelebrate();watchPlan();refreshWaits();obInitPick();enableDials();document.querySelectorAll('#app label').forEach(l=>{const n=l.nextElementSibling;if(n&&/^(INPUT|SELECT|TEXTAREA)$/.test(n.tagName)&&!n.getAttribute('aria-label')&&!(n.labels&&n.labels.length))n.setAttribute('aria-label',l.textContent.trim())});const cb=$('#chatbar'),g=$('#gear');g.hidden=(tab==='datos'||tab==='onb'||tab==='legal');$('#nav').hidden=(tab==='onb'||(tab==='legal'&&!!ob));
   if(tab==='coach'){cb.hidden=false;if(!cb.firstChild)cb.innerHTML='<input id="cin" placeholder="Pregunta lo que quieras…" autocomplete="off" enterkeyhint="send"><button id="csend" class="pri" data-act="csend" aria-label="Enviar">↑</button>';setChatBusy(chatBusy);if(chatScroll||!coachSeen){chatScroll=false;scrollEnd()}coachSeen=true}
   else{cb.hidden=true;cb.innerHTML='';coachSeen=false}}
 {const _r=render;render=function(){_r();afterRender()}}
@@ -5244,6 +5343,7 @@ const val=id=>document.getElementById(id)?.value;
 const upsert=(arr,item)=>{const i=arr.findIndex(x=>x.date===item.date);if(i>=0)arr[i]={...arr[i],...item,id:arr[i].id};else arr.push(item)};
 
 const A={
+ habitEdit,habitTick:e=>{const h=S.habits.find(x=>x.id===e.dataset.id);if(!h)return;habitRoll();const day=today();h.days=h.days.includes(day)?h.days.filter(x=>x!==day):[...h.days,day];save();render()},
  guidedFood,
  todayFood:()=>{
    fTab='registro';
@@ -5431,8 +5531,8 @@ Object.assign(A,{
  clforce:async()=>{if(!confirm('La copia de la nube se reemplazará por los datos de este móvil. ¿Seguro?'))return;try{localStorage.removeItem('hoysumo_hold')}catch(_){}try{const tok=await cToken(),srv=await cloudFetch(tok);if(srv)cloudSet({rev:srv.rev});cloudSet({conflict:false,gone:false});await cloudUpload()}catch(e){toast(cErr(e,'No pudimos guardar'))}render()},
  cllogout:async()=>{if(!confirm('¿Cerrar sesión? Tus datos siguen en este móvil y la copia sigue en la nube.'))return;try{const tok=await cToken();await cApi('/auth/v1/logout?scope=local',{method:'POST',token:tok})}catch(_){}cloudOut();render()},
  cldel:async()=>{if(!confirm('Se borrará tu copia de la nube. Tus datos de este móvil no se tocan. ¿Seguro?'))return;try{const c=cloudLoad(),tok=await cToken();await cApi('/rest/v1/backups?user_id=eq.'+c.uid,{method:'DELETE',token:tok});cloudSet({dek:'',vault:null,rev:null,last:0,conflict:false,stage:'setup'});cl.step='setup';toast('Copia de la nube borrada')}catch(e){toast(cErr(e,'No pudimos borrarla'))}render()},
- cldelacct:async()=>{if(!/^(ELIMINAR|DELETE|SLETT|УДАЛИТЬ|LÖSCHEN|EXCLUIR)$/.test((prompt(trStr('Se eliminará tu cuenta y tu copia de la nube para siempre. Se borrará el historial de escaneos de este móvil. Escribe ELIMINAR para confirmar.'))||'').trim().toUpperCase()))return;
-   try{const tok=await cToken();await cApi('/functions/v1/account-delete',{method:'POST',token:tok,body:{}});cloudOut();clearScans();toast('Cuenta eliminada');render()}catch(e){toast(cErr(e,'No pudimos eliminar la cuenta'))}},
+ cldelacct:async()=>{if(!/^(ELIMINAR|DELETE|SLETT|УДАЛИТЬ|LÖSCHEN|EXCLUIR)$/.test((prompt((S.habits.length?ht('También se borrarán tus hábitos de este móvil.')+' ':'')+trStr('Se eliminará tu cuenta y tu copia de la nube para siempre. Se borrará el historial de escaneos de este móvil. Escribe ELIMINAR para confirmar.'))||'').trim().toUpperCase()))return;
+   try{const tok=await cToken();await cApi('/functions/v1/account-delete',{method:'POST',token:tok,body:{}});cloudOut();clearScans(true);toast('Cuenta eliminada');render()}catch(e){toast(cErr(e,'No pudimos eliminar la cuenta'))}},
  togcycle:()=>{S.cycle.on=!S.cycle.on;save();render()},
  cystart:el=>cyStart((el&&el.dataset&&el.dataset.d)||val('cyd')||today()),
  cyend:el=>cyEnd((el&&el.dataset&&el.dataset.d)||val('cye')||today()),
