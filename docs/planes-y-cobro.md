@@ -44,8 +44,8 @@ Hoy `AI_PAID_ONLY` y `activePlan` están en false. En el futuro, sustituir el va
 | --- | ---: | ---: |
 | Hoy, primeras 24 horas de cuenta | 12 | 4 |
 | Hoy, resto de cuentas | 40 | 15 |
-| Futuro gratis, propuesta sin IA del servidor | 0 | 0 |
-| Futuro de pago, propuesta | 40 | 15 |
+| Futuro gratis (acordado con Gonza el 20/12/2026) | 10 | 2 |
+| Futuro de pago (acordado con Gonza el 20/12/2026) | 40 | 8 |
 
 Los valores actuales son predeterminados del código. No hemos comprobado las variables de producción. Mantener el límite inicial más bajo mientras corresponda y explicarlo antes de comprar. Aplicar en servidor el mínimo entre límites del plan y controles operativos. Mantener el tope global diario de 900 solicitudes. El presupuesto previsto de 200 000 tokens al día por usuario suma ambos tipos en [ai-budget.sql](../supabase/ai-budget.sql). Comprobar que la migración está aplicada antes de depender de ella. Reservar antes de la llamada, ajustar con el consumo medido y probar dos peticiones simultáneas. Distinguir agotamiento de cuota y falta de plan. Cambiar de tienda no reinicia los contadores. Contrastar automáticamente la configuración de servidor con el catálogo antes de publicar. No prometer disponibilidad ilimitada.
 
