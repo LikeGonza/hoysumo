@@ -49,3 +49,7 @@ Aplazamos directo y gancho porque el perfil oculta el giro, patada baja por su t
 ## Yoga, pilates, carrera y cardio
 
 Diez guías nuevas. El puente de glúteos se comparte con gimnasio. El gato y la vaca cambian la curva del tronco. La carrera y los saltos de tijera incluyen una fase aérea. Escaladores conserva su figura y aparece también en Cardio. La comba ilustra el paso de la cuerda, sin representar la profundidad de su giro.
+
+## Variantes de gimnasio
+
+Trece figuras nuevas y dos compartidas. Las cinco pendientes y sus motivos están en [la revisión de variantes](ejercicios-pendientes.md).
