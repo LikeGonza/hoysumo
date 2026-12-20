@@ -53,3 +53,18 @@ Diez guías nuevas. El puente de glúteos se comparte con gimnasio. El gato y la
 ## Variantes de gimnasio
 
 Trece figuras nuevas y dos compartidas. Las cinco pendientes y sus motivos están en [la revisión de variantes](ejercicios-pendientes.md).
+
+## Revisión de poses y avisos tras la galería de 67 guías
+
+| Guía | Cambio |
+|---|---|
+| Flexión en pica | El brazo sale extendido. Al doblar el codo la cabeza baja por delante de las manos. |
+| Cien de Pilates | El tronco y las piernas quedan elevados. Solo los brazos bombean, con un ciclo de 0,85 s. |
+| Postura del niño | Rodillas y empeines fijos. La cadera gira hacia los talones y los brazos se alargan al frente. |
+| Puente de lucha | La cabeza permanece apoyada. La cadera parte del suelo y sube hasta alinear hombros y rodillas. |
+| Burpees | Margen superior propio para las manos durante el salto. |
+| Lanzamiento a pared | Margen superior propio para el trazo de la pared. |
+
+Se mantuvieron las 67 guías. El aviso con peso se reserva para cargas externas, máquinas, balón y cajón. En las demás guías se indica que se avance poco a poco.
+
+Revisamos tres poses antes y después en Chromium a 340 px, en claro y noche. También comprobamos el borde superior durante el recorrido del thruster, saltos de tijera, ambos presses militares, sprawl y salto al cajón. Las capturas son una comprobación visual, no una evaluación profesional de la técnica.

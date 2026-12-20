@@ -936,6 +936,29 @@ t('análisis: constancia, duración y recomendaciones con datos',E(`(()=>{try{co
  t('Guías · Perro boca abajo y grupo de 10 figuras',E(`["dog", "warrior", "catcow", "bridge", "child", "hundred", "stride", "skip", "jumpjack", "rope"].every(id=>{const x=EXG.find(y=>y.id===id);return x&&exFind(x.n)?.id===id&&exFind(x.al[0])?.id===id&&!exFig(x,{still:true}).includes('<animate')&&exFig(x).includes('aria-label')})`));
  t('Guías · Press banca · Inclinado y grupo de 13 figuras',E(`["incl", "dbbench", "chest", "inv", "pull", "dbpress", "front", "hammer", "preach", "french", "frontsq", "kick", "farmer"].every(id=>{const x=EXG.find(y=>y.id===id);return x&&exFind(x.n)?.id===id&&exFind(x.al[0])?.id===id&&!exFig(x,{still:true}).includes('<animate')&&exFig(x).includes('aria-label')})`));
  t('Guías · alias del registro y variantes traducidas',E(`liftRows('gym').filter(x=>x.animation).every(x=>exFind(x.name)?.id===x.animation)`));
+ {
+  const cases=E("EXG.map(x=>[x.id,loadedGuides.has(x.id)])");
+  const check=E(`(lang,dict)=>{
+    const prev=[EXV,LANG,DICT];
+    try{
+      LANG=lang;DICT=dict?new Map(Object.entries(dict)):null;TC.clear();
+      return EXG.map(x=>{EXV=x.id;return exSheet().match(/data-guide-notice>([^<]+)</)?.[1]})
+    }finally{[EXV,LANG,DICT]=prev;TC.clear()}
+  }`);
+  const light='Orientativo. Ve poco a poco y pide a un profesional que revise tu técnica.',heavy='Orientativo. Empieza con poco peso y pide a un profesional que revise tu técnica.';
+  t('Guías · peso corporal y material',cases.every(([id,load])=>load===('bp dl rw pm cu jn lp tr ht rm lr rd le lf fp rp sb thr swing box wall incl dbbench chest pull dbpress front hammer preach french frontsq kick farmer'.split(' ').includes(id))));
+  for(const lang of ['es','en','fr','de','it','pt','no','ru','ar','zh']){
+    const dict=lang==='es'?null:await (await fetch('lang/'+lang+'.json')).json();
+    const [free,loaded]=dict?[dict[light],dict[heavy]]:[light,heavy];
+    const notices=check(lang,dict);
+    t('Guías · aviso según la carga · '+lang,!!free&&!!loaded&&free!==loaded&&cases.every(([,load],i)=>notices[i]===(load?loaded:free)));
+  }
+ }
+ t('Guías · la cabeza baja delante de las manos y el cien bombea con brazos extendidos',E(`(()=>{
+  const poses=id=>{const x=EXG.find(g=>g.id===id);return [0,1].map(u=>exFrame(x.A,x.B,u))};
+  const [a,b]=poses('pike'),[c,d]=poses('hundred');
+  return b.h[1]-a.h[1]>18&&b.h[0]<b.a[0]&&d.a[1]-c.a[1]>15&&c.f[1]<c.p[1]-25
+ })()`));
  t('Galería · miniaturas estáticas, grupos, búsqueda y alias',E(`(()=>{
   const g=figFilter,q=figQuery;
   try{figFilter='';figQuery='';const html=figList();figFilter='Calistenia';figQuery='zzzzzz';
