@@ -771,7 +771,7 @@ const EXG=[
  A:exBase({hip:[52,84],lean:-50,hand:[56,80],foot:[96,52],as:1}),B:exBase({hip:[52,84],lean:-50,hand:[56,80],foot:[76,62],as:1})},
 {id:'tr',e:'💪',n:'Extensión de tríceps',al:['extension de triceps','extensiones de triceps','press frances','triceps con cuerda','triceps en polea','pushdown','patada de triceps'],groups:['Gimnasio'],k:'Fija los codos',m:'Tomar impulso',bar:'a',R:6,
  A:exBase({hip:[80,56],lean:0,ea:165,fa:-53,foot:[80,108]}),B:exBase({hip:[80,56],lean:0,ea:165,fa:178,foot:[80,108]})},
-{id:'ht',e:'🍑',n:'Hip thrust',al:['hip thrust','puente de gluteos','puente gluteo','empuje de cadera','glute bridge'],groups:['Gimnasio'],k:'Eleva la cadera',m:'Arquear la zona lumbar',bar:'a',R:9,
+{id:'ht',e:'🍑',n:'Hip thrust',al:['hip thrust','empuje de cadera'],groups:['Gimnasio'],k:'Eleva la cadera',m:'Arquear la zona lumbar',bar:'a',R:9,
  pr:'<rect x="18" y="94" width="34" height="8" rx="3" fill="currentColor" stroke="none" opacity=".25"/><path d="M26 102V108M44 102V108" stroke-width="3" opacity=".25"/>',
  A:exBase({neck:[45,90],hip:[75,98],hand:[76,92],foot:[104,108],as:1}),B:exBase({neck:[45,90],hip:[75,80],hand:[76,74],foot:[104,108],as:1})},
 {id:'cr',e:'🧎',n:'Crunch abdominal',al:['crunch','abdominales','encogimientos'],groups:['Calistenia'],k:'Mantén el tronco firme',m:'Balancear el cuerpo',bar:'',R:0,
@@ -781,7 +781,7 @@ const EXG=[
 {id:'rm',e:'🚣',n:'Remo con mancuerna',al:['remo con mancuerna','remo unilateral','remo a una mano','remo mancuerna','dumbbell row','one arm row'],groups:['Gimnasio'],k:'Tira con los codos',m:'Encoger los hombros',bar:'a',R:6,
  pr:'<rect x="20" y="92" width="44" height="8" rx="3" fill="currentColor" stroke="none" opacity=".25"/><path d="M28 100V108M56 100V108" stroke-width="3" opacity=".25"/>',
  A:exBase({hip:[62,66],lean:75,ea:0,fa:0,foot:[62,108],foot2:[32,88],as:1}),B:exBase({hip:[62,66],lean:75,ea:-98,fa:15,foot:[62,108],foot2:[32,88],as:1})},
-{id:'es',tw:0,e:'🧗',n:'Escaladores',al:['escalador','mountain climber'],groups:['Calistenia'],k:'Alterna las piernas',m:'Balancear el cuerpo',bar:'',R:0,
+{id:'es',tw:0,e:'🧗',n:'Escaladores',al:['escalador','mountain climber'],groups:['Calistenia','Cardio'],k:'Alterna las piernas',m:'Balancear el cuerpo',bar:'',R:0,
  A:exBase({neck:[48,70],hip:[76,82],side:1,hand:[48,106],foot:[124,104],foot2:[91,100],as:-1,s2:1}),B:exBase({neck:[48,70],hip:[76,82],side:1,hand:[48,106],foot:[91,100],foot2:[124,104],as:-1,s2:1})},
 {id:'ep',e:'🧗',n:'Elevación de piernas',al:['elevacion de piernas','elevaciones de piernas','leg raise','piernas colgado','rodillas al pecho'],groups:['Calistenia'],k:'Mantén el tronco firme',m:'Balancear el cuerpo',bar:'',R:0,
  pr:'<path d="M40 -14V108M120 -14V108" stroke-width="3" opacity=".2"/><path d="M34 -14H126" stroke-width="5" opacity=".55"/>',
@@ -825,11 +825,21 @@ const EXG=[
 {id:'lsit',groups:['Calistenia'],e:'🤸',n:'L-sit',al:["l-sit", "l-sit"],k:'Mantén el tronco firme',m:'Encoger los hombros',tw:0,A:exBase({hip:[70,69],lean:0,ea:0,fa:0,foot:[107,105]}),B:exBase({hip:[70,69],lean:0,ea:0,fa:0,foot:[122,69]})},
 {id:'sprawl',groups:['Combate'],e:'🥊',n:'Sprawl',al:["sprawl", "sprawl"],k:'Lleva la cadera atrás',m:'Redondear la espalda',tw:0,mid:exBase({hip:[78,70],lean:-85,ea:0,fa:0,foot:[104,108],side:1}),A:exBase({hip:[78,65],lean:-32,ea:-20,fa:-140,foot:[66,108],side:1}),B:exBase({hip:[78,93],lean:-65,ea:-4,fa:-1,foot:[127,106],side:1})},
 {id:'wall',groups:['Funcional'],e:'⚡',n:'Lanzamiento a pared',al:["wall ball", "lanzamiento a pared"],k:'Mantén el tronco firme',m:'Arquear la zona lumbar',pr:'<path d="M140 -20V108" opacity=".4"/>',A:exBase({hip:[60,83],lean:32,ea:55,fa:165,foot:[80,108]}),B:exBase({hip:[80,56],lean:0,ea:139,fa:145,foot:[80,108]})},
+{id:'dog',groups:['Yoga y Pilates'],e:'🧘',n:'Perro boca abajo',al:["downward dog", "perro boca abajo"],k:'Eleva la cadera',m:'Encoger los hombros',tw:0,A:exBase({hip:[78,84],lean:-68,hand:[40,108],as:1,foot:[117,108]}),B:exBase({hip:[84,65],lean:-131,hand:[40,108],as:1,foot:[117,108]})},
+{id:'warrior',groups:['Yoga y Pilates'],e:'🧘',n:'Guerrero II',al:["warrior ii", "guerrero ii"],k:'Apoya todo el pie',m:'Encoger los hombros',tw:0,armsWide:true,A:exBase({hip:[80,70],lean:0,ea:90,fa:90,foot:[114,108],foot2:[46,108],s2:1}),B:exBase({hip:[96,82],lean:0,ea:90,fa:90,foot:[120,108],foot2:[51,108],s2:1})},
+{id:'catcow',groups:['Yoga y Pilates'],e:'🧘',n:'Gato y vaca',al:["cat and cow", "gato y vaca"],k:'Alterna las curvas de la espalda',m:'Encoger los hombros',tw:0,A:exBase({hip:[95,78],lean:-78,hand:[65,108],as:1,foot:[120,104],side:1}),B:exBase({hip:[95,80],lean:-99,hand:[65,108],as:1,foot:[120,104],side:1})},
+{id:'bridge',groups:['Yoga y Pilates','Gimnasio'],e:'🧘',n:'Puente de glúteos',al:["glute bridge","puente gluteo", "puente de glúteos"],k:'Eleva la cadera',m:'Arquear la zona lumbar',tw:0,A:exBase({hip:[75,99],lean:-90,ea:90,fa:90,foot:[100,108]}),B:exBase({hip:[74,80],lean:-126,ea:62,fa:88,foot:[100,108]})},
+{id:'child',groups:['Yoga y Pilates'],e:'🧘',n:'Postura del niño',al:["child’s pose", "postura del niño"],k:'Lleva la cadera atrás',m:'Encoger los hombros',tw:0,A:exBase({hip:[84,78],lean:-80,hand:[41,108],as:1,foot:[109,105],side:1}),B:exBase({hip:[101,95],lean:-94,hand:[41,108],as:1,foot:[109,105],side:1})},
+{id:'hundred',groups:['Yoga y Pilates'],e:'🧘',n:'Cien de Pilates',al:["hundred","pilates hundred", "cien de pilates"],k:'Mueve los brazos en pulsos cortos',m:'Arquear la zona lumbar',tw:0,A:exBase({hip:[78,102],lean:-64,ea:101,fa:94,foot:[126,82]}),B:exBase({hip:[78,102],lean:-64,ea:57,fa:57,foot:[126,82]})},
+{id:'stride',groups:['Running'],e:'🏃',n:'Zancada de carrera',al:["running stride", "zancada de carrera"],k:'Alterna las piernas',m:'Encoger los hombros',run:true,mid:exBase({hip:[77,51],lean:10,ea:4,fa:94,foot:[105,77],foot2:[55,94]}),A:exBase({hip:[77,56],lean:10,ea:-36,fa:43,foot:[51,86],foot2:[87,106]}),B:exBase({hip:[77,56],lean:10,ea:39,fa:129,foot:[87,106],foot2:[51,86]})},
+{id:'skip',groups:['Running'],e:'🏃',n:'Rodillas arriba',al:["skipping alto","high knees", "rodillas arriba"],k:'Alterna las piernas',m:'Balancear el cuerpo',run:true,A:exBase({hip:[80,56],lean:0,ea:37,fa:128,foot:[80,108],foot2:[102,77]}),B:exBase({hip:[80,56],lean:0,ea:-38,fa:55,foot:[102,77],foot2:[80,108]})},
+{id:'jumpjack',groups:['Cardio'],e:'⚡',n:'Saltos de tijera',al:["jumping jacks", "saltos de tijera"],k:'Aterriza con las rodillas flexionadas',m:'Aterrizar con piernas rígidas',front:true,tw:0,mid:exBase({hip:[80,48],lean:0,ea:90,fa:90,foot:[97,97],foot2:[63,97],s2:1}),A:exBase({hip:[80,56],lean:0,ea:12,fa:8,foot:[84,108],foot2:[76,108],s2:1}),B:exBase({hip:[80,64],lean:0,ea:144,fa:167,foot:[108,108],foot2:[52,108],s2:1})},
+{id:'rope',groups:['Cardio'],e:'⚡',n:'Comba',al:["jump rope", "comba"],k:'Aterriza con las rodillas flexionadas',m:'Aterrizar con piernas rígidas',tw:0,A:exBase({hip:[80,56],lean:0,ea:7,fa:67,foot:[80,108]}),B:exBase({hip:[80,46],lean:0,ea:7,fa:48,foot:[80,98]})},
 ];
 const exKey=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 const figText=k=>LANG==='es'?k:DICT?.get('fig:'+k)||trStr(k);
 const figName=x=>figText(x.n);
-const figGroups=['Funcional','Combate','Gimnasio','Calistenia'];
+const figGroups=['Cardio','Running','Yoga y Pilates','Funcional','Combate','Gimnasio','Calistenia'];
 const figNorm=s=>String(s).toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const exFind=name=>{
   const known=S?.exerciseBook?.find(x=>x.key&&x.name===name);
@@ -843,7 +853,7 @@ const exFind=name=>{
 const exBtn=name=>{const x=exFind(name);return x?`<button class="exh" data-act="exhelp" data-id="${x.id}" aria-label="Cómo se hace: ${esc(x.n)}">▶</button>`:''};
 function exFig(x,o={}){const red=o.still||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),tw=x.tw===undefined?7:x.tw,N=8;
  const sm=i=>{const q=i/N;return q*q*(3-2*q)},FR=[];for(let i=0;i<=N;i++){const u=sm(i);FR.push(!x.mid?exFrame(x.A,x.B,u):u<.5?exFrame(x.A,x.mid,u*2):exFrame(x.mid,x.B,u*2-1))};
- const P=(Q,k)=>Q[k][0]+' '+Q[k][1],D={tor:Q=>`M${P(Q,'n')}L${P(Q,'p')}`,arm:Q=>`M${P(Q,'n')}L${P(Q,'e')}L${P(Q,'a')}`,leg:Q=>`M${P(Q,'p')}L${P(Q,'k')}L${P(Q,'f')}`+(tw?`L${Q.f[0]+tw} ${x.toe?108:Q.f[1]}`:''),leg2:Q=>`M${P(Q,'p')}L${P(Q,'k2')}L${P(Q,'f2')}`+(tw?`L${Q.f2[0]+tw} ${Q.f2[1]}`:'')};
+ const P=(Q,k)=>Q[k][0]+' '+Q[k][1],D={tor:Q=>x.id==='catcow'?`M${P(Q,'n')}Q80 ${83-(Q.n[1]-75)*3.2} ${P(Q,'p')}`:`M${P(Q,'n')}L${P(Q,'p')}`,arm:Q=>`M${P(Q,'n')}L${P(Q,'e')}L${P(Q,'a')}`,leg:Q=>`M${P(Q,'p')}L${P(Q,'k')}L${P(Q,'f')}`+(tw?`L${Q.f[0]+tw} ${x.toe?108:Q.f[1]}`:''),leg2:Q=>`M${P(Q,'p')}L${P(Q,'k2')}L${P(Q,'f2')}`+(tw?`L${Q.f2[0]+tw} ${Q.f2[1]}`:'')};
  const ix=[0,0],tm=[0,.06];for(let i=1;i<=N;i++){ix.push(i);tm.push(+(.06+.4*i/N).toFixed(4))}ix.push(N);tm.push(.56);for(let j=1;j<=N;j++){ix.push(N-j);tm.push(+(.56+.4*j/N).toFixed(4))}ix.push(0);tm.push(1);
  const an=(attr,fn)=>{const v=ix.map(i=>fn(FR[i]));return v.every(a=>a===v[0])?'':`<animate attributeName="${attr}" values="${v.join(';')}" keyTimes="${tm.join(';')}" dur="3.6s" repeatCount="indefinite"/>`};
  const body=(Q,ghost,anim)=>{const g=ghost?' opacity=".18"':'',A_=(a,f)=>anim?an(a,f):'';let s='';
@@ -860,6 +870,9 @@ function exFig(x,o={}){const red=o.still||(window.matchMedia&&matchMedia('(prefe
   if(x.guard)s+=path(q=>`M${P(q,'n')}l3 16 6 -19M${P(q,'a')}h3`);
   if(x.swing)s+=path(q=>`M${P(q,'a')}l-4 6h8l-4 -6m0 6a5 5 0 1 0 .1 0`);
   if(x.bell)s+=path(q=>{const [u,v]=q.a;return `M${u-6} ${v}h12m-11 -4v8m10 -8v8`});
+  if(x.armsWide)s+=path(q=>`M${P(q,'n')}h-35`);
+  if(x.run)s+=path(q=>`M${P(q,'n')}l${q.n[0]-q.e[0]} ${q.e[1]-q.n[1]}l11 -10`);
+  if(x.id==='rope'&&!ghost)s+=path(q=>{const y=q.p[1],v=105-(y-46)*11;return `M${P(q,'a')}Q154 ${v} 80 ${v}Q6 ${v} ${P(q,'a')}`});
   if(x.id==='slip')s+=path(q=>`M${P(q,'n')}l-10 14 4 -17`);
   else if(x.front)s+=`<g transform="translate(160 0) scale(-1 1)"><path d="${D.arm(Q)}"${g}>${A_('d',D.arm)}</path>${x.bell?path(q=>`M${q.a[0]-6} ${q.a[1]}h12m-11 -4v8m10 -8v8`):''}</g>`;
   if(!ghost&&['jn','fp','rp'].includes(x.id))s+=path(q=>`M${P(q,'a')}L${({jn:'68 -18',fp:'128 20',rp:'112 98'})[x.id]}`);
@@ -1747,7 +1760,7 @@ function sessionChoices(id){
   if(['football','basket','padel'].includes(id))return ['Entreno','Partido','Técnica','Movilidad','Estiramientos'];
   return ['yoga','other'].includes(id)?['Clase','Entreno','Técnica','Movilidad','Estiramientos','Recuperación']:[]
 }
-const sessionGuides={boxing:['jab','slip'],muaythai:['jab','knee','teep'],mma:['jab','knee','sprawl','upa'],bjj:['sprawl','upa']};
+const sessionGuides={yoga:['dog','warrior','catcow','bridge','child','hundred'],running:['stride','skip'],boxing:['jab','slip'],muaythai:['jab','knee','teep'],mma:['jab','knee','sprawl','upa'],bjj:['sprawl','upa']};
 function sessionButtons(d){
   const options=sessionChoices(d.sport);
   if(!options.length)return '';

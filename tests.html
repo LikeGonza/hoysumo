@@ -933,6 +933,7 @@ t('análisis: constancia, duración y recomendaciones con datos',E(`(()=>{try{co
  t('Guías · Jab y grupo de 13 figuras',E(`["jab", "slip", "knee", "teep", "upa", "bur", "thr", "swing", "box", "pistol", "pike", "benchdip", "lsit"].every(id=>{const x=EXG.find(y=>y.id===id);return x&&exFind(x.n)?.id===id&&exFind(x.al[0])?.id===id&&!exFig(x,{still:true}).includes('<animate')&&exFig(x).includes('aria-label')})`));
  t('Guías · Sprawl y grupo de 2 figuras',E(`["sprawl", "wall"].every(id=>{const x=EXG.find(y=>y.id===id);return x&&exFind(x.n)?.id===id&&exFind(x.al[0])?.id===id&&!exFig(x,{still:true}).includes('<animate')&&exFig(x).includes('aria-label')})`));
  t('Guías desde una sesión · los accesos apuntan a figuras existentes',E("Object.entries(sessionGuides).every(([sport,ids])=>ids.every(id=>EXG.some(x=>x.id===id)&&sessionButtons({sport}).includes('data-id='+JSON.stringify(id))))"));
+ t('Guías · Perro boca abajo y grupo de 10 figuras',E(`["dog", "warrior", "catcow", "bridge", "child", "hundred", "stride", "skip", "jumpjack", "rope"].every(id=>{const x=EXG.find(y=>y.id===id);return x&&exFind(x.n)?.id===id&&exFind(x.al[0])?.id===id&&!exFig(x,{still:true}).includes('<animate')&&exFig(x).includes('aria-label')})`));
  t('Galería · miniaturas estáticas, grupos, búsqueda y alias',E(`(()=>{
   const g=figFilter,q=figQuery;
   try{figFilter='';figQuery='';const html=figList();figFilter='Calistenia';figQuery='zzzzzz';
