@@ -317,6 +317,33 @@ t('Frase: tarjeta por defecto, aviso opcional, hora y apagado conjunto',E(`(()=>
    return el.querySelectorAll('input').length===1&&field.type==='password'&&field.autocomplete==='off'&&!field.value&&!!el.querySelector('[data-act=gactivate]')&&!!el.querySelector('[data-act=aioff]')&&![d.innerHTML,JSON.stringify(exportState(S)),JSON.stringify(cloudPayload(S))].some(x=>x.includes(secret))
   }finally{S=old}
  })()`));
+ {
+  const google={gKey:'test',cp:'gemini',vp:'gemini',verified:'gemini'};
+  const server={cp:'srv',vp:'srv',srv:true},url='https://demo.invalid';
+  for(const [name,input,cp,vp,verified] of [
+   ['A · Google con dirección antigua',{...google,url},'gemini','gemini','gemini'],
+   ['B · Coach de Google y fotos antiguas',{...google,vp:'ollama'},'gemini','none','gemini'],
+   ['C · ambos motores antiguos',{cp:'ollama',vp:'ollama',verified:'ollama',url,model:'old',chatModel:'old',gKey:'test'},'none','none'],
+   ['D · servidor',server,'srv','srv'],
+   ['E · sin configurar',{},'none','none'],
+   ['G · Google sin restos',google,'gemini','gemini','gemini'],
+   ['H · servidor con dirección antigua',{...server,url},'srv','srv'],
+   ['Fotos de Google y Coach antiguo',{...google,cp:'ollama'},'none','gemini','gemini']
+  ]){
+   t('Migración de IA · '+name,E(`(()=>{
+    const old=S;
+    try{
+     const input=${JSON.stringify(input)};
+     S=norm({ai:input});
+     const a=S.ai;
+     return a.cp==='${cp}'&&a.vp==='${vp}'&&a.srv===(input.srv===true)&&a.gKey===(input.gKey||'')&&
+       ${verified?"a.verified==='gemini'":"!('verified' in a)"}&&
+       ['url','model','chatModel'].every(k=>!(k in a))&&
+       (a.cp==='srv'||aiReady('c')===${cp==='gemini'})&&(a.vp==='srv'||aiReady('v')===${vp==='gemini'})
+    }finally{S=old}
+   })()`))
+  }
+ }
  t('IA propia · migración conserva clave y registros y desactiva conexiones antiguas',E(`(()=>{
   const old=S;
   try{return [{cp:'ollama'},{vp:'ollama'},{url:'https://demo.invalid'},{cp:'ollama',vp:'ollama',url:'https://demo.invalid',verified:'ollama'}].every(extra=>{

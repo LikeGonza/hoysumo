@@ -649,11 +649,10 @@ function norm(d){d=(d&&typeof d==='object'&&!Array.isArray(d))?d:{};
     supps:arr('supps').filter(x=>ok(x)&&x.id&&['manana','tarde','noche'].includes(x.slot)).map(x=>({...x,id:cid(x.id),name:String(x.name||''),dose:String(x.dose||''),form:['pastilla','polvo','liquido','gominola','otro'].includes(x.form)?x.form:'',unit:String(x.unit||'').slice(0,12),amt:isFinite(+x.amt)&&+x.amt>0?+x.amt:null})),
     food:arr('food').filter(m=>ok(m)&&DATE_RE.test(m.date)&&Array.isArray(m.items)).map(m=>({...m,id:cid(m.id),time:storedTime(m.time)?m.time:'',meal:['desayuno','comida','merienda','cena','snack'].includes(m.meal)?m.meal:'snack',items:m.items.filter(ok).map(i=>({...i,alg:foodTags(i.alg),name:String(i.name||'Alimento'),g:isFinite(+i.g)&&+i.g>0?Math.min(+i.g,20000):0,kcal:isFinite(+i.kcal)&&+i.kcal>0?Math.min(+i.kcal,20000):0,p:isFinite(+i.p)&&+i.p>0?Math.min(+i.p,2000):0,c:isFinite(+i.c)&&+i.c>0?Math.min(+i.c,3000):0,f:isFinite(+i.f)&&+i.f>0?Math.min(+i.f,2000):0})),photo:typeof m.photo==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(m.photo)?m.photo:null})),
     suppLog:Object.fromEntries(Object.entries(obj('suppLog')).filter(([k,v])=>DATE_RE.test(k)&&ok(v)&&!Array.isArray(v))),remind:obj('remind'),goals:{kcal:2500,protein:150,...Object.fromEntries(Object.entries(obj('goals')).filter(([k,v])=>isFinite(+v)&&+v>=0).map(([k,v])=>[k,+v]).filter(([k,v])=>k!=='kcal'||(v>=800&&v<=6000)).filter(([k,v])=>k!=='protein'||(v>=30&&v<=400)))},ai:(a=>{
-      const legacy=a.url||[a.cp,a.vp,a.verified].includes('ollama');
-      const provider=p=>!legacy&&['gemini','srv'].includes(p)?p:'none';
+      const provider=p=>['gemini','srv'].includes(p)?p:'none';
       const ai={...a,cp:provider(a.cp),vp:provider(a.vp),srv:a.srv===true};
       delete ai.url;delete ai.model;delete ai.chatModel;
-      if(legacy)delete ai.verified;
+      if(ai.verified==='ollama')delete ai.verified;
       return ai
     })({gKey:'',...obj('ai'),gModel:googleModel(obj('ai').gModel)}),
     routine:normRoutine(d.routine),skips:Array.isArray(d.skips)?[...new Set(d.skips.filter(x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)))].slice(-60):[],badgesSeen:Array.isArray(d.badgesSeen)?d.badgesSeen.filter(x=>typeof x==='string').slice(0,40):null,
