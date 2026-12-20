@@ -317,13 +317,45 @@ t('Frase: tarjeta por defecto, aviso opcional, hora y apagado conjunto',E(`(()=>
    return el.querySelectorAll('input').length===1&&field.type==='password'&&field.autocomplete==='off'&&!field.value&&!!el.querySelector('[data-act=gactivate]')&&!!el.querySelector('[data-act=aioff]')&&![d.innerHTML,JSON.stringify(exportState(S)),JSON.stringify(cloudPayload(S))].some(x=>x.includes(secret))
   }finally{S=old}
  })()`));
- t('IA propia · instalaciones anteriores solo ofrecen desactivar',E(`(()=>{
+ {
+  const google={gKey:'test',cp:'gemini',vp:'gemini',verified:'gemini'};
+  const server={cp:'srv',vp:'srv',srv:true},url='https://demo.invalid';
+  for(const [name,input,cp,vp,verified] of [
+   ['A · Google con dirección antigua',{...google,url},'gemini','gemini','gemini'],
+   ['B · Coach de Google y fotos antiguas',{...google,vp:'ollama'},'gemini','none','gemini'],
+   ['C · ambos motores antiguos',{cp:'ollama',vp:'ollama',verified:'ollama',url,model:'old',chatModel:'old',gKey:'test'},'none','none'],
+   ['D · servidor',server,'srv','srv'],
+   ['E · sin configurar',{},'none','none'],
+   ['G · Google sin restos',google,'gemini','gemini','gemini'],
+   ['H · servidor con dirección antigua',{...server,url},'srv','srv'],
+   ['Fotos de Google y Coach antiguo',{...google,cp:'ollama'},'none','gemini','gemini']
+  ]){
+   t('Migración de IA · '+name,E(`(()=>{
+    const old=S;
+    try{
+     const input=${JSON.stringify(input)};
+     S=norm({ai:input});
+     const a=S.ai;
+     return a.cp==='${cp}'&&a.vp==='${vp}'&&a.srv===(input.srv===true)&&a.gKey===(input.gKey||'')&&
+       ${verified?"a.verified==='gemini'":"!('verified' in a)"}&&
+       ['url','model','chatModel'].every(k=>!(k in a))&&
+       (a.cp==='srv'||aiReady('c')===${cp==='gemini'})&&(a.vp==='srv'||aiReady('v')===${vp==='gemini'})
+    }finally{S=old}
+   })()`))
+  }
+ }
+ t('IA propia · migración conserva clave y registros y desactiva conexiones antiguas',E(`(()=>{
   const old=S;
-  try{return ['cp','vp'].every(k=>{
-   S=norm({ai:{vp:'none',cp:'none',[k]:'ollama',url:'https://demo.invalid'}});
-   const d=document.createElement('div');d.innerHTML=V.datos();const el=d.querySelector('#aiOwn');
-   return el.querySelectorAll('input,button').length===1&&!!el.querySelector('[data-act=aioff]')&&!el.innerHTML.includes('demo.invalid')
+  try{return [{cp:'ollama'},{vp:'ollama'},{url:'https://demo.invalid'},{cp:'ollama',vp:'ollama',url:'https://demo.invalid',verified:'ollama'}].every(extra=>{
+   S=norm({weights:[{date:today(),kg:72}],ai:{model:'old',chatModel:'old',gKey:'test',...extra}});
+   return S.ai.cp==='none'&&S.ai.vp==='none'&&['model','chatModel','url','verified'].every(k=>!(k in S.ai))&&S.ai.gKey==='test'&&S.weights[0].kg===72&&!aiReady('v')&&!aiReady('c')
   })}finally{S=old}
+ })()`));
+ t('IA propia · tras migrar no se muestran datos técnicos',E(`(()=>{
+  const old=S;
+  try{S=norm({ai:{cp:'ollama',url:'http://localhost:11434'}});const d=document.createElement('div');d.innerHTML=V.datos();
+   return !!d.querySelector('#googleKey')&&!d.querySelector('[data-act=aioff]')&&!/ollama|tailscale|qwen|11434|localhost/i.test(d.textContent)
+  }finally{S=old}
  })()`));
  {
   const voice=/cuéntamelo|lo leo yo|cuéntame cuántas horas|\bte aviso\b|\bte mando un código\b|tell me how many hours|i read (them|it) myself|i.ll send (you )?a 6-digit code/i;
@@ -474,7 +506,7 @@ t('Frase: tarjeta por defecto, aviso opcional, hora y apagado conjunto',E(`(()=>
   const prev={S,chatBusy,fMode,aiState};
   try{
     S=norm({});S.chat=[{role:'assistant',content:''}];chatBusy=true;
-    const chat=V.coach();S.ai.vp='ollama';S.ai.verified='ollama';S.ai.url='https://localhost';fMode='foto';aiState='loading';
+    const chat=V.coach();S.ai.vp=S.ai.verified='gemini';S.ai.gKey='test';fMode='foto';aiState='loading';
     const photo=V.comida0();
     return chat.includes('El Coach está escribiendo…')&&photo.includes('Analizando la foto…')&&[chat,photo].every(x=>x.includes('class="spin"'))&&Array.from(document.styleSheets).some(sheet=>!sheet.href&&Array.from(sheet.cssRules).some(rule=>rule.conditionText?.includes('prefers-reduced-motion')&&Array.from(rule.cssRules||[]).some(r=>r.selectorText?.includes('.spin')&&r.style.animationName==='none')))
   }finally{S=prev.S;chatBusy=prev.chatBusy;fMode=prev.fMode;aiState=prev.aiState}
@@ -596,7 +628,7 @@ t('coach urgencia: «sin hacerme daño» y la regla abundante NO disparan, el sa
 t('números: miles escritos a la española (1.200 kcal) y decimales normales',E(`numM('1.200')===1200&&numM('1,200')===1200&&numM('1.234,5')===1234.5&&numM('2,5')===2.5&&numM('1.5')===1.5&&numM('250')===250&&numM('abc')===null`));
 t('importar: una copia manipulada no puede colar HTML por deportes ni plantillas',E(`(()=>{try{const s=norm({profile:{name:'Ana',sports:['x"><img src=x onerror=window.__xss=1>','gym'],sex:'f"><b>',goal:'lose'},tpl:[{id:'1',name:'T',sport:'a"b',exercises:[{name:'Remo',sets:[]}]}]});S=s;tab='entreno';eTab='reg';const h=V.entreno();return JSON.stringify(s.profile.sports)==='["gym"]'&&s.tpl[0].sport==='gym'&&!/onerror/.test(h)&&s.profile.sex==='fb'}catch(e){return false}finally{eTab='reg'}})()`));
 t('IA del servidor: sin sesión no está lista, aunque se guarde como proveedor',E(`(()=>{S=norm({ai:{cp:'srv',vp:'srv',srv:true}});return S.ai.cp==='srv'&&aiReady('c')===false})()`));
-t('IA del servidor: proveedores raros se descartan y el consentimiento solo vale si es true',E(`(()=>{S=norm({ai:{cp:'<img>',vp:'x',srv:'si'}});return S.ai.cp==='ollama'&&S.ai.vp==='ollama'&&S.ai.srv===false})()`));
+t('IA del servidor: proveedores raros se descartan y el consentimiento solo vale si es true',E(`(()=>{S=norm({ai:{cp:'<img>',vp:'x',srv:'si'}});return S.ai.cp==='none'&&S.ai.vp==='none'&&S.ai.srv===false})()`));
 t('coach urgencia: agujetas en el pecho NO dispara el aviso',E(`urgenciaCoach('Tengo agujetas en el pecho de ayer')`)==='');
  t('coach urgencia: pregunta normal NO dispara el aviso',E(`urgenciaCoach('¿Cómo voy esta semana?')`)==='');
  t('coach urgencia: dolor fuerte en el pecho → 112',E(`urgenciaCoach('Tengo un dolor fuerte en el pecho y el brazo izquierdo')`).includes('112'));
@@ -1165,7 +1197,7 @@ zh|含有|白面包,小麦粉,意大利面,啤酒,燕麦片|牛奶,酸奶,奶酪
       const r=b.getBoundingClientRect();return r.left>=0&&r.right<=340&&r.height>=88&&b.scrollWidth<=b.clientWidth
      });
      tile('foto').click();result.off=!!$('.food-panel [data-act="aigo"]');
-     S.ai.vp='ollama';S.ai.verified='ollama';S.ai.url='http://127.0.0.1:11434';
+     S.ai.vp=S.ai.verified='gemini';S.ai.gKey='test';
      A.fpick=()=>{result.photo=$('#ffile')?.accept==='image/*'};tile('foto').click();
      tile('describe').click();result.text=!!$('#mealText')&&!!$('[data-act="estimateMeal"]');
      tile('buscar').click();result.search=!!$('#fq')&&!!$('[data-act="fscan"]');
