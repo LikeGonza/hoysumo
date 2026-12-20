@@ -810,11 +810,26 @@ const EXG=[
 {id:'sb',e:'📦',n:'Subida al banco',al:['subida al banco','subidas al banco','subida al cajon','step up','step-up','subida a cajon'],groups:['Gimnasio', 'Calistenia'],k:'Apoya todo el pie',m:'Rebotar abajo',bar:'',R:0,
  pr:'<rect x="84" y="84" width="40" height="24" rx="3" fill="currentColor" stroke="none" opacity=".2"/>',
  A:exBase({hip:[84,58],lean:0,ea:12,fa:6,foot:[100,84],foot2:[66,108]}),B:exBase({hip:[98,34],lean:0,ea:12,fa:6,foot:[100,84],foot2:[90,66]})},
+{id:'jab',groups:['Combate'],e:'🥊',n:'Jab',al:["jab", "jab"],k:'Mantén la guardia',m:'Bajar las manos',guard:true,tw:4,A:exBase({hip:[75,60],lean:6,ea:40,fa:164,foot:[92,108],foot2:[59,108]}),B:exBase({hip:[75,60],lean:14,ea:92,fa:88,foot:[92,108],foot2:[59,108]})},
+{id:'slip',groups:['Combate'],e:'🥊',n:'Esquiva lateral',al:["side slip", "esquiva lateral"],k:'Mantén la guardia',m:'Bajar las manos',front:true,tw:0,A:exBase({hip:[80,60],lean:0,ea:35,fa:194,foot:[96,108],foot2:[64,108],s2:1}),B:exBase({hip:[80,65],lean:28,ea:20,fa:185,foot:[96,108],foot2:[64,108],s2:1})},
+{id:'knee',groups:['Combate'],e:'🥊',n:'Rodillazo',al:["knee strike", "rodillazo"],k:'Mantén la guardia',m:'Bajar las manos',guard:true,tw:4,A:exBase({hip:[72,58],lean:4,ea:36,fa:160,foot:[63,108],foot2:[76,108]}),B:exBase({hip:[72,56],lean:-8,ea:36,fa:160,foot:[89,71],foot2:[76,108]})},
+{id:'teep',groups:['Combate'],e:'🥊',n:'Patada frontal',al:['teep',"front kick", "patada frontal"],k:'Mantén la guardia',m:'Bajar las manos',guard:true,tw:4,A:exBase({hip:[72,58],lean:4,ea:36,fa:160,foot:[72,108],foot2:[76,108]}),B:exBase({hip:[72,56],lean:-16,ea:36,fa:160,foot:[124,54],foot2:[76,108]})},
+{id:'upa',groups:['Combate'],e:'🥊',n:'Puente de lucha',al:["upa","grappling bridge", "puente de lucha"],k:'Eleva la cadera',m:'Arquear la zona lumbar',tw:0,A:exBase({hip:[76,99],lean:-90,ea:-160,fa:-110,foot:[100,108]}),B:exBase({hip:[73,87],lean:-112,ea:-155,fa:-114,foot:[100,108]})},
+{id:'bur',groups:['Funcional'],e:'⚡',n:'Burpees',al:["burpee","burpees", "burpees"],k:'Aterriza con las rodillas flexionadas',m:'Aterrizar con piernas rígidas',mid:exBase({hip:[78,78],lean:-65,ea:-12,fa:-12,foot:[81,108],side:1}),tw:0,A:exBase({hip:[78,82],lean:-69,ea:0,fa:0,foot:[124,105],side:1}),B:exBase({hip:[57,42],lean:-3,ea:-168,fa:-172,foot:[59,93]})},
+{id:'thr',groups:['Funcional'],e:'⚡',n:'Thruster',al:["thruster", "thruster"],k:'Mantén el tronco firme',m:'Arquear la zona lumbar',bar:'a',R:8,A:exBase({hip:[60,83],lean:32,ea:55,fa:193,foot:[80,108]}),B:exBase({hip:[80,56],lean:0,ea:170,fa:178,foot:[80,108]})},
+{id:'swing',groups:['Funcional'],e:'⚡',n:'Balanceo con pesa rusa',al:["kettlebell swing", "balanceo con pesa rusa"],k:'Lleva la cadera atrás',m:'Redondear la espalda',swing:true,A:exBase({hip:[58,72],lean:60,ea:-38,fa:-36,foot:[80,108]}),B:exBase({hip:[80,56],lean:0,ea:92,fa:91,foot:[80,108]})},
+{id:'box',groups:['Funcional'],e:'⚡',n:'Salto al cajón',al:["box jump", "salto al cajón"],k:'Aterriza con las rodillas flexionadas',m:'Aterrizar con piernas rígidas',pr:'<path d="M87 108V82H140V108" opacity=".45"/>',mid:exBase({hip:[76,39],lean:15,ea:110,fa:125,foot:[85,68]}),A:exBase({hip:[42,78],lean:35,ea:-24,fa:-35,foot:[58,108]}),B:exBase({hip:[96,49],lean:26,ea:76,fa:88,foot:[112,82]})},
+{id:'pistol',groups:['Calistenia'],e:'🤸',n:'Sentadilla pistol',al:["pistol squat", "sentadilla pistol"],k:'Apoya todo el pie',m:'Rebotar abajo',A:exBase({hip:[80,56],lean:0,ea:90,fa:90,foot:[80,108],foot2:[115,93]}),B:exBase({hip:[55,87],lean:53,ea:90,fa:90,foot:[80,108],foot2:[107,88]})},
+{id:'pike',groups:['Calistenia'],e:'🤸',n:'Flexión en pica',al:["pike push-up", "flexión en pica"],k:'Baja con control',m:'Dejar caer la cadera',A:exBase({hip:[80,52],lean:-131,hand:[52,108],as:-1,foot:[109,108]}),B:exBase({hip:[80,55],lean:-145,hand:[52,108],as:-1,foot:[109,108]})},
+{id:'benchdip',groups:['Calistenia'],e:'🤸',n:'Fondos en banco',al:["bench dips", "fondos en banco"],k:'Baja con control',m:'Encoger los hombros',pr:'<path d="M15 108V76H57V108" opacity=".45"/>',A:exBase({hip:[66,64],lean:0,hand:[53,75],as:1,foot:[106,108]}),B:exBase({hip:[65,85],lean:0,hand:[53,75],as:1,foot:[106,108]})},
+{id:'lsit',groups:['Calistenia'],e:'🤸',n:'L-sit',al:["l-sit", "l-sit"],k:'Mantén el tronco firme',m:'Encoger los hombros',tw:0,A:exBase({hip:[70,69],lean:0,ea:0,fa:0,foot:[107,105]}),B:exBase({hip:[70,69],lean:0,ea:0,fa:0,foot:[122,69]})},
+{id:'sprawl',groups:['Combate'],e:'🥊',n:'Sprawl',al:["sprawl", "sprawl"],k:'Lleva la cadera atrás',m:'Redondear la espalda',tw:0,mid:exBase({hip:[78,70],lean:-85,ea:0,fa:0,foot:[104,108],side:1}),A:exBase({hip:[78,65],lean:-32,ea:-20,fa:-140,foot:[66,108],side:1}),B:exBase({hip:[78,93],lean:-65,ea:-4,fa:-1,foot:[127,106],side:1})},
+{id:'wall',groups:['Funcional'],e:'⚡',n:'Lanzamiento a pared',al:["wall ball", "lanzamiento a pared"],k:'Mantén el tronco firme',m:'Arquear la zona lumbar',pr:'<path d="M140 -20V108" opacity=".4"/>',A:exBase({hip:[60,83],lean:32,ea:55,fa:165,foot:[80,108]}),B:exBase({hip:[80,56],lean:0,ea:139,fa:145,foot:[80,108]})},
 ];
 const exKey=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 const figText=k=>LANG==='es'?k:DICT?.get('fig:'+k)||trStr(k);
 const figName=x=>figText(x.n);
-const figGroups=['Gimnasio','Calistenia'];
+const figGroups=['Funcional','Combate','Gimnasio','Calistenia'];
 const figNorm=s=>String(s).toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const exFind=name=>{
   const known=S?.exerciseBook?.find(x=>x.key&&x.name===name);
@@ -827,7 +842,7 @@ const exFind=name=>{
 };
 const exBtn=name=>{const x=exFind(name);return x?`<button class="exh" data-act="exhelp" data-id="${x.id}" aria-label="Cómo se hace: ${esc(x.n)}">▶</button>`:''};
 function exFig(x,o={}){const red=o.still||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),tw=x.tw===undefined?7:x.tw,N=8;
- const sm=i=>{const q=i/N;return q*q*(3-2*q)},FR=[];for(let i=0;i<=N;i++)FR.push(exFrame(x.A,x.B,sm(i)));
+ const sm=i=>{const q=i/N;return q*q*(3-2*q)},FR=[];for(let i=0;i<=N;i++){const u=sm(i);FR.push(!x.mid?exFrame(x.A,x.B,u):u<.5?exFrame(x.A,x.mid,u*2):exFrame(x.mid,x.B,u*2-1))};
  const P=(Q,k)=>Q[k][0]+' '+Q[k][1],D={tor:Q=>`M${P(Q,'n')}L${P(Q,'p')}`,arm:Q=>`M${P(Q,'n')}L${P(Q,'e')}L${P(Q,'a')}`,leg:Q=>`M${P(Q,'p')}L${P(Q,'k')}L${P(Q,'f')}`+(tw?`L${Q.f[0]+tw} ${x.toe?108:Q.f[1]}`:''),leg2:Q=>`M${P(Q,'p')}L${P(Q,'k2')}L${P(Q,'f2')}`+(tw?`L${Q.f2[0]+tw} ${Q.f2[1]}`:'')};
  const ix=[0,0],tm=[0,.06];for(let i=1;i<=N;i++){ix.push(i);tm.push(+(.06+.4*i/N).toFixed(4))}ix.push(N);tm.push(.56);for(let j=1;j<=N;j++){ix.push(N-j);tm.push(+(.56+.4*j/N).toFixed(4))}ix.push(0);tm.push(1);
  const an=(attr,fn)=>{const v=ix.map(i=>fn(FR[i]));return v.every(a=>a===v[0])?'':`<animate attributeName="${attr}" values="${v.join(';')}" keyTimes="${tm.join(';')}" dur="3.6s" repeatCount="indefinite"/>`};
@@ -838,8 +853,15 @@ function exFig(x,o={}){const red=o.still||(window.matchMedia&&matchMedia('(prefe
   s+=`<circle cx="${Q.h[0]}" cy="${Q.h[1]}" r="7" fill="var(--card2)"${g}>${A_('cx',q=>q.h[0])}${A_('cy',q=>q.h[1])}</circle>`;
   if(x.bar){const b=Q[x.bar],ay=x.bar==='n'?-2:0,ax=(q)=>q[x.bar][0],ayf=(q)=>q[x.bar][1]+ay;s+=`<g stroke="var(--ac)"${g}><circle cx="${b[0]}" cy="${b[1]+ay}" r="${x.R}" stroke-width="3" fill="none" opacity=".75">${A_('cx',ax)}${A_('cy',ayf)}</circle><circle cx="${b[0]}" cy="${b[1]+ay}" r="4" fill="var(--ac)" stroke="none">${A_('cx',ax)}${A_('cy',ayf)}</circle></g>`}
   const path=fn=>`<path stroke="var(--ac)" stroke-width="3" d="${fn(Q)}"${g}>${A_('d',fn)}</path>`;
+  if(x.id==='wall'){
+    const ball=q=>[q.a[0]+7+Math.max(0,40-q.a[1])*.55,q.a[1]-5];
+    s+=`<circle r="8" stroke="var(--ac)" fill="var(--card)" cx="${ball(Q)[0]}" cy="${ball(Q)[1]}"${g}>${A_('cx',q=>ball(q)[0])}${A_('cy',q=>ball(q)[1])}</circle>`
+  }
+  if(x.guard)s+=path(q=>`M${P(q,'n')}l3 16 6 -19M${P(q,'a')}h3`);
+  if(x.swing)s+=path(q=>`M${P(q,'a')}l-4 6h8l-4 -6m0 6a5 5 0 1 0 .1 0`);
   if(x.bell)s+=path(q=>{const [u,v]=q.a;return `M${u-6} ${v}h12m-11 -4v8m10 -8v8`});
-  if(x.front)s+=`<g transform="translate(160 0) scale(-1 1)"><path d="${D.arm(Q)}"${g}>${A_('d',D.arm)}</path>${x.bell?path(q=>`M${q.a[0]-6} ${q.a[1]}h12m-11 -4v8m10 -8v8`):''}</g>`;
+  if(x.id==='slip')s+=path(q=>`M${P(q,'n')}l-10 14 4 -17`);
+  else if(x.front)s+=`<g transform="translate(160 0) scale(-1 1)"><path d="${D.arm(Q)}"${g}>${A_('d',D.arm)}</path>${x.bell?path(q=>`M${q.a[0]-6} ${q.a[1]}h12m-11 -4v8m10 -8v8`):''}</g>`;
   if(!ghost&&['jn','fp','rp'].includes(x.id))s+=path(q=>`M${P(q,'a')}L${({jn:'68 -18',fp:'128 20',rp:'112 98'})[x.id]}`);
   if(!ghost&&x.id==='lp')s+=path(q=>`M${q.f[0]-7} ${q.f[1]-8}l14 16`);
   return s};
@@ -1725,11 +1747,13 @@ function sessionChoices(id){
   if(['football','basket','padel'].includes(id))return ['Entreno','Partido','Técnica','Movilidad','Estiramientos'];
   return ['yoga','other'].includes(id)?['Clase','Entreno','Técnica','Movilidad','Estiramientos','Recuperación']:[]
 }
+const sessionGuides={boxing:['jab','slip'],muaythai:['jab','knee','teep'],mma:['jab','knee','sprawl','upa'],bjj:['sprawl','upa']};
 function sessionButtons(d){
   const options=sessionChoices(d.sport);
   if(!options.length)return '';
   return `<div data-notr role="group" aria-labelledby="sessionLabel"><div class="sub" id="sessionLabel">${catText('Tipo de sesión (opcional)')}</div>
-    <div class="sports" style="flex-wrap:wrap;margin-bottom:12px">${options.map(x=>`<button style="min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere" data-act="sessionType" data-v="${x}" class="${x===d.sessionType?'on':''}" aria-pressed="${x===d.sessionType}">${esc(catText(x))}</button>`).join('')}</div></div>`
+    <div class="sports" style="flex-wrap:wrap;margin-bottom:12px">${options.map(x=>`<button style="min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere" data-act="sessionType" data-v="${x}" class="${x===d.sessionType?'on':''}" aria-pressed="${x===d.sessionType}">${esc(catText(x))}</button>`).join('')}</div>
+    ${sessionGuides[d.sport]?`<div class="chips figchips">${sessionGuides[d.sport].map(id=>`<button class="chip" data-act="exhelp" data-id="${id}">▶ ${esc(figName(EXG.find(x=>x.id===id)))}</button>`).join('')}</div>`:''}</div>`
 }
 function combatFocus(type){
   if(['Striking','Grappling','Sparring'].includes(type))return type.toLowerCase();

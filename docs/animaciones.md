@@ -39,3 +39,9 @@ El perfil oculta el brazo contrario en dominadas y fondos. En la plancha y los g
 ## Para más adelante
 
 Natación, ciclismo, fútbol, baloncesto y pádel o tenis necesitan una acción concreta y contexto de agua, equipo, campo o pelota para distinguirse.
+
+## Combate, funcional y calistenia
+
+15 altas. El jab, la esquiva, el rodillazo, la patada frontal, el sprawl y el puente se abren también desde el deporte. La guía del puente ilustra la elevación, sin compañero. El burpee, salto al cajón y sprawl usan una pose intermedia. El balanceo muestra la pesa y el lanzamiento muestra la pared.
+
+Aplazamos directo y gancho porque el perfil oculta el giro, patada baja por su trayectoria circular, y huida de cadera y caída a guardia porque no se distinguen los apoyos ni la posición respecto al rival.
