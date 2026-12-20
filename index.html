@@ -894,9 +894,20 @@ function sleepChart(days=14){
   return`<svg viewBox="0 0 ${W} ${H}"><line x1="0" x2="${W}" y1="${gy}" y2="${gy}" class="gl" stroke-dasharray="3 3"/><text x="${W}" y="${gy-2}" class="gt" font-size="8" text-anchor="end">8h</text>${b}</svg>`}
 
 /* ============ análisis (fase 1: reglas) ============ */
-function insights(){
+function insights(weights=sortD(S.weights)){
   const out=[];const add=(t,c='')=>out.push(`<div class="ins ${c}">${t}</div>`);
-  const ws=movAvg(S.weights);
+  // Solo necesitamos dos medias de siete días, incluso si hay huecos.
+  const ws=[];
+  if(weights.length){
+    const last=weights.at(-1),cutoff=addDays(last.date,-7);
+    const previous=weights.filter(w=>w.date<=cutoff).at(-1);
+    for(const entry of [previous,last]){
+      if(!entry)continue;
+      const lo=addDays(entry.date,-6);
+      const values=weights.filter(w=>w.date>=lo&&w.date<=entry.date);
+      ws.push({date:entry.date,ma:avg(values.map(w=>w.kg))})
+    }
+  }
   if(ws.length){const last=ws.at(-1);const cutoff=addDays(last.date,-7),prev=ws.filter(w=>w.date<=cutoff).at(-1);
     if(prev){const d=last.ma-prev.ma;add(`Peso (media 7d): <b>${wShow(last.ma)} ${uW()}</b>, ${d>=0?'+':''}${wD(d)} ${uW()} respecto a hace una semana.`)}
     if(last.date<addDays(today(),-6))add('Hace más de una semana que no registras tu peso.','w')}
@@ -1461,8 +1472,10 @@ function openHistory(trigger){
 }
 
 V.hoy=()=>{
+  // Solo durante este render: semana y logros usan los mismos días.
+  const dates=recordedDays(),run=streak(dates),weights=sortD(S.weights);
   const t=today(),log=S.suppLog[t]||{},ck=S.checkins.find(c=>c.date===t)||{};
-  const w=S.weights.find(x=>x.date===t)||sortD(S.weights).at(-1),sl=S.sleep.find(x=>x.date===t&&timedNight(x)),wk=S.workouts.filter(x=>x.date===t);
+  const w=S.weights.find(x=>x.date===t)||weights.at(-1),sl=S.sleep.find(x=>x.date===t&&timedNight(x)),wk=S.workouts.filter(x=>x.date===t);
   const supHtml=S.supps.length?SLOTS.map(([k,n])=>{const l=S.supps.filter(s=>s.slot===k);if(!l.length)return'';
     return`<div class="slot ${k===curSlot()?'now':''}">${n}${k===curSlot()?' · ahora':''}</div>`+l.map(s=>`<div class="chk ${log[s.id]?'done':''}" data-act="tog" data-id="${s.id}" role="checkbox" tabindex="0" aria-checked="${!!log[s.id]}"><div class="box">${log[s.id]?'✓':''}</div><div class="t nm" style="flex:1">${supEmoji(s.form)} ${esc(s.name)}<small style="color:var(--mut)"> ${esc(supShown(s))}</small></div></div>`).join('')}).join('')
     :'<div class="sub">Aún no has añadido suplementos. Añádelos en la pestaña Suplementos.</div>';
@@ -1483,10 +1496,10 @@ V.hoy=()=>{
   <div class="card"><h2>Sueño y entreno</h2>
    <div class="item"><div class="t">${sl?`Anoche: <b>${hm(sleepMins(sl))}</b> <small>(${sl.bed} → ${sl.wake})</small>`:'<small>Sin registro de sueño hoy.</small>'}</div><button class="sm" data-act="go" data-t="salud">${sl?'Editar':'Registrar'}</button></div>
    <div class="item"><div class="t">${wk.length?wk.map(x=>`<b>${esc(x.name||trStr(wSport(x).n))}</b>`).join(', ')+' hecho ✓':'<small>Sin entreno hoy.</small>'}</div></div></div>
-  ${weekCard()}
-  ${badgeCard()}
+  ${weekCard(run)}
+  ${badgeCard(run,dates.size,weights)}
   ${backupCta()}
-  <div class="card"><h2>Lo más importante ahora</h2>${insights()}</div>
+  <div class="card"><h2>Lo más importante ahora</h2>${insights(weights)}</div>
   ${fraseCard()}`};
 
 // ===== Entreno: pestañas Registro / Análisis / Rutina =====
@@ -4568,9 +4581,14 @@ const waterCard=()=>{const t=today(),ml=S.water[t]||0,g=waterGoal(),pc=Math.min(
   return`<div class="card"><h2>Agua</h2><div class="row" style="align-items:baseline"><b style="font-size:24px">${r1(ml/1000)} L</b><small style="color:var(--mut)">de ${r1(g/1000)} L recomendados</small></div>
   <div style="height:8px;border-radius:4px;background:var(--card2);margin:8px 0 10px"><i style="display:block;height:100%;width:${pc}%;border-radius:4px;background:var(--acf)"></i></div>
   <div class="row"><button class="sm" data-act="water" data-d="250">+ Vaso (250 ml)</button><button class="sm" data-act="water" data-d="500">+ Botella (500 ml)</button><button class="sm ghost" data-act="water" data-d="-250" aria-label="Quitar un vaso">−</button></div></div>${histLaunch('water')}`};
-function streak(){const has=d=>S.weights.some(x=>x.date===d)||S.workouts.some(x=>x.date===d)||S.food.some(x=>x.date===d)||S.sleep.some(x=>x.date===d)||Object.values(S.suppLog[d]||{}).some(Boolean)||(S.water[d]||0)>0;
+function recordedDays(){
+  const dates=new Set();
+  for(const rows of [S.weights,S.workouts,S.food,S.sleep])for(const x of rows)dates.add(x.date);
+  return dates
+}
+function streak(dates=recordedDays()){const has=d=>dates.has(d)||Object.values(S.suppLog[d]||{}).some(Boolean)||(S.water[d]||0)>0;
   let d=today(),n=0;if(!has(d))d=addDays(d,-1);while(n<400&&has(d)){n++;d=addDays(d,-1)}return n}
-function weekCard(){
+function weekCard(run=streak()){
   const P=periodStats(7),lo=addDays(today(),-6),days=Array.from({length:7},(_,i)=>addDays(today(),-i));
   const n=S.workouts.filter(w=>w.date>=lo).length+S.food.filter(m=>m.date>=lo).length+S.sleep.filter(x=>x.date>=lo).length;if(n<3)return'';
   const goalD=S.profile&&S.profile.daysWeek!=null?S.profile.daysWeek:4;
@@ -4579,7 +4597,7 @@ function weekCard(){
   const wd=days.filter(d=>(S.water[d]||0)>0).map(d=>S.water[d]);
   const row=(e,t,v,tone,go)=>`<div class="item${go?' slnk':''}"${go?` data-act="go" data-t="${go}" role="button" tabindex="0"`:''}><div class="t">${e} ${t}</div><b${tone?` style="color:var(--${tone})"`:''}>${v}</b>${go?'<span class="chev" aria-hidden="true">›</span>':''}</div>`;
   return`<div class="card"><h2>Tu semana</h2>
-  ${streak()>=2?row('🔥','Racha de días registrando',streak()+' <span>días</span>','ok'):''}
+  ${run>=2?row('🔥','Racha de días registrando',run+' <span>días</span>','ok'):''}
   ${row('🏋️','Entrenos',`${P.sessions}${goalD?' / '+goalD:''}`,goalD&&P.sessions>=goalD?'ok':'','entreno')}
   ${sm!=null?row('🌙','Sueño medio',hm(sm),S.profile&&S.profile.sleepGoal&&sm/60>=S.profile.sleepGoal-.5?'ok':sm/60<6.5?'warn':'','salud'):''}
   ${P.kcal?row('🍽️','Calorías medias al día',`${r0(P.kcal)} kcal`,'','comida'):''}
@@ -4847,7 +4865,9 @@ function logroNuevo(){const b=badges().filter(x=>x[2]);if(!Array.isArray(S.badge
   const nu=b.filter(x=>!S.badgesSeen.includes(x[1]));if(!nu.length)return null;S.badgesSeen=[...new Set([...S.badgesSeen,...nu.map(x=>x[1])])];save();return nu[0]}
 function felicita(msg,fiesta){const n=logroNuevo();if(n){confeti();toast('🏆 ¡Logro! '+n[0]+' '+n[1]);return}
   const st=streak();if(fiesta)confeti();toast(msg+(st>=3&&/✓/.test(msg)?' · '+st+' días seguidos 🔥':''))}
-function badges(){const nw=S.workouts.length,st=streak(),wts=sortD(S.weights),days=new Set([...S.weights,...S.workouts,...S.food,...S.sleep].map(x=>x.date)).size;
+function badges(st,days,wts=sortD(S.weights)){
+  if(st==null){const dates=recordedDays();st=streak(dates);days=dates.size}
+  const nw=S.workouts.length;
   const tg=S.profile&&S.profile.targetKg,w0=S.profile&&S.profile.weight,wl=wts.length?wts.at(-1).kg:null;
   const sl7=within(S.sleep,7).filter(timedNight),sOk=sl7.length>=5&&S.profile&&S.profile.sleepGoal&&avg(sl7.map(sleepMins))/60>=S.profile.sleepGoal-.5;
   const rec=records?records().length:0;
@@ -4855,7 +4875,7 @@ function badges(){const nw=S.workouts.length,st=streak(),wts=sortD(S.weights),da
    ['🔥','3 días seguidos',st>=3,`Racha actual: ${st}`],['⚡','7 días seguidos',st>=7,`Racha actual: ${st}`],['🌟','30 días seguidos',st>=30,`Racha actual: ${st}`],
    ['📅','30 días con datos',days>=30,`${days}/30 días con registros`],['🌙','Semana de buen sueño',!!sOk,'Duerme tu objetivo 5 noches de 7'],
    ['🎯','Peso objetivo conseguido',!!(tg&&w0&&wl&&((tg<w0&&wl<=tg)||(tg>w0&&wl>=tg))),'Llega a tu peso objetivo'],['📈','Récords en 3 ejercicios',rec>=3,`${rec}/3 ejercicios con récord`]]}
-function badgeCard(){const b=badges(),n=b.filter(x=>x[2]).length;
+function badgeCard(run,days,weights){const b=badges(run,days,weights),n=b.filter(x=>x[2]).length;
   return`<div class="card"><h2>Logros · ${n}/${b.length}</h2><div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;text-align:center;overflow-wrap:anywhere">${b.map(x=>`<div style="opacity:${x[2]?1:.35}" aria-label="${esc(x[1])}${x[2]?' (conseguido)':' (pendiente)'}" role="img"><div style="font-size:26px">${x[0]}</div><div style="font-size:10px;line-height:1.2;color:var(--mut)">${esc(x[1])}</div></div>`).join('')}</div>${b.find(x=>!x[2])?`<div class="sub" style="margin:10px 0 0">Siguiente: <b>${esc(b.find(x=>!x[2])[1])}</b> · ${esc(b.find(x=>!x[2])[3])}</div>`:''}</div>`}
 function profCard(){const cur=ACT?PROF.find(p=>p.id===ACT).name:(userName()||'Principal');
   const row=(id,n)=>`<div class="item"><div class="t"><b>${esc(n)}</b>${id===ACT?' <small>(en uso)</small>':''}</div>${id!==ACT?`<button class="sm" data-act="profsw" data-id="${id}">Usar</button>${id?`<button class="sm ghost dng" data-act="profdel" data-id="${id}" aria-label="Borrar perfil ${esc(n)}">✕</button>`:''}`:''}</div>`;
