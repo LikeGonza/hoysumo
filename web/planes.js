@@ -21,7 +21,7 @@ function planCards(cfg,locale,translate,app=false){
    ${limit.chat||limit.vision?'<li>'+limits('usage',limit)+'</li>':''}</ul>
    ${free?'':'<button type="button" class="full" data-purchase '+(live?'':'disabled')+'>'+text(live?'choose':'soon')+'</button>'}
   </article>`
- }).join('');
+ }).join('').replace(/^[ \t]+$/gm,'');
  return (live?'':'<p>'+text('off')+'</p>')+'<div class="plans">'+cards+'</div><p>'+limits('first',cfg.limits.firstDay)+'</p>'+
  (live?'<p data-renew>'+text('renew')+'</p><p role="status" hidden>'+text('unavailable')+'</p>':'')
 }
