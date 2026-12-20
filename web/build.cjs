@@ -62,7 +62,7 @@ const head=`<link rel="preload" as="font" href="${w}media/montserrat.woff2" type
 <script src="${w}tema.js"></script>
 <link rel="stylesheet" href="${w}estilo.css">`;
 const plan=plans[lang]
-const offers={'@type':'Offer',price:0,priceCurrency:'EUR'}
+const offers={'@type':'Offer',price:plans.plans.free.cents/100,priceCurrency:'EUR'}
 const social=`<meta name="twitter:card" content="summary_large_image">
 <meta property="og:locale" content="${t('es_ES','en_US')}">
 <meta property="og:site_name" content="WellMaxxing AI">
@@ -124,16 +124,9 @@ ${id==='entreno'?motion:''}
 <section class="wrap block"><h2>${t('En tu idioma','In your language')}</h2><p>${t('10 idiomas, incluido el árabe con lectura de derecha a izquierda.','10 languages, including Arabic with right-to-left support.')}</p></section>
 <section class="languages"><div class="wrap"><h2>${t('Tus datos, tu control','Your data, your control')}</h2><p>${control}</p></div></section>
 <section class="wrap block" id="plans">
-<h2>${plan.title}</h2><p>${t('Hoy todo es gratis. Cuando la IA tenga coste, estas serán las opciones.','Everything is free today. These are the options we plan to offer when AI has a cost.')}</p>
-<div class="plans">${['free','monthly','quarterly','annual'].map((id,i)=>{
- if(i&&!plans[id].enabled)return ''
- return `<article data-plan="${id}">
- ${i===3?`<strong>${t('Mejor valor','Best value')}</strong>`:''}
- <h3>${i?plan.labels[i]:t('Gratis','Free')}</h3>
- <div class="price">${i?t('Precio próximamente','Price coming soon'):plan.off}</div><small></small>
- <p>${i?t('Todo lo gratis, más el Coach de IA y la estimación de comidas por foto o texto.','Everything in Free, plus the AI coach and meal estimates from photos or text.'):t('Comida, entreno, sueño, cuerpo, ciclo, suplementos y escáner con Índice natural. 10 idiomas y copia opcional.','Food, workouts, sleep, body, cycle, supplements and the Natural Index scanner. 10 languages and optional backup.')}</p>
- ${i?`<button disabled>${plan.choose} · ${t('Próximamente','Coming soon')}</button>`:login}</article>`
-}).join('')}</div></section>
+<h2>${plan.title}</h2>
+${require('./planes.js')(plans,lang,key=>plan[Object.keys(plans.es).find(k=>plans.es[k]===key)])}
+</section>
 <section class="faq wrap" id="faq"><h2>${t('Preguntas frecuentes','Frequently asked questions')}</h2><div>${faq.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div></section>
 <section class="closing"><h2>${t('Empieza por hoy.','Start with today.')}</h2><p>${account}</p>${cta}</section>
 </main>

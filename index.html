@@ -490,8 +490,20 @@ dialog.own strong{display:block;color:var(--tx);font-size:18px;margin-block-end:
 .hweek{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;margin-block:8px}
 .hweek b{font-size:18px}
 @media(prefers-reduced-motion:no-preference){.habit-win{animation:hwin .65s ease-out}@keyframes hwin{40%{background:#00e5b044}}}
+#planPrompt{padding:0 14px 14px;max-height:90dvh;overflow:auto;overflow-wrap:anywhere}
+#planPrompt header{position:sticky;top:0;background:var(--card);display:flex;align-items:center;justify-content:space-between;gap:8px;padding-block:8px}
+#planPrompt header h2{margin:0}
+#planPrompt article{padding:16px;border:1px solid var(--line);border-radius:18px;margin-block:12px}
+#planPrompt [data-plan=free],#planPrompt [data-plan=annual]{border-color:var(--ac);background:var(--card2)}
+#planPrompt strong,#planPrompt small{color:var(--ac)}
+#planPrompt .price{font-weight:800;font-size:1.35rem}
+#planPrompt h3{margin:5px 0}
+#planPrompt ul{padding-inline-start:18px}
+#planPrompt button:disabled{opacity:1;color:var(--mut);background:var(--bg)}
+#planPrompt.compact article{font-size:14px;padding:10px}
+#planPrompt.compact ul{margin-block:6px}
 </style>
-<script src="./ai-policy.js"></script></head>
+<script src="./web/planes.js"></script><script src="./ai-policy.js"></script></head>
 <body>
 <div id="app"></div>
 <nav id="nav"></nav>
@@ -523,7 +535,7 @@ const escRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 function setDict(j){
   DICT=new Map();PATS=[];TC.clear();const subs=[];
   for(const k in j){const v=j[k];if(typeof v!=='string'||!v||v===k)continue;
-    if(k.startsWith('cat:')){DICT.set(k,v);continue}
+    if(k.startsWith('cat:')||k.startsWith('plans:')){DICT.set(k,v);continue}
     if(k.includes('{n}')){
       if(FRASES.includes(k))DICT.set(k,v); // La frase se formatea en su idioma antes de insertar el nombre.
       if(k.replace(/\{[nm]\}/g,'').replace(/[\s,.;:]/g,'').length<8)continue; // un "{n}" suelto casaría con todo
@@ -2438,6 +2450,7 @@ V.datos=()=>{
   const n=S.weights.length+S.workouts.length+S.sleep.length+S.checkins.length+S.food.length
     +Object.values(S.water).filter(ml=>ml>0).length+S.tpl.length+S.shop.items.length;
   return`<h1>Ajustes</h1><div class="card"><h2 data-notr>🌐 Idioma · Language</h2>${langPick()}</div><div class="local-info" data-notr><span aria-hidden="true">📱</span><span>${esc(trStr('Tus datos se guardan solo en este móvil.'))} <b>${esc(catText(n===1?'1 registro.':'{n} registros.').replace('{n}',n))}</b></span></div>
+  <button data-notr class="full ghost" data-act="plans">💳 ${planText('Plan')} · ${planText('Gratis')} ›</button>
   <button data-notr class="full ghost" data-act="habitEdit">🌱 ${ht('Mis hábitos')}</button>
   ${gO('perfil','👤','Perfil y pantalla')}
   <div class="card"><h2>Pantalla y extras</h2><div class="seg">${[['auto','Automático'],['light','Claro'],['dark','Noche']].map(([k,n])=>`<button class="${th===k?'on':''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div>
@@ -2590,15 +2603,22 @@ function aiAccess(feature){
  const activePlan=false; // TODO validar suscripción con el servidor antes de activar pagos.
  return !globalThis.AI_PAID_ONLY||activePlan||ownReady(feature==='vision'?'v':'c')
 }
-function planPrompt(){
- if(document.querySelector('#planPrompt'))return false;
- const d=document.createElement('dialog');d.id='planPrompt';d.className='card';d.dataset.notr='';
- d.innerHTML='<h2>'+catText('Activa el Coach')+'</h2><ul></ul><button class="full ghost">'+catText('Usar mi propia IA en Ajustes')+'</button><button class="full">'+trStr('Cerrar')+'</button>';
- const show=cfg=>d.querySelector('ul').innerHTML=['Gratis','Mensual','Trimestral','Anual'].map((n,i)=>cfg?.[['free','monthly','quarterly','annual'][i]]?.enabled===false?'':'<li>'+catText(n)+'</li>').join('');
- show();fetch('./web/planes.json').then(r=>r.json()).then(show).catch(()=>{});
- d.querySelector('button').onclick=()=>{d.close();A.aisettings()};
- d.lastElementChild.onclick=()=>d.close();d.onclose=()=>d.remove();document.body.append(d);d.showModal();return false
+const planText=k=>esc(DICT?.get('plans:'+k)||k);
+function openPlans(compact){
+ if(document.getElementById('planPrompt'))return false;
+ const d=document.createElement('dialog');d.id='planPrompt';d.className='card'+(compact?' compact':'');d.dataset.notr='';
+ d.setAttribute('aria-labelledby','plansTitle');
+ d.innerHTML='<header><h2 id="plansTitle">'+(compact?catText('Activa el Coach'):planText('Planes'))+'</h2><button class="ghost" autofocus>'+trStr('Cerrar')+'</button></header><div aria-live="polite">…</div>';
+ const body=d.lastElementChild;
+ d.querySelector('button').onclick=()=>d.close();
+ d.onclose=()=>d.remove();document.body.append(d);d.showModal();
+ fetch('./web/planes.json').then(r=>r.json()).then(cfg=>{
+  body.innerHTML=planCards(cfg,LOC(),planText,true);
+  body.onclick=e=>{if(e.target.closest('[data-purchase]:enabled'))window.alert(planText('Aún no disponible'))}
+ }).catch(()=>body.textContent=planText('No pudimos cargar los planes. Vuelve a intentarlo.'));
+ return false
 }
+function planPrompt(){return openPlans(true)}
 function allowAI(feature){return aiAccess(feature)||planPrompt()}
 function exportState(state){const {ai,...rest}=state;return rest}
 async function ownMeal(kind,text,signal){
@@ -5592,7 +5612,7 @@ cysum:async()=>{const a=cycAnalysis(),s=a.s,c=S.cycle,T=trStr,D=' '+T('días'),U
  },
  gactivate:e=>waitCheck(e,checkGoogle),
  aioff:()=>{noKeep.add('googleKey');delete S.ai.verified;S.ai.gKey='';S.ai.vp=S.ai.cp='none';try{localStorage.removeItem('hoysumo_coach_ok')}catch(_){}save();render()},
- showplan:planPrompt,
+ plans:()=>openPlans(false),showplan:planPrompt,
  aisettings:()=>{tab='datos';grpOpen.cuenta=true;render();$('#aiOwn').open=true;$('#aiSettings').scrollIntoView()},
  estimateMeal,mealAdd,
  mealSize:e=>{estimate.size=+e.dataset.v;render()},
