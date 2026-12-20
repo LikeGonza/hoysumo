@@ -45,3 +45,7 @@ Natación, ciclismo, fútbol, baloncesto y pádel o tenis necesitan una acción 
 15 altas. El jab, la esquiva, el rodillazo, la patada frontal, el sprawl y el puente se abren también desde el deporte. La guía del puente ilustra la elevación, sin compañero. El burpee, salto al cajón y sprawl usan una pose intermedia. El balanceo muestra la pesa y el lanzamiento muestra la pared.
 
 Aplazamos directo y gancho porque el perfil oculta el giro, patada baja por su trayectoria circular, y huida de cadera y caída a guardia porque no se distinguen los apoyos ni la posición respecto al rival.
+
+## Yoga, pilates, carrera y cardio
+
+Diez guías nuevas. El puente de glúteos se comparte con gimnasio. El gato y la vaca cambian la curva del tronco. La carrera y los saltos de tijera incluyen una fase aérea. Escaladores conserva su figura y aparece también en Cardio. La comba ilustra el paso de la cuerda, sin representar la profundidad de su giro.
