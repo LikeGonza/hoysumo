@@ -148,15 +148,21 @@ t('Frase: tarjeta por defecto, aviso opcional, hora y apagado conjunto',E(`(()=>
  t('Historial de sueño: usa la misma etiqueta de despertar que el registro',E(`histForm('sleep',{bed:'22:00',wake:'06:00'}).includes(trStr('Me levanté'))`));
  t('Ciclo: los siete encabezados siguen el idioma de la fecha',E(`(()=>{const old=S,prev=cyTab;try{S=norm({cycle:{on:true}});cyTab='cal';const box=document.createElement('div');box.innerHTML=V.ciclo();const days=box.querySelectorAll('.cyw');return days.length===7&&days[0].textContent===new Date(2026,0,5).toLocaleDateString(LOC(),{weekday:'narrow'})}finally{S=old;cyTab=prev}})()`));
  {
-  const box=document.createElement('iframe');box.hidden=true;
-  const ok=await new Promise(resolve=>{
-   box.onload=()=>{try{const doc=box.contentDocument;
-    const value=id=>doc.querySelector('[data-plan="'+id+'"] small').textContent;
-    resolve(value('quarterly').includes('20%')&&value('annual').includes('30%')&&!value('monthly').includes('%'))}catch{resolve(false)}};
-   box.src='web/index.html?precios=100,240,840';document.body.append(box)
-  });
-  box.remove();t('Web: ahorro trimestral y anual comparado con 3 y 12 mensualidades',ok)
+  const cfg=await (await fetch('web/planes.json')).json();
+  const build=(app,data=cfg)=>{const box=document.createElement('div');box.innerHTML=W.planCards(data,'es',x=>x,app);return box};
+  const page=new DOMParser().parseFromString(await (await fetch('web/index.html')).text(),'text/html');
+  const summary=box=>Array.from(box.querySelectorAll('[data-plan]'),e=>e.innerText||e.textContent).map(x=>x.replace(/Tu plan|\s/g,'')).join('|');
+  t('Planes: web publicada y app coinciden con el JSON',summary(page)===summary(build(true)));
+  t('Planes: pronto, sin renovación ni cobro',!W.AI_PAID_ONLY&&[page,build(true)].every(b=>b.querySelectorAll('[data-purchase]:disabled').length===3&&!b.querySelector('[data-renew]')));
+  const other=JSON.parse(JSON.stringify(cfg));other.plans.monthly.cents=100;other.plans.quarterly.cents=240;other.plans.annual.cents=840;other.limits.paid.chat=567;
+  t('Planes: cambiar precio y límite cambia app y web', [true,false].every(app=>{const b=build(app,other);return b.querySelector('[data-plan=quarterly] small').textContent.includes('20 %')&&b.querySelector('[data-plan=annual] small').textContent.includes('30 %')&&b.textContent.includes('567')&&b.textContent.includes('2,40')}));
+  other.status='live';
+  t('Planes: renovación solo en live', [true,false].every(app=>{const b=build(app,other);return b.querySelector('[data-renew]')&&b.querySelectorAll('[data-purchase]:enabled').length===3}));
+  E('planPrompt()');const modal=W.document.querySelector('#planPrompt');
+  await new Promise(resolve=>{const done=()=>{clearTimeout(timer);obs.disconnect();resolve()},obs=new MutationObserver(done),timer=setTimeout(done,3000);obs.observe(modal,{childList:true,subtree:true})});
+  t('Planes: diálogo sin promoción de IA propia',modal.querySelectorAll('article').length===4&&!modal.textContent.includes('propia IA')&&!modal.querySelector('[data-act=aisettings]'));modal.close();modal.remove()
  }
+
  {const prev=f.style.cssText;try{f.style.cssText='display:block;position:fixed;opacity:0;pointer-events:none;width:340px';
  t('Escáner: foco en Cerrar, Escape vuelve al botón de origen',E(`(()=>{
   const trigger=document.createElement('button');document.body.append(trigger);trigger.focus();

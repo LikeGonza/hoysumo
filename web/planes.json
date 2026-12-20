@@ -1,35 +1,105 @@
 {
-  "monthly": {
-    "enabled": true
+  "status": "soon",
+  "plans": {
+    "free": {
+      "cents": 0,
+      "months": 1,
+      "includes": [
+        "tracking",
+        "sleep",
+        "scanner"
+      ]
+    },
+    "monthly": {
+      "cents": 699,
+      "months": 1,
+      "includes": [
+        "tracking",
+        "sleep",
+        "scanner"
+      ]
+    },
+    "quarterly": {
+      "cents": 1599,
+      "months": 3,
+      "includes": [
+        "tracking",
+        "sleep",
+        "scanner"
+      ]
+    },
+    "annual": {
+      "cents": 3999,
+      "months": 12,
+      "includes": [
+        "tracking",
+        "sleep",
+        "scanner"
+      ]
+    }
   },
-  "quarterly": {
-    "enabled": true
-  },
-  "annual": {
-    "enabled": true
+  "limits": {
+    "free": {
+      "chat": 0,
+      "vision": 0
+    },
+    "today": {
+      "chat": 40,
+      "vision": 15
+    },
+    "paid": {
+      "chat": 40,
+      "vision": 15
+    },
+    "firstDay": {
+      "chat": 12,
+      "vision": 4
+    }
   },
   "es": {
     "title": "Planes",
-    "off": "Gratis hoy",
-    "labels": [
-      "Gratis hoy",
-      "Mensual",
-      "Trimestral",
-      "Anual"
-    ],
-    "save": "de ahorro frente al mensual",
-    "choose": "Elegir plan"
+    "free": "Gratis",
+    "monthly": "Mensual",
+    "quarterly": "Trimestral",
+    "annual": "Anual",
+    "current": "Tu plan",
+    "best": "Mejor precio",
+    "off": "Hoy todo es gratis",
+    "soon": "Próximamente",
+    "choose": "Elegir plan",
+    "unavailable": "Aún no disponible",
+    "month": "{n} al mes",
+    "save": "Ahorras {n} % frente al mensual",
+    "tracking": "Comidas y entrenos",
+    "sleep": "Sueño y hábitos",
+    "scanner": "Escáner de productos",
+    "usage": "Al día, hasta {n} consultas al Coach o por texto y {m} fotos",
+    "first": "Primeras 24 h, hasta {n} consultas y {m} fotos. Los límites compartidos pueden reducir el uso.",
+    "renew": "Precios con IVA incluido. Se renueva solo y lo cancelas cuando quieras en la tienda donde compres.",
+    "plan": "Plan",
+    "fail": "No pudimos cargar los planes. Vuelve a intentarlo."
   },
   "en": {
     "title": "Plans",
-    "off": "Free today",
-    "labels": [
-      "Free today",
-      "Monthly",
-      "Quarterly",
-      "Yearly"
-    ],
-    "save": "saved compared with monthly",
-    "choose": "Choose plan"
+    "free": "Free",
+    "monthly": "Monthly",
+    "quarterly": "Quarterly",
+    "annual": "Yearly",
+    "current": "Your plan",
+    "best": "Best price",
+    "off": "Everything is free today",
+    "soon": "Coming soon",
+    "choose": "Choose plan",
+    "unavailable": "Not available yet",
+    "month": "{n} per month",
+    "save": "Save {n}% vs monthly",
+    "tracking": "Meals and workouts",
+    "sleep": "Sleep and habits",
+    "scanner": "Product scanner",
+    "usage": "Per day, up to {n} Coach or text requests and {m} photos",
+    "first": "First 24 hours, up to {n} requests and {m} photos. Shared limits may reduce usage.",
+    "renew": "VAT included. Renews automatically. Cancel anytime in the store where you purchased.",
+    "plan": "Plan",
+    "fail": "We couldn’t load plans. Please try again."
   }
 }
