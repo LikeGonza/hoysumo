@@ -240,6 +240,7 @@ button:disabled:is(.wait-action,[aria-busy=true]){opacity:1;cursor:progress}
 .row:has(>div>label){align-items:flex-end}.row:has(>div>label) input:not([type=checkbox]):not([type=radio]):not([type=file]),.row:has(>div>label) select{min-height:47px;box-sizing:border-box}
 .dnav{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:18px;padding:6px;margin:6px 0 14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}.dbtn{flex:none;width:46px;height:46px;border-radius:14px;background:var(--card2);color:var(--ac);font-size:28px;line-height:1;padding:0 0 3px;display:flex;align-items:center;justify-content:center}.dlab{flex:1;min-width:0;background:none;color:var(--tx);padding:2px 4px;display:flex;flex-direction:column;align-items:center;gap:1px;font-weight:400}.dlab b{font-size:18px;font-weight:700}.dlab small{font-size:12px;color:var(--mut);font-weight:400}.dlab.now{cursor:default}
 .rpe{background:var(--card2);border-radius:12px;padding:10px 14px 8px}.rpev{display:flex;align-items:baseline;gap:10px;margin-bottom:2px}.rpev b{font-size:26px;font-weight:700;min-width:26px}.rpev span{color:var(--mut);font-size:14px}.rev input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(to left,var(--ok),var(--warn),var(--bad))}.rev input[type=range]::-moz-range-track{background:linear-gradient(to left,var(--ok),var(--warn),var(--bad))}
+.lvl{padding:12px 14px}.lvlh{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.lvlh b{font-size:17px}.lvlh span{color:var(--ac);font-weight:700}.lvlx{display:block;margin-top:6px;color:var(--mut)}.sum{text-align:center}.sum h2{margin:4px 0 0}.sumb{font-size:46px;line-height:1.2}.sumg{display:flex;gap:8px;margin:12px 0}.sumg>div{flex:1;min-width:0;background:var(--card2);border-radius:12px;padding:10px 4px}.sumg b{display:block;font-size:19px;overflow-wrap:anywhere}.sumg small{color:var(--mut)}.sumr{margin:6px 0}.sumx{margin:12px 0 6px}
 .live{background:var(--card2);border-radius:14px;padding:12px;margin:0 0 12px}.livet{display:flex;align-items:center;gap:10px}.livet b{flex:1;font:700 30px/1 ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}.restn{display:flex;align-items:baseline;justify-content:space-between;margin-top:10px}.restn b{font:700 44px/1 ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;color:var(--ac)}.restbar{height:8px;border-radius:6px;background:rgba(127,127,127,.25);overflow:hidden;margin-top:8px}.restbar i{display:block;height:100%;width:100%;background:var(--brand);transition:width 1s linear}@media (prefers-reduced-motion:reduce){.restbar i{transition:none}}
 .sesr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line,rgba(0,0,0,.08))}.sesr:last-of-type{border-bottom:0}.sesr .sest{flex:1;min-width:0}.sesr .sest b{display:block;font-size:15px;overflow-wrap:anywhere}.sesr .sest small{color:var(--mut);font-size:12px}.sesr.done .sest b{color:var(--mut)}
 .ck{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--mut);background:transparent;color:#fff;font-size:18px;line-height:1;padding:0;margin:0}.ck.on{background:var(--ok);border-color:var(--okt)}
@@ -2251,7 +2252,7 @@ V.hoy=()=>{
    <button type="button" data-act="todayFood"><span aria-hidden="true">🍽️</span>${esc(catText('Registrar comida'))}</button>
    <button type="button" data-act="todayWorkout"><span aria-hidden="true">🏋️</span>${esc(catText(wk.length?'Ver entreno':'Registrar entreno'))}</button>
   </div>
-  ${runChip(trainingRun)}<div id="stepSlot">${firstSteps()}</div>${ringsCard()}${installCta()}${profileCta()}
+  ${runChip(trainingRun)}${levelCard()}<div id="stepSlot">${firstSteps()}</div>${ringsCard()}${installCta()}${profileCta()}
   <div class="card"><h2>Suplementos</h2>${supHtml}</div>
   ${foodCard()}${habitCard()}
   ${S.showWater?waterCard():''}${S.cycle.on?cycleCard():''}
@@ -2423,10 +2424,26 @@ const liveBlock=()=>{const l=S.live;if(!l)return`<button class="pri full" data-a
   return`<div class="live" data-notr role="group" aria-label="${wm('Entreno en curso')}"><div class="livet"><span aria-hidden="true">⏱</span><b id="liveT">${fmtClock(Date.now()-l.start)}</b><button class="sm ghost" data-act="liveStop">${wm('Parar')}</button></div>
   <div id="restPick"><div class="sub" style="margin:10px 0 6px">${wm('Descanso entre series')}</div><div class="chips">${chips}</div></div>
   <div id="restRun" hidden><div class="restn"><span>${wm('Descanso')}</span><b id="restT">0:00</b></div><div class="restbar"><i id="restBar"></i></div><div class="row" style="margin-top:10px"><button class="sm" data-act="liveRest" data-s="+15">+15 s</button><button class="sm ghost" data-act="liveSkip">${wm('Saltar')}</button></div></div></div>`};
-const commitWorkout=w=>{const rb=Object.fromEntries(records().map(r=>[r.name.toLowerCase(),r.e1]));const before=milestones(runStats());S.workouts.push(w);saveFeedback();
+function levelInfo(st=S){const days=(()=>{try{return recordedDays().size}catch(_){return 0}})(),ms=(()=>{try{return milestones(runStats(st)).filter(b=>b[2]).length}catch(_){return 0}})(),
+  xp=20*(st.workouts||[]).length+5*days+25*ms+3*(st.weights||[]).length,lvl=Math.floor(Math.sqrt(xp/40))+1,cur=40*(lvl-1)*(lvl-1),next=40*lvl*lvl,
+  title=lvl>=10?'Leyenda':lvl>=7?'Atleta':lvl>=4?'Imparable':lvl>=2?'Constante':'Novato';
+  return{xp,lvl,cur,next,title,pct:Math.min(100,Math.max(0,Math.round(100*(xp-cur)/(next-cur))))}}
+function levelCard(){const L=levelInfo();return`<div class="card lvl" data-notr role="group" aria-label="${wm('Nivel')} ${L.lvl}"><div class="lvlh"><b>⭐ ${wm('Nivel')} ${L.lvl}</b><span>${wm(L.title)}</span></div><div class="restbar"><i style="width:${L.pct}%"></i></div><small class="lvlx">${L.xp} / ${L.next} XP</small></div>`}
+function workoutSummary(w,nr,xb){if(save.ok===false)return false;const L=levelInfo(),gain=Math.max(0,L.xp-xb.xp),up=L.lvl>xb.lvl,lg=logroNuevo(),run=streak();
+  if(nr.length||lg||up)confeti();
+  const d=wmSheet('wmDone',esc(wm('Entreno guardado'))),s=d.querySelector('section'),vol=volume(w),n=setsOf(w).length;
+  const stats=[[w.dur>0?w.dur+' min':'',wm('Duración')],[n?String(n):'',wm('Series')],[vol>0?shW(Math.round(vol)):'',wm('Volumen')]].filter(x=>x[0]);
+  s.innerHTML=`<div class="sum"><div class="sumb" aria-hidden="true">${nr.length||up?'🏆':'🎉'}</div><h2>${esc(w.name||trStr(wSport(w).n))}</h2>
+  ${stats.length?`<div class="sumg">${stats.map(x=>`<div><b>${esc(x[0])}</b><small>${x[1]}</small></div>`).join('')}</div>`:''}
+  ${nr.slice(0,3).map(r=>`<p class="sumr">🏆 ${wm('Nuevo récord')}: <b>${esc(r.name)}</b></p>`).join('')}${lg?`<p class="sumr">🏅 ${wm('Logro')}: <b>${esc(lg[1])}</b></p>`:''}
+  <p class="sumr">🔥 <b>${run}</b> ${wm(run===1?'día de racha':'días de racha')}</p>
+  <div class="sumx"><b>+${gain} XP</b> · ${up?`<b>${wm('¡Subes de nivel!')}</b> ${wm('Nivel')} ${L.lvl}`:`${wm('Nivel')} ${L.lvl} · ${L.pct}%`}</div><div class="restbar"><i style="width:${L.pct}%"></i></div>
+  <button class="pri full" id="sumShare" style="margin-top:14px">${wm('Compartir')}</button><button class="full ghost" id="sumOk" style="margin-top:8px">${wm('Listo')}</button></div>`;
+  s.querySelector('#sumOk').onclick=()=>d.close();s.querySelector('#sumShare').onclick=()=>{d.close();shareOpen('workout',w)};return true}
+const commitWorkout=w=>{const xb=levelInfo(),rb=Object.fromEntries(records().map(r=>[r.name.toLowerCase(),r.e1]));const before=milestones(runStats());S.workouts.push(w);saveFeedback();
   const hit=milestones(runStats()).find((b,i)=>b[2]&&!before[i][2]);if(hit&&save.ok)setTimeout(()=>goalBurst(hit[1]),200);
   const nr=records().filter(r=>rb[r.name.toLowerCase()]!=null&&r.e1>rb[r.name.toLowerCase()]+.01);
-  felicita(nr.length?'🏆 Nuevo récord: '+nr[0].name:'Entreno guardado ✓',nr.length>0)};
+  try{if(!workoutSummary(w,nr,xb))felicita(nr.length?'🏆 Nuevo récord: '+nr[0].name:'Entreno guardado ✓',nr.length>0)}catch(_){felicita('Entreno guardado ✓',false)}};
 const rutinaCard=()=>{const R=S.routine||[];
   if(!R.length)return`<div class="card"><h2>Tu rutina semanal</h2><div class="sub" style="margin:0 0 8px">Crea la tuya o pídele una al Coach según tu objetivo, tu nivel y tus días.</div><div class="row"><button class="pri" data-act="etab" data-v="rut">✍️ Crear la mía</button><button data-act="askroutine">🤖 Con el Coach</button></div></div>`;
   const hoy=R.find(r=>r.day===diaHoy());
