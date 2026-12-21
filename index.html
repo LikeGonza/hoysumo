@@ -488,7 +488,7 @@ dialog.own strong{display:block;color:var(--tx);font-size:18px;margin-block-end:
 .daily-h [hidden]{display:none!important}
 .daily-h button{min-height:44px;margin-block:6px;white-space:normal;overflow-wrap:anywhere}
 .hweek{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;margin-block:8px}
-.hweek b{font-size:18px}
+.hweek b{font-size:18px}.daily-h.compact .hweek{font-size:0;margin-block:2px 10px}.daily-h.compact .hweek br{display:none}.daily-h.compact .hweek b{font-size:15px;line-height:22px}.daily-h.compact [data-habit]+[data-habit]{border-top:1px solid var(--card2)}
 @media(prefers-reduced-motion:no-preference){.habit-win{animation:hwin .65s ease-out}@keyframes hwin{40%{background:#00e5b044}}}
 #planPrompt{padding:0 14px 14px;max-height:90dvh;overflow:auto;overflow-wrap:anywhere}
 #planPrompt header{position:sticky;top:0;background:var(--card);display:flex;align-items:center;justify-content:space-between;gap:8px;padding-block:8px}
@@ -1691,7 +1691,7 @@ function habitClean(list){
   const def=habitList()[x.id][2],start=valid(x.start)?x.start:now;
   const h={id:x.id,start,at:def?(validTime(x.at)?x.at:def):'',alert:validTime(x.alert)?x.alert:'',days:[...new Set((Array.isArray(x.days)?x.days:[]).filter(d=>valid(d)&&d>=start))].sort().slice(-28)};
   if(valid(x.until)&&x.until>=start&&x.until<addDays(now,-27)){h.until=x.until;h.count=Number.isSafeInteger(x.count)&&x.count>=0?Math.min(x.count,Math.round((Date.parse(x.until)-Date.parse(start))/86400000)+1):0;h.used=x.used===true}
-  out.push(h);if(out.length===3)break
+  out.push(h)
  }return out
 }
 const ht=k=>LANG==='es'?k:DICT?.get('habit:'+k)||k;
@@ -1723,25 +1723,25 @@ function habitStats(h,st=S,roll=false){
 function habitRoll(){for(const h of S.habits||[])if((h.until?addDays(h.until,1):h.start)<addDays(today(),-27))habitStats(h,S,true)}
 function habitCard(){
  const now=today();
- return '<div class="card daily-h" data-notr><h2>🌱 '+ht('Mis hábitos')+'</h2>'+S.habits.map(h=>{
+ return '<div class="card daily-h'+(S.habits.length>3?' compact':'')+'" data-notr><h2>🌱 '+ht('Mis hábitos')+'</h2>'+S.habits.map(h=>{
  const {done,count}=habitStats(h),manual=!['dinner','weight','water','bed'].includes(h.id),ok=done.has(now);
  const row=habitName(h)+' · 🔥 '+count;
  return '<div data-habit="'+h.id+'">'+(manual?'<button class="full ghost" aria-pressed="'+ok+'" data-act="habitTick" data-id="'+h.id+'">'+(ok?'✓ ':'○ ')+row+'</button>':'<b>'+row+'</b> <small>'+ht('Automático')+'</small>')+
  '<div class="hweek">'+Array.from({length:7},(_,i)=>{const d=addDays(now,i-6),yes=d>=h.start&&done.has(d),pending=d===now||d<h.start;
  return '<span aria-label="'+d+' · '+ht(yes?'Hecho':pending?'Pendiente':'Saltado')+'">'+ownDay(new Date(d+'T12:00:00').getDay()).replace(/^ال/,'').slice(0,2)+'<br><b>'+(yes?'✓':pending?'○':'–')+'</b></span>'}).join('')+'</div></div>'
- }).join('')+'<button class="ghost full" data-act="habitEdit">'+ht('Elegir hasta 3 hábitos')+'</button></div>'
+ }).join('')+'<button class="ghost full" data-act="habitEdit">'+ht('Elegir hábitos')+'</button></div>'
 }
 function habitBefore(t){const m=(toMin(t)+1410)%1440;return pad(Math.floor(m/60))+':'+pad(m%60)}
 function habitEdit(){
  const owner=S,d=document.createElement('dialog');d.className='own daily-h';d.dataset.notr='';d.setAttribute('aria-label',ht('Mis hábitos'));
- d.innerHTML='<form><h2>'+ht('Elegir hasta 3 hábitos')+'</h2>'+Object.entries(habitList()).map(([id,[icon,name,def,cat]])=>{
+ d.innerHTML='<form><h2>'+ht('Elegir hábitos')+'</h2>'+Object.entries(habitList()).map(([id,[icon,name,def,cat]])=>{
  const h=S.habits.find(x=>x.id===id),at=h?.at||def;
  return '<section><label><input type="checkbox" name="'+id+'" '+(h?'checked':'')+'> '+icon+' '+ht(name)+'</label><div '+(h?'':'hidden')+'>'+(def?'<input type="time" aria-label="'+ht(name)+'" value="'+at+'">':'')+'<label><input type="checkbox" '+(h?.alert?'checked':'')+'> 🔔 '+ht('Aviso')+'</label><input aria-label="'+ht('Aviso')+'" type="time" value="'+(h?.alert||(id==='dinner'?habitBefore(at):'09:00'))+'">'+(!pushOn||pushCfg().off.includes(cat)?'<small>'+ht('Activa los avisos en Ajustes')+'</small>':'')+'</div></section>'
  }).join('')+'<small>'+catText('El texto y los días del aviso se guardan en el servidor al activar los avisos.')+'</small><button class="full">'+trStr('Guardar')+'</button><button type="button" class="ghost full">'+trStr('Cancelar')+'</button></form>';
  const boxes=[...d.querySelectorAll('[name]')];
  for(const box of boxes){
   const area=box.closest('section').querySelector('div'),alert=area.querySelector('[type=checkbox]'),time=area.querySelector('input:last-of-type');
-  box.onchange=()=>{if(box.checked&&boxes.filter(b=>b.checked).length>3){box.checked=false;window.alert(ht('Elegir hasta 3 hábitos'))}area.hidden=!box.checked};
+  box.onchange=()=>{area.hidden=!box.checked};
   alert.onchange=()=>time.hidden=!alert.checked;alert.onchange();
   if(box.name==='dinner')area.querySelector('input').onchange=e=>{if(validTime(e.target.value))time.value=habitBefore(e.target.value)}
  }
