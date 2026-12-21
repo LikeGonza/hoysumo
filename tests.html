@@ -448,6 +448,7 @@ t('Frase: tarjeta por defecto, aviso opcional, hora y apagado conjunto',E(`(()=>
  t('Nivel: sale de tus datos, sube con el entreno y se ve en Hoy',E(`(()=>{const old=S;try{S=norm({});const a=levelInfo();if(a.lvl!==1||a.xp!==0||a.next!==40||a.title!=='Novato'||a.pct!==0)return false;S=norm({workouts:Array.from({length:8},(_,i)=>({id:'w'+i,date:addDays(today(),-i),type:'gym',sport:'gym',name:'Torso',dur:40,exercises:[{name:'Press banca',sets:[{kg:60,reps:8}]}]}))});const b=levelInfo();if(b.lvl<3||b.xp<160||b.pct<0||b.pct>100||b.cur>b.xp||b.next<=b.xp)return false;const c=levelCard();return c.includes('class="card lvl"')&&c.includes('XP')&&V.hoy().includes('class="card lvl"')}finally{S=old;render()}})()`));
  t('Entreno guardado: resumen con duración, series, racha y XP, y botón de compartir',E(`(()=>{const old=S;try{document.querySelectorAll('dialog').forEach(x=>{x.close();x.remove()});S=norm({});const xb=levelInfo();commitWorkout({id:'t1',date:today(),type:'gym',sport:'gym',name:'Pierna',dur:48,rpe:7,notes:'',exercises:[{name:'Sentadilla',sets:[{kg:100,reps:5},{kg:100,reps:5}]}]});const d=document.querySelector('#wmDone');if(!d)return false;const h=d.textContent,ok=h.includes('Pierna')&&h.includes('48 min')&&h.includes('1000')&&h.includes('XP')&&!!d.querySelector('#sumShare')&&!!d.querySelector('#sumOk');d.querySelector('#sumOk').click();return ok&&!d.open&&S.workouts.length===1&&levelInfo().xp>xb.xp}finally{document.querySelectorAll('dialog').forEach(x=>{x.close();x.remove()});S=old;render()}})()`));
  t('Entreno en vivo: no viaja a la nube y el formulario manual lo apaga con su tiempo',E(`(()=>{const old=S,od=draft;try{S=norm({});A.liveStart();if(cloudPayload(S).live!==undefined)return false;S.live.start=Date.now()-30*60000;draft=newDraft();draft.sport='gym';draft.exercises=[{name:'Press banca',sets:[{kg:'50',reps:'8'}]}];wnOther=true;A.savew();const w=S.workouts.at(-1);const ok=!!w&&w.dur>=30&&w.dur<=31&&S.live===null&&wnOther===false;document.querySelectorAll('dialog').forEach(x=>{x.close();x.remove()});return ok}finally{document.querySelectorAll('dialog').forEach(x=>{x.close();x.remove()});S=old;draft=od;render()}})()`));
+ t('nube: con registros propios se puede conservar el móvil; con solo el cuestionario no',E(`(()=>{const old=S,op=cl.pending,os=cl.step;try{cl.pending={d:{weights:[],workouts:[]},row:{updated_at:new Date().toISOString()},dek:''};cl.step='restore';S=norm({profile:{name:'Demo'},weights:[{date:today(),kg:70}]});const a=!cloudCard().includes('clkeep')&&!cloudHasRecords();S=norm({workouts:[{id:'a',date:today(),type:'gym',sport:'gym',name:'Torso',exercises:[{name:'Press',sets:[{kg:10,reps:5}]}]}]});const b=cloudCard().includes('clkeep')&&cloudHasRecords()&&typeof A.clkeep==='function';S=norm({routine:[{day:1,name:'Torso',sport:'gym',exercises:[{name:'Press',sets:3,reps:10}]}]});return a&&b&&cloudHasData()}finally{S=old;cl.pending=op;cl.step=os}})()`));
  t('Hábitos: tarjeta nueva con los 16 hábitos',E(`(()=>{const old=S;try{S=norm({});const ids=Object.keys(habitList());S.habits=habitClean(ids.map(id=>({id})));const h=habitCard(),auto=['dinner','weight','water','bed'];return ids.length===16&&S.habits.length===16&&h.split('class="hrow"').length===17&&(h.match(/data-act="habitTick"/g)||[]).length===12&&!auto.some(a=>h.includes('data-act="habitTick" data-id="'+a+'"'))&&h.includes('hweek')&&h.includes('daily-h compact')}finally{S=old}})()`));
  t('Hábitos: sin límite, horas y fechas válidas',E(`(()=>{const old=S,now=today();try{S=norm({});const H=norm({habits:[{id:'dinner',at:'99:10',alert:'24:00',days:['2025-02-31']},{id:'bed'},{id:'bed'},{id:'walk'},{id:'water'}]}).habits;return H.length===4&&H[0].at==='21:30'&&!H[0].alert&&!H[0].days.length}finally{S=old}})()`));
  t('Hábitos: Copia anterior, exportación y nube',E(`(()=>{const old=S,now=today();try{S=norm({});if(backupState({weights:[],workouts:[]}).habits.length)return false;S.habits=habitClean([{id:'walk',days:[now]}]);return [exportState(S),cloudPayload(S)].every(x=>backupState(x).habits[0].days[0]===now)}finally{S=old}})()`));
@@ -692,7 +693,12 @@ t('Coach apunta: no cambia calorías a menores de 18',E(`(()=>{const o=S.profile
   W.fetch=async(u,o={})=>{calls.push((o.method||'GET')+' '+String(u).split('/rest/v1/')[1]);return{ok:true,status:200,text:async()=>'[]'}};
   const ck=W.eval('CK');
   W.localStorage.setItem(ck,JSON.stringify({at:'tok',rt:'r',exp:Date.now()+3600000,uid:'u1',dek:W.btoa(String.fromCharCode(...new Uint8Array(32))),vault:{v:1},rev:3,email:'a@b.c'}));
+  const prevLocal=W.eval('S');
+  W.eval('S=norm({})');await W.eval('cloudUpload')();
+  t('nube: el estado vacío no envía cambios',calls.length===0);
+  W.eval('S=norm({weights:[{date:"2026-01-01",kg:75}]})');
   await W.eval('cloudUpload')();
+  W.eval('x=>S=x')(prevLocal);
   const c1=JSON.parse(W.localStorage.getItem(ck));
   t('nube: si la copia se borró en otro móvil, no se vuelve a crear sola',c1.gone===true&&c1.conflict===true&&!calls.some(x=>x.startsWith('POST')));
   W.fetch=oldF;W.localStorage.removeItem(ck);}
@@ -760,19 +766,33 @@ t('coach urgencia: agujetas en el pecho NO dispara el aviso',E(`urgenciaCoach('T
    cl.email='yo@ej.com';document.body.insertAdjacentHTML('beforeend','<input id="cl-code" value="123456"><input id="cl-pw" value="contra-1234"><input id="cl-pw2" value="contra-1234">');
    await clCode();const s1=cl.step;await clSetup();const s2=cl.step,rk=cl.rk;
    const c=cloudLoad();const up=rows[0]&&rows[0].rev===1&&!!c.dek;
+   S.weights[0].kg=81;save();clearTimeout(cTimer);await cloudUpload();
+   const synced=rows[0].rev===2&&JSON.parse(await cDec(rows[0],cunb64(c.dek))).weights[0].kg===81;
    // segundo móvil: otra sesión sin datos locales
    const dek1=c.dek;localStorage.removeItem(CK);cloudOut();S=norm({});
    cl.email='yo@ej.com';await clCode();const s3=cl.step;
    document.body.insertAdjacentHTML('beforeend','<input id="cl-unlock" value="mala">');await clUnlock();const wrong=cl.step;
    document.getElementById('cl-unlock').value=rk.toLowerCase();await clUnlock();const s4=cl.step,pend=cl.pending&&cl.pending.d.weights.length;
+   // Tras completar el cuestionario local no se activa la escritura al entrar.
+   S=norm({profile:{name:'Demo'}});await cloudUpload();
+   const safe=rows[0].rev===2&&!cloudCard().includes('clkeep')&&!cloudLoad().dek;
+   S=norm({});obStart();ob.login=true;cl.srv=null;cl.step='unlock';
+   document.getElementById('cl-unlock').value=rk;await clUnlock();
+   const direct=!ob&&tab==='hoy'&&S.weights[0]?.kg===81;
+   cl.email='yo@ej.com';await clCode();S=norm({profile:{name:'Demo'}});await cloudUpload();
+   const paused=cloudLoad().recovery&&rows[0].rev===2;
    // conflicto: otro móvil sube antes
    cloudOut();localStorage.setItem(CK,JSON.stringify({email:'yo@ej.com',uid:'u1',at:'AT',rt:'RT',exp:Date.now()+9e6,dek:dek1,vault:rows[0].vault,rev:1}));
    rows[0].rev=5;S=norm({weights:[{id:'b',date:'2026-12-02',kg:79}],workouts:[]});await cloudUpload();const conf=cloudLoad().conflict===true&&rows[0].rev===5;
    cApi=real;
    ['cl-code','cl-pw','cl-pw2','cl-unlock'].forEach(i=>{const e=document.getElementById(i);e&&e.remove()});
    localStorage.removeItem(CK);cloudOut();
-   return JSON.stringify({s1,s2,up,rkOk:/^([A-Z2-9]{4}-){4}[A-Z2-9]{4}$/.test(rk),s3,wrong,s4,pend,conf})})()`);
+   return JSON.stringify({s1,s2,up,rkOk:/^([A-Z2-9]{4}-){4}[A-Z2-9]{4}$/.test(rk),s3,wrong,s4,pend,conf,safe,direct,paused,synced})})()`);
   const o=JSON.parse(r);
+  t('nube: sube y descifra una actualización de peso',o.synced);
+  t('nube: el cuestionario no reemplaza la copia',o.safe);
+  t('nube: bienvenida recupera tras recargar y entra en Hoy',o.direct);
+  t('nube: al reconocer una sesión se protege la copia',o.paused);
   t('nube flujo: nuevo usuario entra con código y crea su contraseña',o.s1==='setup'&&o.s2==='rk'&&o.up&&o.rkOk);
   t('nube flujo: segundo móvil pide contraseña y rechaza una mala',o.s3==='unlock'&&o.wrong==='unlock');
   t('nube flujo: la clave de recuperación abre la copia y ofrece restaurar',o.s4==='restore'&&o.pend===1);
