@@ -1905,18 +1905,18 @@ const photoNotice='Solo en este móvil. Si cambias de móvil o borras los datos 
 const photoWarn='Se borrarán las fotos de progreso de este perfil.';
 const photoKeep='Las fotos locales se conservan.';
 const photoFail='No pudimos acceder a las fotos';
-const photoOwner=ACT||'default';
+const photoOwner=ACT||'default',photoSkip=Symbol();
 function photoDB(owner=photoOwner,change){
  return new Promise((resolve,reject)=>{
   const req=indexedDB.open('wm_photos',1);
   req.onupgradeneeded=()=>req.result.createObjectStore('profiles');
-  req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error());
+  let blocked=false;req.onerror=()=>reject(req.error);req.onblocked=()=>{blocked=true;reject(Error())};
   req.onsuccess=()=>{
-   const db=req.result,tx=db.transaction('profiles',change?'readwrite':'readonly'),store=tx.objectStore('profiles'),read=store.get(owner);
+   const db=req.result;if(blocked){db.close();return}const tx=db.transaction('profiles',change?'readwrite':'readonly'),store=tx.objectStore('profiles'),read=store.get(owner);
    let state,err;
    read.onsuccess=()=>{
     state=read.result||{list:[],hide:true,remind:''};
-    if(change)try{change(state);if(state.clear)store.delete(owner);else store.put(state,owner)}catch(e){err=e;tx.abort()}
+    if(change)try{if(change(state)===photoSkip)return;if(state.clear)store.delete(owner);else store.put(state,owner)}catch(e){err=e;tx.abort()}
    };
    tx.oncomplete=()=>{db.close();resolve(state)};
    tx.onabort=()=>{db.close();reject(err||tx.error)}
@@ -1971,9 +1971,27 @@ function photoCompare(root,pair){
  root.replaceChildren(frame,r,pair.map(p=>photoLabel(p)).join(' → '));root.scrollIntoView({block:'nearest'});r.focus()
 }
 let photoEpoch=0;
-async function photoClear(){
- photoEpoch++;
- try{await photoDB(photoOwner,x=>x.clear=true);return true}catch{alert(wm(photoFail));return false}
+async function photoClear(owner=photoOwner){
+ if(owner===photoOwner)photoEpoch++;
+ try{await photoDB(owner,x=>x.clear=true);return true}
+ catch{alert(wm('No pudimos borrar las fotos. Inténtalo de nuevo.'));return false}
+}
+function photoDue(x,day){
+ const last=[x.asked,...x.list.map(p=>p.date)].filter(d=>DATE_RE.test(d)).sort().at(-1);
+ return !last||!!(x.list.length||x.remind)&&dd(last,day)>=28
+}
+async function askWeightPhoto(){
+ const epoch=photoEpoch,day=today(),state=S;
+ if(document.querySelector('dialog[open]'))return;
+ let ask=false;
+ try{
+  await photoDB(photoOwner,x=>{
+   if(epoch===photoEpoch&&state===S&&photoDue(x,day)){
+    x.asked=day;ask=true
+   }else return photoSkip
+  });
+  if(ask&&epoch===photoEpoch&&state===S)await photoOpen(true)
+ }catch{/* El peso ya está guardado. La galería avisa si no hay acceso. */}
 }
 async function photoOpen(ask=false){
  if(document.getElementById('photoSheet'))return;
@@ -3935,6 +3953,7 @@ V.legal=()=>`<div class="legal"><button class="ghost" data-act="legalback">‹ V
   <div class="card"><h2>3. Tu cuenta</h2><p>Puedes usar WellMaxxing AI sin cuenta. Para el Coach de IA, la copia en la nube y los avisos, creas una cuenta con tu correo electrónico y un código de un solo uso. Al crearla aceptas estos términos y esta política de privacidad.</p><p>Debes tener al menos 14 años. Si eres menor, usa la app con el permiso de tu madre, padre o tutor.</p></div>
   <div class="card"><h2>4. Qué datos guardamos y dónde</h2><ul>
     <li><b>En tu móvil</b><br>Tu peso, comidas, entrenos, sueño, suplementos, ciclo y ajustes se guardan en tu dispositivo. Nosotros no los vemos. <span>El historial de productos escaneados se guarda solo en tu móvil.</span></li>
+    <li data-notr>${wm('Las fotos de progreso se quedan en este móvil. No las subimos ni las incluimos en la copia ni en el Coach. Se eliminan con «Borrar todo» o al borrar el perfil o la cuenta en este móvil. Si borras los datos del navegador, se pierden.')}</li>
     <li><b>En tu cuenta</b><br>Tu correo electrónico, para que puedas entrar.</li>
     <li><b>Copia en la nube (opcional)</b><br>Si la activas, tus datos se cifran en tu móvil con tu contraseña antes de subirse. Ni nosotros ni nadie más puede leerlos. Si pierdes la contraseña y la clave de recuperación, no podremos recuperarlos.</li>
     <li><b>Coach de IA (opcional)</b><br><span data-ai-disclosure>Al activarlo, cada pregunta envía a Google (Gemini), a través de nuestro servidor, un resumen de tus datos de salud y de tu perfil, y las fotos de comida que analices. No enviamos tu correo. En el servicio gratuito de Google, esos datos pueden usarse para mejorar sus productos. Guardamos solo un contador de usos diarios para aplicar límites.</span></li>
@@ -5669,7 +5688,7 @@ const A={photoOpen:()=>photoOpen(),liftApply,runOpen,shareWorkout:()=>shareOpen(
  go:e=>{tab=e.dataset.t;render();if(tab!=='coach')window.scrollTo(0,0)},
  tog:e=>{const t=today();S.suppLog[t]=S.suppLog[t]||{};S.suppLog[t][e.dataset.id]=!S.suppLog[t][e.dataset.id];saveFeedback('tic');render()},
  ci:e=>{const t=today();let c=S.checkins.find(x=>x.date===t);if(!c){c={id:uid(),date:t};S.checkins.push(c)}c[e.dataset.k]=+e.dataset.v;save();render()},
- qweight:()=>{const k=wIn(val('qw'));if(!k||k<20||k>400)return invalidEntry(`Escribe un peso en ${uW()} (ej. 72,5)`);upsert(S.weights,{id:uid(),date:today(),kg:weightForSave(val('qw'),k)});saveFeedback();felicita(trStr('Peso guardado ✓'));render();if(save.ok)photoOpen(true)},
+ qweight:()=>{const k=wIn(val('qw'));if(!k||k<20||k>400)return invalidEntry(`Escribe un peso en ${uW()} (ej. 72,5)`);upsert(S.weights,{id:uid(),date:today(),kg:weightForSave(val('qw'),k)});saveFeedback();felicita(trStr('Peso guardado ✓'));render();if(save.ok)askWeightPhoto()},
  distunit:e=>{noKeep.add('distField');changeDistance(e.dataset.v)},
  dsport:e=>{if(draft.sport!==e.dataset.v)delete draft.sessionType;draft.sport=e.dataset.v;render()},
  sessionType:e=>{
@@ -5696,7 +5715,7 @@ const A={photoOpen:()=>photoOpen(),liftApply,runOpen,shareWorkout:()=>shareOpen(
  delw:e=>{if(confirm('¿Borrar este entreno?')){S.workouts=S.workouts.filter(x=>x.id!==e.dataset.id);save();render()}},
  savewt:()=>{const k=wIn(val('wk'));if(!k||k<20||k>400)return invalidEntry(`Escribe un peso en ${uW()} (ej. 72,5)`);const dt=val('wd');if(!DATE_RE.test(dt))return toast('Fecha no válida');
    const kg=weightForSave(val('wk'),k);
-   const it={id:uid(),date:dt,kg},wc=num(val('ww')),bf=num(val('wb'));if(wc!=null&&wc>=30&&wc<=250)it.waist=wc;if(bf!=null)it.bf=bf;upsert(S.weights,it);saveFeedback();noKeep.add('wk');noKeep.add('ww');noKeep.add('wb');felicita('Guardado ✓');render();if(save.ok&&dt===today())photoOpen(true)},
+   const it={id:uid(),date:dt,kg},wc=num(val('ww')),bf=num(val('wb'));if(wc!=null&&wc>=30&&wc<=250)it.waist=wc;if(bf!=null)it.bf=bf;upsert(S.weights,it);saveFeedback();noKeep.add('wk');noKeep.add('ww');noKeep.add('wb');felicita('Guardado ✓');render();if(save.ok&&dt===today())askWeightPhoto()},
  delwt:e=>{if(!confirm('¿Borrar este registro de peso?'))return;S.weights=S.weights.filter(x=>x.id!==e.dataset.id);noKeep.add('wk');save();render()},
  savesleep:()=>{const b=val('sb'),w=val('sw'),dt=val('sd');if(!validTime(b)||!validTime(w))return toast('Pon las dos horas');if(!DATE_RE.test(dt||''))return toast('Fecha no válida');
    if(b===w||sleepMins({bed:b,wake:w})>16*60)return invalidEntry('Revisa las horas: duración no válida');upsert(S.sleep,{id:uid(),date:dt,bed:b,wake:w,q:+val('sq'),wk:(k=>k==null?undefined:+k)(document.querySelector('#swk .chip.on')?.dataset.v)});saveFeedback();felicita('Sueño guardado ✓');render()},
@@ -5821,7 +5840,7 @@ Object.assign(A,{
  tpldel:e=>{if(!confirm('¿Borrar esta rutina?'))return;S.tpl=S.tpl.filter(x=>x.id!==e.dataset.id);save();render()},
  profadd:()=>{const n=($('#pfn').value||'').trim().slice(0,24);if(!n)return invalidEntry('Escribe un nombre');const id=Math.random().toString(36).slice(2,10);try{localStorage.setItem('vitalis_profiles',JSON.stringify([...PROF,{id,name:n}]));localStorage.setItem('vitalis_active',id)}catch(_){return toast('No se pudo crear')}location.reload()},
  profsw:e=>{try{localStorage.setItem('vitalis_active',e.dataset.id||'')}catch(_){return}location.reload()},
- profdel:e=>{const id=e.dataset.id,p=PROF.find(x=>x.id===id);if(!p||id===ACT)return;if(!confirm(`¿Borrar el perfil de ${p.name} y todos sus datos? No se puede deshacer.`))return;try{['vitalis_p_','hoysumo_cloud_','hoysumo_push_','vitalis_prev_','vitalis_bk_'].forEach(k=>localStorage.removeItem(k+id));localStorage.removeItem('hoysumo_cloud_'+id+'_d');localStorage.setItem('vitalis_profiles',JSON.stringify(PROF.filter(x=>x.id!==id)))}catch(_){}location.reload()},
+ profdel:async e=>{const id=e.dataset.id,p=PROF.find(x=>x.id===id);if(!p||id===ACT)return;if(!confirm(wm('¿Borrar el perfil de {name} y todos sus datos? No se puede deshacer.').replace('{name}',()=>p.name)+'\n'+wm(photoWarn))||!await photoClear(id))return;try{['vitalis_p_','hoysumo_cloud_','hoysumo_push_','vitalis_prev_','vitalis_bk_'].forEach(k=>localStorage.removeItem(k+id));localStorage.removeItem('hoysumo_cloud_'+id+'_d');localStorage.setItem('vitalis_profiles',JSON.stringify(PROF.filter(x=>x.id!==id)))}catch(_){}location.reload()},
  noinst:()=>{try{localStorage.setItem('vitalis_noinst','1')}catch(_){}render()},
  shareapp:async()=>{const url=location.href.split('#')[0],text='WellMaxxing AI: entrenos, peso, sueño, comida y coach de salud, gratis y privado.';try{if(navigator.share){await navigator.share({title:'WellMaxxing AI',text,url});logShare('hoja');return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(url);toast('Enlace copiado ✓');logShare('copiado')}catch(_){prompt('Copia este enlace:',url);logShare('enlace')}},
  clsend:()=>clSend(),clcode:()=>clCode(),clsetup:()=>clSetup(),clunlock:()=>clUnlock(),clpull:()=>clPull(),
