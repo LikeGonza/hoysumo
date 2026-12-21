@@ -2928,7 +2928,9 @@ async function cloudUpload(){const c=cloudLoad();if(!cloudHasData()||!c.at||!c.d
     if(!row){const srv=await cloudFetch(tok);if(!srv&&c.vault&&c.rev==null)row=await cloudPut(tok,c,enc,c.vault,null);else if(!srv&&c.vault){cloudSet({conflict:true,gone:true,srvRev:null});cl.err='';return}else if(srv){cloudSet({conflict:true,gone:false,srvRev:srv.rev});cl.err='';return}}
     if(row){cloudSet({rev:row.rev,last:Date.now(),conflict:false});cl.err='';try{localStorage.removeItem(CK+'_d')}catch(_){}}}
   catch(e){cl.err=cErr(e,'No se pudo guardar')}finally{cBusy=false;if(tab==='datos')render()}}
-const cloudHasData=()=>!!(S.weights.length||S.workouts.length||S.food.length||S.sleep.length||S.supps.length||S.profile||S.checkins?.length||S.habits?.length||S.routine?.days?.length||S.cycle?.periods?.length||Object.keys(S.water||{}).length);
+const cloudHasData=()=>!!(S.weights.length||S.workouts.length||S.food.length||S.sleep.length||S.supps.length||S.profile||S.checkins?.length||S.habits?.length||S.routine?.length||S.cycle?.periods?.length||Object.keys(S.water||{}).length);
+// Registros propios (lo que solo deja un cuestionario recién hecho no cuenta).
+const cloudHasRecords=()=>!!(S.workouts.length||S.food.length||S.sleep.length||S.checkins?.length||S.weights.length>1);
 function clApply(d,row,dekB64){toast(wm(photoKeep));const previous=S;clearTimeout(cTimer);
   if(cloudHasData())try{localStorage.setItem(PV,JSON.stringify(S))}catch(_){return toast('No se pudo guardar')}const a=S.ai;cNoSched=true;S=norm({...d,scanHistory:S.scanHistory,live:S.live});S.ai=a;const ok=save();cNoSched=false;
   if(!ok){S=previous;toast('No se pudo guardar');render();return}
@@ -2944,7 +2946,7 @@ function cloudCard(){const c=cloudLoad(),st=cl.step||(c.at?(c.dek?'active':(c.st
   else if(st==='setup')b='<p>Crea una <b>contraseña de cifrado</b> (mínimo 8). Es distinta de tu correo y no se puede cambiar de momento.</p><label for="cl-pw">Contraseña de cifrado</label><input id="cl-pw" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres"><input id="cl-pw2" type="password" autocomplete="new-password" placeholder="Repítela" style="margin-top:8px">'+go('Activar copia en la nube','clsetup')+note;
   else if(st==='rk')b='<p><b>Guarda esta clave de recuperación</b> (foto, nota o gestor de contraseñas). Solo se muestra ahora. Si olvidas tu contraseña, es la única forma de recuperar tu copia.</p><div class="rkey">'+esc(cl.rk)+'</div><button class="full" style="margin-top:8px" data-act="clcopy">Copiar clave</button><button class="pri full" style="margin-top:8px" data-act="clrkdone">Ya la he guardado</button>';
   else if(st==='unlock')b='<p>Ya tienes una copia en la nube'+(cl.srv?' (del '+esc(cloudWhen(cl.srv.updated_at))+')':'')+'. Escribe tu <b>contraseña de cifrado</b> o tu <b>clave de recuperación</b> para abrirla.</p><label for="cl-unlock">Contraseña o clave</label><input id="cl-unlock" type="password" autocomplete="current-password" placeholder="Tu contraseña o XXXX-XXXX-…">'+go('Abrir mi copia','clunlock')+'<button class="ghost full" data-act="cllogout">Cerrar sesión</button>';
-  else if(st==='restore'&&cl.pending)b='<p>Copia del <b>'+esc(cloudWhen(cl.pending.row.updated_at))+'</b>:<br>'+esc(clSummary(cl.pending.d))+'.</p>'+go('Restaurar en este móvil','clrestore')+'<div class="sub">Reemplaza los datos de este móvil. Antes guardamos una copia de seguridad por si acaso.</div><button class="ghost full" data-act="clcancel">Cancelar</button>';
+  else if(st==='restore'&&cl.pending)b='<p>Copia del <b>'+esc(cloudWhen(cl.pending.row.updated_at))+'</b>:<br>'+esc(clSummary(cl.pending.d))+'.</p>'+go('Restaurar en este móvil','clrestore')+'<div class="sub">Reemplaza los datos de este móvil. Antes guardamos una copia de seguridad por si acaso.</div>'+(cloudHasRecords()?'<button class="full" style="margin-top:8px" data-act="clkeep">Mantener este móvil y reemplazar la copia de la nube</button>':'')+'<button class="ghost full" data-act="clcancel">Cancelar</button>';
   else if(st==='active'&&c.recovery)b='<p>'+wm('Hemos pausado las subidas para proteger tu copia.')+'</p>'+go('Restaurar desde la nube','clpull')+go('Cerrar sesión en este móvil','cllogout','ghost');
   else if(st==='active'){const bits=['☁️ <b>Copia activa</b> · '+esc(c.email||'')];bits.push(c.last?'Última copia: '+esc(cloudWhen(c.last)):'Aún sin subir');
     b='<p>'+bits.join('<br>')+'</p>'+(cl.err?'<div class="sub" style="color:#ff9500">'+esc(cl.err)+'. Se reintentará al guardar.</div>':'')
@@ -2962,8 +2964,8 @@ async function clCode(){const email=cl.email,code=(val('cl-code')||'').replace(/
     const prev=cloudLoad(),same=prev.uid===j.user.id&&prev.email===email&&prev.dek;
     // Una sesión no autoriza a sustituir una copia previa, ni al volver a entrar.
     clearTimeout(cTimer);localStorage.removeItem(CK+'_d');cl.pending=null;cl.srv=null;
-    localStorage.setItem(CK,JSON.stringify({email,uid:j.user.id,at:j.access_token,rt:j.refresh_token,exp:Date.now()+j.expires_in*1000,...(same?{recovery:true,dek:prev.dek,rev:prev.rev,vault:prev.vault,last:prev.last}:{})}));
-    if(same){cl.step='';noKeep.add('cl-code');return}
+    localStorage.setItem(CK,JSON.stringify({email,uid:j.user.id,at:j.access_token,rt:j.refresh_token,exp:Date.now()+j.expires_in*1000,...(same?{recovery:!cloudHasRecords(),dek:prev.dek,rev:prev.rev,vault:prev.vault,last:prev.last}:{})}));
+    if(same){cl.step='';noKeep.add('cl-code');if(cloudHasRecords()){toast('Sesión iniciada ✓');obPostLogin();cloudUpload().catch(()=>{})}return}
     const row=await cloudFetch(j.access_token);cl.srv=row;cl.step=row?'unlock':'setup';cloudSet({stage:cl.step});noKeep.add('cl-code');obPostLogin()}
   catch(e){toast(e&&e.status>=400&&e.status<500?'Código incorrecto o caducado':cErr(e,'No pudimos entrar'))}finally{cl.busy=false;render()}}
 async function clSetup(){const pw=val('cl-pw')||'',pw2=val('cl-pw2')||'';if(pw.length<8)return toast('La contraseña necesita al menos 8 caracteres');if(pw!==pw2)return toast('Las contraseñas no coinciden');if(!(crypto&&crypto.subtle))return toast('Tu navegador no permite cifrar');
@@ -6127,7 +6129,7 @@ Object.assign(A,{
  clrkdone:()=>{cl.rk='';cl.step='';render()},
  clcopy:async()=>{try{await navigator.clipboard.writeText(cl.rk);toast('Clave copiada ✓')}catch(_){toast('No pudimos copiar: anótala a mano')}},
  clrestore:()=>{const p=cl.pending;if(!p)return;if(!confirm(wm(photoKeep)+'\n'+'Esto reemplazará los datos de este móvil por los de la nube ('+clSummary(p.d)+'). Antes guardamos una copia por si acaso. ¿Continuar?'))return;clApply(p.d,p.row,p.dek)},
-
+ clkeep:()=>{const p=cl.pending;if(!p||!cloudHasRecords())return;if(!confirm('La copia de la nube se reemplazará por los datos de este móvil. ¿Seguro?'))return;try{localStorage.removeItem('hoysumo_hold')}catch(_){}cloudSet({recovery:false,dek:p.dek,vault:p.row.vault,rev:p.row.rev,stage:''});cl.step='';cl.pending=null;cl.srv=null;render();cloudUpload().catch(()=>{})},
  clnow:async()=>{cl.busy=true;render();clearTimeout(cTimer);cl.busy=false;await cloudUpload();toast(cl.err?cl.err:cloudLoad().conflict?'Hay una copia más reciente en la nube':'Copia guardada ☁️');render()},
  clreup:async()=>{try{localStorage.removeItem('hoysumo_hold')}catch(_){}try{cloudSet({conflict:false,gone:false,rev:null});await cloudUpload()}catch(e){toast(cErr(e,'No pudimos guardar'))}render()},
  clforce:async()=>{if(!confirm('La copia de la nube se reemplazará por los datos de este móvil. ¿Seguro?'))return;try{localStorage.removeItem('hoysumo_hold')}catch(_){}try{const tok=await cToken(),srv=await cloudFetch(tok);if(srv)cloudSet({rev:srv.rev});cloudSet({conflict:false,gone:false});await cloudUpload()}catch(e){toast(cErr(e,'No pudimos guardar'))}render()},
