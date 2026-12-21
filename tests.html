@@ -692,7 +692,12 @@ t('Coach apunta: no cambia calorías a menores de 18',E(`(()=>{const o=S.profile
   W.fetch=async(u,o={})=>{calls.push((o.method||'GET')+' '+String(u).split('/rest/v1/')[1]);return{ok:true,status:200,text:async()=>'[]'}};
   const ck=W.eval('CK');
   W.localStorage.setItem(ck,JSON.stringify({at:'tok',rt:'r',exp:Date.now()+3600000,uid:'u1',dek:W.btoa(String.fromCharCode(...new Uint8Array(32))),vault:{v:1},rev:3,email:'a@b.c'}));
+  const prevLocal=W.eval('S');
+  W.eval('S=norm({})');await W.eval('cloudUpload')();
+  t('nube: el estado vacío no envía cambios',calls.length===0);
+  W.eval('S=norm({weights:[{date:"2026-01-01",kg:75}]})');
   await W.eval('cloudUpload')();
+  W.eval('x=>S=x')(prevLocal);
   const c1=JSON.parse(W.localStorage.getItem(ck));
   t('nube: si la copia se borró en otro móvil, no se vuelve a crear sola',c1.gone===true&&c1.conflict===true&&!calls.some(x=>x.startsWith('POST')));
   W.fetch=oldF;W.localStorage.removeItem(ck);}
@@ -760,19 +765,33 @@ t('coach urgencia: agujetas en el pecho NO dispara el aviso',E(`urgenciaCoach('T
    cl.email='yo@ej.com';document.body.insertAdjacentHTML('beforeend','<input id="cl-code" value="123456"><input id="cl-pw" value="contra-1234"><input id="cl-pw2" value="contra-1234">');
    await clCode();const s1=cl.step;await clSetup();const s2=cl.step,rk=cl.rk;
    const c=cloudLoad();const up=rows[0]&&rows[0].rev===1&&!!c.dek;
+   S.weights[0].kg=81;save();clearTimeout(cTimer);await cloudUpload();
+   const synced=rows[0].rev===2&&JSON.parse(await cDec(rows[0],cunb64(c.dek))).weights[0].kg===81;
    // segundo móvil: otra sesión sin datos locales
    const dek1=c.dek;localStorage.removeItem(CK);cloudOut();S=norm({});
    cl.email='yo@ej.com';await clCode();const s3=cl.step;
    document.body.insertAdjacentHTML('beforeend','<input id="cl-unlock" value="mala">');await clUnlock();const wrong=cl.step;
    document.getElementById('cl-unlock').value=rk.toLowerCase();await clUnlock();const s4=cl.step,pend=cl.pending&&cl.pending.d.weights.length;
+   // Tras completar el cuestionario local no se activa la escritura al entrar.
+   S=norm({profile:{name:'Demo'}});await cloudUpload();
+   const safe=rows[0].rev===2&&!cloudCard().includes('clkeep')&&!cloudLoad().dek;
+   S=norm({});obStart();ob.login=true;cl.srv=null;cl.step='unlock';
+   document.getElementById('cl-unlock').value=rk;await clUnlock();
+   const direct=!ob&&tab==='hoy'&&S.weights[0]?.kg===81;
+   cl.email='yo@ej.com';await clCode();S=norm({profile:{name:'Demo'}});await cloudUpload();
+   const paused=cloudLoad().recovery&&rows[0].rev===2;
    // conflicto: otro móvil sube antes
    cloudOut();localStorage.setItem(CK,JSON.stringify({email:'yo@ej.com',uid:'u1',at:'AT',rt:'RT',exp:Date.now()+9e6,dek:dek1,vault:rows[0].vault,rev:1}));
    rows[0].rev=5;S=norm({weights:[{id:'b',date:'2026-12-02',kg:79}],workouts:[]});await cloudUpload();const conf=cloudLoad().conflict===true&&rows[0].rev===5;
    cApi=real;
    ['cl-code','cl-pw','cl-pw2','cl-unlock'].forEach(i=>{const e=document.getElementById(i);e&&e.remove()});
    localStorage.removeItem(CK);cloudOut();
-   return JSON.stringify({s1,s2,up,rkOk:/^([A-Z2-9]{4}-){4}[A-Z2-9]{4}$/.test(rk),s3,wrong,s4,pend,conf})})()`);
+   return JSON.stringify({s1,s2,up,rkOk:/^([A-Z2-9]{4}-){4}[A-Z2-9]{4}$/.test(rk),s3,wrong,s4,pend,conf,safe,direct,paused,synced})})()`);
   const o=JSON.parse(r);
+  t('nube: sube y descifra una actualización de peso',o.synced);
+  t('nube: el cuestionario no reemplaza la copia',o.safe);
+  t('nube: bienvenida recupera tras recargar y entra en Hoy',o.direct);
+  t('nube: al reconocer una sesión se protege la copia',o.paused);
   t('nube flujo: nuevo usuario entra con código y crea su contraseña',o.s1==='setup'&&o.s2==='rk'&&o.up&&o.rkOk);
   t('nube flujo: segundo móvil pide contraseña y rechaza una mala',o.s3==='unlock'&&o.wrong==='unlock');
   t('nube flujo: la clave de recuperación abre la copia y ofrece restaurar',o.s4==='restore'&&o.pend===1);
