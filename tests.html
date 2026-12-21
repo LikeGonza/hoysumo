@@ -455,6 +455,24 @@ t('Frase: tarjeta por defecto, aviso opcional, hora y apagado conjunto',E(`(()=>
  t('Progresión: libras y objetivo de rutina',E("liftStep('bp',[[{kg:45.36,reps:8}]],8,'lb').weight===105&&liftStep('dl',[[{kg:45.36,reps:12}]],null,'lb').weight===110"));
  t('Progresión: una más, descarga y salto grande',E(`(()=>{const a=[{kg:40,reps:4}];return liftStep('bp',[a]).reps===5&&liftStep('bp',[a,a],null,'kg').kg===37&&liftStep('bp',[[{kg:10,reps:12}]],null,'kg').warn})()`));
  t('Progresión: sin historial, sin carga y datos extraños',E("!liftStep('bp',[])&&!liftStep('pistol',[[{kg:40,reps:8}]])&&!liftStep('dl',[[{kg:0,reps:8}]])&&!liftStep('bp',[[{kg:40,reps:200}]])"));
+ {
+  const who='test:'+crypto.randomUUID();
+  try{
+   const c=document.createElement('canvas');c.width=1800;c.height=900;
+   const blob=await W.compressProgress(await new Promise(resolve=>c.toBlob(resolve)));
+   const img=await createImageBitmap(blob);
+   t('Fotos: JPEG y lado mayor 1280',blob.type==='image/jpeg'&&img.width===1280&&img.height===640);img.close();
+   const item={id:who,date:'2026-03-01',blob};
+   await W.photoDB(who,x=>x.list.push(item));
+   const state=await W.photoDB(who);
+   t('Fotos: lista privada y desenfoque inicial',state.hide&&state.list[0].blob.size===blob.size&&W.photoThumb(item,true).classList.contains('blurred'));
+   t('Fotos: fuera de estado, nube y exportación',!E("JSON.stringify([S,cloudPayload(S),exportState(S)])").includes(who));
+   const root=W.document.createElement('div');W.photoCompare(root,[item,item]);const range=root.querySelector('input');range.value=70;range.oninput();
+   t('Fotos: comparador',root.querySelectorAll('img')[1].style.clipPath.includes('70%'));
+   await W.photoDB(who,x=>x.list.splice(0,1));t('Fotos: eliminar una',!(await W.photoDB(who)).list.length);
+  }finally{await W.photoDB(who,x=>x.clear=true);W.document.querySelector('#photoSheet')?.close()}
+ }
+ t('Fotos: la restauración no solicita borrar fotos',E("confirmBackup.toString().includes('photoKeep')&&!restoreLocal.toString().includes('photoClear')&&!clApply.toString().includes('photoClear')"));
  t('Plan: saltos útiles con y sin semana',E(`(()=>{const old=S;try{S=norm({});const d=document.createElement('div');for(const at of [null,today()]){S.plan=at?{at,seed:1}:null;d.innerHTML=planSections();if([...d.querySelectorAll('.plan-jumps button')].map(b=>b.dataset.v).join()!==(at?'plan,compra,scanner':'compra,scanner'))return false}return true}finally{S=old}})()`));
  t('Plan: cada salto abre su destino y lleva el foco al primer control',E(`(()=>{const old=S,ot=tab,of=fTab,og=grpOpen;try{S=norm({});S.plan={at:today(),seed:2};tab='comida';fTab='plan';grpOpen={};render();for(const key of ['compra','scanner','plan']){jumpPlan(key,true);const b=$('.plan-jumps .on'),target=document.getElementById(b.getAttribute('aria-controls'));if(b.dataset.v!==key||!target.contains(document.activeElement)||key!=='plan'&&!target.open)return false}return true}finally{S=old;tab=ot;fTab=of;grpOpen=og;render()}})()`));
  t('Plan: barra de una fila a 340 px en diez idiomas',E(`(()=>{const box=document.createElement('div');box.style.cssText='position:fixed;left:0;top:0;width:308px;visibility:hidden';document.body.appendChild(box);try{for(const labels of ${JSON.stringify(labels)}){box.innerHTML='<div class="plan-jumps"><div class="seg">'+labels.map((v,i)=>'<button class="on">'+['📅','🛒','🔍'][i]+' '+esc(v)+'</button>').join('')+'</div></div>';if(box.scrollWidth>308||[...box.querySelectorAll('button')].some(b=>b.offsetHeight<44||b.scrollWidth>b.clientWidth))return false}return true}finally{box.remove()}})()`));
