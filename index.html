@@ -516,6 +516,8 @@ dialog.own strong{display:block;color:var(--tx);font-size:18px;margin-block-end:
 .wmWeek .done{background:#00e5b0;color:#081426}.wmWeek .rest{border:1px solid var(--ac)}.wmWeek .future{color:var(--mut)}
 [dir=rtl] .wmNav button{transform:scaleX(-1)}
 .wmSheet summary{padding:12px 0}
+#wmShare canvas{display:block;width:100%;max-height:42dvh;object-fit:contain;background:#081426;border-radius:16px;margin-block:12px}
+#wmShare select{min-width:0;min-height:44px}#wmShare label{display:flex;align-items:center;min-height:44px;gap:8px}#wmShare input{appearance:auto;width:22px;height:22px;accent-color:var(--ac)}#wmShare footer button{margin-bottom:6px}
 </style>
 <script src="./web/planes.js"></script><script src="./ai-policy.js"></script></head>
 <body>
@@ -1779,12 +1781,64 @@ function runOpen(){
  ${!r.run&&r.best?'<p>'+wm('Empezamos otra. La mejor sigue siendo {n}.').replace('{n}',r.best)+'</p>':''}
  <div class="wmNav"><button aria-label="${wm('Mes anterior')}">‹</button><b aria-live="polite"></b><button aria-label="${wm('Mes siguiente')}">›</button></div><div class="wmMonth"></div>
  <details><summary>${wm('¿Cómo funciona la racha?')}</summary><p>✓ ${wm('Entreno')} + ☾ ${wm('Descanso')}</p><p>${wm('Descansos seguidos permitidos: {n}').replace('{n}',r.rest)}</p><p>${wm('Si descansas más, empezamos otra racha.')}</p></details>`;
+ const share=document.createElement('button');share.className='full';share.textContent='↗ '+wm('Compartir');share.onclick=()=>shareOpen(sortD(S.workouts).at(-1),4);box.append(share);
  function paint(){
   const m=new Date(month+'T12:00:00');
   box.querySelector('.wmNav b').textContent=m.toLocaleDateString(LOC(),{month:'long',year:'numeric'});
   box.querySelector('.wmMonth').innerHTML=week(month,new Date(m.getFullYear(),m.getMonth()+1,0).getDate())
  }
  box.querySelectorAll('.wmNav button').forEach((el,i)=>el.onclick=()=>{const m=new Date(month+'T12:00:00');m.setMonth(m.getMonth()+(i?1:-1));month=dstr(m);paint();hap('tic')});paint()
+}
+const shareTotals=w=>{const sets=w?setsOf(w):[];return [w?.dur||'—',sets.reduce((n,x)=>n+(+x.reps||0),0),sets.length]};
+function shareSummary(w){
+ if(!w)return '';
+ const [min,reps,sets]=shareTotals(w);
+ return '<div class="card" data-notr><b>'+esc(w.name||trStr(wSport(w).n))+' · '+fmtDate(w.date)+'</b><p>'+min+' min · '+wm('Repeticiones')+': '+reps+' · '+wm('Series')+': '+sets+'</p><button class="full" data-act="shareWorkout">↗ '+wm('Compartir')+'</button></div>'
+}
+function shareDraw(c,w,mode,font,color,showName,icon){
+ c.width=1080;c.height=mode?700:1920;
+ const g=c.getContext('2d'),[min,reps,sets]=shareTotals(w),rtl=LANG==='ar';
+ g.direction=rtl?'rtl':'ltr';g.textAlign='center';g.textBaseline='middle';
+ function line(text,y,size,x=540,width=950){
+  g.font='bold '+size+'px '+['sans-serif','serif','monospace'][font];
+  g.fillText(String(text),x,y,width)
+ }
+ const daily=S.workouts.filter(x=>x.date===today()).reduce((n,x)=>n+shareTotals(x)[1],0);
+ if(!mode){
+  g.fillStyle='#081426';g.fillRect(0,0,1080,1920);
+  if(icon)g.drawImage(icon,420,135,240,240);
+  g.fillStyle=color;line('WellMaxxing AI',465,72);
+  g.fillStyle='white';line(w.name||trStr(wSport(w).n),750,92);
+  line(fmtDate(w.date),875,56);g.fillStyle=color;line(min+' min',1140,158);
+  line(wm('Repeticiones')+' · '+reps,1360,74);line(wm('Series')+' · '+sets,1490,74)
+ }else{
+  g.fillStyle=color;
+  if(mode===1)line(min+' min',300,210);
+  if(mode===2)[[min,'min'],[reps,wm('Repeticiones')],[sets,wm('Series')]].forEach(([v,label],i)=>{const x=210+330*(rtl?2-i:i);line(v,260,116,x,300);line(label,380,46,x,310)});
+  if(mode===3){line(daily,220,192);line(wm('Repeticiones hoy'),415,74)}
+  if(mode===4){line(runStats().run,220,192);line(wm('Días de racha'),415,74)}
+ }
+ if(showName&&S.profile?.name)line(S.profile.name,mode?574:1710,54)
+}
+async function shareOpen(w,mode){
+ const d=wmSheet('wmShare',wm('Compartir')),b=d.querySelector('section');
+ const modes=[wm('Tarjeta'),wm('Duración'),wm('Resumen'),wm('Repeticiones hoy'),wm('Racha de entreno')];
+ b.innerHTML='<select aria-label="'+wm('Compartir')+'">'+modes.map((m,i)=>w||i>=3?'<option value="'+i+'">'+m+'</option>':'').join('')+'</select><canvas></canvas><div class="wmNav"><select aria-label="'+wm('Fuente')+'">'+['Aa · Sans','Aa · Serif','Aa · Mono'].map((x,i)=>'<option value="'+i+'">'+x+'</option>').join('')+'</select><select aria-label="'+wm('Color')+'"><option value="#00e5b0">'+wm('Turquesa')+'</option><option value="#ffffff">'+wm('Blanco')+'</option></select></div><label><input type="checkbox"> '+wm('Mostrar mi nombre')+'</label><footer></footer><p role="status"></p>';
+ const [format,font,color]=b.querySelectorAll('select'),name=b.querySelector('input'),c=b.querySelector('canvas'),out=b.querySelector('footer'),msg=b.querySelector('p');
+ format.value=mode;const icon=new Image();icon.src='logo-icono.svg';let seq=0;
+ function draw(){
+  const rev=++seq;out.replaceChildren();msg.textContent='';
+  shareDraw(c,w,+format.value,+font.value,color.value,name.checked,icon.naturalWidth?icon:null);
+  c.toBlob(blob=>{
+   if(rev!==seq||!d.open||!blob)return;
+   const file=new File([blob],'WellMaxxing.png',{type:'image/png'});
+   function button(key,fn){const el=document.createElement('button');el.className='full';el.textContent=wm(key);el.onclick=async()=>{try{await fn()}catch(e){if(e.name!=='AbortError')msg.textContent=wm('Prueba a descargar la imagen')}};out.append(el)}
+   if(navigator.share&&navigator.canShare?.({files:[file]}))button('Compartir',()=>navigator.share({files:[file]}));
+   if(window.ClipboardItem&&navigator.clipboard?.write)button('Copiar imagen',async()=>{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);msg.textContent=wm('Imagen copiada. Pégala en tu historia')});
+   button('Descargar',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)})
+  },'image/png')
+ }
+ await icon.decode().catch(()=>{});b.onchange=draw;draw()
 }
 V.hoy=()=>{
   // Solo durante este render: semana y logros usan los mismos días.
@@ -2042,7 +2096,7 @@ V.entreno=()=>{
   const hdet=w=>{const sp=wSport(w),k=sp.k;return k==='strength'?`${catText((w.exercises||[]).length===1?'1 ejercicio':'{n} ejercicios').replace('{n}',(w.exercises||[]).length)} · ${catText(setsOf(w).length===1?'1 serie':'{n} series').replace('{n}',setsOf(w).length)} · ${catText('Volumen')} ${hn(Math.round(volume(w)))} kg`:k==='combat'?`${[w.sessionType?'':w.mma?.focus,w.mma?.rounds?w.mma.rounds+' rounds':''].filter(Boolean).join(' · ')}`:k==='endurance'&&w.dist?`${r1(distShow(w.dist,distUnit()))} ${distUnit()}${w.dur?' · '+(sp.id==='cycling'?r1(distShow(w.dist,distUnit())/(w.dur/60))+' '+distUnit()+'/h':fmtPace(w.dur/distShow(w.dist,distUnit())).replace('min/km','min/'+distUnit())):''}${w.hr?' · '+w.hr+' ppm':''}`:''};
   const hist=sortD(S.workouts).reverse().slice(0,15).map(w=>`<div class="item" data-work-date="${esc(w.date)}"><div class="t"><b>${wSport(w).e} ${esc(w.name||trStr(wSport(w).n))}</b> <small class="work-date">${w.name?esc(trStr(wSport(w).n))+' · ':''}${fmtDate(w.date)}</small><small>${[w.sessionType?esc(catText(w.sessionType)):"",hdet(w),w.dur?w.dur+' min':'',burnW(w)?'≈ '+burnW(w)+' kcal':'',w.rpe?catText('Esfuerzo')+' '+w.rpe+'/10':''].filter(Boolean).join(' · ')}</small></div><button class="sm ghost" data-act="delw" data-id="${w.id}">✕</button></div>`).join('');
   const hasR=(S.routine||[]).length>0;
-  return`${entSeg()}${rutinaCard()}
+  return`${entSeg()}${shareSummary(S.workouts.at(-1))}${rutinaCard()}
   ${hasR?`<details id="extra" class="extra"${extraOpen?' open':''}><summary>➕ Algo más: ejercicio extra u otro deporte</summary><div class="card"><div class="seg">${seg}</div>
   <div class="row"><div><label>Fecha</label><input type="date" data-p="date" value="${d.date}"></div><div><label>Duración</label><select data-p="dur" aria-label="Duración del entreno">${durOpts(d.dur)}</select></div></div>
   <label>Nombre (opcional)</label><input data-p="name" placeholder="Torso, Pierna, Clase de las 20h…" value="${esc(d.name)}">
@@ -5427,7 +5481,7 @@ const csv=rows=>'\ufeff'+rows.map(r=>r.map(c=>{let v=String(c??'');if(typeof c==
 const val=id=>document.getElementById(id)?.value;
 const upsert=(arr,item)=>{const i=arr.findIndex(x=>x.date===item.date);if(i>=0)arr[i]={...arr[i],...item,id:arr[i].id};else arr.push(item)};
 
-const A={runOpen,
+const A={runOpen,shareWorkout:()=>shareOpen(S.workouts.at(-1),0),
  habitEdit,habitTick:e=>{const h=S.habits.find(x=>x.id===e.dataset.id);if(!h)return;habitRoll();const day=today();h.days=h.days.includes(day)?h.days.filter(x=>x!==day):[...h.days,day];save();render()},
  guidedFood,
  todayFood:()=>{
