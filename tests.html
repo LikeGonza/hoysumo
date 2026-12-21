@@ -432,7 +432,7 @@ t('Frase: tarjeta por defecto, aviso opcional, hora y apagado conjunto',E(`(()=>
   window.Date=class extends Clock{constructor(...v){if(v.length)super(...v);else super(2026,11,19,12)}static now(){return +new this()}};
   S=fixture();
   const t=performance.now(),html=V.hoy(),ms=performance.now()-t;
-  return {ms,html:html.replace(habitCard(),'').replace(installCta(),'').replace(backupCta(),'').replaceAll('\\n  \\n','\\n\\n')};
+  return {ms,html:html.replace(runChip(),'').replace(habitCard(),'').replace(installCta(),'').replace(backupCta(),'').replaceAll('\\n  \\n','\\n\\n')};
  }finally{window.Date=Clock;S=original}
 })`)(fixture);
   t('Hoy · tres años de datos en menos de 300 ms',snapshot.ms<300);
@@ -446,6 +446,9 @@ t('Frase: tarjeta por defecto, aviso opcional, hora y apagado conjunto',E(`(()=>
  t('Hábitos: Peso, agua y sueño automáticos',E(`(()=>{const old=S,now=today();try{S=norm({});S.weights=[{date:now}];S.water[now]=250;S.sleep=[{date:now,bed:'22:30'}];return habitClean(['bed','water','weight'].map(id=>({id}))).every(h=>habitStats(h).count===1)}finally{S=old}})()`));
  t('Hábitos: Aviso de cena y categoría apagada',E(`(()=>{const old=S,now=today();try{S=norm({});S.habits=habitClean([{id:'dinner',alert:'21:00'}]);const get=off=>pushReminders(S,{},true,{off}).find(x=>x.id==='u-habitdinner');return get([]).body.includes('30')&&!get(['comida'])}finally{S=old}})()`));
  t('Hábitos: Coach recibe solo hábito y racha',E(`(()=>{const old=S,now=today();try{S=norm({});S.habits=habitClean([{id:'walk',days:[now],alert:'16:23'}]);const L=[];profileLine(L);return L[0].includes('× 1')&&!L[0].includes('16:23')}finally{S=old}})()`));
+ t('Racha: descansos y reinicio',E(`(()=>{const st={workouts:[{date:'2026-03-28'}]};return [1,2,3,0].every((v,i)=>runStats(st,addDays('2026-03-28',i)).run===v)})()`));
+ t('Racha: meta, duplicados, futuro y mejor',E(`(()=>{const st={profile:{trainDays:[1,2,3,4]},workouts:['2025-12-30','2025-12-30','2026-01-01','2026-01-07','2026-01-09'].map(date=>({date}))},r=runStats(st,'2026-01-07');return r.run===1&&r.best===4&&r.days.length===3&&r.rest===1})()`));
+ t('Racha: rutina y sin datos',E("runStats({routine:[{},{}],workouts:[]}).rest===3&&runStats({workouts:[]}).best===0"));
  t('Plan: saltos útiles con y sin semana',E(`(()=>{const old=S;try{S=norm({});const d=document.createElement('div');for(const at of [null,today()]){S.plan=at?{at,seed:1}:null;d.innerHTML=planSections();if([...d.querySelectorAll('.plan-jumps button')].map(b=>b.dataset.v).join()!==(at?'plan,compra,scanner':'compra,scanner'))return false}return true}finally{S=old}})()`));
  t('Plan: cada salto abre su destino y lleva el foco al primer control',E(`(()=>{const old=S,ot=tab,of=fTab,og=grpOpen;try{S=norm({});S.plan={at:today(),seed:2};tab='comida';fTab='plan';grpOpen={};render();for(const key of ['compra','scanner','plan']){jumpPlan(key,true);const b=$('.plan-jumps .on'),target=document.getElementById(b.getAttribute('aria-controls'));if(b.dataset.v!==key||!target.contains(document.activeElement)||key!=='plan'&&!target.open)return false}return true}finally{S=old;tab=ot;fTab=of;grpOpen=og;render()}})()`));
  t('Plan: barra de una fila a 340 px en diez idiomas',E(`(()=>{const box=document.createElement('div');box.style.cssText='position:fixed;left:0;top:0;width:308px;visibility:hidden';document.body.appendChild(box);try{for(const labels of ${JSON.stringify(labels)}){box.innerHTML='<div class="plan-jumps"><div class="seg">'+labels.map((v,i)=>'<button class="on">'+['📅','🛒','🔍'][i]+' '+esc(v)+'</button>').join('')+'</div></div>';if(box.scrollWidth>308||[...box.querySelectorAll('button')].some(b=>b.offsetHeight<44||b.scrollWidth>b.clientWidth))return false}return true}finally{box.remove()}})()`));

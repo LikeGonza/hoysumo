@@ -502,6 +502,20 @@ dialog.own strong{display:block;color:var(--tx);font-size:18px;margin-block-end:
 #planPrompt button:disabled{opacity:1;color:var(--mut);background:var(--bg)}
 #planPrompt.compact article{font-size:14px;padding:10px}
 #planPrompt.compact ul{margin-block:6px}
+.wmSheet{width:min(94vw,440px);max-height:92dvh;margin:auto;border:0;background:var(--card);color:var(--tx);padding:0 14px 14px;overflow:auto;overflow-wrap:anywhere}
+.wmSheet::backdrop{background:#081426aa}
+.wmSheet header,.wmNav,.wmChip{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.wmSheet header{position:sticky;top:0;z-index:2;background:var(--card);padding-block:6px}
+.wmSheet button,.wmSheet summary,.wmChip{min-height:44px;min-width:44px;white-space:normal;overflow-wrap:anywhere}
+.wmChip{margin-bottom:14px;background:var(--card);box-shadow:var(--sh);border-radius:var(--r)}
+.wmChip b{margin-inline-start:auto;background:var(--card2);border-radius:30px;padding:6px 12px}
+.wmHero{text-align:center;padding:12px;background:#081426;color:#f5f9fa;border-radius:20px}
+.wmHero strong{display:block;color:#00e5b0;font-size:44px}
+.wmWeek{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;margin:10px 0;font-size:13px}
+.wmWeek span{padding:4px 0;border-radius:9px;background:var(--card2)}
+.wmWeek .done{background:#00e5b0;color:#081426}.wmWeek .rest{border:1px solid var(--ac)}.wmWeek .future{color:var(--mut)}
+[dir=rtl] .wmNav button{transform:scaleX(-1)}
+.wmSheet summary{padding:12px 0}
 </style>
 <script src="./web/planes.js"></script><script src="./ai-policy.js"></script></head>
 <body>
@@ -535,7 +549,7 @@ const escRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 function setDict(j){
   DICT=new Map();PATS=[];TC.clear();const subs=[];
   for(const k in j){const v=j[k];if(typeof v!=='string'||!v||v===k)continue;
-    if(k.startsWith('cat:')||k.startsWith('plans:')){DICT.set(k,v);continue}
+    if(k.startsWith('wm:')||k.startsWith('cat:')||k.startsWith('plans:')){DICT.set(k,v);continue}
     if(k.includes('{n}')){
       if(FRASES.includes(k))DICT.set(k,v); // La frase se formatea en su idioma antes de insertar el nombre.
       if(k.replace(/\{[nm]\}/g,'').replace(/[\s,.;:]/g,'').length<8)continue; // un "{n}" suelto casaría con todo
@@ -1721,6 +1735,57 @@ function habitCelebrate(){
  const {done,count}=habitStats(h),old=habitWins.get(h);habitWins.set(h,count);
  if(old!==undefined&&old<count&&done.has(today())&&[3,7,14,30].includes(count)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){el.classList.add('habit-win');hap('ok')}
  }}
+const wm=k=>esc(DICT?.get('wm:'+k)||k);
+function wmSheet(id,title){
+ const d=document.createElement('dialog');d.className='card wmSheet';d.id=id;d.dataset.notr='';
+ d.setAttribute('aria-label',title);d.innerHTML='<header><b>'+title+'</b><button type="button" class="ghost" aria-label="'+esc(trStr('Cerrar'))+'">✕</button></header><section></section>';
+ d.querySelector('button').onclick=()=>d.close();d.onclose=()=>d.remove();document.body.append(d);d.showModal();return d
+}
+function runStats(st=S,now=today()){
+ const goal=st.profile?.trainDays?.length||st.routine?.length||3,rest=Math.max(1,Math.min(3,Math.ceil((7-goal)/goal)));
+ const days=[...new Set(st.workouts.map(w=>w.date).filter(d=>DATE_RE.test(d)&&d<=now))].sort();
+ const marks=new Map(),weeks=new Map(),hits=new Map();
+ let run=0,best=0,last='';
+ function mark(day,type){marks.set(day,type);run++;best=Math.max(best,run);if(!hits.has(run))hits.set(run,day)}
+ for(const day of days){
+  if(last&&dd(last,day)>1){
+   for(let j=1;j<=rest&&j<dd(last,day);j++)mark(addDays(last,j),'rest');
+   if(dd(last,day)>rest+1)run=0
+  }
+  mark(day,'done');last=day;
+  const wk=mondayOf(day);weeks.set(wk,(weeks.get(wk)||0)+1)
+ }
+ if(last){const gap=dd(last,now);for(let j=1;j<=Math.min(rest,gap);j++)mark(addDays(last,j),'rest');if(gap>rest)run=0}
+ return {goal,rest,days,marks,weeks,hits,run,best,now}
+}
+function runChip(){
+ const r=runStats();return '<button class="full wmChip" data-notr data-act="runOpen" aria-haspopup="dialog">'+wm('Racha de entreno')+' <b>🔥 '+r.run+'</b> ›</button>'
+}
+function runOpen(){
+ const r=runStats(),d=wmSheet('runSheet',wm('Racha de entreno')),box=d.querySelector('section');
+ let month=r.now.slice(0,7)+'-01';
+ function week(start,n,header=false){
+  return '<div class="wmWeek">'+Array.from({length:7},(_,i)=>'<small>'+new Date(addDays(mondayOf(start),i)+'T12:00:00').toLocaleDateString(LOC(),{weekday:'narrow'})+'</small>').join('')+
+  '<i></i>'.repeat(dd(mondayOf(start),start))+Array.from({length:n},(_,i)=>{
+   const date=addDays(start,i),type=r.marks.get(date)||(date>r.now?'future':date<r.days[0]||!r.days.length?'empty':'gap');
+   const [icon,key]={done:['✓','Entreno'],rest:['☾','Descanso'],future:['·','Próximo'],gap:['–','Sin entreno'],empty:['','Sin entreno']}[type];
+   return '<span class="'+type+'" aria-label="'+date+' '+wm(key)+'">'+(header?'':+date.slice(-2)+'<br>')+icon+'</span>'
+  }).join('')+'</div>'
+ }
+ box.innerHTML=`<div class="wmHero"><strong>🔥 ${r.run}</strong>${wm('Días de racha')}</div>
+ ${week(mondayOf(r.now),7,true)}
+ <small>✓ ${wm('Entreno')} · ☾ ${wm('Descanso')} · – ${wm('Sin entreno')} · · ${wm('Próximo')}</small>
+ <p>${wm('Mejor racha')} <b>${r.best}</b> · ${wm('Días entrenados')} <b>${r.days.length}</b></p>
+ ${!r.run&&r.best?'<p>'+wm('Empezamos otra. La mejor sigue siendo {n}.').replace('{n}',r.best)+'</p>':''}
+ <div class="wmNav"><button aria-label="${wm('Mes anterior')}">‹</button><b aria-live="polite"></b><button aria-label="${wm('Mes siguiente')}">›</button></div><div class="wmMonth"></div>
+ <details><summary>${wm('¿Cómo funciona la racha?')}</summary><p>✓ ${wm('Entreno')} + ☾ ${wm('Descanso')}</p><p>${wm('Descansos seguidos permitidos: {n}').replace('{n}',r.rest)}</p><p>${wm('Si descansas más, empezamos otra racha.')}</p></details>`;
+ function paint(){
+  const m=new Date(month+'T12:00:00');
+  box.querySelector('.wmNav b').textContent=m.toLocaleDateString(LOC(),{month:'long',year:'numeric'});
+  box.querySelector('.wmMonth').innerHTML=week(month,new Date(m.getFullYear(),m.getMonth()+1,0).getDate())
+ }
+ box.querySelectorAll('.wmNav button').forEach((el,i)=>el.onclick=()=>{const m=new Date(month+'T12:00:00');m.setMonth(m.getMonth()+(i?1:-1));month=dstr(m);paint();hap('tic')});paint()
+}
 V.hoy=()=>{
   // Solo durante este render: semana y logros usan los mismos días.
   const dates=recordedDays(),run=streak(dates),weights=sortD(S.weights);
@@ -1735,7 +1800,7 @@ V.hoy=()=>{
    <button type="button" data-act="todayFood"><span aria-hidden="true">🍽️</span>${esc(catText('Registrar comida'))}</button>
    <button type="button" data-act="todayWorkout"><span aria-hidden="true">🏋️</span>${esc(catText(wk.length?'Ver entreno':'Registrar entreno'))}</button>
   </div>
-  ${ringsCard()}${installCta()}${profileCta()}
+  ${runChip()}${ringsCard()}${installCta()}${profileCta()}
   <div class="card"><h2>Suplementos</h2>${supHtml}</div>
   ${foodCard()}${habitCard()}
   ${S.showWater?waterCard():''}${S.cycle.on?cycleCard():''}
@@ -5362,7 +5427,7 @@ const csv=rows=>'\ufeff'+rows.map(r=>r.map(c=>{let v=String(c??'');if(typeof c==
 const val=id=>document.getElementById(id)?.value;
 const upsert=(arr,item)=>{const i=arr.findIndex(x=>x.date===item.date);if(i>=0)arr[i]={...arr[i],...item,id:arr[i].id};else arr.push(item)};
 
-const A={
+const A={runOpen,
  habitEdit,habitTick:e=>{const h=S.habits.find(x=>x.id===e.dataset.id);if(!h)return;habitRoll();const day=today();h.days=h.days.includes(day)?h.days.filter(x=>x!==day):[...h.days,day];save();render()},
  guidedFood,
  todayFood:()=>{
