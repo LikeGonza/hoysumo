@@ -558,6 +558,27 @@ dialog.own strong{display:block;color:var(--tx);font-size:18px;margin-block-end:
 .wmGoals summary{min-height:44px;padding:12px 0}
 .wmGoals p{font-size:14px;overflow-wrap:anywhere}
 .goalBurst{position:fixed;inset:20% 0 auto;margin:auto;width:min(100%,320px);pointer-events:none;z-index:9999}
+
+.onb input[data-ob=name]:is(:autofill, :-webkit-autofill){
+ -webkit-text-fill-color:var(--tx);caret-color:var(--tx);
+ -webkit-box-shadow:inset 0 0 0 1000px var(--card);box-shadow:inset 0 0 0 1000px var(--card)}
+.seg.segu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;max-width:192px;align-self:center}
+.seg.segu button{min-width:0;min-height:44px;white-space:nowrap;overflow-wrap:normal;padding:6px 12px;font-size:16px}
+.pickCard:is(.choice,.trainOpt){display:grid;grid-template-columns:minmax(0,1fr) 22px;gap:12px;align-items:center;text-align:start}
+.pickCard .pickCopy{display:grid;gap:4px;min-width:0}
+.pickCard .pickCopy small{max-width:none;line-height:1.35}
+.pickCard::after{grid-column:2;grid-row:1;align-self:center;text-align:center;font-size:19px}
+.onb .obDays{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.onb .obDay{min-height:56px;padding:4px;font-size:22px;font-weight:700}
+.onb .obDay.on{background:var(--acf);color:var(--bg)}
+.onb .obDay.on:after{content:none}
+@media(min-width:480px){.onb .obDays{grid-template-columns:repeat(8,minmax(0,1fr))}}
+/* Teselas pequeñas en vez de rasterizar un gradiente de miles de píxeles. */
+.rin .rt{height:44px;margin-top:12px;background:
+ linear-gradient(to right,var(--tx) 2px,transparent 2px) left bottom/80px 44px repeat-x,
+ linear-gradient(to right,var(--mut) 1px,transparent 1px) left bottom/40px 30px repeat-x,
+ linear-gradient(to right,var(--mut) 1px,transparent 1px) left bottom/8px 18px repeat-x}
+.rin .rt:before{display:none}
 </style>
 <script src="./web/planes.js"></script><script src="./ai-policy.js"></script></head>
 <body>
@@ -591,7 +612,7 @@ const escRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 function setDict(j){
   DICT=new Map();PATS=[];TC.clear();const subs=[];
   for(const k in j){const v=j[k];if(typeof v!=='string'||!v||v===k)continue;
-    if(k.startsWith('wm:')||k.startsWith('cat:')||k.startsWith('plans:')){DICT.set(k,v);continue}
+    if(k.startsWith('wm:')||k.startsWith('ob2:')||k.startsWith('cat:')||k.startsWith('plans:')){DICT.set(k,v);continue}
     if(k.includes('{n}')){
       if(FRASES.includes(k))DICT.set(k,v); // La frase se formatea en su idioma antes de insertar el nombre.
       if(k.replace(/\{[nm]\}/g,'').replace(/[\s,.;:]/g,'').length<8)continue; // un "{n}" suelto casaría con todo
@@ -4100,7 +4121,7 @@ function trainingChoices(d,k,settings=false){
   const checked=k==='gear'?d.gear?.includes(v):String(d[k])===String(v);
   const icon=k==='exp'?`<span class="meter">${[1,2,3].map(n=>`<i style="height:${6+5*n}px;opacity:${n<=i?1:.22}"></i>`).join('')}</span>`:k==='gear'?['🏠','🏋️','🏢','🤸'][i]:'⏱️';
   const tag=!settings&&k==='sessionMin'?ot(['Exprés','Equilibrada','Completa','A fondo','Maratón'][i]):'';
-  return `<button class="trainOpt ${checked?'on':''}" aria-pressed="${!!checked}" data-act="${settings?'trainSet':k==='gear'?'obgear':'obpick'}" data-k="${k}" data-v="${v}"><span aria-hidden="true">${icon}</span><b>${ot(label)}</b>${tag?`<small>${tag}</small>`:''}</button>`
+  return pickCard('trainOpt',checked,k,v,settings?'trainSet':k==='gear'?'obgear':'obpick',`<span aria-hidden="true">${icon}</span> ${ot(label)}`,tag)
  }).join('')
 }
 function changeTraining(d,k,v){
@@ -4149,7 +4170,8 @@ function obValid(id){const d=ob.d,Y=new Date().getFullYear();id=id||obId();
   return''}
 // Tras iniciar sesión dentro del cuestionario: sin copia en la nube, se sigue (o se termina); con copia, se deja elegir.
 function obPostLogin(){if(!ob||obId()!=='acct')return;const st=cl.step||cloudLoad().stage||'';if(!ob.login&&(!st||st==='setup'))A.obdone()}
-const obChoice=(on,k,v,t,sm,i)=>`<button class="choice ${on?'on':''}" aria-pressed="${!!on}" style="--i:${i}" data-act="obpick" data-k="${k}" data-v="${v}"><b>${k==='goal'?['🎯','💪','⚖️','🏆'][i]+' ':k==='activity'?['🪑','🚶','🏃'][i]+' ':''}<span>${t}</span></b>${sm?`<small>${sm}</small>`:''}</button>`;
+const pickCard=(cls,on,k,v,action,label,hint,i=0)=>`<button class="pickCard ${cls} ${on?'on':''}" aria-pressed="${!!on}" style="--i:${i}" data-act="${action}" data-k="${k}" data-v="${v}"><span class="pickCopy"><b>${label}</b>${hint?`<small>${hint}</small>`:''}</span></button>`;
+const obChoice=(on,k,v,t,sm,i)=>pickCard('choice',on,k,v,'obpick',`${k==='goal'?['🎯','💪','⚖️','🏆'][i]+' ':k==='activity'?['🪑','🚶','🏃'][i]+' ':''}<span>${t}</span>`,sm,i);
 const obBig=(k,ph,unit,mode,ml)=>`<div class="bigw"><input class="bigin" inputmode="${mode||'numeric'}" data-ob="${k}" value="${esc(ob.d[k])}" placeholder="${ph}"${ml?` maxlength="${ml}"`:''}${unit?'':' style="padding-right:16px"'}>${unit?`<span class="unit" data-notr>${unit}</span>`:''}</div>`;
 const demoPhone=()=>`<div class="phone" aria-hidden="true"><div class="pscr">
   <div class="sc s1"><div class="plate"><span>🥪</span><span>🍟</span></div><i class="cn a"></i><i class="cn b"></i><i class="cn c"></i><i class="cn d"></i><div class="capw">📷 Haz una foto a tu comida</div><div class="shut"></div></div>
@@ -4164,9 +4186,9 @@ V.onb=()=>{const d=ob.d,id=obId(),q=OBSEQ(),qs=q.filter(x=>!['welcome','calc','p
   const top=id==='welcome'?'':`<div class="obtop">${id==='calc'?'':'<button class="obback" data-act="obback" aria-label="Atrás">‹</button>'}<div class="obp" role="progressbar" aria-valuenow="${pr}" aria-label="%"><i style="width:${pr}%"></i></div></div>`;
   let body='',nav='';const nx=(txt)=>`<button class="pri full" style="margin-top:14px" data-act="obnext">${txt||'Siguiente'}</button>`;
   if(id==='welcome'){body=`<div class="wtop"><svg class="marca" role="img" aria-label="WellMaxxing AI" width="180" height="44" viewBox="0 0 980 240"><use href="logo-wellmaxxing.svg#marca"/></svg><button class="lpill" data-act="oblang" data-notr aria-expanded="${!!ob.langOpen}">🌐 ${LANG.toUpperCase()}</button></div>${ob.langOpen?`<div class="card">${langPick()}</div>`:''}${demoPhone()}<h1 class="hero c">Salud, rendimiento y coach personal con IA.</h1><div class="sub c">Tu plan personal en 1 minuto. Gratis.</div>
-    <button class="pri full" data-act="oblogin">${wm('Ya tengo cuenta')}</button>
-    <div class="sub" style="margin:8px 0">${wm('Si ya usabas la app, abre el mismo navegador o icono. Para recuperar tus datos aquí necesitas una copia en la nube y su contraseña o clave.')}</div>
-    ${nx('Empezar')}<button class="ghost full" style="font-size:13px" data-act="legalopen">Términos y privacidad</button>`}
+    ${nx('Empezar')}<button class="full" style="margin-top:10px" data-act="oblogin">${wm('Ya tengo cuenta')}</button>
+    <div class="sub c" style="margin:8px 0;font-size:13px">${wm('Si ya usabas la app, abre el mismo navegador o icono. Para recuperar tus datos aquí necesitas una copia en la nube y su contraseña o clave.')}</div>
+    <button class="ghost full" style="font-size:13px" data-act="legalopen">Términos y privacidad</button>`}
   if(id==='name')body=`<h1 class="q">Empecemos por ti</h1><div class="sub">Así te saludamos en tu plan y en tu frase del día. Es opcional.</div><div class="bigw"><input class="bigin" data-ob="name" maxlength="20" autocomplete="given-name" value="${esc(d.name)}" placeholder="¿Cómo te llamas?" style="padding-right:16px;font-size:30px"></div>`,nav=nx();
   if(trainingNames[id]){
     body=`<h1 class="q" data-notr>${ot(trainingNames[id])}</h1><div data-notr>${trainingChoices(d,id)}</div>`;
@@ -4186,7 +4208,13 @@ V.onb=()=>{const d=ob.d,id=obId(),q=OBSEQ(),qs=q.filter(x=>!['welcome','calc','p
   if(id==='pace'){const pv0=paceV(d),i=PACES.indexOf(paceOf(pv0));
     body=`<h1 class="q">¿Qué tan rápido quieres llegar a tu objetivo?</h1><div class="sub">${d.goal==='gain'?'Velocidad de aumento de peso por semana':'Velocidad de pérdida de peso por semana'}</div><div class="pval" id="pval"></div><div class="pbtns">${[[1,'Lento'],[2,'Recomendado'],[3,'Rápido']].map(([e,n],j)=>`<div class="pb ${i===j?'on':''}"><span class="pe">${paceIco(e)}</span><span>${n}</span></div>`).join('')}</div><input type="range" class="pacer" min="0" max="100" step="1" value="${Math.round(pv0*100)}" style="--p:${Math.round(pv0*100)}%" aria-label="Ritmo"><div class="card" id="paceinfo"></div>`,nav=nx()}
   if(id==='act')body=`<h1 class="q">Tu actividad</h1><div class="sub">Sin contar el entrenamiento, ¿cómo es tu día a día?</div>${ACTS.map(([k,t,sm],i)=>obChoice(d.activity===k,'activity',k,t,sm,i)).join('')}`;
-  if(id==='days')body=`<h1 class="q">¿Cuántos días entrenas a la semana?</h1><div class="sub">Elige una media. Podrás cambiarlo cuando quieras.</div><div class="obDays">${[0,1,2,3,4,5,6,7].map(n=>`<button class="obDay ${String(d.daysWeek)===String(n)?'on':''}" data-act="obpick" data-k="daysWeek" data-v="${n}">📅 ${n}<small data-notr>${ot(n===0?'Con calma':n<3?'Buen comienzo':'A tu ritmo')}</small></button>`).join('')}</div>`;
+  if(id==='days'){
+    const selected=String(d.daysWeek??'');
+    body=`<h1 class="q">¿Cuántos días entrenas a la semana?</h1><div class="sub">Elige una media. Podrás cambiarlo cuando quieras.</div>
+      <div class="obDays" data-notr>${[0,1,2,3,4,5,6,7].map(n=>`<button class="obDay ${selected===String(n)?'on':''}" aria-pressed="${selected===String(n)}" data-act="obdays" data-v="${n}">${n}</button>`).join('')}</div>
+      <p class="sub" data-notr role="status">${!selected?'':selected==='0'?ot('De momento, sin entrenos.'):ot('Entrenarás {n} de cada 7 días.').replace('{n}',selected)}</p>`;
+    nav=nx()
+  }
   if(id==='sports')body=`<h1 class="q">Tus deportes</h1><div class="sub">Elige todos los que practicas. Los verás en Entreno.</div><div class="chips">${SPORTS.map(x=>`<button class="chip ${d.sports.includes(x.id)?'on':''}" data-act="obsport" data-id="${x.id}">${x.e} ${x.n}</button>`).join('')}</div>`,nav=nx();
   if(id==='when')body=`<h1 class="q">Casi listo</h1><div class="sub"><span data-notr>${ot('Tus días y tu sueño')}</span></div>
     <div class="lab" style="margin-top:14px">¿Qué días entrenas?</div><div class="chips">${DIAS.map((n,i)=>`<button class="chip ${d.trainDays.includes(i+1)?'on':''}" data-act="obday" data-i="${i+1}">📅 <span>${n}</span></button>`).join('')}</div>
@@ -6069,6 +6097,7 @@ Object.assign(A,{
  obsport:e=>{hap('tic');const a=ob.d.sports,i=a.indexOf(e.dataset.id);i>=0?a.splice(i,1):a.push(e.dataset.id);render()},
  obback:()=>{if(ob.login&&obId()==='acct'){ob.login=false;ob.step=0;ob.anim=-1;render();window.scrollTo(0,0);return}if(ob.step>0)obGo(-1)},
  obnext:()=>{obSyncPick();const m=obValid();if(m)return toast(m);obGo(1)},
+ obdays:e=>{hap('tic');ob.d.daysWeek=e.dataset.v;render();document.querySelector('.obDay.on')?.focus({preventScroll:true})},
  obpick:e=>{hap('tic');const k=e.dataset.k;ob.d[k]=e.dataset.v;if(k==='goal'&&!ob.d.pace)ob.d.pace='normal';const at=ob.step;render();clearTimeout(ob.pt);ob.pt=setTimeout(()=>{if(ob&&ob.step===at)obGo(1)},320)},
  oblang:()=>{ob.langOpen=!ob.langOpen;render()},
  oblogin:()=>{ob.login=true;const i=OBSEQ().indexOf('acct');if(i>0){ob.step=i-1;obGo(1)}},
