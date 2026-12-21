@@ -537,7 +537,7 @@ dialog.own strong{display:block;color:var(--tx);font-size:18px;margin-block-end:
 .wmRing span{display:grid;place-items:center;width:50px;height:50px;background:var(--card);border-radius:50%;font-size:13px}
 #stepSlot progress{width:100%;accent-color:var(--ac)}
 #stepSlot button{min-height:44px;white-space:normal;overflow-wrap:anywhere;margin-block:3px}
-.stepAction{text-align:start}
+.stepAction{display:flex;align-items:center;gap:10px;justify-content:flex-start;text-align:start;color:var(--tx);font-weight:600}.stepAction .stepTxt{flex:1;min-width:0;overflow-wrap:anywhere}.stepGo{flex:none;margin-inline-start:auto;font-size:24px;line-height:1;color:var(--mut)}[dir=rtl] .stepGo{display:inline-block;transform:scaleX(-1)}.stepOk{flex:none;margin-inline-start:auto;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ac);color:var(--card);font-size:14px;font-weight:800;line-height:1}.stepAction.done{opacity:.62;font-weight:500}.stepAction.firstDone{margin-top:10px;border-top:1px solid var(--card2);border-radius:0 0 var(--r) var(--r);padding-top:12px}
 .wmGoals summary{min-height:44px;padding:12px 0}
 .wmGoals p{font-size:14px;overflow-wrap:anywhere}
 .goalBurst{position:fixed;inset:20% 0 auto;margin:auto;width:min(100%,320px);pointer-events:none;z-index:9999}
@@ -2085,7 +2085,9 @@ function firstSteps(hasPhoto=false){
  const steps=[['⚖️','Peso','weight',S.weights],['🍽️','Comida','food',S.food],['🏋️','Entreno','training',S.workouts],['🌙','Sueño','sleep',S.sleep],['🌱','Hábito o aviso','habit',S.habits.length||S.ownAlerts.some(x=>x.on)||pushOn],['📷','Foto o abrir Plan','photo',hasPhoto||S.planVisited===true]];
  const rows=steps.map(([icon,label,key,v])=>[icon,label,key,Array.isArray(v)?v.some(x=>x.date<=today()):!!v]);
  const count=rows.filter(x=>x[3]).length;if(count===6)return '';
- return '<div class="card wmTest" data-notr><h2>🌱 '+wm('Primeros pasos')+' · '+count+'/6</h2><progress aria-label="'+wm('Primeros pasos')+'" value="'+count+'" max="6"></progress>'+rows.map(([icon,label,key,done])=>'<button class="full ghost stepAction" data-act="firstStep" data-k="'+key+'">'+icon+' '+wm(label)+' '+(done?'✓':'›')+'</button>').join('')+(!rows[5][3]?'<button class="full" data-act="firstStep" data-k="plan">'+wm('Abrir Plan')+'</button>':'')+'</div>'
+ const pending=rows.filter(x=>!x[3]),done=rows.filter(x=>x[3]);
+ const row=([icon,label,key,ok],i)=>'<button class="full ghost stepAction'+(ok?' done':'')+(ok&&!i?' firstDone':'')+'" data-act="firstStep" data-k="'+key+'"><span aria-hidden="true">'+icon+'</span><span class="stepTxt">'+wm(label)+'</span>'+(ok?'<span class="stepOk">✓</span>':'<span class="stepGo" aria-hidden="true">›</span>')+'</button>';
+ return '<div class="card wmTest" data-notr><h2>🌱 '+wm('Primeros pasos')+' · '+count+'/6</h2><progress aria-label="'+wm('Primeros pasos')+'" value="'+count+'" max="6"></progress>'+pending.map(row).join('')+(!rows[5][3]?'<button class="full" data-act="firstStep" data-k="plan">'+wm('Abrir Plan')+'</button>':'')+done.map(row).join('')+'</div>'
 }
 function firstStep(el){
  const k=el.dataset.k;
