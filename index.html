@@ -523,8 +523,16 @@ dialog.own strong{display:block;color:var(--tx);font-size:18px;margin-block-end:
 .wmWeek .done{background:#00e5b0;color:#081426}.wmWeek .rest{border:1px solid var(--ac)}.wmWeek .future{color:var(--mut)}
 [dir=rtl] .wmNav button{transform:scaleX(-1)}
 .wmSheet summary{padding:12px 0}
-#wmShare canvas{display:block;width:100%;max-height:42dvh;object-fit:contain;background:#081426;border-radius:16px;margin-block:12px}
-#wmShare select{min-width:0;min-height:44px}#wmShare label{display:flex;align-items:center;min-height:44px;gap:8px}#wmShare input{appearance:auto;width:22px;height:22px;accent-color:var(--ac)}#wmShare footer button{margin-bottom:6px}
+#wmShare .shTpl{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 10px;margin-top:4px;scroll-snap-type:x proximity}
+#wmShare .shTpl button{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 6px 4px;border-radius:14px;background:none;border:2px solid transparent;color:var(--mut);font-size:13px;scroll-snap-align:center}
+#wmShare .shTpl button[aria-checked=true]{border-color:var(--acf);color:var(--tx)}
+#wmShare .shTpl canvas{display:block;width:54px;height:96px;border-radius:8px;background:#081426}#wmShare .shTpl canvas.st,#wmShare .shPrev.st{background:conic-gradient(#6d7882 25%,#8d98a3 0 50%,#6d7882 0 75%,#8d98a3 0) 0 0/20px 20px}#wmShare .shTpl canvas.st{width:120px;height:78px}
+#wmShare .shPrev{display:flex;justify-content:center;border-radius:16px;overflow:hidden;background:#081426;margin-block:6px 12px}#wmShare .shPrev canvas{display:block;max-width:100%;max-height:40dvh;width:auto;height:auto}
+#wmShare .shOpts{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}#wmShare .shOpts>div{display:flex;align-items:center;gap:8px}
+#wmShare .shOpts .ghost{min-width:44px;min-height:44px;font-size:18px;font-weight:700;border:2px solid transparent}#wmShare .shOpts .ghost[aria-pressed=true]{border-color:var(--acf);color:var(--tx)}
+#wmShare .shDot{width:44px;height:44px;border-radius:50%;padding:0;background:var(--c);border:3px solid var(--card);box-shadow:0 0 0 2px var(--mut)}#wmShare .shDot[aria-pressed=true]{box-shadow:0 0 0 3px var(--acf)}#wmShare .shDot[hidden]{display:none}
+#wmShare label{display:flex;align-items:center;min-height:44px;gap:8px}#wmShare input[type=checkbox]{appearance:auto;width:22px;height:22px;accent-color:var(--ac)}#wmShare .shPhoto{margin-block:4px}#wmShare .shPhoto small{display:block;text-align:center;color:var(--mut)}#wmShare .shMain{margin-top:10px}#wmShare .shSec{display:flex;gap:8px;margin-top:8px}#wmShare .shSec button{flex:1}#wmShare p{margin:8px 0 0;min-height:1.2em;text-align:center}
+.wmGoals p{display:flex;align-items:center;justify-content:space-between;gap:6px}
 
 [data-act=liftApply]{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin-block:8px;padding:10px;border:1px solid var(--ac);background:var(--card);color:var(--tx)}
 [data-act=liftApply] span{font-weight:750;color:var(--ac)}
@@ -1813,7 +1821,7 @@ function runOpen(){
  ${!r.run&&r.best?'<p>'+wm('Empezamos otra. La mejor sigue siendo {n}.').replace('{n}',r.best)+'</p>':''}
  <div class="wmNav"><button aria-label="${wm('Mes anterior')}">‹</button><b aria-live="polite"></b><button aria-label="${wm('Mes siguiente')}">›</button></div><div class="wmMonth"></div>
  <details><summary>${wm('¿Cómo funciona la racha?')}</summary><p>✓ ${wm('Entreno')} + ☾ ${wm('Descanso')}</p><p>${wm('Descansos seguidos permitidos: {n}').replace('{n}',r.rest)}</p><p>${wm('Si descansas más, empezamos otra racha.')}</p></details>`;
- const share=document.createElement('button');share.className='full';share.textContent='↗ '+wm('Compartir');share.onclick=()=>shareOpen(latestWorkout(),4);box.append(share);
+ for(const [k,label] of [['streak','Compartir'],['week','Compartir mi semana']])if(shareModel(k)){const share=document.createElement('button');share.className='full';share.textContent='↗ '+wmt(label);share.onclick=()=>shareOpen(k);box.append(share)}
  function paint(){
   const m=new Date(month+'T12:00:00');
   box.querySelector('.wmNav b').textContent=m.toLocaleDateString(LOC(),{month:'long',year:'numeric'});
@@ -1845,52 +1853,153 @@ function shareTitleLines(g,title,width){
  }
  return lines
 }
-function shareDraw(c,w,mode,font,color,showName,icon){
- c.width=1080;c.height=mode?700:1920;
- const g=c.getContext('2d'),[min,reps,sets]=shareTotals(w),rtl=LANG==='ar';
- g.direction=rtl?'rtl':'ltr';g.textAlign='center';g.textBaseline='middle';
- function line(text,y,size,x=540,width=950){
-  g.font='bold '+size+'px '+['sans-serif','serif','monospace'][font];
-  g.fillText(String(text),x,y,width)
- }
- const daily=S.workouts.filter(x=>x.date===today()).reduce((n,x)=>n+shareTotals(x)[1],0);
- if(!mode){
-  g.fillStyle='#081426';g.fillRect(0,0,1080,1920);
-  if(icon)g.drawImage(icon,420,135,240,240);
-  g.fillStyle=color;line('WellMaxxing AI',465,72);
-  g.fillStyle='white';g.font='bold 92px '+['sans-serif','serif','monospace'][font];
-  const title=shareTitleLines(g,w.name||trStr(wSport(w).n),950);
-  title.forEach((v,i)=>g.fillText(v,540,title.length===1?750:650+110*i));
-  line(fmtDate(w.date),875,56);g.fillStyle=color;line(min+' min',1140,158);
-  line(wm('Repeticiones')+' · '+reps,1360,74);line(wm('Series')+' · '+sets,1490,74)
- }else{
-  g.fillStyle=color;
-  if(mode===1)line(min+' min',300,210);
-  if(mode===2)[[min,'min'],[reps,wm('Repeticiones')],[sets,wm('Series')]].forEach(([v,label],i)=>{const x=210+330*(rtl?2-i:i);line(v,260,116,x,300);line(label,380,46,x,310)});
-  if(mode===3){line(daily,220,192);line(wm('Repeticiones hoy'),415,74)}
-  if(mode===4){line(runStats().run,220,192);line(wm('Días de racha'),415,74)}
- }
- if(showName&&S.profile?.name)line(S.profile.name,mode?574:1710,54)
+const wmt=k=>DICT?.get('wm:'+k)||k;
+const SHCOL=[['#00e5b0','#007A5E','Turquesa'],['#ffffff','#ffffff','Blanco'],['#ff9f43','#D9730D','Naranja'],['#081426','#081426','Negro']];
+const SHTPL=[['dark','Oscura',1080,1920,[0,1,2]],['light','Clara',1080,1920,[0,2,3]],['photo','Con mi foto',1080,1920,[0,1,2]],['num','Número',1080,700,[0,1,2,3]],['data','Datos',1080,700,[0,1,2,3]],['text','Frase',1080,700,[0,1,2,3]]];
+const shareLast={tpl:0,font:0,color:0};
+const fmtN=n=>Math.round(n).toLocaleString(LOC());
+const shW=kg=>uW()==='lb'?Math.round(kg*KG2LB*10)/10+' lb':Math.round(kg*10)/10+' kg';
+function fitText(g,s,max){
+ s=String(s);if(g.measureText(s).width<=max)return s;
+ const ch=Array.from(s);while(ch.length>1&&g.measureText(ch.join('')+'…').width>max)ch.pop();
+ return ch.join('').trimEnd()+'…'
 }
-async function shareOpen(w,mode){
- const d=wmSheet('wmShare',wm('Compartir')),b=d.querySelector('section');
- const modes=[wm('Tarjeta'),wm('Duración'),wm('Resumen'),wm('Repeticiones hoy'),wm('Racha de entreno')];
- b.innerHTML='<select aria-label="'+wm('Compartir')+'">'+modes.map((m,i)=>w||i>=3?'<option value="'+i+'">'+m+'</option>':'').join('')+'</select><canvas></canvas><div class="wmNav"><select aria-label="'+wm('Fuente')+'">'+['Aa · Sans','Aa · Serif','Aa · Mono'].map((x,i)=>'<option value="'+i+'">'+x+'</option>').join('')+'</select><select aria-label="'+wm('Color')+'"><option value="#00e5b0">'+wm('Turquesa')+'</option><option value="#ffffff">'+wm('Blanco')+'</option></select></div><label><input type="checkbox"> '+wm('Mostrar mi nombre')+'</label><footer></footer><p role="status"></p>';
- const [format,font,color]=b.querySelectorAll('select'),name=b.querySelector('input'),c=b.querySelector('canvas'),out=b.querySelector('footer'),msg=b.querySelector('p');
- format.value=mode;const icon=new Image();icon.src='logo-icono.svg';let seq=0;
- function draw(){
-  const rev=++seq;out.replaceChildren();msg.textContent='';
-  shareDraw(c,w,+format.value,+font.value,color.value,name.checked,icon.naturalWidth?icon:null);
-  c.toBlob(blob=>{
-   if(rev!==seq||!d.open||!blob)return;
-   const file=new File([blob],'WellMaxxing.png',{type:'image/png'});
-   function button(key,fn){const el=document.createElement('button');el.className='full';el.textContent=wm(key);el.onclick=async()=>{try{await fn()}catch(e){if(e.name!=='AbortError')msg.textContent=wm('Prueba a descargar la imagen')}};out.append(el)}
-   if(navigator.share&&navigator.canShare?.({files:[file]}))button('Compartir',()=>navigator.share({files:[file]}));
-   if(window.ClipboardItem&&navigator.clipboard?.write)button('Copiar imagen',async()=>{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);msg.textContent=wm('Imagen copiada. Pégala en tu historia')});
-   button('Descargar',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)})
-  },'image/png')
+function rrect(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function shareModel(kind,x){
+ const brand=' · WellMaxxing AI';
+ if(kind==='workout'){
+  const w=x;if(!w)return null;
+  const exs=w.exercises||[],sets=setsOf(w),reps=sets.reduce((n,s)=>n+(+s.reps||0),0),dur=+w.dur||0;
+  const ok=s=>+s.kg>0&&+s.reps>0,key=e=>String(e.name||'').trim().toLowerCase(),lbs=uW()==='lb';
+  const best=exs.map(e=>{const s=(e.sets||[]).filter(v=>+v.reps>0).map(v=>({kg:+v.kg||0,reps:+v.reps})).sort((a,b)=>b.kg-a.kg||b.reps-a.reps)[0];return s&&{name:String(e.name||'').trim(),kg:s.kg,reps:s.reps}}).filter(b=>b&&b.name);
+  const vol=exs.flatMap(e=>e.sets||[]).filter(ok).reduce((n,s)=>n+s.kg*s.reps,0),prev=new Map();
+  for(const o of S.workouts)if(o!==w&&o.date<w.date)for(const e of o.exercises||[])for(const s of e.sets||[])if(ok(s))prev.set(key(e),Math.max(prev.get(key(e))||0,+s.kg));
+  const rec=best.some(b=>b.kg>0&&prev.has(b.name.toLowerCase())&&b.kg>prev.get(b.name.toLowerCase()));
+  return {title:w.name||trStr(wSport(w).n),date:fmtDate(w.date),big:dur?[dur,'min']:[sets.length,wmt('Series')],
+   rows:(dur?[[sets.length,wmt('Series')]]:[]).concat(vol?[[fmtN(lbs?vol*KG2LB:vol),wmt('Volumen total')+' ('+(lbs?'lb':'kg')+')']]:[[reps,wmt('Repeticiones')]]),
+   lines:best.slice(0,3).map(b=>[b.name,(b.kg>0?shW(b.kg)+' ':'')+'× '+b.reps]),badge:rec?'🏆 '+wmt('Récord'):'',msg:wmt('Entrenamiento completado')+' 💪'+brand}
  }
- await icon.decode().catch(()=>{});b.onchange=draw;draw()
+ if(kind==='streak'){
+  const r=runStats();if(r.run<1)return null;
+  return {title:wmt('Racha de entreno'),date:fmtDate(r.now),big:[r.run,wmt('Días de racha')],rows:[[r.best,wmt('Mejor racha')],[r.days.length,wmt('Días entrenados')]],lines:[],badge:'',msg:wmt('Mi racha de entreno')+' 🔥'+brand}
+ }
+ if(kind==='week'){
+  const r=runStats(),mon=mondayOf(r.now),ws=S.workouts.filter(w=>DATE_RE.test(w.date)&&w.date>=mon&&w.date<=r.now);if(!ws.length)return null;
+  const n=new Set(ws.map(w=>w.date)).size,min=ws.reduce((a,w)=>a+(+w.dur||0),0);
+  return {title:wmt('Esta semana'),date:fmtDate(mon)+' – '+fmtDate(r.now),big:[n+'/'+r.goal,wmt('Días entrenados')],rows:[[ws.length,wmt('Entrenos')],[min||'—','min'],[r.run,wmt('Días de racha')]],lines:[],badge:'',msg:wmt('Mi semana de entreno')+' 📅'+brand}
+ }
+ if(kind==='record'){
+  if(!x)return null;
+  return {title:x.name,date:fmtDate(x.date),big:[shW(x.kg)+' × '+x.reps,wmt('Récord personal')],rows:[],lines:[],badge:'',msg:wmt('Nuevo récord personal')+' 🏆'+brand}
+ }
+ if(kind==='milestone'){
+  if(!x||!x[2])return null;
+  return {title:x[1],date:fmtDate(x[2]),big:[x[0],wmt('Hito conseguido')],rows:[],lines:[],badge:'',msg:wmt('Hito conseguido')+' 🏅'+brand}
+ }
+ return null
+}
+function shareDraw(c,m,o){
+ const [id,,W,H,cols]=SHTPL[o.tpl],card=H>1000,sc=o.scale||1;c.width=Math.round(W*sc);c.height=Math.round(H*sc);
+ const g=c.getContext('2d'),rtl=LANG==='ar',fam=['sans-serif','serif','monospace'][o.font]||'sans-serif';
+ g.setTransform(sc,0,0,sc,0,0);g.direction=rtl?'rtl':'ltr';g.textBaseline='middle';
+ const pal=SHCOL[cols.includes(o.color)?o.color:cols[0]],light=id==='light',acc=light?pal[1]:pal[0];
+ const ink=light?'#081426':card?'#ffffff':pal[0],mute=light?'rgba(8,20,38,.72)':card?'rgba(255,255,255,.74)':pal[0];
+ const nm=o.name?userName():'',F=s=>'bold '+s+'px '+fam;
+ const T=(s,x,y,size,max,color,al='center',ltr=false)=>{g.font=F(size);g.fillStyle=color;g.textAlign=al;g.direction=ltr||!rtl?'ltr':'rtl';g.fillText(fitText(g,s,max),x,y)};
+ const bigSize=(s,max,size)=>{g.font=F(size);while(size>64&&g.measureText(String(s)).width>max){size-=8;g.font=F(size)}return size};
+ function body(y,k,dry){
+  const adv=h=>{y+=h*k};
+  g.font=F(88);const tl=shareTitleLines(g,m.title,950);
+  tl.forEach((v,i)=>{if(!dry)T(v,540,y+44+i*104*k,88,950,ink)});adv(tl.length*104+12);
+  if(m.date){if(!dry)T(m.date,540,y+26,50,950,mute);adv(76)}
+  adv(24);
+  const bs=bigSize(m.big[0],900,200);if(!dry)T(m.big[0],540,y+bs*.5,bs,900,acc,'center',true);adv(bs*1.05+6);
+  if(!dry)T(m.big[1],540,y+30,60,950,mute);adv(90);
+  if(m.badge){g.font=F(54);const bw=Math.min(900,g.measureText(m.badge).width+96);if(!dry){g.fillStyle=acc;rrect(g,540-bw/2,y,bw,92,46);g.fill();T(m.badge,540,y+47,54,bw-48,light?'#ffffff':'#081426')}adv(128)}
+  if(m.rows.length){adv(16);const n=m.rows.length;m.rows.forEach(([v,l],i)=>{const x=1080*((rtl?n-1-i:i)+.5)/n;if(!dry){T(v,x,y+48,92,1080/n-30,ink);T(l,x,y+132,40,1080/n-30,mute)}});adv(200)}
+  if(m.lines.length){adv(8);m.lines.forEach(([a,b],i)=>{const yy=y+i*100*k;if(!dry){g.strokeStyle='rgba(128,128,128,.4)';g.lineWidth=2;g.beginPath();g.moveTo(100,yy+88);g.lineTo(980,yy+88);g.stroke();T(a,rtl?980:100,yy+44,52,540,ink,rtl?'right':'left');T(b,rtl?100:980,yy+44,52,340,acc,rtl?'left':'right',true)}});adv(m.lines.length*100+10)}
+  return y
+ }
+ if(card){
+  if(id==='photo'){
+   const p=o.photo;
+   if(p){const s=Math.max(W/p.width,H/p.height);g.drawImage(p,(W-p.width*s)/2,(H-p.height*s)/2,p.width*s,p.height*s)}
+   else{const bg=g.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#142338');bg.addColorStop(1,'#081426');g.fillStyle=bg;g.fillRect(0,0,W,H);g.textAlign='center';g.font='220px sans-serif';g.fillStyle='#ffffff';g.fillText('📷',540,760);T(wmt('Elegir foto'),540,930,64,900,'#ffffff')}
+   const gr=g.createLinearGradient(0,H*.3,0,H);gr.addColorStop(0,'rgba(8,20,38,0)');gr.addColorStop(.65,'rgba(8,20,38,.8)');gr.addColorStop(1,'rgba(8,20,38,.95)');g.fillStyle=gr;g.fillRect(0,0,W,H);
+   if(o.icon)g.drawImage(o.icon,rtl?W-170:60,60,110,110);T('WellMaxxing AI',rtl?W-190:190,115,52,600,'#ffffff',rtl?'right':'left');
+   const h=body(0,1,true),k=Math.min(1,(H-170-720)/h);body(H-170-h*k,k,false)
+  }else{
+   if(light){g.fillStyle='#F5F9FA';g.fillRect(0,0,W,H)}
+   else{g.fillStyle='#081426';g.fillRect(0,0,W,H);const gl=g.createRadialGradient(540,200,40,540,200,900);gl.addColorStop(0,pal[0]+'33');gl.addColorStop(1,'rgba(8,20,38,0)');g.fillStyle=gl;g.fillRect(0,0,W,H)}
+   if(o.icon)g.drawImage(o.icon,430,110,220,220);T('WellMaxxing AI',540,385,64,950,acc);
+   const h=body(0,1,true),top=470,avail=1830-top,k=Math.min(1,avail/h);body(top+(avail-h*k)/2,k,false)
+  }
+  if(nm)T(nm,540,1860,54,900,mute)
+ }else{
+  g.shadowColor=pal[0]==='#081426'?'rgba(255,255,255,.6)':'rgba(0,0,0,.55)';g.shadowBlur=18;g.shadowOffsetY=3;
+  const brand=(nm?nm+' · ':'')+'WellMaxxing AI';
+  if(id==='num'){const bs=bigSize(m.big[0],960,320);T(m.big[0],540,250,bs,960,ink);T(m.big[1],540,470,80,960,ink)}
+  if(id==='data'){const it=[m.big,...m.rows].slice(0,3),n=it.length;it.forEach(([v,l],i)=>{const x=1080*((rtl?n-1-i:i)+.5)/n,w=1080/n-40;T(v,x,250,bigSize(v,w,150),w,ink);let z=48;g.font=F(z);while(z>30&&g.measureText(String(l)).width>w){z-=2;g.font=F(z)}T(l,x,390,z,w,ink)})}
+  if(id==='text'){g.font=F(104);const tl=shareTitleLines(g,m.title,960);tl.forEach((v,i)=>T(v,540,tl.length===1?220:170+i*120,104,960,ink));T(m.big[0]+' '+m.big[1],540,tl.length===1?420:430,76,960,ink)}
+  T(brand,540,630,42,960,ink)
+ }
+}
+async function shareOpen(kind,x){
+ const m=shareModel(kind,x);if(!m)return;
+ const d=wmSheet('wmShare',wm('Compartir')),b=d.querySelector('section'),nm=userName();
+ let tpl=shareLast.tpl,font=shareLast.font,color=shareLast.color,photo=null,showName=false,seq=0,tt=0,cur=null;
+ b.innerHTML='<div class="shTpl" role="radiogroup" aria-label="'+wm('Plantilla')+'">'+SHTPL.map(([id,lab,w,h],i)=>'<button type="button" role="radio" data-i="'+i+'"><canvas class="'+(h>1000?'':'st')+'" width="'+(h>1000?108:240)+'" height="'+(h>1000?192:156)+'" aria-hidden="true"></canvas><span>'+wm(lab)+'</span></button>').join('')+'</div>'+
+  '<div class="shPrev"><canvas></canvas></div>'+
+  '<div class="shOpts"><div role="group" aria-label="'+wm('Fuente')+'">'+['sans-serif','serif','monospace'].map((f,i)=>'<button type="button" class="ghost" data-f="'+i+'" style="font-family:'+f+'">Aa</button>').join('')+'</div><div role="group" aria-label="'+wm('Color')+'">'+SHCOL.map((c,i)=>'<button type="button" class="shDot" data-c="'+i+'" style="--c:'+c[0]+'" aria-label="'+wm(c[2])+'"></button>').join('')+'</div></div>'+
+  (nm?'<label><input type="checkbox"> '+wm('Mostrar mi nombre')+'</label>':'')+
+  '<div class="shPhoto" hidden><button type="button" class="ghost full"></button><input type="file" accept="image/*" hidden><small>'+wm('La foto no sale de tu móvil')+'</small></div>'+
+  '<button type="button" class="pri full shMain" disabled></button><div class="shSec"></div><p role="status" aria-live="polite"></p>';
+ const $=s=>b.querySelector(s),$$=s=>[...b.querySelectorAll(s)],prev=$('.shPrev canvas'),main=$('.shMain'),sec=$('.shSec'),msg=$('p'),icon=new Image();
+ icon.src='logo-icono.svg';
+ const opt=(t=tpl)=>({tpl:t,font,color,name:showName&&!!nm,icon:icon.naturalWidth?icon:null,photo});
+ function sync(){
+  const cols=SHTPL[tpl][4];if(!cols.includes(color))color=cols[0];
+  $$('.shTpl button').forEach((el,i)=>el.setAttribute('aria-checked',String(i===tpl)));
+  $$('[data-f]').forEach(el=>el.setAttribute('aria-pressed',String(+el.dataset.f===font)));
+  $$('[data-c]').forEach(el=>{el.hidden=!cols.includes(+el.dataset.c);el.setAttribute('aria-pressed',String(+el.dataset.c===color))});
+  $('.shPrev').classList.toggle('st',SHTPL[tpl][3]<1000);
+  $('.shPhoto').hidden=tpl!==2;$('.shPhoto button').textContent='📷 '+wmt(photo?'Cambiar foto':'Elegir foto')
+ }
+ function thumbs(){const cvs=$$('.shTpl canvas');SHTPL.forEach((t,i)=>shareDraw(cvs[i],m,{...opt(i),scale:(i<3?108:240)/t[2]}))}
+ function actions(){
+  const ready=!(tpl===2&&!photo),file=cur.file,canShare=!!(navigator.share&&navigator.canShare?.({files:[file]}));
+  const save=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(cur.blob);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)};
+  const run=fn=>async()=>{try{await fn()}catch(e){if(e.name!=='AbortError')msg.textContent=wmt('Prueba a descargar la imagen')}};
+  const add=(label,fn)=>{const el=document.createElement('button');el.type='button';el.className='ghost';el.textContent=label;el.onclick=run(fn);sec.append(el)};
+  main.textContent=wmt(canShare?'Compartir':'Guardar imagen');main.onclick=run(canShare?()=>navigator.share({files:[file],text:m.msg}):save);main.disabled=!ready;
+  if(ready){
+   if(window.ClipboardItem&&navigator.clipboard?.write)add('📋 '+wmt('Copiar imagen'),async()=>{await navigator.clipboard.write([new ClipboardItem({'image/png':cur.blob})]);msg.textContent=wmt('Imagen copiada. Pégala en tu historia')});
+   if(canShare)add('⬇️ '+wmt('Guardar imagen'),save)
+  }
+ }
+ function draw(){
+  const rev=++seq;cur=null;main.disabled=true;main.textContent=wmt('Compartir');sec.replaceChildren();msg.textContent='';sync();
+  shareDraw(prev,m,opt());
+  prev.toBlob(blob=>{if(rev!==seq||!d.open||!blob)return;cur={blob,file:new File([blob],'WellMaxxing.png',{type:'image/png'})};actions();clearTimeout(tt);tt=setTimeout(()=>{if(d.open)thumbs()},30)},'image/png')
+ }
+ async function loadPhoto(f){
+  if(!f)return;msg.textContent='';
+  try{
+   let bmp;try{bmp=await createImageBitmap(f,{imageOrientation:'from-image'})}catch{const u=URL.createObjectURL(f),im=new Image();im.src=u;await im.decode();bmp=im;setTimeout(()=>URL.revokeObjectURL(u),30000)}
+   const s=Math.min(1,1920/Math.max(bmp.width,bmp.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(bmp.width*s));cv.height=Math.max(1,Math.round(bmp.height*s));
+   cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);bmp.close?.();photo=cv;tpl=2;shareLast.tpl=2;draw()
+  }catch{msg.textContent=wmt('No se pudo cargar la foto')}
+ }
+ b.onclick=e=>{
+  const t=e.target.closest('button');if(!t||!b.contains(t))return;
+  if('i'in t.dataset){tpl=+t.dataset.i;shareLast.tpl=tpl;draw()}
+  else if('f'in t.dataset){font=+t.dataset.f;shareLast.font=font;draw()}
+  else if('c'in t.dataset){color=+t.dataset.c;shareLast.color=color;draw()}
+  else if(t.closest('.shPhoto'))$('.shPhoto input').click()
+ };
+ b.onchange=e=>{if(e.target.type==='checkbox'){showName=e.target.checked;draw()}else if(e.target.type==='file'){loadPhoto(e.target.files[0]);e.target.value=''}};
+ const oc=d.onclose;d.onclose=()=>{photo=null;cur=null;seq++;clearTimeout(tt);oc&&oc()};
+ await icon.decode().catch(()=>{});draw()
 }
 const liftUndo=new WeakMap();
 function liftStep(id,history,target,unit=uW()){
@@ -2087,8 +2196,10 @@ function milestones(r,photos=[]){
  ['📷',wm('Primera foto'),dates[0]],['📷',wm('Cuarta foto'),dates[3]],['🌱',wm('Un mes de progreso'),dates.find(day=>dd(dates[0],day)>=28)]);
  return all
 }
+let wmGoalList=[];
 function milestoneView(list){
- return '<details data-notr class="wmGoals"><summary>🏅 '+wm('Hitos')+' · '+list.filter(x=>x[2]).length+'/'+list.length+'</summary>'+list.map(([icon,name,date])=>'<p>'+icon+' '+name+' · '+(date?new Date(date+'T12:00:00').toLocaleDateString(LOC()):'—')+'</p>').join('')+'</details>'
+ wmGoalList=list;
+ return '<details data-notr class="wmGoals"><summary>🏅 '+wm('Hitos')+' · '+list.filter(x=>x[2]).length+'/'+list.length+'</summary>'+list.map(([icon,name,date],i)=>'<p>'+icon+' '+name+' · '+(date?new Date(date+'T12:00:00').toLocaleDateString(LOC()):'—')+(date?'<button type="button" class="ghost sm" data-act="shareMilestone" data-i="'+i+'" aria-label="'+wm('Compartir')+'">↗</button>':'')+'</p>').join('')+'</details>'
 }
 function firstSteps(hasPhoto=false){
  const pr=S.profile||{},own=x=>x.date===pr.at&&+x.kg===+pr.weight;
@@ -3436,8 +3547,9 @@ function analysisCard(){
 
 /* ============ récords de fuerza ============ */
 function records(){const m={};S.workouts.forEach(w=>(w.exercises||[]).forEach(e=>e.sets.forEach(s=>{if(!s.kg||!s.reps||s.reps>12)return;const k=e.name.trim().toLowerCase(),v=s.reps===1?s.kg:s.kg*(1+s.reps/30);if(!m[k]||v>m[k].e1)m[k]={name:e.name.trim(),e1:v,kg:s.kg,reps:s.reps,date:w.date}})));return Object.values(m)}
-const recordsCard=()=>{const r=records().sort((a,b)=>a.date<b.date?1:-1).slice(0,8);
-  return r.length?`<div class="card"><h2>Tus mejores marcas</h2>${r.map(x=>`<div class="item"><div class="t"><b>${esc(x.name)}</b><br><small>${x.kg} kg × ${x.reps} · ${fmtDate(x.date)}</small></div><div><b>${r0(x.e1)}</b> <small>kg</small></div></div>`).join('')}<div class="sub" style="margin:8px 0 0;font-size:13px">Fórmula de Epley, solo series de hasta 12 repeticiones.</div></div>`:''};
+const recordList=()=>records().sort((a,b)=>a.date<b.date?1:-1).slice(0,8);
+const recordsCard=()=>{const r=recordList();
+  return r.length?`<div class="card"><h2>Tus mejores marcas</h2>${r.map((x,i)=>`<div class="item"><div class="t"><b>${esc(x.name)}</b><br><small>${x.kg} kg × ${x.reps} · ${fmtDate(x.date)}</small></div><div><b>${r0(x.e1)}</b> <small>kg</small> <button type="button" class="ghost sm" data-act="shareRecord" data-i="${i}" aria-label="${wm('Compartir')}">↗</button></div></div>`).join('')}<div class="sub" style="margin:8px 0 0;font-size:13px">Fórmula de Epley, solo series de hasta 12 repeticiones.</div></div>`:''};
 
 const ICON={
 hoy:'<svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5h4v5"/></svg>',
@@ -5769,7 +5881,7 @@ const csv=rows=>'\ufeff'+rows.map(r=>r.map(c=>{let v=String(c??'');if(typeof c==
 const val=id=>document.getElementById(id)?.value;
 const upsert=(arr,item)=>{const i=arr.findIndex(x=>x.date===item.date);if(i>=0)arr[i]={...arr[i],...item,id:arr[i].id};else arr.push(item)};
 
-const A={firstStep,photoOpen:()=>photoOpen(),liftApply,runOpen,shareWorkout:()=>shareOpen(latestWorkout(),0),
+const A={firstStep,photoOpen:()=>photoOpen(),liftApply,runOpen,shareWorkout:()=>shareOpen('workout',latestWorkout()),shareRecord:e=>shareOpen('record',recordList()[+e.dataset.i]),shareMilestone:e=>shareOpen('milestone',wmGoalList[+e.dataset.i]),
  habitEdit,habitTick:e=>{const h=S.habits.find(x=>x.id===e.dataset.id);if(!h)return;habitRoll();const day=today();h.days=h.days.includes(day)?h.days.filter(x=>x!==day):[...h.days,day];save();render()},
  guidedFood,
  todayFood:()=>{
