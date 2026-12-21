@@ -432,7 +432,7 @@ t('Frase: tarjeta por defecto, aviso opcional, hora y apagado conjunto',E(`(()=>
   window.Date=class extends Clock{constructor(...v){if(v.length)super(...v);else super(2026,11,19,12)}static now(){return +new this()}};
   S=fixture();
   const t=performance.now(),html=V.hoy(),ms=performance.now()-t;
-  return {ms,html:html.replace(runChip(),'').replace(habitCard(),'').replace(installCta(),'').replace(backupCta(),'').replaceAll('\\n  \\n','\\n\\n')};
+  return {ms,html:html.replace('<div id="stepSlot">'+firstSteps()+'</div>','').replace(milestoneView(milestones(runStats())),'').replace(runChip(),'').replace(habitCard(),'').replace(installCta(),'').replace(backupCta(),'').replaceAll('\\n  \\n','\\n\\n')};
  }finally{window.Date=Clock;S=original}
 })`)(fixture);
   t('Hoy · tres años de datos en menos de 300 ms',snapshot.ms<300);
@@ -459,6 +459,46 @@ t('Frase: tarjeta por defecto, aviso opcional, hora y apagado conjunto',E(`(()=>
  t('Progresión: libras y objetivo de rutina',E("liftStep('bp',[[{kg:45.36,reps:8}]],8,'lb').weight===105&&liftStep('dl',[[{kg:45.36,reps:12}]],null,'lb').weight===110"));
  t('Progresión: una más, descarga y salto grande',E(`(()=>{const a=[{kg:40,reps:4}];return liftStep('bp',[a]).reps===5&&liftStep('bp',[a,a],null,'kg').kg===37&&liftStep('bp',[[{kg:10,reps:12}]],null,'kg').warn})()`));
  t('Progresión: sin historial, sin carga y datos extraños',E("!liftStep('bp',[])&&!liftStep('pistol',[[{kg:40,reps:8}]])&&!liftStep('dl',[[{kg:0,reps:8}]])&&!liftStep('bp',[[{kg:40,reps:200}]])"));
+ {
+  const who='test:'+crypto.randomUUID();
+  try{
+   const c=document.createElement('canvas');c.width=1800;c.height=900;
+   const blob=await W.compressProgress(await new Promise(resolve=>c.toBlob(resolve)));
+   const img=await createImageBitmap(blob);
+   t('Fotos: JPEG y lado mayor 1280',blob.type==='image/jpeg'&&img.width===1280&&img.height===640);img.close();
+   const item={id:who,date:'2026-03-01',blob};
+   await W.photoDB(who,x=>x.list.push(item));
+   const state=await W.photoDB(who);
+   t('Fotos: lista privada y desenfoque inicial',state.hide&&state.list[0].blob.size===blob.size&&W.photoThumb(item,true).classList.contains('blurred'));
+   t('Fotos: fuera de estado, nube y exportación',!E("JSON.stringify([S,cloudPayload(S),exportState(S)])").includes(who));
+   const root=W.document.createElement('div');W.photoCompare(root,[item,item]);const range=root.querySelector('input');range.value=70;range.oninput();
+   t('Fotos: comparador',root.querySelectorAll('img')[1].style.clipPath.includes('70%'));
+   await W.photoDB(who,x=>x.list.splice(0,1));t('Fotos: eliminar una',!(await W.photoDB(who)).list.length);
+  }finally{await W.photoDB(who,x=>x.clear=true);W.document.querySelector('#photoSheet')?.close()}
+ }
+ t('Fotos: la restauración no solicita borrar fotos',E("confirmBackup.toString().includes('photoKeep')&&!restoreLocal.toString().includes('photoClear')&&!clApply.toString().includes('photoClear')"));
+ {
+  const who='test:'+crypto.randomUUID(),other=who+'b',blob=new Blob(['fixture']);
+  try{
+   for(const id of [who,other])await W.photoDB(id,x=>{x.asked='2026-03-01';x.list.push({id,blob,date:x.asked})});
+   const removed=await W.photoClear(who);
+   const exists=await new Promise((resolve,reject)=>{const r=indexedDB.open('wm_photos');r.onerror=()=>reject(r.error);r.onsuccess=()=>{const db=r.result,q=db.transaction('profiles').objectStore('profiles').count(who);q.onsuccess=()=>{db.close();resolve(q.result)}}});
+   const kept=await W.photoDB(other);
+   t('Fotos: se elimina toda la entrada solo del perfil elegido',removed&&exists===0&&kept.list[0].id===other&&kept.asked==='2026-03-01');
+   const original=W.photoDB,warn=W.alert;let msg='';
+   try{W.photoDB=async()=>{throw Error('IndexedDB')};W.alert=m=>msg=m;
+    t('Fotos: el fallo de borrado se comunica y detiene la eliminación',!await W.photoClear(other)&&msg.includes('borrar las fotos')&&E("A.profdel.toString().includes('!await photoClear(id)')"))
+   }finally{W.photoDB=original;W.alert=warn}
+  }finally{await W.photoDB(who,x=>x.clear=true);await W.photoDB(other,x=>x.clear=true)}
+ }
+ t('Peso: sin fotos solo se pregunta una vez',E(`photoDue({list:[]},'2026-03-01')&&['2026-03-02','2026-05-01'].every(d=>!photoDue({list:[],asked:'2026-03-01'},d))`));
+ t('Peso: esperamos 28 días desde la última foto o pregunta',E(`(()=>{const x={list:[{date:'2026-03-01'}]};if(photoDue(x,'2026-03-02')||!photoDue(x,'2026-03-29'))return false;x.asked='2026-03-29';return !photoDue(x,'2026-03-30')&&photoDue(x,'2026-04-26')})()`));
+ t('Peso: aviso activo sin foto respeta la pausa',E(`(()=>{const x={list:[],asked:'2026-03-01',remind:'2026-03-01'};return !photoDue(x,'2026-03-02')&&!photoDue(x,'2026-03-28')&&photoDue(x,'2026-03-29')})()`));
+ t('Hitos: fechas de racha y semana con días únicos',E(`(()=>{const r=runStats({workouts:['2026-03-02','2026-03-02','2026-03-03','2026-03-05'].map(date=>({date}))},'2026-03-05'),b=milestones(r);return b[0][2]==='2026-03-04'&&b[6][2]==='2026-03-05'&&!b[1][2]})()`));
+ t('Hitos: 100 días y sin fechas futuras',E(`(()=>{const r=runStats({workouts:Array.from({length:101},(_,i)=>({date:addDays('2025-01-01',i)}))},'2025-04-10');return milestones(r)[5][2]==='2025-04-10'&&r.days.length===100})()`));
+ t('Hitos: fotos por fecha y 28 días',E(`(()=>{const r=runStats({workouts:[]},'2026-03-01'),b=milestones(r,['2026-02-28','2026-02-01','2026-02-05','2026-03-01'].map(date=>({date})));return b[8][2]==='2026-02-01'&&b[9][2]===b[10][2]&&b[10][2]==='2026-03-01'})()`));
+ t('Primeros pasos: alternativa sin fotos',E(`(()=>{const old=S;try{S=norm({});for(const k of ['weights','workouts','food','sleep'])S[k]=[{date:today()}];S.habits=[{id:'walk'}];if(!firstSteps().includes('5/6')||firstSteps(true))return false;S.planVisited=true;return firstSteps()===''}finally{S=old}})()`));
+ t('Hitos: solo cuenta la carga aplicada y conservada',E(`(()=>{const x={};liftUndo.set(x,{kg:40,reps:9});return appliedLift(x,[{kg:40,reps:9}])&&!appliedLift(x,[{kg:40,reps:7}])})()`));
  t('Plan: saltos útiles con y sin semana',E(`(()=>{const old=S;try{S=norm({});const d=document.createElement('div');for(const at of [null,today()]){S.plan=at?{at,seed:1}:null;d.innerHTML=planSections();if([...d.querySelectorAll('.plan-jumps button')].map(b=>b.dataset.v).join()!==(at?'plan,compra,scanner':'compra,scanner'))return false}return true}finally{S=old}})()`));
  t('Plan: cada salto abre su destino y lleva el foco al primer control',E(`(()=>{const old=S,ot=tab,of=fTab,og=grpOpen;try{S=norm({});S.plan={at:today(),seed:2};tab='comida';fTab='plan';grpOpen={};render();for(const key of ['compra','scanner','plan']){jumpPlan(key,true);const b=$('.plan-jumps .on'),target=document.getElementById(b.getAttribute('aria-controls'));if(b.dataset.v!==key||!target.contains(document.activeElement)||key!=='plan'&&!target.open)return false}return true}finally{S=old;tab=ot;fTab=of;grpOpen=og;render()}})()`));
  t('Plan: barra de una fila a 340 px en diez idiomas',E(`(()=>{const box=document.createElement('div');box.style.cssText='position:fixed;left:0;top:0;width:308px;visibility:hidden';document.body.appendChild(box);try{for(const labels of ${JSON.stringify(labels)}){box.innerHTML='<div class="plan-jumps"><div class="seg">'+labels.map((v,i)=>'<button class="on">'+['📅','🛒','🔍'][i]+' '+esc(v)+'</button>').join('')+'</div></div>';if(box.scrollWidth>308||[...box.querySelectorAll('button')].some(b=>b.offsetHeight<44||b.scrollWidth>b.clientWidth))return false}return true}finally{box.remove()}})()`));
