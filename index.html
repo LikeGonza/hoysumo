@@ -2404,7 +2404,7 @@ function anaCard(){
 // ----- rutina: tarjeta de hoy en Registro y editor propio -----
 const diaHoy=()=>new Date().getDay()||7;
 const SES={key:'',rows:[],dur:'',rpe:0};
-let extraOpen=false;
+let extraOpen=false,wnOther=false;
 const sesInit=h=>{const k=today()+'|'+h.name+'|'+h.exercises.map(e=>e.name+e.sets+'x'+e.reps).join(',');if(SES.key!==k){SES.key=k;SES.rows=h.exercises.map(()=>({done:false,kg:''}));SES.dur='';SES.rpe=0}};
 const sesRpeShow=v=>{const a=document.getElementById('srpev'),b=document.getElementById('srpet');if(a)a.textContent=(+v>0?Math.round(+v):'–');if(b)b.textContent=rpeText(v)};
 const commitWorkout=w=>{const rb=Object.fromEntries(records().map(r=>[r.name.toLowerCase(),r.e1]));const before=milestones(runStats());S.workouts.push(w);saveFeedback();
@@ -2435,7 +2435,7 @@ function rutCard(){
   const i=rdIdx(),r=RD.days[i],nm=DIAS_L[RD.sel-1];
   const chips=DIAS.map((n,k)=>`<button class="chip${RD.sel===k+1?' on':''}${RD.days.some(x=>x.day===k+1)?' has':''}" data-act="rdsel" data-d="${k+1}" aria-pressed="${RD.sel===k+1}">${n}</button>`).join('');
   const ed=!r?`<div class="sub" style="margin:0 0 10px">${nm}: sin entreno. ¿Entrenas este día?</div><button class="pri full" data-act="rdadd">➕ Añadir entreno el ${nm.toLowerCase()}</button>`
-   :`<label>Nombre del día</label><input data-rd="days.${i}.name" maxlength="30" placeholder="Torso, Pierna, Cardio…" value="${esc(r.name)}" aria-label="Nombre del entreno del ${nm.toLowerCase()}">
+   :`<label>Nombre del día</label><div class="chips" data-notr style="margin-bottom:8px">${wnList(r.sport||'gym').map((x,k)=>`<button class="chip${r.name===wmt(x)?' on':''}" data-act="rdname" data-i="${k}" aria-pressed="${r.name===wmt(x)}">${esc(wmt(x))}</button>`).join('')}</div><input data-rd="days.${i}.name" maxlength="30" placeholder="Torso, Pierna, Cardio…" value="${esc(r.name)}" aria-label="Nombre del entreno del ${nm.toLowerCase()}">
     <label>Deporte</label><select data-rd="days.${i}.sport" aria-label="Deporte del ${nm.toLowerCase()}">${[...new Set([...mySports(),r.sport||'gym'])].map(id=>{const s=sportOf(id);return`<option value="${id}"${(r.sport||'gym')===id?' selected':''}>${s.e} ${s.n}</option>`}).join('')}</select>
     ${!spStrength(r.sport||'gym')?'<div class="sub" style="margin:10px 0">Para este deporte solo marcas el día. El entreno lo apuntas en Registro, con su duración.</div>':r.exercises.map((e,j)=>`<div class="card ex" style="background:var(--card2);margin-top:10px"><div class="row"><button class="ghost" style="flex:1;min-width:0;min-height:44px;overflow-wrap:anywhere" data-act="pickExercise" aria-haspopup="dialog" data-i="${j}" data-routine="1" value="${esc(e.name)}">${esc(e.name||catText('Elegir ejercicio'))}</button>${exBtn(e.name)}<button class="sm dng" data-act="rddelex" data-i="${j}" style="flex:none" aria-label="Quitar ejercicio ${j+1}">✕</button></div>
       <div class="row"><div><label>Series</label><select data-rd="days.${i}.exercises.${j}.sets" aria-label="Series">${numOpts(1,8,Math.round(+e.sets)||3)}</select></div><div><label>Repeticiones</label><select data-rd="days.${i}.exercises.${j}.reps" aria-label="Repeticiones">${numOpts(1,30,Math.round(+e.reps)||10)}</select></div></div></div>`).join('')}
@@ -2457,6 +2457,10 @@ function sessionChoices(id){
   return ['yoga','other'].includes(id)?['Clase','Entreno','Técnica','Movilidad','Estiramientos','Recuperación']:[]
 }
 const sessionGuides={yoga:['dog','warrior','catcow','bridge','child','hundred'],running:['stride','skip'],boxing:['jab','slip'],muaythai:['jab','knee','teep'],mma:['jab','knee','sprawl','upa'],bjj:['sprawl','upa']};
+const WN_STR=['Torso','Pierna','Empuje','Tirón','Brazos','Hombros','Espalda','Pecho','Core','Glúteos','Cuerpo completo','Cardio'],WN_OTH=['Clase','Entreno libre','Partido','Competición','Suave','Intenso'];
+const wnList=sp=>spStrength(sp)?WN_STR:WN_OTH;
+function nameChips(d){const list=wnList(d.sport),names=list.map(x=>wmt(x)),cur=String(d.name||''),custom=!!cur&&!names.includes(cur),open=custom||wnOther;
+  return `<div data-notr role="group" aria-labelledby="wnLabel"><div class="sub" id="wnLabel">${wm('Qué entrenaste')}</div><div class="chips" style="margin-bottom:12px">${list.map((x,i)=>`<button class="chip${names[i]===cur?' on':''}" data-act="wname" data-i="${i}" aria-pressed="${names[i]===cur}">${esc(names[i])}</button>`).join('')}<button class="chip${open?' on':''}" data-act="wnother" aria-pressed="${open}">✏️ ${wm('Otro')}</button></div>${open?`<input data-p="name" maxlength="30" placeholder="${esc(wmt('Escribe el nombre'))}" value="${esc(cur)}" aria-label="${esc(wmt('Nombre del entreno'))}" style="margin-bottom:12px">`:''}</div>`}
 function sessionButtons(d){
   const options=sessionChoices(d.sport);
   if(!options.length)return '';
@@ -2497,7 +2501,7 @@ V.entreno=()=>{
   return`${entSeg()}${shareSummary(latestWorkout())}${rutinaCard()}
   ${hasR?`<details id="extra" class="extra"${extraOpen?' open':''}><summary>➕ Algo más: ejercicio extra u otro deporte</summary><div class="card"><div class="seg">${seg}</div>
   <div class="row"><div><label>Fecha</label><input type="date" data-p="date" value="${d.date}"></div><div><label>Duración</label><select data-p="dur" aria-label="Duración del entreno">${durOpts(d.dur)}</select></div></div>
-  <label>Nombre (opcional)</label><input data-p="name" placeholder="Torso, Pierna, Clase de las 20h…" value="${esc(d.name)}">
+  ${nameChips(d)}
   <div style="margin-top:6px">${body}</div>
   <label>Qué tan duro fue</label>
   <div class="rpe"><div class="rpev"><b id="rpeval">${+d.rpe>0?Math.round(+d.rpe):'–'}</b><span id="rpetxt">${rpeText(d.rpe)}</span></div><input type="range" min="0" max="10" step="1" aria-label="Esfuerzo del entreno de 0 a 10" value="${Math.min(10,Math.max(0,Math.round(+d.rpe)||0))}" data-p="rpe" data-out="rpe"><div class="rpel"><small>Muy suave</small><small>Máximo</small></div></div>
@@ -6045,6 +6049,9 @@ Object.assign(A,{
  etab:e=>{eTab=['ana','rut','ej'].includes(e.dataset.v)?e.dataset.v:'reg';if(eTab==='rut'&&(!RD||!RD.dirty))rdInit();render();window.scrollTo(0,0)},
  anamode:e=>{anaMode=e.dataset.v==='min'?'min':'dias';render()},
  askana:()=>{tab='coach';render();chatAsk('Analiza mis entrenos recientes: constancia, duración y esfuerzo. Dime qué mejorar.')},
+ wname:e=>{const n=wmt(wnList(draft.sport)[+e.dataset.i]);if(!n)return;draft.name=draft.name===n?'':n;wnOther=false;extraOpen=true;render()},
+ wnother:()=>{const names=wnList(draft.sport).map(x=>wmt(x)),cur=String(draft.name||''),open=(!!cur&&!names.includes(cur))||wnOther;if(open){wnOther=false;draft.name=''}else wnOther=true;extraOpen=true;render();if(wnOther)setTimeout(()=>{const x=document.querySelector('#extra input[data-p="name"]');if(x)x.focus()},40)},
+ rdname:e=>{if(!RD)return;const r=RD.days[rdIdx()];if(!r)return;const n=wmt(wnList(r.sport||'gym')[+e.dataset.i]);if(!n)return;r.name=r.name===n?'':n;RD.dirty=true;render()},
  rdsel:e=>{if(!RD)return;RD.sel=Math.min(7,Math.max(1,+e.dataset.d||1));render()},
  rdadd:()=>{if(!RD||RD.days.some(r=>r.day===RD.sel))return;{const sp0=mySports()[0]||'gym';RD.days.push({day:RD.sel,name:'',sport:sp0,exercises:spStrength(sp0)?[{name:'',sets:3,reps:10}]:[]})};RD.days.sort((a,b)=>a.day-b.day);RD.dirty=true;render()},
  rdrm:()=>{if(!RD)return;const i=rdIdx();if(i<0)return;if(RD.days[i].exercises.some(e=>String(e.name).trim())&&!confirm('¿Quitar este día de tu rutina?'))return;RD.days.splice(i,1);RD.dirty=true;render()},
