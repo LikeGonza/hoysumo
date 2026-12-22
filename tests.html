@@ -745,58 +745,77 @@ t('coach urgencia: agujetas en el pecho NO dispara el aviso',E(`urgenciaCoach('T
  let bad3=false;try{await E(`(async()=>{const d=crypto.getRandomValues(new Uint8Array(32)),e=await cEnc('hola',d);await cDec(e,crypto.getRandomValues(new Uint8Array(32)))})()`)}catch(_){bad3=true}
  t('nube: otra clave no puede leer la copia',bad3);}
  // nube: pantalla de cuenta
- t('nube: sin sesión pide el correo',E(`localStorage.removeItem(CK);cl.step='';cloudCard()`).includes('Enviar código')&&E(`cloudCard()`).includes('id="cl-email"'));
+ t('nube: sin sesión pide el correo',E(`localStorage.removeItem(CK);cl.step='';cloudCard()`).includes('aclogin')&&E(`cloudCard()`).includes('id="cl-email"'));
  t('nube: tras pedir el código se ve el campo del código',E(`cl.step='code';cl.email='a@b.co';cloudCard()`).includes('id="cl-code"'));
  t('nube: la clave de recuperación se muestra para guardarla',E(`cl.step='rk';cl.rk='ABCD-EFGH-JKLM-NPQR-STUV';cloudCard()`).includes('ABCD-EFGH-JKLM-NPQR-STUV'));
  t('nube: el correo escrito se escapa',!E(`cl.step='email';cl.email='"><img src=x>';cloudCard()`).includes('<img'));
  t('nube: con la copia activa se ve el estado y no pide nada',E(`cl.step='';cl.err='';cloudSet({at:'x',exp:9e15,dek:'x',email:'yo@ej.com',last:Date.now()});cloudCard()`).includes('Copia activa'));
  t('nube: el aviso de conflicto no sobrescribe sin elegir',E(`cloudSet({conflict:true});cloudCard()`).includes('Otro móvil ha guardado')&&!E(`cloudCard()`).includes('data-act="clnow"'));
- // nube: flujo con servidor simulado
- {const r=await E(`(async()=>{
-   const calls=[];let rows=[];const real=cApi;
-   cApi=async(path,o={})=>{calls.push((o.method||'GET')+' '+path.split('?')[0]);
-     if(path.startsWith('/auth/v1/otp'))return{};
-     if(path.startsWith('/auth/v1/verify'))return{access_token:'AT',refresh_token:'RT',expires_in:3600,user:{id:'u1'}};
-     if(path.startsWith('/rest/v1/backups')&&(o.method||'GET')==='GET')return rows.slice();
-     if(path.startsWith('/rest/v1/backups')&&o.method==='POST'){const r={...o.body};rows=[r];return [r]}
-     if(path.startsWith('/rest/v1/backups')&&o.method==='PATCH'){const m=/rev=eq\\.(\\d+)/.exec(path);if(!rows[0]||rows[0].rev!==+m[1])return [];rows[0]={...rows[0],...o.body};return [rows[0]]}
-     return {}};
-   localStorage.removeItem(CK);cloudOut();S=norm({weights:[{id:'a',date:'2026-12-01',kg:80}],workouts:[]});
-   // registro nuevo: entra, crea contraseña y sube
-   cl.email='yo@ej.com';document.body.insertAdjacentHTML('beforeend','<input id="cl-code" value="123456"><input id="cl-pw" value="contra-1234"><input id="cl-pw2" value="contra-1234">');
-   await clCode();const s1=cl.step;await clSetup();const s2=cl.step,rk=cl.rk;
-   const c=cloudLoad();const up=rows[0]&&rows[0].rev===1&&!!c.dek;
-   S.weights[0].kg=81;save();clearTimeout(cTimer);await cloudUpload();
-   const synced=rows[0].rev===2&&JSON.parse(await cDec(rows[0],cunb64(c.dek))).weights[0].kg===81;
-   // segundo móvil: otra sesión sin datos locales
-   const dek1=c.dek;localStorage.removeItem(CK);cloudOut();S=norm({});
-   cl.email='yo@ej.com';await clCode();const s3=cl.step;
-   document.body.insertAdjacentHTML('beforeend','<input id="cl-unlock" value="mala">');await clUnlock();const wrong=cl.step;
-   document.getElementById('cl-unlock').value=rk.toLowerCase();await clUnlock();const s4=cl.step,pend=cl.pending&&cl.pending.d.weights.length;
-   // Tras completar el cuestionario local no se activa la escritura al entrar.
-   S=norm({profile:{name:'Demo'}});await cloudUpload();
-   const safe=rows[0].rev===2&&!cloudCard().includes('clkeep')&&!cloudLoad().dek;
-   S=norm({});obStart();ob.login=true;cl.srv=null;cl.step='unlock';
-   document.getElementById('cl-unlock').value=rk;await clUnlock();
-   const direct=!ob&&tab==='hoy'&&S.weights[0]?.kg===81;
-   cl.email='yo@ej.com';await clCode();S=norm({profile:{name:'Demo'}});await cloudUpload();
-   const paused=cloudLoad().recovery&&rows[0].rev===2;
-   // conflicto: otro móvil sube antes
-   cloudOut();localStorage.setItem(CK,JSON.stringify({email:'yo@ej.com',uid:'u1',at:'AT',rt:'RT',exp:Date.now()+9e6,dek:dek1,vault:rows[0].vault,rev:1}));
-   rows[0].rev=5;S=norm({weights:[{id:'b',date:'2026-12-02',kg:79}],workouts:[]});await cloudUpload();const conf=cloudLoad().conflict===true&&rows[0].rev===5;
-   cApi=real;
-   ['cl-code','cl-pw','cl-pw2','cl-unlock'].forEach(i=>{const e=document.getElementById(i);e&&e.remove()});
-   localStorage.removeItem(CK);cloudOut();
-   return JSON.stringify({s1,s2,up,rkOk:/^([A-Z2-9]{4}-){4}[A-Z2-9]{4}$/.test(rk),s3,wrong,s4,pend,conf,safe,direct,paused,synced})})()`);
-  const o=JSON.parse(r);
-  t('nube: sube y descifra una actualización de peso',o.synced);
-  t('nube: el cuestionario no reemplaza la copia',o.safe);
-  t('nube: bienvenida recupera tras recargar y entra en Hoy',o.direct);
-  t('nube: al reconocer una sesión se protege la copia',o.paused);
-  t('nube flujo: nuevo usuario entra con código y crea su contraseña',o.s1==='setup'&&o.s2==='rk'&&o.up&&o.rkOk);
-  t('nube flujo: segundo móvil pide contraseña y rechaza una mala',o.s3==='unlock'&&o.wrong==='unlock');
-  t('nube flujo: la clave de recuperación abre la copia y ofrece restaurar',o.s4==='restore'&&o.pend===1);
-  t('nube flujo: si otra copia es más reciente no la pisa',o.conf===true);}
+ // Cuenta v2. WebCrypto real y transporte aislado.
+ {const result=await E(`(async()=>{
+  const real=cApi,prev=S,prior=ob,where=tab,email='demo@example.invalid',pw='fixture-only-42',next='second-fixture-73',last='third-fixture-99';
+  let row=null,credential='',writes=0,interrupted=false;const checks={},sent=[];
+  const auth=()=>({access_token:'AT',refresh_token:'RT',expires_in:3600,user:{id:'u1',email}});
+  cApi=async(path,o={})=>{
+   const body=o.body||{};sent.push(JSON.stringify(body));
+   if(path==='/auth/v1/signup'){credential=body.password;return {}}
+   if(path==='/auth/v1/verify'){if(body.token!=='123456')throw Error();return auth()}
+   if(path==='/auth/v1/recover'||path==='/auth/v1/otp')return {};
+   if(path==='/auth/v1/token?grant_type=password'){if(body.password!==credential)throw Error();return auth()}
+   if(path==='/auth/v1/user'){credential=body.password;return auth()}
+   if(!path.startsWith('/rest/v1/backups')||o.token!=='AT')throw Error();
+   if(o.method==='POST'){if(row)throw Error();writes++;row=body}
+   if(o.method==='PATCH'){
+    if(!row||!path.endsWith('&rev=eq.'+row.rev))return [];
+    if(interrupted&&!body.vault?.next)throw Error();
+    writes++;row={...row,...body}
+   }
+   return row?[row]:[]
+  };
+  const reject=async f=>{try{await f();return false}catch(_){return true}};
+  try{
+   cloudOut();ob=null;S=norm({weights:[{date:'2026-01-01',kg:70},{date:'2026-01-02',kg:71}]});
+   await accountStart('signup',email,pw);
+   checks.confirm=cl.step==='code'&&!row&&await reject(()=>accountVerify('000000'));
+   await accountVerify('123456');const rk=cl.rk,dek=cloudLoad().dek;
+   checks.register=cl.step==='rk'&&rk.length===24&&row.rev===1&&row.vault.v===2&&!!dek;
+   S.weights[0].kg=73;save();clearTimeout(cTimer);await cloudUpload();
+   const text=await cDec(row,cunb64(dek));checks.synced=row.rev===2&&JSON.parse(text).weights[0].kg===73;
+   checks.keyActions=cloudCard().includes('acfile')&&cloudCard().includes('clcopy');
+   cloudOut();S=norm({});obStart();ob.login=true;
+   checks.wrong=await reject(()=>accountStart('login',email,'incorrect'))&&!cloudLoad().at;
+   await accountStart('login',email,pw);
+   checks.direct=!ob&&tab==='hoy'&&S.weights[0].kg===73&&cloudLoad().dek===dek;
+   const ct=row.ct;
+   await accountChange(pw,next);
+   checks.change=ct===row.ct&&await reject(()=>accountStart('login',email,pw));
+   cloudOut();S=norm({});await accountStart('recover',email);await accountVerify('123456');
+   checks.wrongKey=await reject(()=>accountReset('bad',last))&&row.ct===ct;
+   await accountReset(rk,last);
+   checks.recover=S.weights.length===2&&ct===row.ct&&cloudLoad().dek===dek;
+   interrupted=true;checks.cut=await reject(()=>accountChange(last,next))&&!!row.vault.next;
+   interrupted=false;cloudOut();S=norm({});await accountStart('login',email,next);
+   checks.resume=!row.vault.next&&row.ct===ct&&S.weights.length===2;
+   const count=writes;S=norm({});await cloudUpload();checks.empty=writes===count;
+   S=norm({profile:{name:'Demo'},weights:[{date:today(),kg:77}]});await cloudUpload();checks.pendingBlank=writes===count;
+   S=norm({profile:{name:'Demo'},weights:[{date:today(),kg:77}]});await accountStart('login',email,next);await cloudUpload();
+   checks.safe=writes===count&&cl.step==='restore'&&!cloudCard().includes('clkeep')&&!cloudLoad().dek;
+   S=norm({weights:[{date:'2026-01-01',kg:80},{date:'2026-01-02',kg:81}]});
+   checks.choice=cloudCard().includes('clkeep')&&cloudCard().includes('clrestore');
+   clApply(cl.pending.d,row,cl.pending.dek);row={...row,rev:row.rev+1};await cloudUpload();
+   checks.conflict=cloudLoad().conflict&&row.ct===ct;
+   cloudOut();S=norm({});row={...row,vault:{v:1,rk:row.vault.rk,pw:await cWrap(cunb64(dek),pw)}};
+   await accountStart('legacy',email);await accountVerify('123456');
+   checks.legacyReject=await reject(()=>accountReset('bad',next))&&row.vault.v===1;
+   await accountReset(pw,last);checks.legacy=row.vault.v===2&&row.ct===ct&&S.weights.length===2;
+   cloudOut();row=null;await accountStart('legacy',email);await accountVerify('123456');await accountReset('',pw);
+   checks.noBackup=row.rev===1&&cl.step==='rk';
+   checks.separate=credential!==(await accountKeys(email,pw)).local;
+   checks.private=[pw,next,last,rk,dek].every(secret=>sent.every(body=>!body.includes(secret)));
+   return checks
+  }finally{cApi=real;cloudOut();ob=prior;S=prev;tab=where;render()}
+ })()`);
+ for(const [k,v] of Object.entries(result))t('Cuenta y copia cifrada · '+k,!!v)}
  // avisos a medida
  t('Avisos: cada hábito lleva su propio texto (el móvil no muestra solo «from WellMaxxing AI»)',E(`pushReminders({supps:[]},{manana:'08:00',tarde:'15:00',noche:'22:00'},true).every(r=>r.body&&r.body.length>10&&r.body.length<=140)`));
  t('Avisos: apagar el agua quita sus 3 avisos y deja los otros',E(`(()=>{const r=pushReminders({supps:[]},{manana:'08:00',tarde:'15:00',noche:'22:00'},true,{off:['agua']});return r.length===3&&!r.some(x=>x.id.startsWith('h-agua'))})()`));
@@ -1088,7 +1107,7 @@ t('análisis: constancia, duración y recomendaciones con datos',E(`(()=>{try{co
  t('Guía de ejercicios: la hoja se abre y se cierra, y sin movimiento sale una figura quieta',E(`(()=>{tab='entreno';eTab='reg';A.exhelp({dataset:{id:'sq'}});const a=!!document.querySelector('.exsh')&&document.querySelector('.exsh svg').getAttribute('aria-label').startsWith('Sentadilla');A.exclose();const b=!document.querySelector('.exsh');const q=exFig(EXG[0],{still:true});return a&&b&&!q.includes('<animate')})()`));
  t('Cuestionario: los suplementos elegidos se guardan con su cantidad y momento',E(`(()=>{S=norm({});obStart();ob.d.goal='maintain';ob.d.sex='m';ob.d.birthYear=1990;ob.d.height=175;ob.d.weight=75;ob.d.activity='mod';ob.d.daysWeek=3;ob.d.sports=[SPORTS[0].id];const q0=OBSEQ();A.obsup({dataset:{id:'creatina'}});A.obsup({dataset:{id:'magnesio'}});ob.d.sup[0].amtS='3';ob.d.sup[1].amtS='1';const q=OBSEQ(),a=!q0.includes('supadj')&&q.includes('supps')&&q.indexOf('supadj')===q.indexOf('supps')+1&&q.indexOf('supps')<q.indexOf('potential');A.obfinish();const c=S.supps.find(x=>x.name==='Creatina'),m=S.supps.find(x=>x.name==='Magnesio');return a&&S.supps.length===2&&c.dose==='3 g'&&c.slot==='manana'&&c.amt===3&&m.slot==='noche'&&m.dose==='1 pastilla'})()`));
  t('Cuestionario: sin suplementos no se añade ninguno y una cantidad rara se avisa',E(`(()=>{S=norm({});obStart();ob.d.sports=[SPORTS[0].id];A.obsup({dataset:{id:'omega3'}});ob.d.sup[0].amtS='abc';ob.step=OBSEQ().indexOf('supadj');const e=obValid('supadj');ob.d.sup[0].amtS='2';const ok=obValid('supadj')==='';A.obsup({dataset:{id:'omega3'}});return /cantidades/.test(e)&&ok&&ob.d.sup.length===0&&!OBSEQ().includes('supadj')})()`));
- t('Cuenta: tras pedir un código se puede volver a la caja del código sin pedir otro',E(`(()=>{cl.email='a@b.co';cl.sent={'a@b.co':Date.now()};cl.step='email';const a=gateBlock().includes('data-act="clhave"')&&cloudCard().includes('data-act="clhave"');A.clhave();const b=cl.step==='code'&&gateBlock().includes('id="cl-code"');cl.sent={};cl.step='email';const c=!gateBlock().includes('clhave');cl.step='';cl.email='';return a&&b&&c})()`));
+ t('Cuenta: acceso con contraseña, recuperación y migración',E(`(()=>{cloudOut();return ['aclogin','acrecover','aclegacy'].every(k=>gateBlock().includes(k))})()`));
  t('Pestañas: Suplementos cuelga de Comida y Cuerpo queda con Peso, Sueño y Ciclo',E(`(()=>{S=norm({});tab='comida';fTab='registro';const c=segComida('registro'),b=segCuerpo();S.cycle.on=true;const b2=segCuerpo();A.ftab({dataset:{v:'supl'}});const t1=tab;A.ftab({dataset:{v:'plan'}});const ok=c.includes('data-v="supl"')&&!b.includes('data-t="supl"')&&!b2.includes('data-t="supl"')&&b.split('<button').length===3&&b2.split('<button').length===4&&t1==='supl'&&tab==='comida'&&fTab==='plan';S.cycle.on=false;tab='hoy';return ok})()`));
  t('Ajustes: 4 bloques plegables, Perfil abierto y Cuenta se abre al pedir crear la cuenta',E(`(()=>{S=norm({});grpOpen={perfil:true};const h=V.datos();const ids=[...h.matchAll(/id="grp-([a-z]+)"( open)?/g)].map(m=>m[1]+(m[2]?'*':''));const ok1=ids.join()==='perfil*,avisos,datos,cuenta';const i=h.indexOf('grp-datos'),j=h.indexOf('grp-cuenta');const peligro=h.indexOf('Zona peligrosa'),copia=h.indexOf('Copia de seguridad');const ok2=copia>i&&peligro>copia&&peligro<j&&h.indexOf('Compartir WellMaxxing AI')>j;tab='hoy';A.aigo();const ok3=tab==='datos'&&grpOpen.cuenta===true&&V.datos().includes('id="grp-cuenta" open');tab='hoy';return ok1&&ok2&&ok3})()`));
  t('Suplementos: el interruptor de avisos vive en la propia pestaña y oculta las horas al apagarlo',E(`(()=>{S=norm({});pushSave({sup:true});const on=V.supl();pushSave({sup:false});const off=V.supl();pushSave({sup:true});return /data-k="sup" checked/.test(on)&&on.includes('type="time"')&&!/data-k="sup" checked/.test(off)&&off.includes('data-k="sup"')&&!off.includes('type="time"')&&off.includes('Avisos de suplementos')})()`));
