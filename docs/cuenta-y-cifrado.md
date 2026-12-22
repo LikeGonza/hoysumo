@@ -2,9 +2,17 @@
 
 ## Uso y límites
 
-Al crear la cuenta confirmamos el correo con un código. En los accesos ordinarios se usan correo y contraseña. La app muestra la clave de recuperación al configurar la primera copia. Se puede copiar o descargar. Hay que guardarla fuera del móvil, en un sitio seguro. Para recuperar una copia sin contraseña hacen falta el acceso al correo y esa clave. Sin ambas vías de apertura no podemos recuperar el contenido.
+Al crear la cuenta confirmamos el correo con un código. En los accesos ordinarios se usan correo y contraseña. La app muestra la clave de recuperación al configurar la primera copia y al renovarla. Hasta pulsar «Ya la he guardado», vuelve a mostrarla al abrir la app en ese perfil. Se puede copiar o descargar. Hay que guardarla fuera del móvil, en un sitio seguro. Para recuperar una copia sin contraseña hacen falta el acceso al correo y esa clave. Sin ambas vías de apertura no podemos recuperar el contenido.
 
 La sesión y la clave de datos siguen dentro del registro local de cuenta por perfil. Un navegador desbloqueado o código malicioso que se ejecute en el origen podría leerlas. El cifrado protege el contenido de la copia frente a quien solo tiene acceso al almacenamiento remoto. No oculta el correo, tamaño, revisiones ni fechas. Las consultas voluntarias al Coach tienen un tratamiento separado. La clave personal de IA, el historial de escaneos, el entrenamiento en curso y las fotos de progreso quedan fuera de la copia.
+
+## Clave pendiente y renovación
+
+Guardamos la clave pendiente con AES-GCM e IV aleatorio dentro del registro local de sesión, sin añadir claves de almacenamiento. Se cifra con la clave de datos de esa sesión. Esto evita que aparezca en claro en el registro, pero quien controla el navegador desbloqueado también tiene acceso a la clave de datos. No se envía en la copia ni se exporta. Al confirmar se elimina la entrada pendiente. Borrar el almacenamiento o la sesión también la elimina.
+
+En Ajustes, «Crear una clave nueva» verifica la contraseña con Auth y comprueba la revisión y la clave de datos antes de cambiar únicamente la envoltura de recuperación y la revisión. La clave anterior deja de abrir la copia remota actual. No revoca copias antiguas descargadas ni puede retirar una clave que siga visible en otro dispositivo sin conexión. Si se interrumpe la conexión tras confirmar el cambio en el servidor y antes de guardarlo localmente, vuelve a entrar con tu contraseña y genera otra clave.
+
+El reenvío espera 60 segundos en la pantalla del código. Usamos resend para registro, recover para recuperación y otp sin alta para migración. El límite efectivo entre dispositivos lo aplica Auth. El alta ofrece acceso y recuperación sin indicar si el correo ya existe.
 
 ## Formato y derivación en WebCrypto
 

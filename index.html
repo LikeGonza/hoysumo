@@ -2926,7 +2926,7 @@ async function cDec(row,dek){let data=new Uint8Array(await crypto.subtle.decrypt
 async function cApi(path,o={}){const h={apikey:CLOUD.key,'Content-Type':'application/json'};if(o.token)h.Authorization='Bearer '+o.token;if(o.prefer)h.Prefer=o.prefer;
   const r=await fetch(CLOUD.url+path,{method:o.method||'GET',headers:h,body:o.body===undefined?undefined:JSON.stringify(o.body),signal:tmo(25000)});
   const tx=await r.text();let j=null;try{j=tx?JSON.parse(tx):null}catch(_){}
-  if(!r.ok){const e=new Error((j&&(j.msg||j.message||j.error_description||j.error))||('HTTP '+r.status));e.status=r.status;throw e}return j}
+  if(!r.ok){const e=new Error((j&&(j.msg||j.message||j.error_description||j.error))||('HTTP '+r.status));e.status=r.status;e.code=j?.error_code||j?.code;throw e}return j}
 /* Contador interno: al compartir se apunta (en segundo plano) un id anónimo del móvil y, si hay sesión, la cuenta. Nada de salud. */
 const devId=()=>{try{let d=localStorage.getItem('hoysumo_device');if(!d||d.length<8){d=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2,10));localStorage.setItem('hoysumo_device',d)}return d}catch(_){return'sin-almacenamiento'}};
 const jwtSub=tk=>{try{return JSON.parse(atob(tk.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub||null}catch(_){return null}};
@@ -2984,7 +2984,10 @@ async function accountKeys(email,pw){
  return {auth:await derive('auth'),local:await derive('wrap')}
 }
 const authPost=(path,body)=>cApi('/auth/v1/'+path,{method:'POST',body});
-const accountLogin=(email,keys)=>authPost('token?grant_type=password',{email,password:keys.auth});
+async function accountLogin(email,keys){
+ try{return await authPost('token?grant_type=password',{email,password:keys.auth})}
+ catch(e){if([400,401,403,422].includes(e.status))accountFail('login');throw e}
+}
 function accountSession(j,email){
  if(!j.access_token||!j.user?.id||accountEmail(j.user.email)!==email)throw Error();
  return {uid:j.user.id,email,at:j.access_token,rt:j.refresh_token,exp:Date.now()+j.expires_in*1000}
@@ -3021,7 +3024,7 @@ async function accountEnter(c,keys,row,raw){
   const payload=JSON.stringify(cloudPayload(S)),enc=await cEnc(payload,dek);
   const added=await cloudPut(c.at,c,enc,vault,null);
   if(!added)throw Error();
-  accountBind({...c,initial:!cloudHasRecords(),dek:cb64(dek),vault,rev:added.rev,last:Date.now()});
+  accountBind({...c,pendingKey:await cEnc(rk,dek),initial:!cloudHasRecords(),dek:cb64(dek),vault,rev:added.rev,last:Date.now()});
   cl.rk=rk;
   cl.step='rk';if(!ob){tab='datos';grpOpen.cuenta=true}
   if(payload!==JSON.stringify(cloudPayload(S)))cloudSchedule();
@@ -3042,27 +3045,99 @@ async function accountEnter(c,keys,row,raw){
  }
  cl.pending={d,row,dek};cl.step='restore'
 }
+// Solo en el registro local de sesión. Nunca en el estado exportable ni en vault.
+async function resumeKey(){
+ const c=cloudLoad();
+ if(!c.pendingKey||!c.dek)return false;
+ try{
+  const key=await cDec(c.pendingKey,cunb64(c.dek));
+  if(cloudLoad().pendingKey?.ct!==c.pendingKey.ct)return false;
+  cl.rk=key;cl.step='rk';tab='datos';grpOpen.cuenta=true;
+  render();document.querySelector('.rkey')?.scrollIntoView({block:'center'});return true
+ }catch(_){return false}
+}
+function keySaved(){
+ const c=cloudLoad();
+ try{
+  delete c.pendingKey;localStorage.setItem(CK,JSON.stringify(c))
+ }catch(_){return toast('No se pudo guardar')}
+ cl.rk='';cl.step='';if(ob)A.obdone();else{tab='hoy';render()}
+}
+async function accountNewKey(password){
+ const local=cloudLoad(),email=local.email;
+ const keys=await accountKeys(email,password);
+ const c=accountSession(await accountLogin(email,keys),email),row=await cloudFetch(c.at);
+ if(c.uid!==local.uid||row.rev!==local.rev||local.conflict||local.recovery||row.vault.next)throw Error();
+ const raw=await accountOpen(row,keys);
+ if(cb64(raw)!==local.dek)throw Error();
+ const rk=cRecKey(),pendingKey=await cEnc(rk,raw);
+ const changed=await accountPatch(c,row,{...row.vault,rk:await cWrap(raw,cNormRK(rk))});
+ if(cloudLoad().uid!==c.uid)throw Error();
+ cl.rk=rk;cl.step='rk';
+ localStorage.setItem(CK,JSON.stringify({...cloudLoad(),...c,pendingKey,rev:changed.rev,vault:changed.vault}))
+}
+const accountErrors={
+ email:'Escribe un correo válido',short:'La contraseña necesita al menos 8 caracteres',
+ login:'Correo o contraseña incorrectos.',verify:'Código incorrecto o caducado',
+ key:'Clave de recuperación incorrecta.',offline:'Sin conexión. Inténtalo de nuevo con internet.',
+ limit:'Demasiados intentos. Espera un poco y vuelve a probar.'
+};
+function accountProblem(e){
+ if(e.status===429)return 'limit';
+ if(!navigator.onLine||e.name==='AbortError'||e.name==='TimeoutError'||/Failed to fetch|NetworkError|Load failed/i.test(e.message))return 'offline';
+ return e.issue||'other'
+}
+function accountFail(issue){throw Object.assign(Error(),{issue})}
+const resendLeft=()=>Math.max(0,Math.ceil(((cl.flow?.until||0)-Date.now())/1000));
+function waitCode(flow){
+ cl.flow={...flow,until:Date.now()+60000};cl.step='code'
+}
+async function accountResend(){
+ const flow=cl.flow;
+ if(!flow||cl.step!=='code'||resendLeft())return;
+ const {mode,email}=flow;
+ if(mode==='signup')await authPost('resend',{email,type:'signup'});
+ else if(mode==='recover')await authPost('recover',{email});
+ else await authPost('otp',{email,create_user:false});
+ waitCode(flow)
+}
+let resendTimer;
+function resendButton(){
+ clearTimeout(resendTimer);
+ function tick(){
+  const button=document.querySelector('[data-act="acresend"]');if(!button)return;
+  const n=resendLeft();button.disabled=!!n||cl.busy;
+  button.querySelector('span').textContent=n?' ('+n+')':'';
+  if(n)resendTimer=setTimeout(tick,1000)
+ }
+ resendTimer=setTimeout(tick,0);
+ return '<button class="ghost full" data-act="acresend" disabled>'+wm('Reenviar código')+'<span></span></button>'
+}
 async function accountStart(mode,email,pw){
  email=accountEmail(email);
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw Error();
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))accountFail('email');
  cl.email=email;
  if(mode==='recover'||mode==='legacy'){
   if(mode==='recover')await authPost('recover',{email});
   else await authPost('otp',{email,create_user:false});
-  cl.flow={mode,email};cl.step='code';return
+  waitCode({mode,email});return
  }
- if(pw.length<8)throw Error();
+ if(pw.length<8)accountFail('short');
  const keys=await accountKeys(email,pw);
  if(mode==='signup'){
-  const j=await authPost('signup',{email,password:keys.auth});
-  if(!j.access_token){cl.flow={mode,email,keys};cl.step='code';return}
+  let j;
+  try{j=await authPost('signup',{email,password:keys.auth})}
+  catch(e){if(!['user_already_exists','email_exists'].includes(e.code))throw e;j={}}
+  if(!j.access_token){waitCode({mode,email,keys});return}
  }
  const c=accountSession(await accountLogin(email,keys),email);
  await accountEnter(c,keys,await cloudFetch(c.at))
 }
 async function accountVerify(code){
  const {mode,email,keys}=cl.flow;
- const j=await authPost('verify',{email,token:code,type:mode==='recover'?'recovery':'email'});
+ let j;
+ try{j=await authPost('verify',{email,token:code,type:mode==='recover'?'recovery':'email'})}
+ catch(e){if([400,401,403,422].includes(e.status))accountFail('verify');throw e}
  const c=accountSession(j,email),row=await cloudFetch(c.at);
  if(mode==='signup')return accountEnter(c,keys,row);
  if(mode==='legacy'&&row?.vault.v===2){cl.flow=null;cl.step='login';throw Error()}
@@ -3070,19 +3145,19 @@ async function accountVerify(code){
 }
 async function accountReset(secret,pw){
  const {mode,email,c,row}=cl.flow;
- if(pw.length<8)throw Error();
+ if(pw.length<8)accountFail('short');
  const keys=await accountKeys(email,pw);
  if(!row){
   await cApi('/auth/v1/user',{method:'PUT',token:c.at,body:{password:keys.auth}});
   return accountEnter(c,keys,null)
  }
- const raw=mode==='recover'?await cUnwrap(row.vault.rk,cNormRK(secret)):await cUnwrap(row.vault.pw,secret);
+ const raw=mode==='recover'?await cUnwrap(row.vault.rk,cNormRK(secret)).catch(()=>accountFail('key')):await cUnwrap(row.vault.pw,secret);
  await cDec(row,raw);
  const changed=await accountRotate(c,row,raw,keys);
  await accountEnter(c,keys,changed,raw)
 }
 async function accountChange(oldPw,pw){
- if(pw.length<8||oldPw===pw)throw Error();
+ if(pw.length<8)accountFail('short');if(oldPw===pw)throw Error();
  const local=cloudLoad(),email=local.email,old=await accountKeys(email,oldPw);
  const c=accountSession(await accountLogin(email,old),email),row=await cloudFetch(c.at);
  if(c.uid!==local.uid||row.rev!==local.rev||local.conflict||local.recovery)throw Error();
@@ -3094,24 +3169,26 @@ async function accountChange(oldPw,pw){
 async function accountRun(mode){
  if(cl.busy||cBusy){toast('Un momento…');return}
  const read=id=>document.getElementById(id)?.value||'';
- const email=read('cl-email'),pw=read('ac-pass'),secret=read('ac-secret'),code=read('cl-code').trim();
+ const email=read('cl-email')||cl.flow?.email||'',pw=read('ac-pass'),secret=read('ac-secret'),code=read('cl-code').trim();
  if(['login','signup','recover','legacy'].includes(mode)&&!email.trim()){
   document.getElementById('cl-email')?.focus();return toast('Escribe un correo válido')
  }
  cl.busy=true;cl.problem=false;
- if(mode==='change'||mode==='verify'||mode==='reset')clearTimeout(cTimer);
+ if(['change','verify','reset','renew'].includes(mode))clearTimeout(cTimer);
  for(const id of ['ac-pass','ac-secret','cl-code'])noKeep.add(id);
  render();
  try{
-  if(mode==='verify')await accountVerify(code);
+  if(mode==='renew')await accountNewKey(secret);
+  else if(mode==='resend')await accountResend();
+  else if(mode==='verify')await accountVerify(code);
   else if(mode==='reset')await accountReset(secret,pw);
   else if(mode==='change')await accountChange(secret,pw);
   else await accountStart(mode,email,pw)
- }catch(_){
+ }catch(e){
   if(mode==='verify'&&cl.flow?.mode==='signup'&&!ob&&tab==='hoy'){
    cl.step='login';cl.flow=null;tab='datos';grpOpen.cuenta=true
   }
-  cl.problem=true
+  cl.problem=accountProblem(e)
  }
  finally{cl.busy=false;if(localStorage.getItem(CK+'_d'))cloudSchedule();render();if(cl.step==='rk')document.querySelector('.rkey')?.scrollIntoView({block:'center'})}
 }
@@ -3120,7 +3197,9 @@ function accountFields(st,go){
  const input=(id,label,type='password',auto='off')=>'<label for="'+id+'">'+wm(label)+'</label><input id="'+id+'" type="'+type+'" autocomplete="'+auto+'"'+(id==='cl-email'?' autocapitalize="none" value="'+esc(cl.email||cloudLoad().email||'')+'"':id==='cl-code'?' inputmode="numeric"':'')+'>';
  const cancel=go('Cancelar','accancel','ghost');
  const password=input('ac-pass','Contraseña nueva (mínimo 8 caracteres)','password','new-password');
- if(st==='code')return input('cl-code','Código del correo','text','one-time-code')+go('Entrar','acverify')+cancel;
+ if(st==='renew')return input('ac-secret','Contraseña actual','password','current-password')+'<p class="sub">'+wm('La clave anterior dejará de funcionar.')+'</p>'+btn('Crear una clave nueva','renew','pri')+cancel;
+ if(st==='code')return input('cl-code','Código del correo','text','one-time-code')+go('Entrar','acverify')+resendButton()+
+  (cl.flow?.mode==='signup'?btn('Iniciar sesión','showlogin')+btn('He olvidado mi contraseña','recover'):'')+cancel;
  if(st==='reset'||st==='change'){
   const label=st==='change'?'Contraseña actual':cl.flow?.mode==='recover'?'Clave de recuperación':'Contraseña de cifrado anterior';
   return (st==='change'||cl.flow?.row?input('ac-secret',label):'')+password+btn('Guardar contraseña','reset','pri')+cancel
@@ -3147,9 +3226,9 @@ function cloudCard(){const c=cloudLoad(),st=cl.step||(c.at?(c.dek?'active':(c.st
     b='<p>'+bits.join('<br>')+'</p>'+(cl.err?'<div class="sub" style="color:#ff9500">'+esc(cl.err)+'. Se reintentará al guardar.</div>':'')
     +(cloudHold(c)?'<div class="warn">Tus datos de este móvil estaban dañados y la app empezó en blanco. No subimos nada para no pisar tu copia de la nube.</div><button class="pri full" style="margin-top:8px" data-act="clpull">Restaurar desde la nube</button>'+(cloudHasRecords()?'<button class="full" style="margin-top:8px" data-act="clforce">Sobrescribir la nube con este móvil</button>':'')+'':c.gone?'<div class="warn">La copia de la nube se borró desde otro móvil. No la subimos de nuevo sin tu permiso.</div><button class="pri full" style="margin-top:8px" data-act="clreup">Volver a subir mi copia</button>':c.conflict?'<div class="warn">Otro móvil ha guardado una copia más reciente. Elige cuál conservar.</div><button class="pri full" style="margin-top:8px" data-act="clpull">Usar la copia de la nube (reemplaza este móvil)</button>'+(cloudHasRecords()?'<button class="full" style="margin-top:8px" data-act="clforce">Sobrescribir la nube con este móvil</button>':'')+''
       :'<button class="pri full" style="margin-top:8px" data-act="clnow"'+dis+'>'+(cl.busy?'Guardando…':'Guardar ahora')+'</button><button class="full" style="margin-top:8px" data-act="clpull">Restaurar desde la nube</button>')
-    +(c.vault?.v===2?go(wm('Cambiar contraseña'),'acshowchange','ghost'):go(wm('Antes entraba con un código'),'acshowlogin','ghost'))
+    +(c.vault?.v===2?go(wm('Cambiar contraseña'),'acshowchange','ghost')+go(wm('Crear una clave nueva'),'acshowrenew','ghost'):go(wm('Antes entraba con un código'),'acshowlogin','ghost'))
     +'<details style="margin-top:8px"><summary>Más opciones</summary><button class="full" style="margin-top:8px" data-act="cllogout">Cerrar sesión en este móvil</button><button class="full dng" style="margin-top:8px" data-act="cldel">Borrar mi copia de la nube</button><button class="full dng" style="margin-top:8px" data-act="cldelacct">Eliminar mi cuenta y todo lo de la nube</button></details>'+note}
-  return'<div class="card"><h2>Cuenta y copia en la nube</h2>'+b+(cl.problem?'<p role="alert">'+wm('No pudimos completar el paso. Revisa los datos y la conexión. Si ya tienes cuenta, prueba a entrar.')+'</p>':'')+'</div>'}
+  return'<div class="card"><h2>Cuenta y copia en la nube</h2>'+b+(cl.problem?'<p role="alert">'+(accountErrors[cl.problem]?wm(accountErrors[cl.problem]):wm('No pudimos completar el paso. Revisa los datos y la conexión. Si ya tienes cuenta, prueba a entrar.'))+'</p>':'')+'</div>'}
 
 async function clPull(){cl.busy=true;render();
   try{const c=cloudLoad(),tok=await cToken(),row=await cloudFetch(tok);if(!row){toast('No hay copia en la nube');return}
@@ -6214,7 +6293,7 @@ const A={firstStep,photoOpen:()=>photoOpen(),liftApply,runOpen,shareWorkout:()=>
  wipe:async()=>{if(!(confirm('¿Borrar TODOS los datos? No se puede deshacer.')&&confirm('Seguro del todo. Última confirmación.')))return;
   if(!confirm(wm(photoWarn))||!await photoClear())return;
   const cs=cloudLoad(),conNube=!!(cs.at&&(cs.dek||cl.pending||cs.stage==='login'));
-  Object.assign(cl,{flow:null,pending:null,step:'',rk:'',problem:false});
+  Object.assign(cl,{flow:null,pending:null,step:'',rk:'',problem:false});cloudSet({pendingKey:undefined});
   localStorage.removeItem(CK+'_d');let borraNube=false;
   if(conNube)borraNube=confirm('También tienes una copia en la nube.\n\nAceptar: borrarla también.\nCancelar: conservarla (podrás recuperarla desde Ajustes).');
   const a=S.ai;try{Object.keys(localStorage).filter(k=>k===PV||k.startsWith('vitalis_corrupt_')||k===BK).forEach(k=>localStorage.removeItem(k))}catch(_){}
@@ -6296,12 +6375,14 @@ Object.assign(A,{
  shareapp:async()=>{const url=location.href.split('#')[0],text='WellMaxxing AI: entrenos, peso, sueño, comida y coach de salud, gratis y privado.';try{if(navigator.share){await navigator.share({title:'WellMaxxing AI',text,url});logShare('hoja');return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(url);toast('Enlace copiado ✓');logShare('copiado')}catch(_){prompt('Copia este enlace:',url);logShare('enlace')}},
  aclogin:()=>accountRun('login'),acsignup:()=>accountRun('signup'),aclegacy:()=>accountRun('legacy'),acrecover:()=>accountRun('recover'),
  acverify:()=>accountRun('verify'),acreset:()=>accountRun(cl.step==='change'?'change':'reset'),
- acshowlogin:()=>{cl.step='login';cl.problem=false;render()},
+ acresend:()=>accountRun('resend'),acrenew:()=>accountRun('renew'),
+ acshowrenew:()=>{cl.step='renew';cl.problem=false;render()},
+ acshowlogin:()=>{cl.flow=null;cl.step='login';cl.problem=false;render()},
  acshowregister:()=>{cl.step='signup';cl.problem=false;render()},
  acshowchange:()=>{cl.step='change';cl.problem=false;render()},
  accancel:()=>{cl.flow=null;cl.problem=false;cl.step='';render()},
  clpull:()=>clPull(),clcancel:()=>{cloudOut();render()},
- clrkdone:()=>{cl.rk='';cl.step='';if(ob)A.obdone();else{tab='hoy';render()}},
+ clrkdone:keySaved,
 
  acfile:()=>{if(cl.rk)download('WellMaxxing-recovery.txt',cl.rk,'text/plain')},
  clcopy:async()=>{try{await navigator.clipboard.writeText(cl.rk);toast('Clave copiada ✓')}catch(_){toast('No pudimos copiar: anótala a mano')}},
@@ -6470,7 +6551,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&localStora
 let lastDay=today();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&today()!==lastDay){if(foodDate===lastDay)foodDate=today();if(draft.date===lastDay)draft.date=today();lastDay=today();render()}});
 if(!cloudHasData()&&cloudLoad().dek)cloudSet({recovery:true});
 try{if(cloudHasData()&&!Array.isArray(S.badgesSeen)){S.badgesSeen=badges().filter(b=>b[2]).map(b=>b[1]);save()}}catch(_){}
-bootLang().then(()=>{if(!cloudHasData())obStart();else render()});
+bootLang().then(async()=>{if(await resumeKey())return;if(!cloudHasData())obStart();else render()});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>

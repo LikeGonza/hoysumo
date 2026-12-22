@@ -758,10 +758,11 @@ t('coach urgencia: agujetas en el pecho NO dispara el aviso',E(`urgenciaCoach('T
   const auth=()=>({access_token:'AT',refresh_token:'RT',expires_in:3600,user:{id:'u1',email}});
   cApi=async(path,o={})=>{
    const body=o.body||{};sent.push(JSON.stringify(body));
+   if(path==='/auth/v1/resend')return {};
    if(path==='/auth/v1/signup'){credential=body.password;return {}}
-   if(path==='/auth/v1/verify'){if(body.token!=='123456')throw Error();return auth()}
+   if(path==='/auth/v1/verify'){if(body.token!=='123456')throw Object.assign(Error(),{status:403});return auth()}
    if(path==='/auth/v1/recover'||path==='/auth/v1/otp')return {};
-   if(path==='/auth/v1/token?grant_type=password'){if(body.password!==credential)throw Error();return auth()}
+   if(path==='/auth/v1/token?grant_type=password'){if(body.password!==credential)throw Object.assign(Error(),{status:400});return auth()}
    if(path==='/auth/v1/user'){credential=body.password;return auth()}
    if(!path.startsWith('/rest/v1/backups')||o.token!=='AT')throw Error();
    if(o.method==='POST'){if(row)throw Error();writes++;row=body}
@@ -776,21 +777,31 @@ t('coach urgencia: agujetas en el pecho NO dispara el aviso',E(`urgenciaCoach('T
   try{
    cloudOut();ob=null;S=norm({weights:[{date:'2026-01-01',kg:70},{date:'2026-01-02',kg:71}]});
    await accountStart('signup',email,pw);
+   const issue=async f=>{try{await f()}catch(e){return accountProblem(e)}};
+   checks.invalidEmail=await issue(()=>accountStart('login','bad',pw))==='email';
+   checks.short=await issue(()=>accountStart('login',email,'123'))==='short';
+   checks.rate=accountProblem({status:429})==='limit'&&accountProblem(Error('Failed to fetch'))==='offline';
+   checks.signupLinks=['acshowlogin','acrecover','acresend'].every(a=>cloudCard().includes(a));
+   const before=sent.length;await accountResend();checks.wait=sent.length===before&&resendLeft()>0;
+   cl.flow.until=0;await accountResend();checks.resend=sent.length===before+1&&resendLeft()>0;
+   checks.badCode=await issue(()=>accountVerify('000000'))==='verify';
    checks.confirm=cl.step==='code'&&!row&&await reject(()=>accountVerify('000000'));
    await accountVerify('123456');const rk=cl.rk,dek=cloudLoad().dek;
+   cl.rk='';cl.step='';
+   checks.resumeKey=await resumeKey()&&cl.rk===rk&&!localStorage.getItem(CK).includes(rk)&&!JSON.stringify(row).includes(rk);
    checks.register=cl.step==='rk'&&rk.length===24&&row.rev===1&&row.vault.v===2&&!!dek;
    S.weights[0].kg=73;save();clearTimeout(cTimer);await cloudUpload();
    const text=await cDec(row,cunb64(dek));checks.synced=row.rev===2&&JSON.parse(text).weights[0].kg===73;
    checks.keyActions=cloudCard().includes('acfile')&&cloudCard().includes('clcopy');
    cloudOut();S=norm({});obStart();ob.login=true;
-   checks.wrong=await reject(()=>accountStart('login',email,'incorrect'))&&!cloudLoad().at;
+   checks.wrong=await issue(()=>accountStart('login',email,'incorrect'))==='login'&&!cloudLoad().at;
    await accountStart('login',email,pw);
    checks.direct=!ob&&tab==='hoy'&&S.weights[0].kg===73&&cloudLoad().dek===dek;
    const ct=row.ct;
    await accountChange(pw,next);
    checks.change=ct===row.ct&&await reject(()=>accountStart('login',email,pw));
    cloudOut();S=norm({});await accountStart('recover',email);await accountVerify('123456');
-   checks.wrongKey=await reject(()=>accountReset('bad',last))&&row.ct===ct;
+   checks.wrongKey=await issue(()=>accountReset('bad',last))==='key'&&row.ct===ct;
    await accountReset(rk,last);
    checks.recover=S.weights.length===2&&ct===row.ct&&cloudLoad().dek===dek;
    interrupted=true;checks.cut=await reject(()=>accountChange(last,next))&&!!row.vault.next;
@@ -810,6 +821,12 @@ t('coach urgencia: agujetas en el pecho NO dispara el aviso',E(`urgenciaCoach('T
    await accountReset(pw,last);checks.legacy=row.vault.v===2&&row.ct===ct&&S.weights.length===2;
    cloudOut();row=null;await accountStart('legacy',email);await accountVerify('123456');await accountReset('',pw);
    checks.noBackup=row.rev===1&&cl.step==='rk';
+   const oldKey=cl.rk,oldCT=row.ct,priorRev=row.rev;
+   keySaved();checks.dismiss=!cloudLoad().pendingKey&&!await resumeKey();
+   checks.renewReject=await reject(()=>accountNewKey('not-correct'))&&row.rev===priorRev;
+   await accountNewKey(pw);
+   checks.renew=row.ct===oldCT&&row.rev===priorRev+1&&cl.rk!==oldKey&&cb64(await cUnwrap(row.vault.rk,cNormRK(cl.rk)))===cloudLoad().dek;
+   checks.invalidated=await reject(()=>cUnwrap(row.vault.rk,cNormRK(oldKey)));
    checks.separate=credential!==(await accountKeys(email,pw)).local;
    checks.private=[pw,next,last,rk,dek].every(secret=>sent.every(body=>!body.includes(secret)));
    return checks
