@@ -255,7 +255,7 @@ html[dir=rtl] details ol,html[dir=rtl] .steps{padding-left:0;padding-right:22px}
 html[dir=rtl] input.sw,html[dir=rtl] input[type=range],html[dir=rtl] input[type=time],html[dir=rtl] input[type=date],html[dir=rtl] .dnav,html[dir=rtl] .wks,html[dir=rtl] .rpel,html[dir=rtl] .cal,html[dir=rtl] svg{direction:ltr}
 html[dir=rtl] input[inputmode=decimal],html[dir=rtl] input[inputmode=numeric]{direction:ltr;text-align:center}
 .rpel{display:flex;justify-content:space-between}.rpel small{font-size:11px;color:var(--mut)}
-#aiSettings summary,#aiSettings button,#planPrompt button{min-height:44px;overflow-wrap:anywhere;white-space:normal}#aiSettings summary{cursor:pointer;padding:12px 0}#aiSettings input{min-width:0;max-width:100%}#planPrompt{width:min(92vw,400px);margin:auto;color:var(--tx);background:var(--card)}#planPrompt::backdrop{background:#0009}
+#aiSettings summary,#aiSettings button,#planPrompt button{min-height:44px;overflow-wrap:anywhere;white-space:normal}#aiSettings summary{cursor:pointer;padding:12px 0}#aiSettings input{min-width:0;max-width:100%}#planPrompt{color:var(--tx);background:var(--card)}#planPrompt::backdrop{background:#0009}
 input[type=range]{-webkit-appearance:none;appearance:none;background:none;padding:0;height:36px;margin:0;width:100%;touch-action:pan-y}
 input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(to right,var(--ok),var(--warn),var(--bad))}
 input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:linear-gradient(to right,var(--ok),var(--warn),var(--bad))}
@@ -499,18 +499,27 @@ dialog.own strong{display:block;color:var(--tx);font-size:18px;margin-block-end:
 .daily-h .hweek .y i{background:var(--acf);color:var(--onac)}.daily-h .hweek .t i{border-color:var(--acf)}.daily-h .hweek .t small{color:var(--tx);font-weight:700}.daily-h .hweek .m i{background:var(--card2)}.daily-h .hweek .f i{background:var(--card2);opacity:.35}
 .daily-h.compact .hweek small{display:none}.daily-h.compact .hrow{padding:10px 0}.daily-h.compact .hweek{margin-top:6px}
 @media(prefers-reduced-motion:no-preference){.habit-win{animation:hwin .65s ease-out}@keyframes hwin{40%{background:#00e5b044}}}
-#planPrompt{padding:0 14px 14px;max-height:90dvh;overflow:auto;overflow-wrap:anywhere}
-#planPrompt header{position:sticky;top:0;background:var(--card);display:flex;align-items:center;justify-content:space-between;gap:8px;padding-block:8px}
-#planPrompt header h2{margin:0}
-#planPrompt article{padding:16px;border:1px solid var(--line);border-radius:18px;margin-block:12px}
-#planPrompt [data-plan=free],#planPrompt [data-plan=annual]{border-color:var(--ac);background:var(--card2)}
-#planPrompt strong,#planPrompt small{color:var(--ac)}
-#planPrompt .price{font-weight:800;font-size:1.35rem}
-#planPrompt h3{margin:5px 0}
-#planPrompt ul{padding-inline-start:18px}
-#planPrompt button:disabled{opacity:1;color:var(--mut);background:var(--bg)}
-#planPrompt.compact article{font-size:14px;padding:10px}
-#planPrompt.compact ul{margin-block:6px}
+#planPrompt{width:100%;max-width:480px;max-height:94dvh;margin:auto auto 0;padding:0 18px calc(18px + env(safe-area-inset-bottom,0px));border:0;outline:0;border-radius:28px 28px 0 0;overflow:auto;overflow-wrap:anywhere;box-shadow:0 -12px 40px #0006}
+@media(min-width:600px){#planPrompt{margin:auto;border-radius:28px}}
+@media(prefers-reduced-motion:no-preference){#planPrompt[open]{animation:planUp .28s cubic-bezier(.2,.8,.2,1)}@keyframes planUp{from{transform:translateY(40px);opacity:0}}}
+.planX{position:sticky;top:12px;z-index:2;display:block;margin-block:12px 0;margin-inline:auto 0;width:44px;padding:0;border-radius:50%;background:var(--card2);color:var(--mut);font-size:17px}
+.planHero{text-align:center;margin:-28px 34px 18px}.planHero img{display:block;margin:0 auto 12px;border-radius:18px}
+#planPrompt .planHero h2{margin:0;font-size:27px;line-height:1.15;font-weight:800;letter-spacing:-.02em;text-transform:none;color:var(--tx)}
+.planHero p{margin:8px 0 0;color:var(--mut)}
+#planPrompt .planGets{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:12px}
+.planGets li{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:center;line-height:1.3}
+.planGets i{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--card2);font-style:normal;font-size:20px}
+.planSoon{margin:18px 2px 10px;color:var(--mut);font-size:14px;font-weight:600}
+.planRow{position:relative;color:var(--tx);cursor:default;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;margin-bottom:12px;border:2px solid var(--line);border-radius:18px}
+.planRow h3{margin:0;font-size:17px}.planRow small{display:block;margin-top:3px;color:var(--mut);font-size:13px}
+.planRow>span:last-child{flex:none;text-align:end}.planRow .price{display:block;font-size:19px;font-weight:800}
+.planRow.mine{border-color:transparent;background:var(--card2)}
+.planRow.top{border-color:var(--ac);background:color-mix(in srgb,var(--brand) 10%,var(--card));margin-top:22px}
+.planTag{position:absolute;top:-12px;inset-inline-start:14px;padding:3px 10px;border-radius:99px;background:var(--ac);color:var(--onac);font-size:12px;font-weight:700}
+.planRow input{appearance:none;-webkit-appearance:none;width:24px;height:24px;min-height:0;padding:0;margin:0;flex:none;border:2px solid var(--mut);border-radius:50%;background:transparent}.planRow input:checked{border:7px solid var(--ac)}.planRow input+span{flex:1;min-width:0}
+.planRow:has(input:checked){border-color:var(--ac)}
+#planPrompt .planGo{min-height:54px;margin-top:6px;border-radius:16px;font-size:17px;font-weight:700}
+.planFoot{margin:14px 4px 0;text-align:center;color:var(--mut);font-size:12px;line-height:1.4}
 .wmSheet{width:min(94vw,440px);max-height:92dvh;margin:auto;border:0;background:var(--card);color:var(--tx);padding:0 14px 14px;overflow:auto;overflow-wrap:anywhere}
 .wmSheet::backdrop{background:#081426aa}
 .wmSheet header,.wmNav,.wmChip{display:flex;align-items:center;justify-content:space-between;gap:6px}
@@ -1414,6 +1423,11 @@ let pushOn=false,pushTimer=0;
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
 async function pushPost(sub,action){const k=sub.toJSON().keys||{};const body=action==='unsubscribe'?{action,endpoint:sub.endpoint}:{action,endpoint:sub.endpoint,p256dh:k.p256dh,auth:k.auth,tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Madrid',reminders:pushReminders(S,remTimes(),true,pushCfg())};
   const r=await fetch(PUSH_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:tmo(15000)});if(!r.ok)throw new Error('push '+r.status);pushSave({sync:today()})}
+// Redibujar mientras se elige una hora o se escribe cerraría la ruleta o el teclado.
+let timeEdit=false;
+const fieldBusy=()=>!!document.activeElement?.matches?.('#app input:not([type=checkbox]):not([type=radio]):not([type=range]),#app select,#app textarea');
+function timeDone(){if(timeEdit)toast('Hora guardada ✓');timeEdit=false;render()}
+document.addEventListener('focusout',e=>{if(e.target.dataset?.actChange!=='rtime')return;setTimeout(()=>{if(!fieldBusy())timeDone()},200)});
 function pushResync(){clearTimeout(pushTimer);if(!pushOn)return;pushTimer=setTimeout(async()=>{try{const s=await(await navigator.serviceWorker.ready).pushManager.getSubscription();if(s)await pushPost(s,'subscribe')}catch(_){}},1500)}
 const pushBtn=()=>!pushSupported()?`<div class="sub" style="margin-top:10px">${isIOS()&&!isStandalone()?'Para recibir avisos, primero añade WellMaxxing AI a la pantalla de inicio (Ajustes → Instalar la app) y ábrela desde ahí.':'Este navegador no permite avisos.'}</div>`
   :pushOn?`<div class="sub" style="margin:10px 0 8px">✅ Avisos activados en este móvil.</div><button class="full" data-act="pushoff">Desactivar avisos</button>`
@@ -2977,7 +2991,7 @@ async function cloudUpload(){const c=cloudLoad();if(c.dek&&c.vault?.v===2&&c.rev
       if(seq!==cChanges)cloudSchedule();
       else try{localStorage.removeItem(CK+'_d')}catch(_){}
     }}
-  catch(e){cl.err=cErr(e,'No se pudo guardar')}finally{cBusy=false;if(tab==='datos')render()}}
+  catch(e){cl.err=cErr(e,'No se pudo guardar')}finally{cBusy=false;if(tab==='datos'&&!fieldBusy())render()}}
 const cloudHasData=()=>!!(S.weights.length||S.workouts.length||S.food.length||S.sleep.length||S.supps.length||S.profile||S.checkins?.length||S.habits?.length||S.routine?.length||S.cycle?.periods?.length||Object.keys(S.water||{}).length);
 // Registros propios (lo que solo deja un cuestionario recién hecho no cuenta).
 const cloudHasRecords=()=>!!(S.workouts.length||S.food.length||S.sleep.length||S.checkins?.length||S.weights.length>1||
@@ -3280,7 +3294,7 @@ function avisosCard(){const c=pushCfg(),off=new Set(c.off||[]),on=k=>k==='frase'
   const tin=(k,cap)=>'<label class="tmi">'+(cap?'<small>'+cap+'</small>':'')+'<input type="time" data-act-change="rtime" data-k="'+k+'" value="'+T[k]+'" aria-label="Hora'+(cap?' '+cap.toLowerCase():'')+'"></label>';
   const hrs={sup:SLOTS.map(([k,n])=>tin(k,n)).join(''),peso:tin('peso'),sueno:tin('sueno'),agua:tin('agua1','1ª')+tin('agua2','2ª')+tin('agua3','3ª'),comida:tin('comida'),frase:tin('frase')};
   const custom=Object.keys(S.remind||{}).some(k=>k in remTimes()&&remTimes()[k]!==({...REM_DEF,...HAB_DEF})[k]);
-  return '<div class="card"><h2>Avisos</h2><div class="sub" style="margin:0 0 8px">Elige cuáles quieres recibir y a qué hora.</div>'+AVISOS.filter(([k])=>k!=='frase'||S.showPhrase).map(([k,n])=>'<div class="avr"><label class="swr"><span class="swt"><b>'+n+'</b>'+(k==='frase'?'<small>Si activas el aviso de la frase del día, se guardan en el servidor tu nombre de pila y tu idioma.</small>':'')+'</span><input type="checkbox" class="sw" role="switch" data-act-change="pushopt"  data-k="'+k+'"'+(on(k)?' checked':'')+' aria-label="'+esc(n)+'"></label>'+(on(k)?'<div class="avt'+(k==='sup'||k==='agua'?' three':'')+'">'+hrs[k]+'</div>':'')+'</div>').join('')+(custom?'<button class="full ghost" style="margin-top:8px" data-act="retimes">Restablecer las horas</button>':'')+ownList()+photoReminder()+pushBtn()+'</div>'}
+  return '<div class="card"><h2>Avisos</h2><div class="sub" style="margin:0 0 8px">Elige cuáles quieres recibir y a qué hora.</div>'+AVISOS.filter(([k])=>k!=='frase'||S.showPhrase).map(([k,n])=>'<div class="avr"><label class="swr"><span class="swt"><b>'+n+'</b></span><input type="checkbox" class="sw" role="switch" data-act-change="pushopt"  data-k="'+k+'"'+(on(k)?' checked':'')+' aria-label="'+esc(n)+'"></label>'+(on(k)?'<div class="avt'+(k==='sup'||k==='agua'?' three':'')+'">'+hrs[k]+'</div>':'')+'</div>').join('')+(custom?'<button class="full ghost" style="margin-top:8px" data-act="retimes">Restablecer las horas</button>':'')+ownList()+photoReminder()+pushBtn()+'</div>'}
 let grpOpen={perfil:true};
 const gO=(k,e,n)=>`<details class="grp" id="grp-${k}"${grpOpen[k]?' open':''}><summary>${e} ${n}</summary><div class="grpb">`,gC=()=>'</div></details>';
 V.datos=()=>{
@@ -3444,15 +3458,15 @@ function aiAccess(feature){
 const planText=k=>esc(DICT?.get('plans:'+k)||k);
 function openPlans(compact){
  if(document.getElementById('planPrompt'))return false;
- const d=document.createElement('dialog');d.id='planPrompt';d.className='card'+(compact?' compact':'');d.dataset.notr='';
- d.setAttribute('aria-labelledby','plansTitle');
- d.innerHTML='<header><h2 id="plansTitle">'+(compact?catText('Activa el Coach'):planText('Planes'))+'</h2><button class="ghost" autofocus>'+trStr('Cerrar')+'</button></header><div aria-live="polite">…</div>';
+ const d=document.createElement('dialog');d.id='planPrompt';d.dataset.notr='';d.tabIndex=-1;d.autofocus=true;
+ d.setAttribute('aria-label',compact?catText('Activa el Coach'):trStr('Planes'));
+ d.innerHTML='<button type="button" class="planX" aria-label="'+esc(trStr('Cerrar'))+'">✕</button><div aria-live="polite">…</div>';
  const body=d.lastElementChild;
  d.querySelector('button').onclick=()=>d.close();
  d.onclose=()=>d.remove();document.body.append(d);d.showModal();
  fetch('./web/planes.json').then(r=>r.json()).then(cfg=>{
-  body.innerHTML=planCards(cfg,LOC(),planText,true);
-  body.onclick=e=>{if(e.target.closest('[data-purchase]:enabled'))window.alert(planText('Aún no disponible'))}
+  body.innerHTML=planCards(cfg,LOC(),planText,true,compact?esc(catText('Activa el Coach')):'');
+  body.onclick=e=>{if(e.target.closest('[data-stay]'))return d.close();if(e.target.closest('[data-purchase]:enabled'))window.alert(planText('Aún no disponible'))}
  }).catch(()=>body.textContent=planText('No pudimos cargar los planes. Vuelve a intentarlo.'));
  return false
 }
@@ -6564,7 +6578,8 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset?.actChange==='shprice'){const i=S.shop.items.find(x=>x.id===t.dataset.id);if(i){if(t.value.trim()&&num(t.value)==null){toast('Precio no válido');render();return}{const pv=num(t.value)||0;setPrice(i,pv);sharePrice(i,pv)}setTimeout(()=>{const a=document.activeElement;if(!a||!/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))render()},350)}return}
   if(t.dataset?.actChange==='shshare'){if(t.checked&&!cloudLoad().at){toast('Crea tu cuenta para compartir precios');render();return}S.shop.share=!!t.checked;save();render();return}
   if(t.dataset?.actChange==='shstore'){S.shop.store=t.value;save();render();return}
-  if(t.dataset?.actChange==='rtime'){if(!validTime(t.value)||!(t.dataset.k in remTimes())){render();return}S.remind={...(S.remind||{}),[t.dataset.k]:t.value};save();pushResync();toast('Hora guardada ✓');render();return}
+  // En iPhone la ruleta avisa con cada número: se guarda sin redibujar y se termina al cerrarla.
+  if(t.dataset?.actChange==='rtime'){if(validTime(t.value)&&t.dataset.k in remTimes()){S.remind={...(S.remind||{}),[t.dataset.k]:t.value};timeEdit=true;save();pushResync();if(document.activeElement!==t)timeDone()}return}
   if(t.dataset?.actChange==='uname'){S.userName=cleanName(t.value);if(S.profile)S.profile.name=S.userName;save();pushResync();toast(S.userName?'Nombre guardado':'Nombre borrado');render();return}
   if(t.dataset?.actChange==='cytemp'){const e=cyDayE(),v=num(t.value);if(t.value.trim()==='')delete e.temp;else if(v!=null&&v>=35&&v<=38.5)e.temp=Math.round(v*100)/100;else{toast('La temperatura va entre 35 y 38,5');cyClean();render();return}cyClean();save();render();return}
   if(t.dataset?.actChange==='cypill'){const e=cyDayE();if(t.checked)e.pill=true;else delete e.pill;cyClean();save();render();return}
