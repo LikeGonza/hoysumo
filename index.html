@@ -821,6 +821,7 @@ showPhrase:d.showPhrase!==false,haptics:d.haptics!==false,burnAdd:d.burnAdd===tr
     chat:arr('chat').filter(m=>ok(m)&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string').slice(-40),scanHistory:cleanScans(d.scanHistory),prod:normalizeProducts(obj('prod')),
     plan:d.plan&&typeof d.plan==='object'&&DATE_RE.test(d.plan.at)&&isFinite(+d.plan.seed)?{at:d.plan.at,seed:Math.max(1,Math.min(100000,Math.round(+d.plan.seed)))}:null,
     tpl:(Array.isArray(d.tpl)?d.tpl:[]).filter(t=>t&&typeof t==='object'&&typeof t.name==='string'&&Array.isArray(t.exercises)).slice(0,30).map(t=>({id:cid(t.id),name:t.name.slice(0,40),sport:spOk(t.sport)?t.sport:'gym',exercises:t.exercises.filter(e=>e&&typeof e==='object').slice(0,30).map(e=>({name:String(e.name||'').slice(0,60),sets:Array.isArray(e.sets)?e.sets.filter(x=>x&&typeof x==='object').slice(0,15).map(x=>({kg:isFinite(+x.kg)?+x.kg:0,reps:isFinite(+x.reps)?+x.reps:0})):[]}))})),
+    naps:Object.fromEntries(Object.entries(obj('naps')).filter(([k,v])=>DATE_RE.test(k)&&+v>=5).map(([k,v])=>[k,Math.min(240,Math.round(+v))])),
     water:Object.fromEntries(Object.entries(obj('water')).filter(([k,v])=>DATE_RE.test(k)&&isFinite(+v)&&+v>=0).map(([k,v])=>[k,Math.min(10000,Math.round(+v))])),
     shop:normShop(d.shop)}}
 const blank=()=>norm({created:new Date().toISOString()});
@@ -1116,6 +1117,8 @@ const remTimes=()=>{const o={...REM_DEF,...HAB_DEF};for(const [k,v] of Object.en
 const hourKeys=k=>k==='agua'?['agua1','agua2','agua3']:[k,k+'2',k+'3'];
 const hourOn=k=>k in REM_MORE?validTime(S.remind?.[k]):S.remind?.[k]!=='off';
 const sleepMins=s=>{let d=toMin(s.wake)-toMin(s.bed);if(d<=0)d+=1440;return d};
+// Descanso del día: la noche más la siesta. La siesta nunca cuenta como una noche.
+const napMins=d=>S.naps?.[d]||0,restMins=s=>sleepMins(s)+napMins(s.date),napT=m=>m<60?m+' min':hm(m);
 const bedNorm=s=>{let b=toMin(s.bed);return b<720?b+1440:b}; // minutos tras mediodía, para variabilidad
 const setsOf=w=>(w.exercises||[]).flatMap(e=>e.sets);
 const volume=w=>setsOf(w).reduce((a,s)=>a+(s.kg||0)*(s.reps||0),0);
@@ -1160,10 +1163,18 @@ function sleepChart(days=14){
   const W=300,H=110,pb=16,bw=W/days;let b='';const max=10;
   for(let i=0;i<days;i++){const d=addDays(today(),-(days-1-i));const s=S.sleep.find(x=>x.date===d&&timedNight(x));
     if(s){const h=sleepMins(s)/60,bh=(Math.min(h,max)/max)*(H-pb-6);const c=h>=7?'var(--ok)':h>=6?'var(--warn)':'var(--bad)';
-      b+=`<rect x="${i*bw+2}" y="${H-pb-bh}" width="${bw-4}" height="${bh}" rx="3" style="fill:${c}"/>`}
+      b+=`<rect x="${i*bw+2}" y="${H-pb-bh}" width="${bw-4}" height="${bh}" rx="3" style="fill:${c}"/>`;
+      const nh=Math.min(napMins(d)/60/max*(H-pb-6),H-pb-bh-2);if(nh>0)b+=`<rect class="napb" x="${i*bw+2}" y="${H-pb-bh-Math.max(3,nh)-1}" width="${bw-4}" height="${Math.max(3,nh)}" rx="2" style="fill:var(--pur)"/>`}
     b+=`<text x="${i*bw+bw/2}" y="${H-3}" class="gt" font-size="8" text-anchor="middle">${d.slice(8)}</text>`}
   const gy=H-pb-(8/max)*(H-pb-6);
-  return`<svg viewBox="0 0 ${W} ${H}"><line x1="0" x2="${W}" y1="${gy}" y2="${gy}" class="gl" stroke-dasharray="3 3"/><text x="${W}" y="${gy-2}" class="gt" font-size="8" text-anchor="end">8h</text>${b}</svg>`}
+  return`<svg viewBox="0 0 ${W} ${H}"><line x1="0" x2="${W}" y1="${gy}" y2="${gy}" class="gl" stroke-dasharray="3 3"/><text x="${W}" y="${gy-2}" class="gt" font-size="8" text-anchor="end">8h</text>${b}</svg>${Array.from({length:days},(_,i)=>addDays(today(),-i)).some(napMins)?`<div class="sub" data-notr style="margin:2px 0 0"><span style="color:var(--pur)">●</span> ${wm('Siesta')}</div>`:''}`}
+let napDay=0,napOther=false;
+function napCard(){const d=addDays(today(),-napDay),n=napMins(d),night=S.sleep.find(x=>x.date===d&&timedNight(x)),opts=[15,20,30,45,60,90],other=napOther||n&&!opts.includes(n);
+  return`<div class="card" id="napCard" data-notr><h2>😴 ${wm('Siesta')}</h2><div class="seg">${['Hoy','Ayer'].map((t,i)=>`<button class="${napDay===i?'on':''}" aria-pressed="${napDay===i}" data-act="napday" data-v="${i}">${wm(t)}</button>`).join('')}</div>
+  <div class="chips" style="margin-top:12px">${opts.map(m=>`<button class="chip${!other&&n===m?' on':''}" aria-pressed="${!other&&n===m}" data-act="nap" data-v="${m}"><bdi dir="ltr">${m} min</bdi></button>`).join('')}<button class="chip${other?' on':''}" aria-expanded="${!!other}" data-act="napother">${wm('Otra')}</button></div>
+  ${other?`<div class="row" style="margin-top:10px"><input id="napm" inputmode="numeric" placeholder="min" aria-label="${wm('Minutos de siesta')}" value="${n||''}"><button class="pri" style="flex:none" data-act="napsave">${wm('Guardar')}</button></div>`:''}
+  ${n?`<div class="item" style="margin-top:8px"><div class="t">${wm(night?'Total del día':'Siesta')}<br><b><bdi dir="ltr">${night?hm(sleepMins(night)+n):napT(n)}</bdi></b></div><button class="sm ghost" data-act="nap" data-v="0">${wm('Quitar')}</button></div>`:''}
+  ${n>30?`<div class="sub" style="margin:6px 0 0">${wm('Si luego te cuesta dormir, prueba con 20-30 min.')}</div>`:''}</div>`}
 
 /* ============ análisis (fase 1: reglas) ============ */
 function insights(weights=sortD(S.weights)){
@@ -1185,7 +1196,7 @@ function insights(weights=sortD(S.weights)){
     if(prev){const d=last.ma-prev.ma;add(`Peso (media 7d): <b><bdi dir="ltr">${wT(last.ma)} ${uW()}</bdi></b>, <bdi dir="ltr">${d>=0?'+':''}${dT(d)}</bdi> ${uW()} respecto a hace una semana.`)}
     if(last.date<addDays(today(),-6))add('Hace más de una semana que no registras tu peso.','w')}
   const sl=within(S.sleep,7).filter(timedNight);
-  if(sl.length>=3){const m=avg(sl.map(sleepMins));const v=sd(sl.map(bedNorm));
+  if(sl.length>=3){const m=avg(sl.map(restMins));const v=sd(sl.map(bedNorm));
     add(`Sueño medio 7d: <b>${hm(m)}</b>${m<390?' · por debajo de 6h30, es poco.':''}`,m<390?'b':m<420?'w':'');
     if(v!=null&&v>60)add(`Tu hora de acostarte varía ±${Math.round(v)} min. La regularidad pesa tanto como las horas.`,'w');
     const wn=sl.filter(x=>x.wk===2).length;if(wn>=2)add(`Noches con varios despertares (últimos 7 días): <b>${wn}</b>`,'w')}
@@ -1697,7 +1708,7 @@ function histRows(k){
 function histSummary(k,v){
   const tr=trStr;
   switch(k){
-    case 'sleep':return [timedNight(v)?hm(sleepMins(v)):tr('Pon las dos horas'),tr(sqText(v.q)),v.wk==null?'':tr('¿Te despertaste por la noche?')+' '+tr(histWake[v.wk]),v.dream?dreamName(v.dream):'',v.dream?.text||''].filter(Boolean).join(' · ');
+    case 'sleep':return [timedNight(v)?hm(sleepMins(v)):tr('Pon las dos horas'),napMins(v.date)?wmt('Siesta')+' '+napT(napMins(v.date)):'',tr(sqText(v.q)),v.wk==null?'':tr('¿Te despertaste por la noche?')+' '+tr(histWake[v.wk]),v.dream?dreamName(v.dream):'',v.dream?.text||''].filter(Boolean).join(' · ');
     case 'weights':return [wT(v.kg)+' '+uW(),v.waist!=null?v.waist+' cm':'',v.bf!=null?v.bf+'%':''].filter(Boolean).join(' · ');
     case 'water':return v+' ml';
     case 'checkins':return Object.keys(histScales).filter(x=>v[x]!=null).map(x=>tr(histScales[x].split(' (')[0])+' '+v[x]).join(' · ');
@@ -2520,7 +2531,7 @@ function entStats(ws,goal,t,sleepArr){
     avgDur:d30.length?Math.round(avg(d30)):null,prevDur:dp.length?Math.round(avg(dp)):null,maxDur:d30.length?Math.max(...d30):null,min30:d30.reduce((a,b)=>a+b,0),
     avgRpe:r14.length?Math.round(avg(r14.map(w=>w.rpe))*10)/10:null,rpeN:r14.length,sports,n30:w30.length,
     since:last?dnum(t)-dnum(last.date):null,run,vol7:vol(addDays(t,-6),t),volP:vol(addDays(t,-13),addDays(t,-7)),
-    sleepH:sl.length>=3?Math.round(avg(sl.map(x=>sleepMins(x)/60))*10)/10:null,days7:new Set(inRange(list,addDays(t,-6),t).map(w=>w.date)).size,
+    sleepH:sl.length>=3?Math.round(avg(sl.map(x=>restMins(x)/60))*10)/10:null,days7:new Set(inRange(list,addDays(t,-6),t).map(w=>w.date)).size,
     daysLeft:7-((dnum(t)+3)%7)}}
 function entRecs(st,pr){
   if(st.total<3)return[{e:'📝',t:'Anota al menos 3 entrenos y empezamos a analizar tu constancia.'}];
@@ -2751,7 +2762,7 @@ function fcTired(){
  const s7=within(S.sleep,7).filter(timedNight),c7=within(S.checkins,7),w7=within(S.workouts,7),w28=within(S.workouts,35).filter(w=>w.date<addDays(today(),-6));
  if(s7.length<3&&c7.length<3)return{need:wmt('Apunta esta semana 3 noches o 3 chequeos.'),have:Math.min(1,Math.max(s7.length,c7.length)/3)};
  const why=[];let n=0;const add=(p,x)=>{n+=p;why.push(wmt(x))},m=(k)=>{const a=c7.map(c=>c[k]).filter(Boolean);return a.length>=2?avg(a):null};
- if(s7.length>=3){const h=avg(s7.map(sleepMins))/60;if(h<6)add(2,'duermes menos de 6 horas');else if(h<6.75)add(1,'duermes algo menos de lo recomendable')}
+ if(s7.length>=3){const h=avg(s7.map(restMins))/60;if(h<6)add(2,'duermes menos de 6 horas');else if(h<6.75)add(1,'duermes algo menos de lo recomendable')}
  if(m('soreness')>=3.5)add(1,'tienes bastante dolor muscular');if(m('stress')>=3.5)add(1,'llevas días con estrés');if(m('energy')!=null&&m('energy')<=2.3)add(1,'tu energía está baja');
  if(w28.length>=4&&w7.length>=3&&w7.length>w28.length/4*1.5)add(1,'entrenas más de lo habitual');
  const r=w7.map(w=>w.rpe).filter(Boolean);if(r.length>=2&&avg(r)>=8.5)add(1,'tus entrenos son muy duros');
@@ -2952,7 +2963,7 @@ V.cuerpo=()=>{
 
 V.salud=()=>{
   const sl=sortD(S.sleep).reverse().slice(0,8);const l7=within(S.sleep,7).filter(timedNight);
-  const m=l7.length?avg(l7.map(sleepMins)):null,v=l7.length>2?sd(l7.map(bedNorm)):null;
+  const m=l7.length?avg(l7.map(restMins)):null,v=l7.length>2?sd(l7.map(bedNorm)):null;
   const ex=S.sleep.find(x=>x.date===today());
   return`${segCuerpo()}<h1>Sueño</h1>
   <div class="card"><div class="row"><div><label><span aria-hidden="true">😴</span> Día en que te despertaste</label><input type="date" id="sd" value="${today()}"></div></div>
@@ -2960,10 +2971,10 @@ V.salud=()=>{
   <label>Cómo dormiste</label>${(q=>`<div class="rpe rev"><div class="rpev"><b id="sqv">${q}</b><span id="sqt">${sqText(q)}</span></div><input type="range" id="sq" min="1" max="5" step="1" value="${q}" aria-label="Cómo dormiste, de 1 a 5" data-sl="sq"><div class="rpel"><small>Mal</small><small>Genial</small></div></div>`)(ex?.q>=1&&ex?.q<=5?ex.q:4)}
   <label>¿Te despertaste por la noche?</label><div class="chips" id="swk">${[[0,'No'],[1,'1-2 veces'],[2,'Varias']].map(([v,n])=>`<button class="chip${ex&&ex.wk===v?' on':''}" data-act="swk" data-v="${v}" aria-pressed="${!!(ex&&ex.wk===v)}">${n}</button>`).join('')}</div>
   ${dreamForm(ex?.dream)}
-  <button class="pri full" style="margin-top:14px" data-act="savesleep">Guardar sueño</button></div>${histLaunch('sleep')}
+  <button class="pri full" style="margin-top:14px" data-act="savesleep">Guardar sueño</button></div>${napCard()}${histLaunch('sleep')}
   ${bedTip()}${dreamCard()}
   <div class="card"><h2>Últimas 2 semanas</h2>${sleepChart()}
-  <div class="stats" style="margin-top:10px"><div class="stat"><b>${m?hm(m):'–'}</b><small>sueño medio de la semana</small></div><div class="stat"><b>${v!=null?'±'+Math.round(v):'–'}</b><small>variación al acostarte (min)</small></div><div class="stat"><b>${l7.length}/7</b><small>noches anotadas esta semana</small></div></div></div>`};
+  <div class="stats" style="margin-top:10px"><div class="stat"><b>${m?hm(m):'–'}</b><small${l7.some(x=>napMins(x.date))?` data-notr>${wm('sueño medio con siestas')}`:'>sueño medio de la semana'}</small></div><div class="stat"><b>${v!=null?'±'+Math.round(v):'–'}</b><small>variación al acostarte (min)</small></div><div class="stat"><b>${l7.length}/7</b><small>noches anotadas esta semana</small></div></div></div>`};
 V.supl=()=>{
   const sup=S.supps.map(s=>`<div class="item"><div class="t">${supEmoji(s.form)} <b>${esc(s.name)}</b> <small>${esc(supShown(s))} · ${SLOTS.find(x=>x[0]===s.slot)[1]}</small>${/^\d+([.,]\d+)?$/.test(supShown(s).trim())?'<br><small style="color:#ff9500">Falta la unidad (g, ml…). Toca ✎ para añadirla.</small>':''}</div><button class="sm ghost" data-act="supedit" data-id="${s.id}" aria-label="Editar ${esc(s.name)}">✎</button><button class="sm ghost dng" data-act="delsup" data-id="${s.id}" aria-label="Quitar ${esc(s.name)}">✕</button></div>`).join('')||'<div class="sub">Sin suplementos todavía.</div>';
   return`${segComida('supl')}<h1>Suplementos</h1>
@@ -3193,10 +3204,10 @@ async function cloudUpload(){const c=cloudLoad();
 function cloudNotice(){const c=cloudLoad();if(!c.dek)return'';
   const m=!c.at?'Tu sesión ha caducado. Entra otra vez para seguir guardando tu copia.':c.conflict||cloudHold(c)?'Tu copia en la nube está en pausa. Elige qué datos conservar.':'';
   return m?'<div class="card" data-notr role="status"><p style="margin:0 0 10px">☁️ '+wm(m)+'</p><button class="pri full" data-act="cloudfix">'+wm('Revisar mi copia')+'</button></div>':''}
-const cloudHasData=()=>!!(S.weights.length||S.workouts.length||S.food.length||S.sleep.length||S.supps.length||S.profile||S.checkins?.length||S.habits?.length||S.routine?.length||S.cycle?.periods?.length||Object.keys(S.water||{}).length);
+const cloudHasData=()=>!!(S.weights.length||S.workouts.length||S.food.length||S.sleep.length||S.supps.length||S.profile||S.checkins?.length||S.habits?.length||S.routine?.length||S.cycle?.periods?.length||Object.keys(S.water||{}).length||Object.keys(S.naps||{}).length);
 // Registros propios (lo que solo deja un cuestionario recién hecho no cuenta).
 const cloudHasRecords=()=>!!(S.workouts.length||S.food.length||S.sleep.length||S.checkins?.length||S.weights.length>1||
- S.cycle?.periods?.length||Object.keys(S.water||{}).length||S.habits?.some(h=>h.days?.length));
+ S.cycle?.periods?.length||Object.keys(S.water||{}).length||Object.keys(S.naps||{}).length||S.habits?.some(h=>h.days?.length));
 function clApply(d,row,dekB64){toast(wm(photoKeep));const previous=S;clearTimeout(cTimer);
   if(cloudHasData())try{localStorage.setItem(PV,JSON.stringify(S))}catch(_){return toast('No se pudo guardar')}const a=S.ai;cNoSched=true;S=norm({...d,scanHistory:S.scanHistory,live:S.live});S.ai=a;const ok=save();cNoSched=false;
   if(!ok){S=previous;toast('No se pudo guardar');render();return}
@@ -3516,7 +3527,7 @@ const gO=(k,e,n)=>`<details class="grp" id="grp-${k}"${grpOpen[k]?' open':''}><s
 V.datos=()=>{
   const th=localStorage.getItem('vitalis_theme')||'auto';
   const n=S.weights.length+S.workouts.length+S.sleep.length+S.checkins.length+S.food.length
-    +Object.values(S.water).filter(ml=>ml>0).length+S.tpl.length+S.shop.items.length;
+    +Object.values(S.water).filter(ml=>ml>0).length+Object.keys(S.naps).length+S.tpl.length+S.shop.items.length;
   return`<h1>Ajustes</h1><div class="card"><h2 data-notr>🌐 Idioma · Language</h2>${langPick()}</div><div class="local-info" data-notr><span aria-hidden="true">📱</span><span>${esc(trStr('Tus datos se guardan solo en este móvil.'))} <b>${esc(catText(n===1?'1 registro.':'{n} registros.').replace('{n}',n))}</b></span></div>
   <button data-notr class="full ghost" data-act="plans">💳 ${planText('Plan')} · ${planText('Gratis')} ›</button>
   <button data-notr class="full ghost" data-act="habitEdit">🌱 ${ht('Mis hábitos')}</button>
@@ -4028,7 +4039,7 @@ function nowCard(){
   const row=(e,x,act)=>`<button type="button" class="nowrow" data-notr ${act}><span aria-hidden="true">${e}</span><b>${x}</b><i aria-hidden="true">›</i></button>`;
   const train=wk.length?wk.map(x=>esc(x.name||trStr(wSport(x).n))).join(', ')+' ✓':rt&&!(S.skips||[]).includes(t)?wm('Hoy toca:')+' '+esc(rt.name):wm('Hoy, sin entreno');
   return`<div class="card"><h2 data-notr>🍽️ ${wm('Te queda hoy')}</h2><div class="now2" data-notr>${kl>=0?col(kl,'kcal',T.kcal,K,'kcal'):col(-kl,wm('kcal por encima'),T.kcal,K,'kcal')}${pl>0?col(pl,wm('g de proteína'),T.p,P,'g'):col('✓',wm('Proteína conseguida'),T.p,P,'g')}</div>
-  ${burnLine(t)}${row('🏋️',train,'data-act="todayWorkout"')}${row('🌙',sl?wm('Anoche')+': '+hm(sleepMins(sl)):wm('¿Cómo has dormido?'),'data-act="go" data-t="salud"')}</div>`}
+  ${burnLine(t)}${row('🏋️',train,'data-act="todayWorkout"')}${row('🌙',sl?wm('Anoche')+': <bdi dir="ltr">'+hm(sleepMins(sl))+'</bdi>'+(napMins(t)?' · '+wm('Siesta')+': <bdi dir="ltr">'+napT(napMins(t))+'</bdi>':''):wm('¿Cómo has dormido?'),'data-act="go" data-t="salud"')}</div>`}
 const startCard=()=>`<div class="card start1" data-notr><b>${wm('Tu plan está listo')}</b><p>${wm('Empieza por tu primera comida.')}</p><button class="pri full" data-act="todayFood">${wm('Registrar mi primera comida')}</button></div>`;
 function progLaunch(r=runStats()){const n=r.weeks.get(mondayOf(r.now))||0;
   return'<button type="button" data-notr class="hist-launch" style="--tint:#00a985" data-act="go" data-t="progreso"><span class="hi" aria-hidden="true">📈</span><span><b>'+wm('Tu progreso')+'</b><small>'+wm('Nivel')+' '+levelInfo().lvl+(S.profile?.daysWeek===0?'':' · '+wm('Esta semana: {n} de {m} entrenos').replace('{n}',n).replace('{m}',r.goal))+'</small></span><i aria-hidden="true">›</i></button>'}
@@ -4085,7 +4096,7 @@ function periodStats(days){
   const sp=w.length>=3&&new Set(w.map(x=>x.date)).size>=3?slope(w.map(x=>({x:dayNum(x.date),y:x.kg}))):null;
   const en=ck.map(c=>c.energy).filter(Boolean);
   return{days,sessions:wk.length,gym:wk.filter(x=>x.type==='gym').length,mma:wk.filter(x=>x.type==='mma').length,
-    vol:wk.reduce((a,x)=>a+volume(x),0),sleepH:sl.length?avg(sl.map(sleepMins))/60:null,sleepN:sl.length,
+    vol:wk.reduce((a,x)=>a+volume(x),0),sleepH:sl.length?avg(sl.map(restMins))/60:null,sleepN:sl.length,
     kcal:ft.length?avg(ft.map(t=>t.kcal)):null,prot:ft.length?avg(ft.map(t=>t.p)):null,foodDays:ft.length,
     wkg:sp==null?null:sp*7,wN:w.length,adh:suppAdherence(days),energy:en.length?avg(en):null}}
 function tdeeEstimate(){
@@ -4226,6 +4237,7 @@ function coachContext(){
     L.push('Últimos pesajes: '+ws.slice(-10).map(x=>`${x.date.slice(5)}:${r1(x.kg)}`).join(', '))}else L.push('Peso: sin registros.');
   const sl=sortD(S.sleep.filter(timedNight)).slice(-7);
   L.push(sl.length?`Sueño: media 7d ${r1(P7.sleepH)} h, 30d ${r1(P30.sleepH)} h. Últimas noches: `+sl.map(s=>`${s.date.slice(5)} ${s.bed}→${s.wake} (${r1(sleepMins(s)/60)}h${s.wk!=null?', '+['sin despertares','1-2 despertares','varios despertares'][s.wk]:''})`).join('; '):'Sueño: sin registros.');
+  {const nd=Array.from({length:7},(_,i)=>napMins(addDays(t,-i))).filter(Boolean);if(nd.length)L.push(`Siestas: ${nd.length} en los últimos 7 días, media ${r0(avg(nd))} min (ya sumadas en la media de sueño).`)}
   L.push(P7.foodDays?`Comida: media 7d ${r0(P7.kcal)} kcal/día y ${r0(P7.prot)} g de proteína (${P7.foodDays} días registrados); hoy ${r0(dayTot(t).kcal)} kcal.`:'Comida: sin registros esta semana.');
   const wk=sortD(S.workouts).slice(-6).map(x=>`${x.date.slice(5)} ${wSport(x).n}${x.name?' '+x.name:''}${x.dur?' '+x.dur+'min':''}${x.rpe?' RPE'+x.rpe:''}${x.exercises&&x.exercises.length?' ['+x.exercises.slice(0,4).map(e=>e.name).join(', ')+']':''}`);
   L.push(`Entrenos: últimos 7d ${P7.sessions} (gym ${P7.gym}, MMA ${P7.mma}); 30d ${P30.sessions}.`+(wk.length?' Recientes: '+wk.join('; '):''));
@@ -5946,14 +5958,14 @@ function recordedDays(){
   for(const rows of [S.weights,S.workouts,S.food,S.sleep])for(const x of rows)dates.add(x.date);
   return dates
 }
-function streak(dates=recordedDays()){const has=d=>dates.has(d)||Object.values(S.suppLog[d]||{}).some(Boolean)||(S.water[d]||0)>0;
+function streak(dates=recordedDays()){const has=d=>dates.has(d)||Object.values(S.suppLog[d]||{}).some(Boolean)||(S.water[d]||0)>0||napMins(d)>0;
   let d=today(),n=0;if(!has(d))d=addDays(d,-1);while(n<400&&has(d)){n++;d=addDays(d,-1)}return n}
 function weekCard(){
   const P=periodStats(7),lo=addDays(today(),-6),days=Array.from({length:7},(_,i)=>addDays(today(),-i));
   const n=S.workouts.filter(w=>w.date>=lo).length+S.food.filter(m=>m.date>=lo).length+S.sleep.filter(x=>x.date>=lo).length;if(n<3)return'';
   const rs=runStats(),W=rs.weeks.get(mondayOf(rs.now))||0,goalD=S.profile?.daysWeek===0?0:rs.goal;
   const ss=S.supps.length?(()=>{let tot=0,done=0;days.forEach(d=>{const l=S.suppLog[d]||{};S.supps.forEach(x=>{if(d<(x.added||'0000'))return;tot++;if(l[x.id])done++})});return tot?Math.round(done/tot*100):null})():null;
-  const sl=within(S.sleep,7).filter(timedNight),sm=sl.length?avg(sl.map(sleepMins)):null;
+  const sl=within(S.sleep,7).filter(timedNight),sm=sl.length?avg(sl.map(restMins)):null;
   const wd=days.filter(d=>(S.water[d]||0)>0).map(d=>S.water[d]);
   const row=(e,t,v,tone,go)=>`<div class="item${go?' slnk':''}"${go?` data-act="go" data-t="${go}" role="button" tabindex="0"`:''}><div class="t">${e} ${t}</div><b${tone?` style="color:var(--${tone}t)"`:''}><bdi dir="ltr">${v}</bdi></b>${go?'<span class="chev" aria-hidden="true">›</span>':''}</div>`;
   return`<div class="card"><h2>Tu semana</h2>
@@ -6228,7 +6240,7 @@ function badges(st,days,wts=sortD(S.weights),training=null){
   if(st==null){const dates=recordedDays();st=streak(dates);days=dates.size}
   const nw=S.workouts.length;
   const tg=S.profile&&S.profile.targetKg,w0=S.profile&&S.profile.weight,wl=wts.length?wts.at(-1).kg:null;
-  const sl7=within(S.sleep,7).filter(timedNight),sOk=sl7.length>=5&&S.profile&&S.profile.sleepGoal&&avg(sl7.map(sleepMins))/60>=S.profile.sleepGoal-.5;
+  const sl7=within(S.sleep,7).filter(timedNight),sOk=sl7.length>=5&&S.profile&&S.profile.sleepGoal&&avg(sl7.map(restMins))/60>=S.profile.sleepGoal-.5;
   const rec=records?records().length:0;
   const base=[['🥇','Primer entreno',nw>=1,'Registra tu primer entreno'],['💪','10 entrenos',nw>=10,`${nw}/10 entrenos`],['🏆','50 entrenos',nw>=50,`${nw}/50 entrenos`],
    ['🔥','3 días seguidos',st>=3,`Racha actual: ${st}`],['⚡','7 días seguidos',st>=7,`Racha actual: ${st}`],['🌟','30 días seguidos',st>=30,`Racha actual: ${st}`],
@@ -6540,10 +6552,10 @@ const A={firstStep,photoOpen:()=>photoOpen(),liftApply,runOpen,shareWorkout:()=>
  ahdo:()=>{if(!AH||!AH.res)return;AH={done:ahMerge(AH.res)};render()},
  excsv:e=>{const k=e.dataset.v;let rows;
    if(k==='weights')rows=[['fecha','kg','cintura_cm','grasa_pct'],...sortD(S.weights).map(w=>[w.date,w.kg,w.waist,w.bf])];
-   if(k==='sleep')rows=[['fecha','acostarse','levantarse','horas','calidad','despertares'],...sortD(S.sleep).map(s=>[s.date,s.bed,s.wake,timedNight(s)?(sleepMins(s)/60).toFixed(2):'',s.q,s.wk==null?'':s.wk])];
+   if(k==='sleep')rows=[['fecha','acostarse','levantarse','horas','calidad','despertares','siesta_min'],...sortD(S.sleep).map(s=>[s.date,s.bed,s.wake,timedNight(s)?(sleepMins(s)/60).toFixed(2):'',s.q,s.wk==null?'':s.wk,napMins(s.date)||''])];
    if(k==='workouts'){rows=[['fecha','deporte','nombre','duracion_min','rpe','ejercicio','serie','kg','reps','distancia_km','pulsaciones']];sortD(S.workouts).forEach(w=>{if(w.type==='gym')(w.exercises||[]).forEach(e=>e.sets.forEach((s,i)=>rows.push([w.date,wSport(w).n,w.name,w.dur,w.rpe,e.name,i+1,s.kg,s.reps,'',''])));else rows.push([w.date,wSport(w).n,w.name,w.dur,w.rpe,w.mma?.focus||'','','',w.mma?.rounds||'',w.dist||'',w.hr||''])})}
    download(`wellmaxxing-${k}-${today()}.csv`,csv(rows),'text/csv')},
- exai:async()=>{const lim=addDays(today(),-89);const out={generado:today(),peso:S.weights.filter(x=>x.date>=lim),sueno:S.sleep.filter(x=>x.date>=lim&&timedNight(x)).map(s=>({...noDream(s),horas:+(sleepMins(s)/60).toFixed(2)})),entrenos:S.workouts.filter(x=>x.date>=lim),checkins:S.checkins.filter(x=>x.date>=lim),suplementos:S.supps,cumplimiento_suplementos:Object.fromEntries(Object.entries(S.suppLog).filter(([d])=>d>=lim))};
+ exai:async()=>{const lim=addDays(today(),-89);const out={generado:today(),peso:S.weights.filter(x=>x.date>=lim),sueno:S.sleep.filter(x=>x.date>=lim&&timedNight(x)).map(s=>({...noDream(s),horas:+(sleepMins(s)/60).toFixed(2),...(napMins(s.date)?{siesta_min:napMins(s.date)}:{})})),entrenos:S.workouts.filter(x=>x.date>=lim),checkins:S.checkins.filter(x=>x.date>=lim),suplementos:S.supps,cumplimiento_suplementos:Object.fromEntries(Object.entries(S.suppLog).filter(([d])=>d>=lim))};
    const t=JSON.stringify(out,null,1);try{await navigator.clipboard.writeText(t);toast('Resumen copiado ✓')}catch(e){download('wellmaxxing-resumen.json',t)}},
  wipe:async()=>{if(!(confirm('¿Borrar TODOS los datos? No se puede deshacer.')&&confirm('Seguro del todo. Última confirmación.')))return;
   if(!confirm(wm(photoWarn))||!await photoClear())return;
@@ -6683,6 +6695,10 @@ cysum:async()=>{const a=cycAnalysis(),s=a.s,c=S.cycle,T=trStr,D=' '+T('días'),U
  hourdel:e=>{hap('tic');S.remind={...(S.remind||{}),[e.dataset.k]:'off'};save();pushResync();render()},
  retimes:()=>{S.remind={};save();pushResync();toast('Horas restablecidas');render()},
  toghaptics:()=>{S.haptics=S.haptics===false;saveFeedback('tic');render()},
+ napday:e=>{napDay=+e.dataset.v;napOther=false;render()},
+ napother:()=>{napOther=!napOther;render();$('#napm')?.focus()},
+ nap:e=>{const d=addDays(today(),-napDay),v=+e.dataset.v;napOther=false;if(!v||napMins(d)===v){delete S.naps[d];save();render();toast(wmt('Siesta quitada'));return}S.naps[d]=v;save();hap('tic');render();toast(wmt('Siesta guardada ✓'))},
+ napsave:()=>{const v=Math.round(num($('#napm').value));if(!(v>=5&&v<=240))return toast(wmt('Pon entre 5 y 240 minutos'));napOther=false;S.naps[addDays(today(),-napDay)]=v;save();render();toast(wmt('Siesta guardada ✓'))},
  togwater:()=>{S.showWater=!S.showWater;save();render()},
  burnsettings:()=>{
    tab='datos';grpOpen.perfil=true;render();
