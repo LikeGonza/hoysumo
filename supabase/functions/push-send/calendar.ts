@@ -8,3 +8,11 @@ export const localNow = (tz: string, instant = new Date()) => {
 export function matchesDay(date: string, days?: number[]) {
   return days === undefined || (Array.isArray(days) && days.includes(new Date(date + "T12:00Z").getUTCDay()));
 }
+
+// La marca lleva la hora: si se cambia la hora de un aviso ya enviado hoy, vuelve a salir a la nueva.
+export const sentMark = (date: string, t: string) => `${date} ${t}`;
+export function isDue(r: { id: string; t: string; days?: number[] }, now: { date: string; min: number }, sent: Record<string, string>) {
+  const [h, m] = String(r.t).split(":").map(Number);
+  const late = now.min - (h * 60 + m);               // hasta 5 min de margen por si el cron se retrasa
+  return matchesDay(now.date, r.days) && late >= 0 && late < 5 && ![now.date, sentMark(now.date, r.t)].includes(sent[r.id]);
+}

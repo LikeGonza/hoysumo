@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { matchesDay, localNow } from "../supabase/functions/push-send/calendar.ts";
+import { matchesDay, localNow, isDue, sentMark } from "../supabase/functions/push-send/calendar.ts";
 import { cleanReminders } from "../supabase/functions/push-subscribe/reminders.ts";
 const at = new Date("2026-03-29T01:30Z");
 const es = localNow("Europe/Madrid",at), us = localNow("America/New_York",at);
@@ -13,4 +13,10 @@ const rows=cleanReminders(Array.from({length:15},(_,i)=>({...r,id:"u-"+i})));
 assert.equal(rows.length,10);
 assert.equal(rows[0].title.length,40);
 assert.equal(rows[0].body.length,120);
+const now={date:"2026-12-23",min:21*60+31},av={id:"h-comida",t:"21:30"};
+assert.ok(isDue(av,now,{}));
+assert.ok(!isDue(av,now,{"h-comida":sentMark(now.date,"21:30")}));
+assert.ok(!isDue(av,now,{"h-comida":now.date}));
+assert.ok(isDue(av,now,{"h-comida":sentMark(now.date,"20:00")}),"si cambia la hora, vuelve a salir");
+assert.ok(!isDue({...av,t:"21:25"},now,{}) && !isDue({...av,t:"21:32"},now,{}));
 console.log("Calendario y límites OK");
