@@ -334,6 +334,10 @@ dialog.natural[open]{display:flex;flex-direction:column}
 .nat-ref{display:inline-block;padding:6px 10px;background:var(--card2);border-radius:16px;font-size:14px}
 .natural-link{font-size:14px;max-width:55%;padding-inline:8px;overflow-wrap:anywhere}
 
+.dream{border-top:1px solid var(--line);margin-top:16px;padding-top:4px}.dream[hidden],#drmore[hidden]{display:none}
+.drb{display:grid;grid-template-columns:minmax(0,9.5em) 1fr 1.6em;gap:10px;align-items:center;min-height:32px;font-size:14px}.drb i{height:8px;border-radius:8px;background:var(--card2);overflow:hidden}.drb i b{display:block;height:100%;border-radius:8px;background:#8172de}.drb small{text-align:end;color:var(--mut)}
+.fc{padding:16px;border-radius:18px;background:var(--card2);margin-bottom:12px}.fch{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px;font-weight:600}.fcc{color:var(--mut);font-weight:400;font-size:12px;text-align:end;flex:none}
+.fc strong{display:block;margin-top:6px;font-size:28px;line-height:1.15;color:var(--ac)}.fc.lv1 strong{color:var(--warnt)}.fc.lv2 strong{color:var(--bad)}.fc p{margin:6px 0 0;font-size:14px;line-height:1.4}.fc.wait{background:none;border:1.5px dashed var(--line)}.fc.wait p{color:var(--mut)}
 .hist-launch,.h-row{display:flex;align-items:center;gap:12px;width:100%;text-align:start;white-space:normal;color:var(--tx);border:none;background:var(--card);padding:12px 14px;min-height:70px}
 .hist-launch{box-shadow:var(--sh);border-radius:var(--r);margin:0 0 14px}
 #app :is(.card,details):has(+ .hist-launch){margin-bottom:14px}
@@ -800,7 +804,7 @@ function norm(d){d=(d&&typeof d==='object'&&!Array.isArray(d))?d:{};
     weights:arr('weights').filter(x=>ok(x)&&DATE_RE.test(x.date)&&isFinite(+x.kg)&&x.kg!==null&&x.kg!==''&&+x.kg>=10&&+x.kg<=700).map(x=>({...x,id:cid(x.id),kg:+x.kg})),
     workouts:arr('workouts').filter(x=>ok(x)&&DATE_RE.test(x.date)).map(w=>{const o={...w,id:cid(w.id),progressApplied:w.progressApplied===true};if(!Array.isArray(w.exercises))delete o.exercises;else o.exercises=w.exercises.filter(e=>ok(e)&&Array.isArray(e.sets)).map(e=>({...e,name:String(e.name||''),sets:e.sets.filter(ok).map(t=>({kg:isFinite(+t.kg)?+t.kg:0,reps:isFinite(+t.reps)?+t.reps:0}))}));['dur','dist','hr','rpe'].forEach(k=>{if(o[k]!=null)o[k]=isFinite(+o[k])?+o[k]:null});if(!sessionChoices(o.sport).includes(o.sessionType))delete o.sessionType;
     if(ok(o.mma))o.mma={focus:['','tecnica','striking','grappling','sparring','fisico'].includes(o.mma.focus)?o.mma.focus:'tecnica',rounds:isFinite(+o.mma.rounds)?+o.mma.rounds:null};return o}),
-    sleep:arr('sleep').filter(x=>ok(x)&&DATE_RE.test(x.date)&&storedTime(x.bed)&&storedTime(x.wake)&&(x.bed!==x.wake||!validTime(x.bed))).map(x=>({...x,id:cid(x.id),q:x.q!=null&&x.q!==''&&isFinite(+x.q)?+x.q:3,wk:x.wk!=null&&x.wk!==''&&[0,1,2].includes(+x.wk)?+x.wk:undefined})),
+    sleep:arr('sleep').filter(x=>ok(x)&&DATE_RE.test(x.date)&&storedTime(x.bed)&&storedTime(x.wake)&&(x.bed!==x.wake||!validTime(x.bed))).map(x=>({...x,id:cid(x.id),q:x.q!=null&&x.q!==''&&isFinite(+x.q)?+x.q:3,wk:x.wk!=null&&x.wk!==''&&[0,1,2].includes(+x.wk)?+x.wk:undefined,dream:dreamClean(x.dream)})),
     habits:habitClean(d.habits),
     ownAlerts:ownClean(d.ownAlerts,true),
     checkins:arr('checkins').filter(x=>ok(x)&&DATE_RE.test(x.date)).map(x=>{const o={...x};for(const k of ['energy','mood','stress','soreness'])if(o[k]!=null&&!(+o[k]>=1&&+o[k]<=5))delete o[k];else if(o[k]!=null)o[k]=+o[k];return o}),
@@ -1622,6 +1626,50 @@ function histSource(k){
   if(k==='periods')return S.cycle.periods;
   return S[k]
 }
+// ---- Diario de sueños: va dentro de la noche. Nunca se envía al Coach ni al resumen para otra IA.
+const DREAM_FEEL=[['good','😊','Agradable'],['ok','😐','Normal'],['sad','😢','Triste'],['stress','😰','Angustioso'],['bad','😱','Pesadilla'],['none','💤','No me acuerdo']];
+const DREAM_THEME=[['family','👨‍👩‍👧','Familia y amigos'],['love','❤️','Pareja'],['work','💼','Trabajo o estudios'],['chase','🏃','Me persiguen'],['fall','🕳️','Me caigo'],['fly','🕊️','Vuelo'],['late','⏰','Llego tarde'],['lost','🧭','Me pierdo'],['water','🌊','Agua'],['animals','🐾','Animales'],['death','🖤','Muerte'],['sport','🏅','Deporte'],['past','🏠','Mi pasado'],['odd','🌀','Algo muy raro']];
+function dreamClean(d){
+ if(!d||typeof d!=='object'||!['good','ok','sad','stress','bad','none'].includes(d.feel))return undefined;
+ const o={feel:d.feel};if(d.feel==='none')return o;
+ const th=[...new Set((Array.isArray(d.themes)?d.themes:[]).filter(x=>['family','love','work','chase','fall','fly','late','lost','water','animals','death','sport','past','odd'].includes(x)))];if(th.length)o.themes=th;
+ const tx=typeof d.text==='string'?d.text.replace(/[\u0000-\u0009\u000b-\u001f]/g,' ').trim().slice(0,1000):'';if(tx)o.text=tx;
+ return o
+}
+const dreamName=d=>{const f=DREAM_FEEL.find(x=>x[0]===d.feel);return f[1]+' '+wmt(f[2])};
+const noDream=({dream,...rest})=>rest;
+function dreamForm(d){
+ const on=!!d&&d.feel!=='none';
+ return `<div data-notr class="dream"><div class="lab">💭 ${wm('¿Qué has soñado?')}</div><div class="chips" id="drf">${DREAM_FEEL.map(([k,e,n])=>`<button type="button" class="chip${d?.feel===k?' on':''}" aria-pressed="${d?.feel===k}" data-act="dreamfeel" data-v="${k}">${e} ${wm(n)}</button>`).join('')}</div>
+ <div id="drmore"${on?'':' hidden'}><div class="lab">${wm('¿Qué salía?')}</div><div class="chips" id="drt">${DREAM_THEME.map(([k,e,n])=>`<button type="button" class="chip${d?.themes?.includes(k)?' on':''}" aria-pressed="${!!d?.themes?.includes(k)}" data-act="dreamtheme" data-v="${k}">${e} ${wm(n)}</button>`).join('')}</div>
+ <label for="drx">${wm('Cuéntalo si quieres')}</label><textarea id="drx" rows="3" maxlength="1000" placeholder="${wm('Lo que recuerdes…')}">${esc(d?.text||'')}</textarea><p class="sub">🔒 ${wm('Solo para ti: el Coach no lo lee.')}</p></div></div>`
+}
+function dreamRead(){
+ const f=document.querySelector('#drf .on')?.dataset.v;if(!f)return undefined;
+ return dreamClean({feel:f,themes:[...document.querySelectorAll('#drt .on')].map(x=>x.dataset.v),text:val('drx')})
+}
+// Últimos 30 días. Las comparaciones exigen al menos 3 noches a cada lado.
+function dreamStats(){
+ const n=within(S.sleep,30).filter(x=>x.dream&&x.dream.feel!=='none'),hard=x=>['stress','bad'].includes(x.dream.feel);
+ const count={};n.forEach(x=>(x.dream.themes||[]).forEach(k=>count[k]=(count[k]||0)+1));
+ const ck=d=>S.checkins.find(c=>c.date===d),A1=n.filter(hard),B1=n.filter(x=>!hard(x)),out=[];
+ const cmp=(f)=>{const a=A1.map(f).filter(v=>v!=null),b=B1.map(f).filter(v=>v!=null);return a.length>=3&&b.length>=3?[avg(a),avg(b)]:null};
+ const st=cmp(x=>ck(addDays(x.date,-1))?.stress),en=cmp(x=>ck(x.date)?.energy),q=cmp(x=>x.q);
+ if(st&&st[0]-st[1]>=.5)out.push(['😰',wmt('Los sueños malos te llegan más tras días de estrés ({a} frente a {b} sobre 5).'),st]);
+ if(en&&en[1]-en[0]>=.5)out.push(['🔋',wmt('Tras un sueño malo te levantas con menos energía ({a} frente a {b} sobre 5).'),en]);
+ if(q&&q[1]-q[0]>=.5)out.push(['🌙',wmt('Las noches con sueños malos las puntúas peor ({a} frente a {b} sobre 5).'),q]);
+ return{n,bad:n.filter(x=>x.dream.feel==='bad'&&x.date>=addDays(today(),-13)).length,top:Object.entries(count).sort((a,b)=>b[1]-a[1]).slice(0,3),out:out.map(([e,s,v])=>[e,s.replace('{a}',r1(v[0])).replace('{b}',r1(v[1]))])}
+}
+function dreamCard(){
+ const s=dreamStats();if(!s.n.length)return'';
+ const by=DREAM_FEEL.map(([k,e,n])=>[e,n,s.n.filter(x=>x.dream.feel===k).length]).filter(x=>x[2]);
+ return `<div class="card" data-notr><h2>💭 ${wm('Tus sueños')}</h2><div class="sub" style="margin:0 0 10px">${wm('Últimos 30 días')}</div>
+ ${by.map(([e,n,c])=>`<div class="drb"><span>${e} ${wm(n)}</span><i><b style="width:${Math.round(100*c/s.n.length)}%"></b></i><small>${c}</small></div>`).join('')}
+ ${s.top.length?`<p>${wm('Lo que más sale')}: <b>${s.top.map(([k])=>{const x=DREAM_THEME.find(y=>y[0]===k);return x[1]+' '+wm(x[2])}).join(' · ')}</b></p>`:''}
+ ${s.out.map(([e,m])=>`<p>${e} ${esc(m)}</p>`).join('')}
+ ${s.n.length<8&&!s.out.length?`<p class="sub">${wm('Con más noches veremos si tienen relación con tu estrés, tu energía y tu descanso.')}</p>`:''}
+ ${s.bad>=4?`<p class="sub">${esc(wmt('Llevas {n} pesadillas en dos semanas. Si te afectan durante el día, coméntalo con un profesional.').replace('{n}',s.bad))}</p>`:''}</div>`
+}
 function histRows(k){
   const src=histSource(k),rows=[];
   const add=(date,v)=>{if(DATE_RE.test(date)&&v!=null)rows.push({date,v})};
@@ -1639,7 +1687,7 @@ function histRows(k){
 function histSummary(k,v){
   const tr=trStr;
   switch(k){
-    case 'sleep':return [timedNight(v)?hm(sleepMins(v)):tr('Pon las dos horas'),tr(sqText(v.q)),v.wk==null?'':tr('¿Te despertaste por la noche?')+' '+tr(histWake[v.wk])].filter(Boolean).join(' · ');
+    case 'sleep':return [timedNight(v)?hm(sleepMins(v)):tr('Pon las dos horas'),tr(sqText(v.q)),v.wk==null?'':tr('¿Te despertaste por la noche?')+' '+tr(histWake[v.wk]),v.dream?dreamName(v.dream):'',v.dream?.text||''].filter(Boolean).join(' · ');
     case 'weights':return [wShow(v.kg)+' '+uW(),v.waist!=null?v.waist+' cm':'',v.bf!=null?v.bf+'%':''].filter(Boolean).join(' · ');
     case 'water':return v+' ml';
     case 'checkins':return Object.keys(histScales).filter(x=>v[x]!=null).map(x=>tr(histScales[x].split(' (')[0])+' '+v[x]).join(' · ');
@@ -1675,7 +1723,7 @@ function histForm(k,v){
   const input=(key,title,value,type='number',attrs='')=>`<label>${esc(trStr(title))}<input name="${key}" type="${type}" value="${esc(value??'')}" ${attrs}></label>`;
   const select=(key,title,values)=>`<label>${esc(trStr(title))}<select name="${key}"><option value="">–</option>${values.map(([id,n])=>`<option value="${id}" ${v[key]===id?'selected':''}>${esc(trStr(n))}</option>`).join('')}</select></label>`;
   const scale=[1,2,3,4,5].map(x=>[x,String(x)]);
-  if(k==='sleep')return input('bed','Me acosté',v.bed,'time','required')+input('wake','Me levanté',v.wake,'time','required')+select('q','Cómo dormiste',scale)+select('wk','¿Te despertaste por la noche?',histWake.map((n,i)=>[i,n]));
+  if(k==='sleep')return input('bed','Me acosté',v.bed,'time','required')+input('wake','Me levanté',v.wake,'time','required')+select('q','Cómo dormiste',scale)+select('wk','¿Te despertaste por la noche?',histWake.map((n,i)=>[i,n]))+`<label>💭 ${wm('¿Qué has soñado?')}<select name="feel"><option value="">–</option>${DREAM_FEEL.map(([k,e,n])=>`<option value="${k}"${v.dream?.feel===k?' selected':''}>${e} ${wm(n)}</option>`).join('')}</select></label><label>${wm('Cuéntalo si quieres')}<textarea name="dream" rows="3" maxlength="1000">${esc(v.dream?.text||'')}</textarea></label>`;
   if(k==='weights')return input('kg',trStr('Peso')+' ('+uW()+')',wShow(v.kg),'number','step="any" required')+input('waist','Cintura (cm)',v.waist,'number','min="30" max="250" step="any"')+input('bf','% de grasa',v.bf,'number','min="0" max="100" step="any"');
   if(k==='water')return input('ml',trStr('Agua')+' (ml)',v,'number','min="1" max="10000" required');
   if(k==='periods')return input('end','Último día',v.end,'date','min="'+v.start+'" max="'+today()+'"');
@@ -1686,7 +1734,7 @@ function histForm(k,v){
 function histEdit(k,row,form){
   const {v,date}=row,src=histSource(k),data=new FormData(form),x={...v};
   if(k==='sleep'){
-    x.bed=data.get('bed');x.wake=data.get('wake');x.q=+data.get('q');x.wk=data.get('wk')===''?undefined:+data.get('wk');
+    x.bed=data.get('bed');x.wake=data.get('wake');x.q=+data.get('q');x.wk=data.get('wk')===''?undefined:+data.get('wk');if(data.has('feel'))x.dream=dreamClean({feel:data.get('feel'),themes:v.dream?.themes,text:data.get('dream')});
     if(!x.q||!timedNight(x)||sleepMins(x)>960)return false
   }
   if(k==='weights'){
@@ -2361,7 +2409,7 @@ V.hoy=()=>{
    <button type="button" data-act="todayFood"><span aria-hidden="true">🍽️</span>${esc(catText('Registrar comida'))}</button>
    <button type="button" data-act="todayWorkout"><span aria-hidden="true">🏋️</span>${esc(catText(wk.length?'Ver entreno':'Registrar entreno'))}</button>
   </div>
-  ${cloudNotice()}${runChip(trainingRun)}${levelCard()}<div id="stepSlot">${firstSteps()}</div>${ringsCard()}${installCta()}${profileCta()}
+  ${cloudNotice()}${runChip(trainingRun)}${levelCard()}<div id="stepSlot">${firstSteps()}</div>${ringsCard()}${fcLaunch()}${installCta()}${profileCta()}
   <div class="card"><h2>Suplementos</h2>${supHtml}</div>
   ${foodCard()}${habitCard()}
   ${S.showWater?waterCard():''}${S.cycle.on?cycleCard():''}
@@ -2663,11 +2711,76 @@ function bodyCard(){const h=S.profile&&S.profile.height,ws=sortD(S.weights),last
   if(wl.length){const c=wl.at(-1).waist;if(h>=120&&adult){const r=c/h;parts.push(`<div class="item"><div class="t"><b>Cintura / altura ${r.toFixed(2).replace('.',DECS())}</b><br><small>${r<=.5?'0,5 o menos: buena señal para la salud.':'Por encima de 0,5: conviene reducir la cintura.'}</small></div></div>`)}
     if(wl.length>=2)parts.push(`<div style="margin-top:8px"><small style="color:var(--mut)">Cintura (cm)</small>${lineChart(wl.map(x=>({date:x.date,kg:x.waist,ma:x.waist})),{color:'var(--pur)'})}</div>`)}
   if(!parts.length)return'';return`<div class="card"><h2>Tu cuerpo</h2>${parts.join('')}</div>`}
+// ---- Previsión: cuentas sencillas con los datos de este móvil. Aproximada y con su nivel de confianza.
+function fcLine(pts){
+ const n=pts.length,mx=avg(pts.map(p=>p[0])),my=avg(pts.map(p=>p[1])),sxx=pts.reduce((a,p)=>a+(p[0]-mx)**2,0);
+ if(n<3||!sxx)return null;
+ const b=pts.reduce((a,p)=>a+(p[0]-mx)*(p[1]-my),0)/sxx,a=my-b*mx,sse=pts.reduce((s,p)=>s+(p[1]-a-b*p[0])**2,0),syy=pts.reduce((s,p)=>s+(p[1]-my)**2,0);
+ const se=Math.sqrt(sse/(n-2));
+ return{a,b,r2:syy?1-sse/syy:0,at:x=>a+b*x,err:x=>1.6*se*Math.sqrt(1+1/n+(x-mx)**2/sxx)}
+}
+const fcDay=d=>Math.round(Date.parse(d+'T12:00:00Z')/864e5);
+function fcWeight(){
+ const p=S.profile||{},age=new Date().getFullYear()-p.birthYear;if(age<18)return null;
+ const ws=sortD(S.weights).filter(w=>w.date>=addDays(today(),-41)&&w.date<=today()),days=ws.length?dd(ws[0].date,ws.at(-1).date):0;
+ if(ws.length<5||days<10||dd(ws.at(-1).date,today())>10)return{need:wmt('Pésate al menos 5 veces en dos semanas.'),have:Math.min(1,ws.length/5,Math.max(days,1)/10)};
+ const l=fcLine(ws.map(w=>[fcDay(w.date),w.kg])),x=fcDay(today()),cap=ws.at(-1).kg*.01/7,b=Math.max(-cap,Math.min(cap,l.b)),now=l.at(x),mid=now+b*28,e=Math.max(l.err(x+28),.5+Math.abs(b*28)*.35);
+ const o={v:mid,lo:mid-e,hi:mid+e,week:b*7,conf:e<=1.5&&days>=20?2:e<=2.5?1:0};
+ const left=p.targetKg?p.targetKg-now:0;if(p.targetKg&&Math.abs(left)>.5&&left*b>0){const w=Math.round(left/(b*7));if(w>=1&&w<=104)o.weeks=w}
+ return o
+}
+function fcEnergy(){
+ const night=new Map(S.sleep.filter(timedNight).map(s=>[s.date,sleepMins(s)/60])),pts=S.checkins.filter(c=>c.energy&&night.has(c.date)&&c.date>=addDays(today(),-89)).map(c=>[night.get(c.date),c.energy]);
+ if(pts.length<10)return{need:wmt('Apunta 10 días tu sueño y tu energía.'),have:pts.length/10};
+ const l=fcLine(pts),h=night.get(today()),clip=v=>Math.max(1,Math.min(5,v)),m=avg(pts.map(p=>p[1]));
+ if(!l||l.r2<.1||l.b<=0)return{v:m,flat:true,conf:pts.length>=20?1:0};
+ const xs=pts.map(p=>p[0]).sort((a,b)=>a-b),lo=Math.max(4,Math.round(xs[Math.floor(xs.length*.1)])),hi=Math.min(10,Math.round(xs[Math.ceil(xs.length*.9)-1]));
+ return{v:clip(l.at(h??avg(xs))),known:h!=null,lo:hi>lo?[lo,clip(l.at(lo))]:null,hi:hi>lo?[hi,clip(l.at(hi))]:null,conf:l.r2>=.35&&pts.length>=20?2:l.r2>=.2?1:0}
+}
+function fcLift(){
+ const m={};S.workouts.filter(w=>w.date>=addDays(today(),-89)&&w.date<=today()).forEach(w=>(w.exercises||[]).forEach(e=>{
+  const best=Math.max(0,...(e.sets||[]).filter(s=>s.kg>0&&s.reps>0&&s.reps<=12).map(s=>s.reps===1?s.kg:s.kg*(1+s.reps/30)));if(!best)return;
+  const k=e.name.trim().toLowerCase(),r=m[k]||(m[k]={name:e.name.trim(),d:new Map()});r.d.set(w.date,Math.max(best,r.d.get(w.date)||0))}));
+ const ok=Object.values(m).filter(r=>{const d=[...r.d.keys()].sort();return d.length>=4&&dd(d[0],d.at(-1))>=21}).sort((a,b)=>b.d.size-a.d.size)[0];
+ if(!ok)return{need:wmt('Repite un ejercicio con peso 4 veces en un mes.'),have:Math.min(1,Math.max(0,...Object.values(m).map(r=>r.d.size))/4)};
+ const pts=[...ok.d].map(([d,v])=>[fcDay(d),v]),l=fcLine(pts),x=fcDay(today()),now=l.at(x),v=Math.max(now*.92,Math.min(now*1.08,l.at(x+28))),e=Math.max(1,Math.min(now*.1,l.err(x+28)));
+ return{name:ok.name,now,v,e,conf:pts.length>=8&&l.r2>=.5?2:l.r2>=.25?1:0}
+}
+function fcTired(){
+ const s7=within(S.sleep,7).filter(timedNight),c7=within(S.checkins,7),w7=within(S.workouts,7),w28=within(S.workouts,35).filter(w=>w.date<addDays(today(),-6));
+ if(s7.length<3&&c7.length<3)return{need:wmt('Apunta esta semana 3 noches o 3 chequeos.'),have:Math.min(1,Math.max(s7.length,c7.length)/3)};
+ const why=[];let n=0;const add=(p,x)=>{n+=p;why.push(wmt(x))},m=(k)=>{const a=c7.map(c=>c[k]).filter(Boolean);return a.length>=2?avg(a):null};
+ if(s7.length>=3){const h=avg(s7.map(sleepMins))/60;if(h<6)add(2,'duermes menos de 6 horas');else if(h<6.75)add(1,'duermes algo menos de lo recomendable')}
+ if(m('soreness')>=3.5)add(1,'tienes bastante dolor muscular');if(m('stress')>=3.5)add(1,'llevas días con estrés');if(m('energy')!=null&&m('energy')<=2.3)add(1,'tu energía está baja');
+ if(w28.length>=4&&w7.length>=3&&w7.length>w28.length/4*1.5)add(1,'entrenas más de lo habitual');
+ const r=w7.map(w=>w.rpe).filter(Boolean);if(r.length>=2&&avg(r)>=8.5)add(1,'tus entrenos son muy duros');
+ return{level:n>=3?2:n>=1?1:0,why,conf:s7.length>=5&&c7.length>=4?2:s7.length>=3&&c7.length>=3?1:0}
+}
+function fcAll(){return{weight:fcWeight(),tired:fcTired(),energy:fcEnergy(),lift:fcLift()}}
+const fcN=n=>String(n).replace('.',DECS()),fcF=(s,o)=>Object.entries(o).reduce((x,[k,v])=>x.replaceAll('{'+k+'}',v),wmt(s));
+const FC_LV=['Bajo','Medio','Alto'];
+function fcCopy(k,r){
+ if(k==='weight'){const w=x=>fcN(wShow(x));return{big:w(r.lo)+' – '+w(r.hi)+' '+uW(),txt:(Math.abs(r.week)<.08?wmt('Si sigues como hasta ahora, tu peso se mantendrá.'):fcF(r.week<0?'Vas bajando unos {n} {u} por semana.':'Vas subiendo unos {n} {u} por semana.',{n:fcN(Math.abs(Math.round(wD(r.week)*100)/100)),u:uW()}))+(r.weeks?' '+fcF('A este ritmo llegarías a tu objetivo en unas {n} semanas.',{n:r.weeks}):'')}}
+ if(k==='tired')return{big:wmt(FC_LV[r.level]),txt:r.why.length?fcF('Porque {why}.',{why:r.why.join(', ')})+' '+wmt(r.level===2?'Prioriza dormir y afloja el próximo entreno.':'Vigila el descanso estos días.'):wmt('Tu descanso y tu carga van equilibrados.')};
+ if(k==='energy')return{big:r1(r.v)+' / 5',txt:r.flat?wmt('De momento tu energía no parece depender de cuánto duermes.'):(r.hi?fcF('Con {h} h de sueño sueles estar en {a}; con {l} h, en {b}.',{h:r.hi[0],a:r1(r.hi[1]),l:r.lo[0],b:r1(r.lo[1])}):wmt('Cuanto más duermes, más energía tienes.'))};
+ return{big:fcN(Math.round(wShow(r.v)))+' '+uW(),txt:fcF('{ex}: tu máximo de una repetición, ahora en unos {n} {u}. Margen de ±{e} {u}.',{ex:r.name,n:fcN(Math.round(wShow(r.now))),u:uW(),e:fcN(Math.max(1,Math.round(wShow(r.e))))})}
+}
+const FC_META=[['weight','⚖️','Tu peso en 4 semanas'],['tired','🥱','Riesgo de cansancio estos días'],['energy','🔋','Tu energía de hoy'],['lift','🏋️','Tu fuerza en 4 semanas']];
+function fcLaunch(){
+ const f=fcAll(),k=f.tired?.level===2?'tired':['weight','energy','lift','tired'].find(x=>f[x]&&!f[x].need),m=k&&FC_META.find(x=>x[0]===k);
+ return '<button type="button" data-notr class="hist-launch" style="--tint:#8172de" data-act="forecast" aria-haspopup="dialog"><span class="hi" aria-hidden="true">🔮</span><span><b>'+wm('Tu previsión')+'</b><small>'+(k?wm(m[2])+': '+esc(fcCopy(k,f[k]).big):wm('Apunta unos días y te decimos hacia dónde vas.'))+'</small></span><i aria-hidden="true">›</i></button>'
+}
+function fcOpen(){
+ const d=wmSheet('fcSheet',wm('Tu previsión')),f=fcAll();
+ d.querySelector('section').innerHTML='<p class="sub" style="margin-top:0">'+wm('Es aproximada: sale de lo que apuntas y se calcula en tu móvil. No es un diagnóstico.')+'</p>'+FC_META.filter(([k])=>f[k]).map(([k,e,n])=>{const r=f[k];
+  if(r.need)return '<div class="fc wait"><div class="fch"><span>'+e+' '+wm(n)+'</span></div><p>'+esc(r.need)+'</p><div class="restbar"><i style="width:'+Math.round(100*Math.min(1,r.have))+'%"></i></div></div>';
+  const c=fcCopy(k,r);return '<div class="fc'+(k==='tired'?' lv'+r.level:'')+'"><div class="fch"><span>'+e+' '+wm(n)+'</span><small class="fcc" title="'+wm('Confianza')+'">'+wm('Confianza')+' <b>'+wm(['baja','media','alta'][r.conf])+'</b></small></div><strong>'+esc(c.big)+'</strong><p>'+esc(c.txt)+'</p></div>'}).join('')
+}
 function weightVerdict(){
   const m=movAvg(S.weights).filter(x=>x.date>=addDays(today(),-30));
   if(m.length<3||(new Date(m.at(-1).date)-new Date(m[0].date))/864e5<7)return`<div class="card"><h2>¿Cómo voy?</h2><div class="sub">Anota tu peso al menos 3 veces en una semana o más y aquí te diremos en palabras sencillas si vas bien.</div></div>`;
   const a=m[0],b=m.at(-1),days=Math.max(1,(new Date(b.date)-new Date(a.date))/864e5),wk=(b.ma-a.ma)/days*7,g=S.profile&&S.profile.goal||'maintain',fm=x=>(x>0?'+':'')+r1(x).toString().replace('.',DECS());
-  const t=g==='lose'?(wk<=-.25&&wk>=-1?['🟢','Vas bien: bajas a buen ritmo y sin perder músculo.']:wk>-.25?['🟡','Bajas muy poco o nada. Revisa las calorías de la comida.']:['🟠','Bajas muy rápido. Come un poco más para no perder músculo.'])
+  const t=g==='lose'?(wk<=-.25&&wk>=-1?['🟢','Vas bien: bajas a buen ritmo.']:wk>-.25?['🟡','Bajas muy poco o nada. Revisa las calorías de la comida.']:['🟠','Bajas muy rápido. Come un poco más para no perder músculo.'])
     :g==='gain'?(wk>=.1&&wk<=.6?['🟢','Vas bien: subes de forma gradual.']:wk<.1?['🟡','Casi no subes. Necesitas comer algo más.']:['🟠','Subes muy rápido: parte será grasa. Baja un poco las calorías.'])
     :(Math.abs(wk)<=.3?['🟢','Vas bien: tu peso está estable.']:['🟡','Tu peso se está moviendo más de lo normal.']);
   return`<div class="card"><h2>¿Cómo voy?</h2><div style="font-size:17px;font-weight:600">${t[0]} ${t[1]}</div><div class="sub" style="margin-top:6px">En el último mes tu peso medio ha pasado de ${wShow(a.ma)} a ${wShow(b.ma)} ${uW()} (${fm(wD(wk))} ${uW()} por semana).</div></div>`}
@@ -2830,7 +2943,7 @@ V.cuerpo=()=>{
     ${measurePicker('ww','Cintura (cm)',30,250,last?.waist,'cm')}
     ${measurePicker('wb','% de grasa',0,100,last?.bf,'%')}
   </details>
-  <button class="pri full" data-act="savewt">Guardar</button></div>${histLaunch('weights')}
+  <button class="pri full" data-act="savewt">Guardar</button></div>${histLaunch('weights')}${fcLaunch()}
   <div class="card"><h2>Evolución del peso</h2>${st}<div style="margin-top:10px">${lineChart(ws.map(x=>({...x,kg:wShow(x.kg),ma:x.ma==null?x.ma:wShow(x.ma)})))}</div></div>
   ${bodyCard()}
   ${analysisCard()}
@@ -2845,8 +2958,9 @@ V.salud=()=>{
   <div class="row"><div><label>Me acosté</label><input type="time" id="sb" value="${ex?.bed||'23:30'}"></div><div><label>Me levanté</label><input type="time" id="sw" value="${ex?.wake||'07:30'}"></div></div>
   <label>Cómo dormiste</label>${(q=>`<div class="rpe rev"><div class="rpev"><b id="sqv">${q}</b><span id="sqt">${sqText(q)}</span></div><input type="range" id="sq" min="1" max="5" step="1" value="${q}" aria-label="Cómo dormiste, de 1 a 5" data-sl="sq"><div class="rpel"><small>Mal</small><small>Genial</small></div></div>`)(ex?.q>=1&&ex?.q<=5?ex.q:4)}
   <label>¿Te despertaste por la noche?</label><div class="chips" id="swk">${[[0,'No'],[1,'1-2 veces'],[2,'Varias']].map(([v,n])=>`<button class="chip${ex&&ex.wk===v?' on':''}" data-act="swk" data-v="${v}" aria-pressed="${!!(ex&&ex.wk===v)}">${n}</button>`).join('')}</div>
-  <button class="pri full" data-act="savesleep">Guardar sueño</button></div>${histLaunch('sleep')}
-  ${bedTip()}
+  ${dreamForm(ex?.dream)}
+  <button class="pri full" style="margin-top:14px" data-act="savesleep">Guardar sueño</button></div>${histLaunch('sleep')}
+  ${bedTip()}${dreamCard()}
   <div class="card"><h2>Últimas 2 semanas</h2>${sleepChart()}
   <div class="stats" style="margin-top:10px"><div class="stat"><b>${m?hm(m):'–'}</b><small>sueño medio de la semana</small></div><div class="stat"><b>${v!=null?'±'+Math.round(v):'–'}</b><small>variación al acostarte (min)</small></div><div class="stat"><b>${l7.length}/7</b><small>noches anotadas esta semana</small></div></div></div>`};
 V.supl=()=>{
@@ -6381,7 +6495,10 @@ const A={firstStep,photoOpen:()=>photoOpen(),liftApply,runOpen,shareWorkout:()=>
    const it={id:uid(),date:dt,kg},wc=num(val('ww')),bf=num(val('wb'));if(wc!=null&&wc>=30&&wc<=250)it.waist=wc;if(bf!=null)it.bf=bf;upsert(S.weights,it);saveFeedback();noKeep.add('wk');noKeep.add('ww');noKeep.add('wb');felicita('Guardado ✓');render();if(save.ok&&dt===today())askWeightPhoto()},
  delwt:e=>{if(!confirm('¿Borrar este registro de peso?'))return;S.weights=S.weights.filter(x=>x.id!==e.dataset.id);noKeep.add('wk');save();render()},
  savesleep:()=>{const b=val('sb'),w=val('sw'),dt=val('sd');if(!validTime(b)||!validTime(w))return toast('Pon las dos horas');if(!DATE_RE.test(dt||''))return toast('Fecha no válida');
-   if(b===w||sleepMins({bed:b,wake:w})>16*60)return invalidEntry('Revisa las horas: duración no válida');upsert(S.sleep,{id:uid(),date:dt,bed:b,wake:w,q:+val('sq'),wk:(k=>k==null?undefined:+k)(document.querySelector('#swk .chip.on')?.dataset.v)});saveFeedback();felicita('Sueño guardado ✓');render()},
+   if(b===w||sleepMins({bed:b,wake:w})>16*60)return invalidEntry('Revisa las horas: duración no válida');upsert(S.sleep,{id:uid(),date:dt,bed:b,wake:w,q:+val('sq'),wk:(k=>k==null?undefined:+k)(document.querySelector('#swk .chip.on')?.dataset.v),dream:dreamRead()});saveFeedback();felicita('Sueño guardado ✓');render()},
+ forecast:()=>fcOpen(),
+ dreamfeel:e=>{hap('tic');const was=e.classList.contains('on');document.querySelectorAll('#drf .chip').forEach(c=>{const on=c===e&&!was;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)});document.getElementById('drmore').hidden=was||e.dataset.v==='none'},
+ dreamtheme:e=>{hap('tic');const on=e.classList.toggle('on');e.setAttribute('aria-pressed',on)},
  swk:e=>{const was=e.classList.contains('on');document.querySelectorAll('#swk .chip').forEach(c=>{c.classList.remove('on');c.setAttribute('aria-pressed','false')});if(!was){e.classList.add('on');e.setAttribute('aria-pressed','true')}},
  supguide:e=>supGuide(e.dataset.form?'':e.dataset.id),
  supcat:e=>{hap('tic');const c=SUPCAT.find(x=>x.id===e.dataset.id);supD={...supD,cat:e.dataset.id,...(c?{form:c.form,unit:c.unit,slot:c.slot}:{})};['sn','samt','su','ss'].forEach(k=>noKeep.add(k));render();if(e.dataset.id==='otro')$('#sn').focus();$('#supcats').scrollIntoView({block:'start',behavior:'smooth'})},
@@ -6434,7 +6551,7 @@ const A={firstStep,photoOpen:()=>photoOpen(),liftApply,runOpen,shareWorkout:()=>
    if(k==='sleep')rows=[['fecha','acostarse','levantarse','horas','calidad','despertares'],...sortD(S.sleep).map(s=>[s.date,s.bed,s.wake,timedNight(s)?(sleepMins(s)/60).toFixed(2):'',s.q,s.wk==null?'':s.wk])];
    if(k==='workouts'){rows=[['fecha','deporte','nombre','duracion_min','rpe','ejercicio','serie','kg','reps','distancia_km','pulsaciones']];sortD(S.workouts).forEach(w=>{if(w.type==='gym')(w.exercises||[]).forEach(e=>e.sets.forEach((s,i)=>rows.push([w.date,wSport(w).n,w.name,w.dur,w.rpe,e.name,i+1,s.kg,s.reps,'',''])));else rows.push([w.date,wSport(w).n,w.name,w.dur,w.rpe,w.mma?.focus||'','','',w.mma?.rounds||'',w.dist||'',w.hr||''])})}
    download(`wellmaxxing-${k}-${today()}.csv`,csv(rows),'text/csv')},
- exai:async()=>{const lim=addDays(today(),-89);const out={generado:today(),peso:S.weights.filter(x=>x.date>=lim),sueno:S.sleep.filter(x=>x.date>=lim&&timedNight(x)).map(s=>({...s,horas:+(sleepMins(s)/60).toFixed(2)})),entrenos:S.workouts.filter(x=>x.date>=lim),checkins:S.checkins.filter(x=>x.date>=lim),suplementos:S.supps,cumplimiento_suplementos:Object.fromEntries(Object.entries(S.suppLog).filter(([d])=>d>=lim))};
+ exai:async()=>{const lim=addDays(today(),-89);const out={generado:today(),peso:S.weights.filter(x=>x.date>=lim),sueno:S.sleep.filter(x=>x.date>=lim&&timedNight(x)).map(s=>({...noDream(s),horas:+(sleepMins(s)/60).toFixed(2)})),entrenos:S.workouts.filter(x=>x.date>=lim),checkins:S.checkins.filter(x=>x.date>=lim),suplementos:S.supps,cumplimiento_suplementos:Object.fromEntries(Object.entries(S.suppLog).filter(([d])=>d>=lim))};
    const t=JSON.stringify(out,null,1);try{await navigator.clipboard.writeText(t);toast('Resumen copiado ✓')}catch(e){download('wellmaxxing-resumen.json',t)}},
  wipe:async()=>{if(!(confirm('¿Borrar TODOS los datos? No se puede deshacer.')&&confirm('Seguro del todo. Última confirmación.')))return;
   if(!confirm(wm(photoWarn))||!await photoClear())return;
