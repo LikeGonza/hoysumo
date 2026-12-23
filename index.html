@@ -333,7 +333,7 @@ dialog.natural[open]{display:flex;flex-direction:column}
 .natural details{border-block-start:1px solid var(--line);margin-block:10px}
 .nat-ref{display:inline-block;padding:6px 10px;background:var(--card2);border-radius:16px;font-size:14px}
 .natural-link{font-size:14px;max-width:55%;padding-inline:8px;overflow-wrap:anywhere}
-dialog.own{max-width:min(94vw,420px);box-sizing:border-box;background:var(--card);color:var(--tx);border:none;border-radius:16px}.own::backdrop{background:#0008}.own-days{display:flex;flex-wrap:wrap;gap:6px}.own label,.own button{display:block;min-height:44px;margin-block:6px;min-width:44px}.own-days label{display:flex;align-items:center;padding:5px;border-radius:12px;background:var(--bg)}.own-days input{width:20px;height:20px}.own button{width:100%}
+
 .hist-launch,.h-row{display:flex;align-items:center;gap:12px;width:100%;text-align:start;white-space:normal;color:var(--tx);border:none;background:var(--card);padding:12px 14px;min-height:70px}
 .hist-launch{box-shadow:var(--sh);border-radius:var(--r);margin:0 0 14px}
 #app :is(.card,details):has(+ .hist-launch){margin-bottom:14px}
@@ -431,6 +431,23 @@ button.ghost[data-act=legalback]{background:var(--card);box-shadow:var(--sh);pad
 .alert-list{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-block:12px}
 .alert-list button.ghost[data-act=own]{margin:0;text-align:start;padding:10px}
 .alert-list button[data-act=own]:not([data-i]){flex:1;width:auto}
+.ownRow{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;width:100%;margin:0;padding:12px 14px;min-height:56px;text-align:start;background:var(--card2);color:var(--tx);border-radius:14px;overflow-wrap:anywhere}
+.ownRow small{display:block;margin-top:2px;font-weight:400}.ownRow i{font-style:normal;color:var(--mut)}.ownRow.off{opacity:.6}
+.tmx{position:relative}.tmx>button,.wmSheet .tmx>button{position:absolute;top:-11px;inset-inline-end:-7px;width:24px;height:24px;min-height:0;min-width:0;margin:0;padding:0;border-radius:50%;background:var(--mut);color:var(--card);border:2px solid var(--card);font-size:10px;font-weight:700;line-height:1}
+.tmx>button::after{content:"";position:absolute;inset:-10px}
+.avt{margin-top:14px}.avt input[type=time]{text-align:center;padding-inline:4px}.avt input[type=time]::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.wmSheet.own header b{flex:1;overflow-wrap:normal}.wmSheet.own header button{flex:none;width:44px;margin:0}
+.wmSheet.own label:not(.swr){min-height:0;margin-block:0 6px}.wmSheet.own .tmi{margin:0}.wmSheet.own .lab{margin-top:18px}
+#supcats{scroll-margin-top:calc(16px + env(safe-area-inset-top,0px))}
+.tma{min-height:44px;padding:0;border:1.5px dashed var(--line);background:transparent;color:var(--ac);border-radius:12px;font-size:20px}
+.own .avt input[type=time]{width:100%;min-height:48px;text-align:center}
+.wmSheet.own .own-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.wmSheet.own .own-days label{position:relative;display:block;min-width:0;min-height:44px;margin:0;padding:0;background:none}
+.own-days input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.own-days span{display:grid;place-items:center;min-height:44px;border-radius:12px;background:var(--card2);color:var(--mut);font-size:12px;font-weight:600;overflow:hidden}
+.own-days input:checked+span{background:var(--ac);color:var(--onac)}.own-days input:focus-visible+span{outline:2px solid var(--ac);outline-offset:2px}
+.wmSheet.own .swr{display:flex;margin-block:14px 4px}.wmSheet.own form>button{display:block;width:100%}
+.supRes{text-align:center;padding:18px 14px;border-radius:18px;background:var(--card2);margin-bottom:10px}.supRes b{display:block;font-size:30px;line-height:1.15;color:var(--ac)}.supRes p{margin:10px 0 0}
 .alert-list small{font-size:13px;color:var(--mut)}
 dialog.own strong{display:block;color:var(--tx);font-size:18px;margin-block-end:12px}
 .food-panel p[role=status]{margin-block:12px;color:var(--mut);font-size:14px}
@@ -1095,7 +1112,11 @@ const toast=m=>{if(/✓/.test(m)&&save.ok===false)return;clearTimeout(toastT);do
 const REM_DEF={manana:'08:00',tarde:'15:00',noche:'22:00'};
 
 // Horas de los avisos: las de fábrica más las que haya cambiado la persona (solo se aceptan horas válidas de avisos conocidos).
-const remTimes=()=>{const o={...REM_DEF,...HAB_DEF};for(const [k,v] of Object.entries(S.remind||{}))if(k in o&&validTime(v))o[k]=v;return o};
+const REM_MORE={peso2:'14:00',peso3:'21:00',sueno2:'10:00',sueno3:'13:00',comida2:'10:00',comida3:'15:30'};
+const remTimes=()=>{const o={...REM_DEF,...HAB_DEF};for(const [k,v] of Object.entries(S.remind||{}))if((k in o||k in REM_MORE)&&validTime(v))o[k]=v;return o};
+// Hasta 3 horas por aviso. La 1ª va con el interruptor; las demás se añaden o se quitan.
+const hourKeys=k=>k==='agua'?['agua1','agua2','agua3']:[k,k+'2',k+'3'];
+const hourOn=k=>k in REM_MORE?validTime(S.remind?.[k]):S.remind?.[k]!=='off';
 const sleepMins=s=>{let d=toMin(s.wake)-toMin(s.bed);if(d<=0)d+=1440;return d};
 const bedNorm=s=>{let b=toMin(s.bed);return b<720?b+1440:b}; // minutos tras mediodía, para variabilidad
 const setsOf=w=>(w.exercises||[]).flatMap(e=>e.sets);
@@ -1189,7 +1210,7 @@ const SLOTS=[['manana','Mañana'],['tarde','Tarde'],['noche','Noche']];
 const SUP_FORMS=[['pastilla','💊','Pastillas'],['polvo','🥄','Polvo'],['liquido','💧','Líquido'],['gominola','🍬','Gominolas'],['otro','✨','Otro']];
 const SUP_SING={cucharaditas:'cucharadita',sobres:'sobre',pastillas:'pastilla',cápsulas:'cápsula',cucharadas:'cucharada',gominolas:'gominola',cacitos:'cacito',gotas:'gota',unidades:'unidad'};
 const SUPCAT=[{id:'creatina',e:'🥄',n:'Creatina',form:'polvo',unit:'g',slot:'manana'},{id:'proteina',e:'🥛',n:'Proteína en polvo',form:'polvo',unit:'g',slot:'tarde'},{id:'multi',e:'💊',n:'Multivitamínico',form:'pastilla',unit:'pastillas',slot:'manana'},{id:'omega3',e:'🐟',n:'Omega-3',form:'pastilla',unit:'cápsulas',slot:'manana'},{id:'vitd',e:'☀️',n:'Vitamina D',form:'pastilla',unit:'pastillas',slot:'manana'},{id:'magnesio',e:'🌙',n:'Magnesio',form:'pastilla',unit:'pastillas',slot:'noche'},{id:'colageno',e:'🥣',n:'Colágeno',form:'polvo',unit:'g',slot:'manana'},{id:'pre',e:'⚡',n:'Pre-entreno',form:'polvo',unit:'cacitos',slot:'tarde'},{id:'bcaa',e:'💧',n:'Aminoácidos (BCAA)',form:'polvo',unit:'g',slot:'tarde'},{id:'cafeina',e:'☕',n:'Cafeína',form:'pastilla',unit:'mg',slot:'manana'},{id:'electro',e:'🧂',n:'Electrolitos',form:'polvo',unit:'sobres',slot:'tarde'},{id:'betaala',e:'🏃',n:'Beta-alanina',form:'polvo',unit:'g',slot:'tarde'},{id:'citru',e:'🍉',n:'Citrulina',form:'polvo',unit:'g',slot:'tarde'},{id:'gluta',e:'🥛',n:'Glutamina',form:'polvo',unit:'g',slot:'noche'},{id:'gainer',e:'💪',n:'Ganador de peso',form:'polvo',unit:'cacitos',slot:'tarde'},{id:'vitc',e:'🍊',n:'Vitamina C',form:'pastilla',unit:'pastillas',slot:'manana'},{id:'b12',e:'🔴',n:'Vitamina B12',form:'pastilla',unit:'pastillas',slot:'manana'},{id:'zinc',e:'🔩',n:'Zinc',form:'pastilla',unit:'pastillas',slot:'noche'},{id:'hierro',e:'🩸',n:'Hierro',form:'pastilla',unit:'pastillas',slot:'manana'},{id:'calcio',e:'🦴',n:'Calcio',form:'pastilla',unit:'pastillas',slot:'manana'},{id:'probio',e:'🦠',n:'Probióticos',form:'pastilla',unit:'cápsulas',slot:'manana'},{id:'ashwa',e:'🌿',n:'Ashwagandha',form:'pastilla',unit:'cápsulas',slot:'noche'},{id:'melat',e:'😴',n:'Melatonina',form:'pastilla',unit:'mg',slot:'noche'}];
-const SUP_GUIDED=['creatina','proteina','pre','cafeina','omega3','vitd','magnesio'];
+const SUP_GUIDED=['creatina','proteina','pre','cafeina','omega3','vitd','magnesio','betaala','colageno','zinc'];
 const SUP_UNITS=['g','mg','µg','ml','cucharaditas','cucharadas','cacitos','pastillas','cápsulas','gominolas','gotas','sobres'];
 function supUnit(u){
   const key=String(u||'').trim();
@@ -1244,8 +1265,8 @@ function supRefresh(e){
 }
 document.addEventListener('input',supRefresh);
 document.addEventListener('change',supRefresh);
-function supHelp(id=''){
- return `<output class="sub" id="mass-${id?`osa-${id}`:'samt'}"></output><div class="sub">Copia lo que dice tu envase.</div>${id&&!SUP_GUIDED.includes(id)?'':`<button type="button" class="ghost sm" data-act="supguide" data-id="${id}">Sugerir cantidad</button>`}`;
+function supHelp(id='',form=false){
+ return `<output class="sub" id="mass-${id&&!form?`osa-${id}`:'samt'}"></output><div class="sub">Copia lo que dice tu envase.</div>${id&&!SUP_GUIDED.includes(id)?'':`<button type="button" class="ghost sm" data-act="supguide" data-id="${id}"${form?' data-form="1"':''}>Calcular mi cantidad</button>`}`;
 }
 const SUP_ASK='En tu caso, consúltalo con un profesional.';
 const SUP_PACK='Sigue la etiqueta del envase.';
@@ -1309,24 +1330,47 @@ function supReference(key,{profile,confirmed,allergies,target,eaten,used,birthda
   }
   return [trStr('Referencia general'),text,trStr('Si tu envase dice otra cosa, sigue el envase. No superes los límites.')].join('\n\n');
 }
+// Cantidad para esta persona. Bases y fuentes en docs/suplementos-referencias.md.
+function supCalc(key,{kg,sex,age,used,target,eaten,birthday=true}){
+  const f=n=>String(n).replace('.',DECS()),fill=(s,o)=>Object.entries(o).reduce((x,[k,v])=>x.replaceAll('{'+k+'}',v),wmt(s)),w=f(wShow(kg))+' '+uW();
+  const half=n=>Math.round(n*2)/2,by=fill('Calculado con tu peso ({w}).',{w});
+  if(key==='creatina'){const g=Math.min(5,Math.max(3,half(kg*.05)));return{big:fill('{n} g al día',{n:f(g)}),why:by+' '+wmt('En los estudios se usan de 3 a 5 g al día de creatina monohidrato.'),use:[g,'g']}}
+  if(key==='betaala'){const g=Math.min(6,Math.max(4,half(kg*.065))),n=Math.ceil(g/2),each=Math.round(g/n*10)/10;return{big:fill('{n} g al día',{n:f(g)}),why:by+' '+fill('Repártelo en {n} tomas de {m} g para evitar el hormigueo.',{n,m:f(each)}),use:[each,'g']}}
+  if(key==='proteina'){
+    const gap=eaten==null?null:Math.round(target-eaten);
+    if(gap!=null&&gap<=5)return{big:wmt('Hoy no te hace falta'),why:fill('Con la comida ya llegas a unos {n} g de proteína al día y tu objetivo es {m} g.',{n:Math.round(eaten),m:Math.round(target)})};
+    const p=gap==null?Math.min(40,Math.max(20,Math.round(kg*.3))):Math.min(40,Math.max(10,gap)),g=Math.round(p/.8/5)*5;
+    return{big:fill('{n} g de polvo',{n:g}),why:(gap==null?by:fill('Te faltan unos {n} g de proteína al día para tu objetivo de {m} g.',{n:gap,m:Math.round(target)}))+' '+fill('Aporta unos {n} g de proteína si tu polvo tiene un 80 %.',{n:p}),use:[g,'g']}
+  }
+  if(key==='cafeina'||key==='pre'){const max=supCaffeine(kg,used);if(max===null)return null;
+    if(!max)return{big:wmt('Hoy no tomes más'),why:wmt('Ya has llegado a 400 mg de cafeína, el máximo diario.')};
+    return{big:fill('Hasta {n} mg por toma',{n:max}),why:by+' '+wmt('Es un máximo, no un objetivo. Cerca de dormir puede quitarte el sueño.')+(key==='pre'?' '+wmt('Mira en el envase cuántos mg de cafeína lleva cada cacito.'):'')}}
+  if(key==='omega3')return{big:fill('{n} mg al día',{n:250}),why:wmt('Es la suma de EPA y DHA, contando el pescado. No depende de tu peso: mira esa suma en la etiqueta, no los mg de aceite.')};
+  if(key==='vitd'){const n=age>70?20:15;return{big:fill('{n} µg al día',{n}),why:fill('Son {n} UI, contando la comida. Depende de tu edad, no de tu peso. No pases de 100 µg.',{n:n*40})}}
+  if(key==='magnesio'){const goals={m:[410,400,420],f:[360,310,320]}[sex],a=birthday?age:age-1;return{big:fill('Hasta {n} mg al día',{n:250}),why:wmt('Es el máximo en suplemento.')+(goals?' '+fill('Con la comida necesitas unos {n} mg en total por tu edad y sexo.',{n:goals[a<19?0:a<=30?1:2]}):'')}}
+  if(key==='colageno')return{big:fill('{n} g al día',{n:10}),why:wmt('En los estudios se usan de 5 a 15 g al día. No depende de tu peso.'),use:[10,'g']};
+  if(key==='zinc')return{big:fill('Hasta {n} mg al día',{n:25}),why:wmt('Es el máximo contando la comida. Con lo que comes sueles cubrir lo que necesitas.')};
+  return null
+}
+// Media de proteína de los últimos días con comida apuntada. Con menos de 3 días no dice nada.
+function proteinAvg(){const d=[];for(let i=1;i<=7;i++){const x=addDays(today(),-i);if(dayFood(x).length)d.push(dayTot(x).p)}return d.length>=3?avg(d):null}
 function supGuide(id){
   const d=id?ob.d:S,p=id?obProfile():S.profile||{};
   const name=id?'':algNorm(val('sn').trim());
   const key=id||SUPCAT.find(c=>[c.n,trStr(c.n)].some(n=>algNorm(n)===name))?.id||
     (['Creatina monohidrato',trStr('Creatina monohidrato')].some(n=>algNorm(n)===name)?'creatina':'');
-  const allergies=!!(d.allergies?.length||d.extraAllergies?.length);
   // Hoja propia: los avisos del navegador no salen en todos los sitios.
-  const d0=wmSheet('supSheet',esc(trStr('Sugerir cantidad'))),box=d0.querySelector('section');
-  const show=text=>{box.innerHTML=text.split('\n').filter(Boolean).map(x=>'<p>'+esc(x)+'</p>').join('')+'<button type="button" class="pri full">'+wm('Entendido')+'</button>';box.querySelector('button').onclick=()=>d0.close()};
+  const d0=wmSheet('supSheet',esc(trStr('Calcular mi cantidad'))),box=d0.querySelector('section');
+  const show=text=>{box.innerHTML='<p>'+esc(text)+'</p><button type="button" class="pri full">'+wm('Entendido')+'</button>';box.querySelector('button').onclick=()=>d0.close()};
   const ask=()=>show(trStr(SUP_ASK));
-  if(!supAdult(p.birthYear)||allergies)return ask();
+  if(!supAdult(p.birthYear))return ask();
   if(!SUP_GUIDED.includes(key))return show(trStr(SUP_PACK));
-  const caf=key==='pre'||key==='cafeina',yearAge=new Date().getFullYear()-p.birthYear;
-  const boundary=(key==='vitd'&&yearAge===71)||(key==='magnesio'&&[19,31].includes(yearAge));
-  box.innerHTML='<p>'+wm('Antes de sugerirte una cantidad, confirma que tienes 18 años o más y que no estás en embarazo o lactancia, ni tomas medicación, ni tienes una enfermedad.')+'</p>'
-    +(boundary?'<label class="supBd"><input type="checkbox" id="supBd"> '+esc(trStr('¿Ya has cumplido {n} años?').replace('{n}',yearAge))+'</label>':'')
+  const kg=id?+p.weight:+(sortD(S.weights).at(-1)?.kg??p.weight);
+  if(!(kg>=30&&kg<=300))return show(wmt('Apunta tu peso en Cuerpo y te lo calculamos.'));
+  const caf=key==='pre'||key==='cafeina',age=new Date().getFullYear()-p.birthYear;
+  box.innerHTML='<p>'+wm('Es para personas adultas y sanas. No lo uses en embarazo o lactancia, si tomas medicación o si tienes una enfermedad.')+'</p>'
     +(caf?'<label for="supCaf">'+wm('Cafeína que has tomado hoy (mg)')+'</label><input id="supCaf" inputmode="decimal" placeholder="0"><p class="sub">'+wm('Un café tiene unos 80 mg. Cuenta también refrescos y bebidas energéticas.')+'</p>':'')
-    +'<button type="button" class="pri full" data-yes>'+wm('Lo confirmo')+'</button><button type="button" class="ghost full" data-no style="margin-top:8px">'+wm('No, o no lo sé')+'</button>';
+    +'<button type="button" class="pri full" data-yes>'+wm('Es mi caso, calcular')+'</button><button type="button" class="ghost full" data-no style="margin-top:8px">'+wm('No, o no lo sé')+'</button>';
   box.querySelector('[data-no]').onclick=ask;
   box.querySelector('[data-yes]').onclick=()=>{
     let used;
@@ -1335,15 +1379,21 @@ function supGuide(id){
       if(!/^\d+([.,]\d+)?$/.test(raw)){i.setAttribute('aria-invalid','true');i.focus();return}
       used=num(raw)
     }
-    const birthday=!boundary||box.querySelector('#supBd').checked;
-    const profile={...p,weight:id?p.weight:(sortD(S.weights).at(-1)?.kg??p.weight)};
-    const target=key==='proteina'?(id?calcPlan(p).protein:S.goals.protein):undefined;
-    const result=supReference(caf?'pre':key,{profile,allergies,confirmed:true,birthday,used,target,eaten:dayTot(today()).p});
-    show(result===SUP_ASK||result===SUP_PACK?trStr(result):result)
+    const r=supCalc(key,{kg,sex:p.sex,age,used,target:id?calcPlan(p).protein:S.goals.protein,eaten:proteinAvg()});
+    if(!r)return ask();
+    const alg=d.allergies?.length||d.extraAllergies?.length;
+    box.innerHTML='<div class="supRes"><b>'+esc(r.big)+'</b><p>'+esc(r.why)+'</p></div>'+(alg?'<p class="sub">⚠️ '+wm('Revisa los alérgenos en la etiqueta.')+'</p>':'')+'<p class="sub">'+wm('Es una orientación. Si tu envase indica menos, sigue el envase.')+'</p>'
+      +(r.use?'<button type="button" class="pri full" data-use>'+wm('Usar esta cantidad')+'</button>':'')+'<button type="button" class="full '+(r.use?'ghost':'pri')+'" data-ok style="margin-top:8px">'+wm('Entendido')+'</button>';
+    box.querySelector('[data-ok]').onclick=()=>d0.close();
+    if(r.use)box.querySelector('[data-use]').onclick=()=>{
+      const a=document.getElementById(id?'osa-'+id:'samt'),u=document.getElementById(id?'osu-'+id:'su');
+      if(a)a.value=String(r.use[0]).replace('.',DECS());if(u)u.value=r.use[1];
+      if(id)obSyncPick();supEquivalent(id?'osa-'+id:'');hap('ok');d0.close()
+    }
   }
 }
 const supEmoji=f=>(SUP_FORMS.find(x=>x[0]===f)||[0,'💊'])[1];
-let supD={form:'pastilla',unit:'pastillas',edit:''};
+let supD={form:'pastilla',unit:'pastillas',edit:'',cat:''};
 // ── Avisos push (iPhone: solo con la app añadida a la pantalla de inicio) ──
 const PUSH_URL='https://yourqtlqbqklhrtoedru.supabase.co/functions/v1/push-subscribe',PUSH_KEY='BC_ii_TBs7iJuHF_UAZ1Ysrt9zOC7vqYctcJEiI2hfRaIb6zribKMH-nSjPcEezC9hv23mllJippZ7KScMcld7w';
 const HABITS=[['peso','⚖️ Pésate en ayunas','07:30','Al levantarte y antes de comer. Tarda 10 segundos.'],['sueno','🌙 Anota cómo has dormido','07:45','Cuéntanos cuántas horas has dormido y cómo te sientes.'],['agua1','💧 Bebe agua','11:00','Un vaso ahora para empezar bien el día.'],['agua2','💧 Bebe agua','16:00','Un vaso de agua y esquivas el bajón de la tarde.'],['agua3','💧 Bebe agua','20:00','El último vaso del día. Sin pasarte antes de dormir.'],['comida','🍽️ Registra tu comida','21:30','Apunta lo de hoy y cierra el día con los números claros.']];
@@ -1358,35 +1408,43 @@ function ownClean(list,keepLocal=false){
    if(typeof r?.id!=='string'||!/^u-[a-z0-9]{1,20}$/.test(r.id)||seen.has(r.id)||!(keepLocal?storedTime:validTime)(r.t)||typeof r.title!=='string'||!Array.isArray(r.days))continue;
    const days=[...new Set(r.days.filter(n=>Number.isInteger(n)&&n>=0&&n<=6))],title=r.title.replace(/[<>\x00-\x1f]/g,'').trim().slice(0,40);
    if(!days.length||!title)continue;
-   seen.add(r.id);out.push({id:r.id,title,t:r.t,days,on:r.on!==false});
+   const more=[...new Set((Array.isArray(r.more)?r.more:[]).filter(x=>validTime(x)&&x!==r.t))].slice(0,2);
+   seen.add(r.id);out.push({id:r.id,title,t:r.t,...(more.length?{more}:{}),days,on:r.on!==false});
    if(out.length>=10)break
  }
  return out
 }
+const alertSlots=(skip=-1)=>S.ownAlerts.reduce((n,r,i)=>i===skip?n:n+1+(r.more?.length||0),0)+S.habits.filter(h=>h.alert).length;
 const ownDay=n=>new Date(2026,0,4+n).toLocaleDateString(LOC(),{weekday:'short'});
 function ownList(){
- const slots=S.ownAlerts.length+S.habits.filter(h=>h.alert).length;
- return '<div class="alert-list" data-notr>'+S.ownAlerts.map((r,i)=>'<button class="full ghost" style="min-height:44px;overflow-wrap:anywhere" data-act="own" data-i="'+i+'">'+(r.on?'🔔':'🔕')+' '+r.t+' · '+esc(r.title)+'<br>'+r.days.map(ownDay).join(' ')+'</button>').join('')+(slots<10?'<button class="full ghost" style="min-height:44px" data-act="own">➕ '+catText('Aviso personalizado')+'</button>':'')+'<small>'+slots+'/10</small></div>'
+ const slots=alertSlots();
+ return '<div class="alert-list" data-notr>'+S.ownAlerts.map((r,i)=>'<button type="button" class="ownRow'+(r.on?'':' off')+'" data-act="own" data-i="'+i+'"><span aria-hidden="true">'+(r.on?'🔔':'🔕')+'</span><span><b>'+esc(r.title)+'</b><small>'+[r.t,...(r.more||[])].sort().join(' · ')+' · '+(r.days.length===7?wm('Todos los días'):r.days.map(ownDay).join(' '))+'</small></span><i aria-hidden="true">›</i></button>').join('')+(slots<10?'<button class="full ghost" style="min-height:44px" data-act="own">➕ '+catText('Aviso personalizado')+'</button>':'')+'<small>'+slots+'/10</small></div>'
 }
 function ownDialog(el){
- const i=+el.dataset.i,owner=S,r=S.ownAlerts[i]||{id:'u-'+uid(),title:'',t:'09:00',days:[1,2,3,4,5,6,0],on:true};
- const d=document.createElement('dialog');d.className='own';d.dataset.notr='';d.setAttribute('aria-label',catText('Aviso personalizado'));
- d.innerHTML='<form><label><strong>🔔 '+catText('Aviso personalizado')+'</strong><input name="msg" required maxlength="40" value="'+esc(r.title)+'"></label><small>'+catText('No escribas datos personales o de salud')+'. '+catText('El texto y los días del aviso se guardan en el servidor al activar los avisos.')+'</small><label>'+catText('Hora')+'<input name="at" type="time" required value="'+r.t+'"></label><div class="own-days">'+[1,2,3,4,5,6,0].map(n=>'<label><input type="checkbox" name="day" value="'+n+'" '+(r.days.includes(n)?'checked':'')+'>'+ownDay(n)+'</label>').join('')+'</div><label>🔔 '+catText('Activo')+'<input class="sw" type="checkbox" name="enabled" '+(r.on?'checked':'')+'></label><p role="alert"></p><button class="pri">'+trStr('Guardar')+'</button><button type="button" class="ghost" data-back>'+trStr('Cancelar')+'</button>'+(S.ownAlerts[i]?'<button type="button" class="ghost" data-remove>'+trStr('Borrar')+'</button>':'')+'</form>';
- const done=()=>{d.close();save();pushResync();render()};
- d.querySelector('[data-back]').onclick=()=>d.close();
- if(S.ownAlerts[i])d.querySelector('[data-remove]').onclick=()=>{if(owner===S&&confirm(trStr('Borrar')+'?')){S.ownAlerts.splice(i,1);done()}};
- d.onsubmit=e=>{
+ const i=+el.dataset.i,owner=S,was=S.ownAlerts[i],r=was||{id:'u-'+uid(),title:'',t:'09:00',days:[1,2,3,4,5,6,0],on:true};
+ const d=wmSheet('ownSheet',catText('Aviso personalizado')),box=d.querySelector('section');d.classList.add('own');
+ const hours=[r.t,...(r.more||[])];
+ box.innerHTML='<form><label for="ownMsg">'+wm('¿Qué te recordamos?')+'</label><input id="ownMsg" name="msg" required maxlength="40" autocomplete="off" placeholder="'+wm('Ej.: estirar 10 minutos')+'" value="'+esc(r.title)+'"><p class="sub">'+wm('El texto pasa por nuestro servidor: no pongas datos de salud.')+'</p><div class="lab">'+catText('Hora')+'</div><div class="avt three" data-hours></div><div class="lab">'+wm('Días')+'</div><div class="own-days">'+[1,2,3,4,5,6,0].map(n=>'<label><input type="checkbox" name="day" value="'+n+'" '+(r.days.includes(n)?'checked':'')+'><span>'+ownDay(n).replace('.','')+'</span></label>').join('')+'</div><label class="swr"><span class="swt"><b>'+catText('Activo')+'</b></span><input class="sw" type="checkbox" role="switch" name="enabled" '+(r.on?'checked':'')+'></label><p role="alert"></p><button class="pri full">'+trStr('Guardar')+'</button>'+(was?'<button type="button" class="ghost full dng" data-remove style="margin-top:8px">'+trStr('Borrar')+'</button>':'')+'</form>';
+ const slot=box.querySelector('[data-hours]');
+ const draw=()=>{
+   slot.innerHTML=hours.map((h,j)=>'<div class="tmx"><label class="tmi"><input type="time" required value="'+h+'" aria-label="'+catText('Hora')+' '+(j+1)+'"></label>'+(j?'<button type="button" data-x="'+j+'" aria-label="'+wm('Quitar esta hora')+'">✕</button>':'')+'</div>').join('')+(hours.length<3?'<button type="button" class="tma" data-more aria-label="'+wm('Añadir otra hora')+'">＋</button>':'');
+   slot.querySelectorAll('input').forEach((x,j)=>x.onchange=()=>{hours[j]=x.value});
+   slot.querySelectorAll('[data-x]').forEach(x=>x.onclick=()=>{hours.splice(+x.dataset.x,1);draw()});
+   const m=slot.querySelector('[data-more]');if(m)m.onclick=()=>{hours.push(['09:00','14:00','20:00'].find(h=>!hours.includes(h))||'12:00');draw()}
+ };draw();
+ const done=()=>{d.close();save();pushResync();render()},fail=m=>{box.querySelector('[role=alert]').textContent=m};
+ if(was)box.querySelector('[data-remove]').onclick=()=>{if(owner===S&&confirm(trStr('Borrar')+'?')){S.ownAlerts.splice(i,1);done()}};
+ box.querySelector('form').onsubmit=e=>{
    e.preventDefault();if(owner!==S)return d.close();
-   const f=new FormData(e.target),[x]=ownClean([{id:r.id,title:f.get('msg'),days:f.getAll('day').map(Number),t:f.get('at'),on:f.has('enabled')}]);
-   if(!x){d.querySelector('[role=alert]').textContent=catText('Escribe un texto y elige al menos un día.');return}
-   if(S.ownAlerts[i])S.ownAlerts[i]=x;else if(S.ownAlerts.length+S.habits.filter(h=>h.alert).length<10)S.ownAlerts.push(x);
-   else return window.alert(ht('Máximo 10 avisos personalizados'));
+   const f=new FormData(e.target),[x]=ownClean([{id:r.id,title:f.get('msg'),days:f.getAll('day').map(Number),t:hours[0],more:hours.slice(1),on:f.has('enabled')}]);
+   if(!x)return fail(catText('Escribe un texto y elige al menos un día.'));
+   if(alertSlots(was?i:-1)+1+(x.more?.length||0)>10)return fail(ht('Máximo 10 avisos personalizados'));
+   if(was)S.ownAlerts[i]=x;else S.ownAlerts.push(x);
    done()
  };
- d.onclose=()=>{
-   d.remove();
+ d.addEventListener('close',()=>{
    if(owner===S&&!el.isConnected)(document.querySelector('[data-act="own"][data-i="'+i+'"]')||document.querySelector('[data-act="own"]:not([data-i])')||document.querySelector('[data-act="own"]'))?.focus()
- };document.body.append(d);d.showModal()
+ })
 }
 function pushReminders(st,T,hab,cfg){
  cfg=cfg||{};const off=new Set(cfg.off||[]),r=[];
@@ -1407,13 +1465,14 @@ function pushReminders(st,T,hab,cfg){
    }
    flush();
  });
- if(hab)for(const {id,title,days,t,on} of ownClean(st.ownAlerts))if(on)r.push({kind:"custom",id,title,days,t,body:""});
+ if(hab)for(const {id,title,days,t,more,on} of ownClean(st.ownAlerts))if(on)[t,...(more||[])].forEach((h,i)=>r.push({kind:"custom",id:id+['','b','c'][i],title,days,t:h,body:""}));
  if(hab)for(const h of st.habits||[]){
   if(!h.alert||off.has(habitList()[h.id][3]))continue;
   const early=h.id==='dinner'&&h.alert===habitBefore(h.at);
   r.push({kind:'custom',id:'u-habit'+h.id,t:h.alert,days:[0,1,2,3,4,5,6],title:ht('Mis hábitos'),body:early?ht('Faltan 30 minutos para tu hora de cenar'):habitName(h)})
  }
- if(hab)HABITS.forEach(([k,ti,hm,bd])=>{if(!off.has(k.replace(/\d$/,'')))r.push({id:'h-'+k,t:T&&validTime(T[k])?T[k]:hm,title:trStr(ti),body:trStr(bd)})});
+ if(hab)HABITS.forEach(([k,ti,hm,bd])=>{if(off.has(k.replace(/\d$/,'')))return;
+  for(const h of /\d$/.test(k)?[k]:hourKeys(k)){const first=h===k;if(first?st.remind?.[h]==='off':!(T&&validTime(T[h])))continue;r.push({id:'h-'+h,t:T&&validTime(T[h])?T[h]:hm,title:trStr(ti),body:trStr(bd)})}});
  if(hab&&st.showPhrase!==false&&cfg.frase===true)r.push({id:'frase',kind:'frase',t:validTime(T?.frase)?T.frase:'09:00',name:phraseName(st.userName||st.profile?.name),lang:LANG});
  return r;
 }
@@ -1712,7 +1771,7 @@ function openHistory(trigger){
     const {h,i,date,n}=b.dataset;
     if(h==='close')return dialog.close();
     if(h==='register'){
-      destination={sleep:'#sd',weights:'#wd',water:'[data-act=water]',suppLog:'#sn',checkins:'.scale button',cycle:'#cytemp',periods:'[data-act=cystart]',food:'[data-act=guidedFood]',workouts:S.routine?.length?'#extra [data-p=date]':'.card [data-act=etab][data-v=rut]'}[k];
+      destination={sleep:'#sd',weights:'#wd',water:'[data-act=water]',suppLog:'#supcats',checkins:'.scale button',cycle:'#cytemp',periods:'[data-act=cystart]',food:'[data-act=guidedFood]',workouts:S.routine?.length?'#extra [data-p=date]':'.card [data-act=etab][data-v=rut]'}[k];
       if(k==='periods'&&!document.querySelector(destination))destination='.cyt button';
       dialog.close();return
     }
@@ -2151,7 +2210,7 @@ function photoThumb(p,hide){
 }
 function photoCard(){return '<div class="card wmTest" data-notr><h2>📷 '+wm('Fotos de progreso')+'</h2><p>'+wm(photoNotice)+'</p><div id="photoLast"></div><button class="full" data-act="photoOpen">'+wm('Ver todas')+'</button></div>'}
 function photoReminder(){
- return '<label class="photoSwitch" data-notr><input type="checkbox" data-progress-alert> '+wm('Foto de progreso cada 4 semanas')+' · '+wm('Al abrir la app')+'</label>'
+ return '<label class="swr" data-notr><span class="swt"><b>📷 '+wm('Foto de progreso cada 4 semanas')+'</b><small>'+wm('Al abrir la app')+'</small></span><input type="checkbox" class="sw" role="switch" data-progress-alert></label>'
 }
 function bindPhotoPrefs(root,state){
  for(const el of root.querySelectorAll('[data-progress-alert]')){
@@ -2794,11 +2853,13 @@ V.supl=()=>{
   const sup=S.supps.map(s=>`<div class="item"><div class="t">${supEmoji(s.form)} <b>${esc(s.name)}</b> <small>${esc(supShown(s))} · ${SLOTS.find(x=>x[0]===s.slot)[1]}</small>${/^\d+([.,]\d+)?$/.test(supShown(s).trim())?'<br><small style="color:#ff9500">Falta la unidad (g, ml…). Toca ✎ para añadirla.</small>':''}</div><button class="sm ghost" data-act="supedit" data-id="${s.id}" aria-label="Editar ${esc(s.name)}">✎</button><button class="sm ghost dng" data-act="delsup" data-id="${s.id}" aria-label="Quitar ${esc(s.name)}">✕</button></div>`).join('')||'<div class="sub">Sin suplementos todavía.</div>';
   return`${segComida('supl')}<h1>Suplementos</h1>
   <div class="card">${sup}
-  <label><span aria-hidden="true">💊</span> ${supD.edit?'Editar suplemento':'Nuevo suplemento'}</label><input id="sn" placeholder="Nombre (ej. Creatina)">
-  <div class="lab">¿Qué es?</div><div class="chips">${SUP_FORMS.map(f=>`<button class="chip ${supD.form===f[0]?'on':''}" data-act="supform" data-v="${f[0]}">${f[1]} ${f[2]}</button>`).join('')}</div>
-  <div class="lab">¿Cuánto tomas cada vez?</div><div class="row sup-fields"><input id="samt" inputmode="decimal" placeholder="Cantidad (ej. 3)" aria-label="Cantidad"><select id="su" data-notr aria-label="${esc(trStr('Unidad'))}">${supOptions(supD.unit)}</select></div>${supHelp()}
-  <div class="lab">¿Cuándo?</div><select id="ss">${SLOTS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select>
-  <button class="pri full" style="margin-top:12px" data-act="addsup">${supD.edit?'Guardar cambios':'+ Añadir'}</button>${supD.edit?'<button class="ghost full" data-act="supcancel">Cancelar</button>':''}</div>${histLaunch('suppLog')}
+  <div class="lab" id="supcats" tabindex="-1" style="margin-top:14px"><span aria-hidden="true">💊</span> ${supD.edit?'Editar suplemento':'Nuevo suplemento'}</div>
+  <div class="chips">${[...SUPCAT,{id:'otro',e:'✏️',n:'Otro'}].filter(x=>!supD.cat||x.id===supD.cat).map(x=>`<button class="chip${supD.cat===x.id?' on':''}" aria-pressed="${supD.cat===x.id}" data-act="supcat" data-id="${x.id}">${x.e} ${x.n}</button>`).join('')}${supD.cat?`<button class="chip ghost" data-act="supcat" data-id="">Cambiar</button>`:''}</div>
+  ${supD.cat?`${supD.cat==='otro'?`<label for="sn">Nombre</label><input id="sn" autocomplete="off" placeholder="Nombre (ej. Creatina)">
+  <div class="lab">¿Qué es?</div><div class="chips">${SUP_FORMS.map(f=>`<button class="chip ${supD.form===f[0]?'on':''}" data-act="supform" data-v="${f[0]}">${f[1]} ${f[2]}</button>`).join('')}</div>`:`<input type="hidden" id="sn" value="${esc(SUPCAT.find(x=>x.id===supD.cat).n)}">`}
+  <div class="lab">¿Cuánto tomas cada vez?</div><div class="row sup-fields"><input id="samt" inputmode="decimal" placeholder="Cantidad (ej. 3)" aria-label="Cantidad"><select id="su" data-notr aria-label="${esc(trStr('Unidad'))}">${supOptions(supD.unit)}</select></div>${supHelp(supD.cat==='otro'?'':supD.cat,true)}
+  <div class="lab">¿Cuándo?</div><select id="ss">${SLOTS.map(([k,n])=>`<option value="${k}"${k===supD.slot?' selected':''}>${n}</option>`).join('')}</select>
+  <button class="pri full" style="margin-top:12px" data-act="addsup">${supD.edit?'Guardar cambios':'+ Añadir'}</button>`:''}${supD.edit?'<button class="ghost full" data-act="supcancel">Cancelar</button>':''}</div>${histLaunch('suppLog')}
   <div class="card"><label class="swr"><span class="swt"><b>🔔 Avisos de suplementos</b></span><input type="checkbox" class="sw" role="switch" data-act-change="pushopt" data-k="sup"${pushCfg().sup!==false?' checked':''} aria-label="Avisos de suplementos"></label>${pushCfg().sup===false?'':`
   ${SLOTS.map(([k,n])=>`<div class="item"><div class="t"><span id="sup-time-${k}">${n}</span><br><small>${S.supps.filter(x=>x.slot===k).map(x=>esc(supLabel(x))).join(', ')||'Sin suplementos'}</small></div><input type="time" style="width:120px;flex:none" aria-labelledby="sup-time-${k}" data-act-change="rtime" data-k="${k}" value="${remTimes()[k]}"></div>`).join('')}
   ${pushBtn()}
@@ -3331,9 +3392,10 @@ let fbBusy=false,fbLast=0;
 function fbCard(){return '<div class="card"><h2>Sugerencias</h2><div class="sub" style="margin:0 0 8px">¿Algo que mejorar o que te falte? Cuéntanoslo, lo leemos.</div><textarea id="fbmsg" rows="4" maxlength="500" placeholder="Escribe aquí tu idea o lo que no te gusta…" aria-label="Tu sugerencia"></textarea><input id="fbname" maxlength="40" autocomplete="off" placeholder="Tu nombre (opcional)" aria-label="Tu nombre (opcional)" style="margin-top:8px"><button class="pri full" style="margin-top:8px" data-act="fbsend">Enviar</button><div class="sub" style="margin-top:6px">Si dejas el nombre vacío, es anónimo. Solo se envía el texto y el nombre, sin tus datos de salud.</div></div>'}
 function avisosCard(){const c=pushCfg(),off=new Set(c.off||[]),on=k=>k==='frase'?c.frase===true:k==='sup'?c.sup!==false:!off.has(k),T=remTimes();
   const tin=(k,cap)=>'<label class="tmi">'+(cap?'<small>'+cap+'</small>':'')+'<input type="time" data-act-change="rtime" data-k="'+k+'" value="'+T[k]+'" aria-label="Hora'+(cap?' '+cap.toLowerCase():'')+'"></label>';
-  const hrs={sup:SLOTS.map(([k,n])=>tin(k,n)).join(''),peso:tin('peso'),sueno:tin('sueno'),agua:tin('agua1','1ª')+tin('agua2','2ª')+tin('agua3','3ª'),comida:tin('comida'),frase:tin('frase')};
-  const custom=Object.keys(S.remind||{}).some(k=>k in remTimes()&&remTimes()[k]!==({...REM_DEF,...HAB_DEF})[k]);
-  return '<div class="card"><h2>Avisos</h2><div class="sub" style="margin:0 0 8px">Elige cuáles quieres recibir y a qué hora.</div>'+AVISOS.filter(([k])=>k!=='frase'||S.showPhrase).map(([k,n])=>'<div class="avr"><label class="swr"><span class="swt"><b>'+n+'</b></span><input type="checkbox" class="sw" role="switch" data-act-change="pushopt"  data-k="'+k+'"'+(on(k)?' checked':'')+' aria-label="'+esc(n)+'"></label>'+(on(k)?'<div class="avt'+(k==='sup'||k==='agua'?' three':'')+'">'+hrs[k]+'</div>':'')+'</div>').join('')+(custom?'<button class="full ghost" style="margin-top:8px" data-act="retimes">Restablecer las horas</button>':'')+ownList()+photoReminder()+pushBtn()+'</div>'}
+  const hrs={sup:SLOTS.map(([k,n])=>tin(k,n)).join(''),frase:tin('frase')};
+  for(const k of ['peso','sueno','agua','comida'])hrs[k]=hourKeys(k).map((h,i)=>!i?tin(h):hourOn(h)?'<div class="tmx">'+tin(h)+'<button type="button" data-act="hourdel" data-k="'+h+'" aria-label="'+wm('Quitar esta hora')+'">✕</button></div>':'<button type="button" class="tma" data-act="houradd" data-k="'+h+'" aria-label="'+wm('Añadir otra hora')+'">＋</button>').join('');
+  const custom=Object.entries(S.remind||{}).some(([k,v])=>k in REM_MORE?validTime(v):v==='off'||k in remTimes()&&remTimes()[k]!==({...REM_DEF,...HAB_DEF})[k]);
+  return '<div class="card"><h2>Avisos</h2><div class="sub" style="margin:0 0 8px">Elige cuáles quieres recibir y a qué hora.</div>'+AVISOS.filter(([k])=>k!=='frase'||S.showPhrase).map(([k,n])=>'<div class="avr"><label class="swr"><span class="swt"><b>'+n+'</b></span><input type="checkbox" class="sw" role="switch" data-act-change="pushopt"  data-k="'+k+'"'+(on(k)?' checked':'')+' aria-label="'+esc(n)+'"></label>'+(on(k)?'<div class="avt'+(k!=='frase'?' three':'')+'">'+hrs[k]+'</div>':'')+'</div>').join('')+(custom?'<button class="full ghost" style="margin-top:8px" data-act="retimes">Restablecer las horas</button>':'')+ownList()+photoReminder()+pushBtn()+'</div>'}
 let grpOpen={perfil:true};
 const gO=(k,e,n)=>`<details class="grp" id="grp-${k}"${grpOpen[k]?' open':''}><summary>${e} ${n}</summary><div class="grpb">`,gC=()=>'</div></details>';
 V.datos=()=>{
@@ -6321,16 +6383,17 @@ const A={firstStep,photoOpen:()=>photoOpen(),liftApply,runOpen,shareWorkout:()=>
  savesleep:()=>{const b=val('sb'),w=val('sw'),dt=val('sd');if(!validTime(b)||!validTime(w))return toast('Pon las dos horas');if(!DATE_RE.test(dt||''))return toast('Fecha no válida');
    if(b===w||sleepMins({bed:b,wake:w})>16*60)return invalidEntry('Revisa las horas: duración no válida');upsert(S.sleep,{id:uid(),date:dt,bed:b,wake:w,q:+val('sq'),wk:(k=>k==null?undefined:+k)(document.querySelector('#swk .chip.on')?.dataset.v)});saveFeedback();felicita('Sueño guardado ✓');render()},
  swk:e=>{const was=e.classList.contains('on');document.querySelectorAll('#swk .chip').forEach(c=>{c.classList.remove('on');c.setAttribute('aria-pressed','false')});if(!was){e.classList.add('on');e.setAttribute('aria-pressed','true')}},
- supguide:e=>supGuide(e.dataset.id),
+ supguide:e=>supGuide(e.dataset.form?'':e.dataset.id),
+ supcat:e=>{hap('tic');const c=SUPCAT.find(x=>x.id===e.dataset.id);supD={...supD,cat:e.dataset.id,...(c?{form:c.form,unit:c.unit,slot:c.slot}:{})};['sn','samt','su','ss'].forEach(k=>noKeep.add(k));render();if(e.dataset.id==='otro')$('#sn').focus();$('#supcats').scrollIntoView({block:'start',behavior:'smooth'})},
  supform:e=>{supD.form=e.dataset.v;supD.unit=val('su')||supD.unit;render();supEquivalent('')},
  supedit:e=>{const s=S.supps.find(x=>x.id===e.dataset.id);if(!s)return;const {amount:a,unit:u}=supParts(s);
-   supD={form:s.form||'otro',unit:u||'',edit:s.id};noKeep.add('sn');noKeep.add('samt');noKeep.add('ss');noKeep.add('su');render();
-   $('#sn').value=s.name;$('#samt').value=a!=null?String(a).replace('.',DECS()):'';$('#ss').value=s.slot;supEquivalent('');$('#sn').scrollIntoView({block:'center'})},
- supcancel:()=>{supD={...supD,edit:''};['sn','samt'].forEach(k=>noKeep.add(k));render()},
+   supD={form:s.form||'otro',unit:u||'',edit:s.id,slot:s.slot,cat:SUPCAT.find(c=>algNorm(c.n)===algNorm(s.name))?.id||'otro'};noKeep.add('sn');noKeep.add('samt');noKeep.add('ss');noKeep.add('su');render();
+   $('#sn').value=s.name;$('#samt').value=a!=null?String(a).replace('.',DECS()):'';$('#ss').value=s.slot;supEquivalent('');$('#samt').scrollIntoView({block:'center'})},
+ supcancel:()=>{supD={...supD,edit:'',cat:''};['sn','samt'].forEach(k=>noKeep.add(k));render()},
  addsup:()=>{const n=val('sn').trim();if(!n)return invalidEntry('Escribe un nombre');const unit=val('su')||'',am=val('samt'),dose=supDose(am,unit);if(dose===null||!dose||!unit)return invalidEntry('Pon la cantidad y la unidad del envase.');
    const rec={name:n,dose,form:supD.form,unit,amt:am.trim()?num(am):null,slot:val('ss')};
    const ed=supD.edit&&S.supps.find(x=>x.id===supD.edit);if(ed)Object.assign(ed,rec);else S.supps.push({id:uid(),added:today(),...rec});
-   supD={...supD,edit:''};saveFeedback();pushResync();['sn','samt'].forEach(k=>noKeep.add(k));toast(ed?'Cambios guardados':'Suplemento añadido');render()},
+   supD={...supD,edit:'',cat:''};saveFeedback();pushResync();['sn','samt'].forEach(k=>noKeep.add(k));toast(ed?'Cambios guardados':'Suplemento añadido');render()},
  delsup:e=>{if(confirm('¿Quitar este suplemento? (el historial se conserva)')){S.supps=S.supps.filter(x=>x.id!==e.dataset.id);if(supD.edit===e.dataset.id)supD={...supD,edit:''};save();pushResync();render()}},
  theme:e=>{localStorage.setItem('vitalis_theme',e.dataset.v);applyTheme();render()},
  pushon:async()=>{if(!pushSupported())return toast(isIOS()&&!isStandalone()?'Primero añade la app a la pantalla de inicio':'Este navegador no admite avisos');
@@ -6511,6 +6574,8 @@ cysum:async()=>{const a=cycAnalysis(),s=a.s,c=S.cycle,T=trStr,D=' '+T('días'),U
    fbBusy=true;return waitCheck(button,async()=>{try{const r=await fetch(FB_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(fbBody(m,val('fbname'),isIOS()?'ios':/android/i.test(navigator.userAgent)?'android':'otro')),signal:tmo(15000)});
      if(r.status===429)toast('Hay muchas sugerencias ahora mismo, prueba más tarde');else if(!r.ok)throw new Error('fb '+r.status);else{fbLast=Date.now();const e=$('#fbmsg');if(e)e.value='';toast('¡Gracias! Lo hemos recibido 🙌')}}
    catch(_){toast('No se pudo enviar. Inténtalo de nuevo')}finally{fbBusy=false}},'Enviando…')},
+ houradd:e=>{const k=e.dataset.k;if(!hourKeys('peso').concat(hourKeys('sueno'),hourKeys('agua'),hourKeys('comida')).includes(k))return;hap('tic');S.remind={...(S.remind||{}),[k]:REM_MORE[k]||HAB_DEF[k]};save();pushResync();render()},
+ hourdel:e=>{hap('tic');S.remind={...(S.remind||{}),[e.dataset.k]:'off'};save();pushResync();render()},
  retimes:()=>{S.remind={};save();pushResync();toast('Horas restablecidas');render()},
  toghaptics:()=>{S.haptics=S.haptics===false;saveFeedback('tic');render()},
  togwater:()=>{S.showWater=!S.showWater;save();render()},
