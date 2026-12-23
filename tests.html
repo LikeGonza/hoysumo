@@ -773,6 +773,7 @@ t('coach urgencia: agujetas en el pecho NO dispara el aviso',E(`urgenciaCoach('T
    if(o.method==='POST'){if(row)throw Error();writes++;row=body}
    if(o.method==='PATCH'){
     if(!row||!path.endsWith('&rev=eq.'+row.rev))return [];
+    {const iv=path.split('&iv=eq.')[1]?.split('&')[0];if(iv&&decodeURIComponent(iv)!==row.iv)return []}
     if(interrupted&&!body.vault?.next)throw Error();
     writes++;row={...row,...body}
    }
@@ -818,14 +819,33 @@ t('coach urgencia: agujetas en el pecho NO dispara el aviso',E(`urgenciaCoach('T
    checks.safe=writes===count&&cl.step==='restore'&&!cloudCard().includes('clkeep')&&!cloudLoad().dek;
    S=norm({weights:[{date:'2026-01-01',kg:80},{date:'2026-01-02',kg:81}]});
    checks.choice=cloudCard().includes('clkeep')&&cloudCard().includes('clrestore');
-   clApply(cl.pending.d,row,cl.pending.dek);row={...row,rev:row.rev+1};await cloudUpload();
-   checks.conflict=cloudLoad().conflict&&row.ct===ct;
+   clApply(cl.pending.d,row,cl.pending.dek);row={...row,rev:row.rev+1};await cloudUpload();checks.adopt=!cloudLoad().conflict&&row.ct!==ct;
+   {const e=await cEnc(text,cunb64(dek));row={...row,...e,rev:row.rev+1};S.weights[0].kg=90;await cloudUpload();checks.conflict=cloudLoad().conflict&&row.ct===e.ct}
+   const ct2=row.ct;
    cloudOut();S=norm({});row={...row,vault:{v:1,rk:row.vault.rk,pw:await cWrap(cunb64(dek),pw)}};
    await accountStart('legacy',email);await accountVerify('123456');
    checks.legacyReject=await reject(()=>accountReset('bad',next))&&row.vault.v===1;
-   await accountReset(pw,last);checks.legacy=row.vault.v===2&&row.ct===ct&&S.weights.length===2;
+   await accountReset(pw,last);checks.legacy=row.vault.v===2&&row.ct===ct2&&S.weights.length===2;
    cloudOut();row=null;await accountStart('legacy',email);await accountVerify('123456');await accountReset('',pw);
    checks.noBackup=row.rev===1&&cl.step==='rk';
+   {
+    const snap=()=>[localStorage.getItem(CK),S],back=([c,s])=>{localStorage.setItem(CK,c);S=s;cl.step=''},sim=cApi;
+    const many=n=>norm({weights:Array.from({length:n},(_,i)=>({date:addDays(today(),-i),kg:70+i}))});
+    keySaved();S=many(3);await cloudUpload();
+    cApi=async(p,o={})=>{const r=await sim(p,o);if(o.method==='PATCH')throw Error('Failed to fetch');return r};
+    S=many(4);await cloudUpload();cApi=sim;S=many(5);await cloudUpload();
+    checks.lostReply=!cloudLoad().conflict&&JSON.parse(await cDec(row,cunb64(cloudLoad().dek))).weights.length===5;
+    S=norm({});await cloudUpload();S=many(6);await cloudUpload();
+    checks.afterDelete=!cloudLoad().recovery&&JSON.parse(await cDec(row,cunb64(cloudLoad().dek))).weights.length===6;
+    cloudSet({at:''});checks.notice=cloudNotice().includes('cloudfix')&&V.hoy().includes('cloudfix');
+    S=many(7);await accountStart('login',email,pw);cl.busy=false;await cloudUpload();
+    checks.sameDevice=!cl.pending&&cloudLoad().dek&&!cloudNotice()&&JSON.parse(await cDec(row,cunb64(cloudLoad().dek))).weights.length===7;
+    const phoneB=snap(),kept=row;
+    row=null;cloudOut();S=many(9);await accountStart('login',email,pw);keySaved();row={...row,rev:kept.rev};cloudSet({rev:kept.rev});const good=row.ct;
+    const phoneA=snap();back(phoneB);S=many(8);await cloudUpload();
+    checks.otherKey=row.ct===good&&cloudLoad().conflict===true;
+    back(phoneA);row=null;cloudOut();S=norm({});await accountStart('login',email,pw);
+   }
    const oldKey=cl.rk,oldCT=row.ct,priorRev=row.rev;
    keySaved();checks.dismiss=!cloudLoad().pendingKey&&!await resumeKey();
    checks.renewReject=await reject(()=>accountNewKey('not-correct'))&&row.rev===priorRev;
