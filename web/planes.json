@@ -77,7 +77,9 @@
     "first": "Primeras 24 h, hasta {n} consultas y {m} fotos. Los límites compartidos pueden reducir el uso.",
     "renew": "Precios con IVA incluido. Se renueva solo y lo cancelas cuando quieras en la tienda donde compres.",
     "plan": "Plan",
-    "fail": "No pudimos cargar los planes. Vuelve a intentarlo."
+    "fail": "No pudimos cargar los planes. Vuelve a intentarlo.",
+    "all": "Tienes todas las funciones sin pagar nada.",
+    "stay": "Seguir gratis"
   },
   "en": {
     "title": "Plans",
@@ -100,6 +102,8 @@
     "first": "First 24 hours, up to {n} requests and {m} photos. Shared limits may reduce usage.",
     "renew": "VAT included. Renews automatically. Cancel anytime in the store where you purchased.",
     "plan": "Plan",
-    "fail": "We couldn’t load plans. Please try again."
+    "fail": "We couldn’t load plans. Please try again.",
+    "all": "You have every feature at no cost.",
+    "stay": "Keep it free"
   }
 }
