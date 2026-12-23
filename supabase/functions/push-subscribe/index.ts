@@ -1,6 +1,7 @@
 // Guarda o borra la suscripción push de un móvil. Sin cuenta: la propia suscripción es el identificador.
 import { cleanReminders } from "./reminders.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import webpush from "npm:web-push@3.6.7";
 
 const ORIGINS = ["https://likegonza.github.io", "http://127.0.0.1:8123", "http://localhost:8123"];
 const PUSH_HOSTS = [/(^|\.)push\.apple\.com$/, /(^|\.)googleapis\.com$/, /(^|\.)push\.services\.mozilla\.com$/, /(^|\.)notify\.windows\.com$/];
@@ -37,6 +38,27 @@ Deno.serve(async (req) => {
   if (b.action === "unsubscribe") {
     await db.from("push_subs").delete().eq("endpoint", endpoint);
     return json(req, { ok: true });
+  }
+  // Aviso de prueba: solo al propio móvil (hace falta su clave) y uno cada 20 segundos.
+  if (b.action === "test") {
+    const { data: s } = await db.from("push_subs").select("endpoint,p256dh,auth,last_sent").eq("endpoint", endpoint).maybeSingle();
+    if (!s || s.auth !== String(b.auth ?? "")) return json(req, { error: "sin alta" }, 404);
+    const last = Date.parse(String(s.last_sent?.test ?? "")) || 0;
+    if (Date.now() - last < 20_000) return json(req, { error: "espera" }, 429);
+    await db.from("push_subs").update({ last_sent: { ...(s.last_sent ?? {}), test: new Date().toISOString() } }).eq("endpoint", endpoint);
+    const text = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u001f<>]/g, "").slice(0, n);
+    try {
+      webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT")!, Deno.env.get("VAPID_PUBLIC_KEY")!, Deno.env.get("VAPID_PRIVATE_KEY")!);
+      const r = await webpush.sendNotification({ endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+        JSON.stringify({ title: text(b.title, 80) || "WellMaxxing AI", body: text(b.body, 140), tag: "test", url: "./" }), { TTL: 300, urgency: "high" });
+      console.log("prueba enviada", r.statusCode);
+      return json(req, { ok: true });
+    } catch (e: any) {
+      const gone = e?.statusCode === 404 || e?.statusCode === 410;
+      console.error("prueba no enviada", e?.statusCode ?? e?.message, String(e?.body ?? "").slice(0, 200));
+      if (gone) await db.from("push_subs").delete().eq("endpoint", endpoint);
+      return json(req, { error: "no enviado" }, gone ? 410 : 502);
+    }
   }
   if (b.action !== "subscribe") return json(req, { error: "acción no válida" }, 400);
 

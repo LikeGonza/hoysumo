@@ -1484,18 +1484,34 @@ const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'
 const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent),isStandalone=()=>!!(navigator.standalone||matchMedia('(display-mode: standalone)').matches);
 let pushOn=false,pushTimer=0;
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
-async function pushPost(sub,action){const k=sub.toJSON().keys||{};const body=action==='unsubscribe'?{action,endpoint:sub.endpoint}:{action,endpoint:sub.endpoint,p256dh:k.p256dh,auth:k.auth,tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Madrid',reminders:pushReminders(S,remTimes(),true,pushCfg())};
-  const r=await fetch(PUSH_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:tmo(15000)});if(!r.ok)throw new Error('push '+r.status);pushSave({sync:today()})}
+async function pushPost(sub,action){const k=sub.toJSON().keys||{};const body=action==='unsubscribe'?{action,endpoint:sub.endpoint}:{action,endpoint:sub.endpoint,p256dh:k.p256dh,auth:k.auth,tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Madrid',reminders:pushReminders(S,remTimes(),true,pushCfg())};if(action==='test'){delete body.reminders;body.title='WellMaxxing AI';body.body=trStr('Tus avisos funcionan. Te avisaremos a la hora que elijas.')}
+  const r=await fetch(PUSH_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:true,signal:tmo(15000)});if(!r.ok)throw new Error('push '+r.status);if(action==='subscribe')pushSave({sync:today(),want:true})}
 // Redibujar mientras se elige una hora o se escribe cerraría la ruleta o el teclado.
 let timeEdit=false;
 const fieldBusy=()=>!!document.activeElement?.matches?.('#app input:not([type=checkbox]):not([type=radio]):not([type=range]),#app select,#app textarea');
-function timeDone(){if(timeEdit)toast('Hora guardada ✓');timeEdit=false;render()}
+function timeDone(){if(timeEdit)toast(pushSaved('Hora guardada ✓'));timeEdit=false;render()}
 document.addEventListener('focusout',e=>{if(e.target.dataset?.actChange!=='rtime')return;setTimeout(()=>{if(!fieldBusy())timeDone()},200)});
-function pushResync(){clearTimeout(pushTimer);if(!pushOn)return;pushTimer=setTimeout(async()=>{try{const s=await(await navigator.serviceWorker.ready).pushManager.getSubscription();if(s)await pushPost(s,'subscribe')}catch(_){}},1500)}
+const pushSaved=m=>pushOn?m:'Guardado. Activa los avisos para que te lleguen 🔔';
+const pushSub=async()=>(await navigator.serviceWorker.ready).pushManager.getSubscription();
+async function pushFresh(){const reg=await navigator.serviceWorker.ready;return await reg.pushManager.getSubscription()||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(PUSH_KEY)})}
+async function pushFlush(){clearTimeout(pushTimer);pushTimer=0;try{const s=await pushSub();if(s)await pushPost(s,'subscribe')}catch(_){}}
+// «sync» se vacía al cambiar algo: si el envío no llega a salir, se repite al volver a abrir la app.
+function pushResync(){clearTimeout(pushTimer);if(!pushOn)return;pushSave({sync:''});pushTimer=setTimeout(pushFlush,1500)}
+const pushDenied=()=>pushSupported()&&Notification.permission==='denied';
 const pushBtn=()=>!pushSupported()?`<div class="sub" style="margin-top:10px">${isIOS()&&!isStandalone()?'Para recibir avisos, primero añade WellMaxxing AI a la pantalla de inicio (Ajustes → Instalar la app) y ábrela desde ahí.':'Este navegador no permite avisos.'}</div>`
-  :pushOn?`<div class="sub" style="margin:10px 0 8px">✅ Avisos activados en este móvil.</div><button class="full" data-act="pushoff">Desactivar avisos</button>`
-  :`<button class="pri full" data-act="pushon" style="margin-top:10px">🔔 Activar avisos en el móvil</button>`;
-if(pushSupported()&&location.protocol.startsWith('http'))navigator.serviceWorker.ready.then(r=>r.pushManager.getSubscription()).then(s=>{pushOn=!!s&&Notification.permission==='granted';if(pushOn&&pushCfg().sync!==today())pushPost(s,'subscribe').catch(()=>{});if(pushOn&&(tab==='supl'||tab==='salud'))render()}).catch(()=>{});
+  :pushOn?`<div class="sub" style="margin:10px 0 8px">✅ Avisos activados en este móvil.</div><button class="full" data-act="pushtest">Enviar un aviso de prueba</button><button class="full ghost" style="margin-top:8px" data-act="pushoff">Desactivar avisos</button>`
+  :`<div class="ins w" style="margin:10px 0 0" role="status">${pushDenied()?'Los avisos están bloqueados. Actívalos en los ajustes del móvil: Notificaciones → WellMaxxing AI.':'Los avisos están apagados en este móvil. Actívalos para que te lleguen.'}</div>${pushDenied()?'':'<button class="pri full" data-act="pushon" style="margin-top:10px">🔔 Activar avisos en el móvil</button>'}`;
+// Quien ya tenía avisos y cambia de móvil o reinstala la app no los recibe hasta activarlos otra vez: se dice en Hoy.
+let pushKnown=false;
+function pushNotice(){if(!pushKnown||pushOn||!pushSupported()||pushDenied())return'';const c=pushCfg();
+  if(c.want===false||!(c.want||c.sync||c.frase||Object.keys(S.remind||{}).length||S.ownAlerts.some(x=>x.on)||S.habits.some(h=>h.alert)))return'';
+  return'<div class="card" role="status"><p style="margin:0 0 10px">🔕 <span>Los avisos están apagados en este móvil. Actívalos para que te lleguen.</span></p><button class="pri full" data-act="pushon">Activar avisos</button><button class="ghost full" style="margin-top:8px" data-act="pushlater">Ahora no</button></div>'}
+async function pushCheck(){if(!pushSupported()||!location.protocol.startsWith('http'))return;
+  try{let s=await pushSub();const ok=Notification.permission==='granted';if(!s&&ok&&pushCfg().want===true)s=await pushFresh().catch(()=>null);
+    const was=pushOn+'|'+pushKnown;pushOn=!!s&&ok;pushKnown=true;if(pushOn&&pushCfg().sync!==today())pushPost(s,'subscribe').catch(()=>{});
+    if(was!==pushOn+'|'+pushKnown&&!ob&&!fieldBusy()&&['hoy','supl','salud','datos'].includes(tab))render()}catch(_){}}
+pushCheck();
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(pushTimer)pushFlush()}else pushCheck()});
 const curSlot=()=>{const h=new Date().getHours();return h<13?'manana':h<19?'tarde':'noche'};
 let draft;
 // Duración: rueda de 1 a 60 min de minuto en minuto y, para sesiones largas, de 5 en 5 hasta 4 h.
@@ -2409,7 +2425,7 @@ V.hoy=()=>{
    <button type="button" data-act="todayFood"><span aria-hidden="true">🍽️</span>${esc(catText('Registrar comida'))}</button>
    <button type="button" data-act="todayWorkout"><span aria-hidden="true">🏋️</span>${esc(catText(wk.length?'Ver entreno':'Registrar entreno'))}</button>
   </div>
-  ${cloudNotice()}${runChip(trainingRun)}${levelCard()}<div id="stepSlot">${firstSteps()}</div>${ringsCard()}${fcLaunch()}${installCta()}${profileCta()}
+  ${cloudNotice()}${pushNotice()}${runChip(trainingRun)}${levelCard()}<div id="stepSlot">${firstSteps()}</div>${ringsCard()}${fcLaunch()}${installCta()}${profileCta()}
   <div class="card"><h2>Suplementos</h2>${supHtml}</div>
   ${foodCard()}${habitCard()}
   ${S.showWater?waterCard():''}${S.cycle.on?cycleCard():''}
@@ -3509,7 +3525,7 @@ function avisosCard(){const c=pushCfg(),off=new Set(c.off||[]),on=k=>k==='frase'
   const hrs={sup:SLOTS.map(([k,n])=>tin(k,n)).join(''),frase:tin('frase')};
   for(const k of ['peso','sueno','agua','comida'])hrs[k]=hourKeys(k).map((h,i)=>!i?tin(h):hourOn(h)?'<div class="tmx">'+tin(h)+'<button type="button" data-act="hourdel" data-k="'+h+'" aria-label="'+wm('Quitar esta hora')+'">✕</button></div>':'<button type="button" class="tma" data-act="houradd" data-k="'+h+'" aria-label="'+wm('Añadir otra hora')+'">＋</button>').join('');
   const custom=Object.entries(S.remind||{}).some(([k,v])=>k in REM_MORE?validTime(v):v==='off'||k in remTimes()&&remTimes()[k]!==({...REM_DEF,...HAB_DEF})[k]);
-  return '<div class="card"><h2>Avisos</h2><div class="sub" style="margin:0 0 8px">Elige cuáles quieres recibir y a qué hora.</div>'+AVISOS.filter(([k])=>k!=='frase'||S.showPhrase).map(([k,n])=>'<div class="avr"><label class="swr"><span class="swt"><b>'+n+'</b></span><input type="checkbox" class="sw" role="switch" data-act-change="pushopt"  data-k="'+k+'"'+(on(k)?' checked':'')+' aria-label="'+esc(n)+'"></label>'+(on(k)?'<div class="avt'+(k!=='frase'?' three':'')+'">'+hrs[k]+'</div>':'')+'</div>').join('')+(custom?'<button class="full ghost" style="margin-top:8px" data-act="retimes">Restablecer las horas</button>':'')+ownList()+photoReminder()+pushBtn()+'</div>'}
+  return '<div class="card"><h2>Avisos</h2><div class="sub" style="margin:0 0 8px">Elige cuáles quieres recibir y a qué hora.</div>'+(pushOn?'':pushBtn()+'<div style="height:12px"></div>')+AVISOS.filter(([k])=>k!=='frase'||S.showPhrase).map(([k,n])=>'<div class="avr"><label class="swr"><span class="swt"><b>'+n+'</b></span><input type="checkbox" class="sw" role="switch" data-act-change="pushopt"  data-k="'+k+'"'+(on(k)?' checked':'')+' aria-label="'+esc(n)+'"></label>'+(on(k)?'<div class="avt'+(k!=='frase'?' three':'')+'">'+hrs[k]+'</div>':'')+'</div>').join('')+(custom?'<button class="full ghost" style="margin-top:8px" data-act="retimes">Restablecer las horas</button>':'')+ownList()+photoReminder()+(pushOn?pushBtn():'')+'</div>'}
 let grpOpen={perfil:true};
 const gO=(k,e,n)=>`<details class="grp" id="grp-${k}"${grpOpen[k]?' open':''}><summary>${e} ${n}</summary><div class="grpb">`,gC=()=>'</div></details>';
 V.datos=()=>{
@@ -6515,9 +6531,14 @@ const A={firstStep,photoOpen:()=>photoOpen(),liftApply,runOpen,shareWorkout:()=>
  theme:e=>{localStorage.setItem('vitalis_theme',e.dataset.v);applyTheme();render()},
  pushon:async()=>{if(!pushSupported())return toast(isIOS()&&!isStandalone()?'Primero añade la app a la pantalla de inicio':'Este navegador no admite avisos');
    try{const perm=await Notification.requestPermission();if(perm!=='granted')return toast('Sin permiso no podemos avisarte. Actívalo en Ajustes del iPhone');
-     const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(PUSH_KEY)});
-     await pushPost(sub,'subscribe');pushOn=true;toast('Avisos activados 🔔');render()}catch(e){toast('No se pudieron activar los avisos. Inténtalo otra vez')}},
- pushoff:async()=>{try{const s=await(await navigator.serviceWorker.ready).pushManager.getSubscription();if(s){await pushPost(s,'unsubscribe').catch(()=>{});await s.unsubscribe()}}catch(_){}pushOn=false;toast('Avisos desactivados');render()},
+     await pushPost(await pushFresh(),'subscribe');pushOn=true;toast('Avisos activados 🔔');render()}catch(e){toast('No se pudieron activar los avisos. Inténtalo otra vez')}},
+ pushoff:async()=>{try{const s=await(await navigator.serviceWorker.ready).pushManager.getSubscription();if(s){await pushPost(s,'unsubscribe').catch(()=>{});await s.unsubscribe()}}catch(_){}pushOn=false;pushSave({want:false});toast('Avisos desactivados');render()},
+ pushlater:()=>{pushSave({want:false});render()},
+ pushtest:async e=>{e.disabled=true;try{
+     try{await pushPost(await pushFresh(),'test')}
+     catch(x){if(!/ (404|410)$/.test(x.message))throw x;const old=await pushSub();if(old)await old.unsubscribe();const s=await pushFresh();await pushPost(s,'subscribe');await pushPost(s,'test')}
+     toast('Aviso enviado. Te llegará en unos segundos 🔔')}
+   catch(x){toast(/ 429$/.test(x.message)?'Espera un minuto y prueba otra vez':'No pudimos enviar el aviso. Inténtalo otra vez')}finally{e.disabled=false}},
  exenc:async()=>{if(!(crypto&&crypto.subtle))return toast('Tu navegador no permite cifrar');const pw=prompt('Elige una contraseña para cifrar la copia. Si la olvidas, NO se puede recuperar.');if(!pw)return;if(pw.length<6)return toast('Mínimo 6 caracteres');const pw2=prompt('Repite la contraseña');if(pw!==pw2)return toast('Las contraseñas no coinciden');
    const rest=exportState(S);let txt;try{txt=await encryptText(JSON.stringify(rest),pw)}catch(_){return toast('No se pudo cifrar')}const name=`wellmaxxing-cifrada-${today()}.json`;let ok=false;
    try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Copia cifrada de WellMaxxing AI'});ok=true}}catch(e){if(e&&e.name==='AbortError')return}
@@ -6811,7 +6832,7 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset?.actChange==='cyset'){const k=t.dataset.k,v=Math.round(num(t.value)||0),r=k==='len'?[21,45]:[2,10];if(v&&(v<r[0]||v>r[1])){toast('Tiene que estar entre '+r[0]+' y '+r[1]+' días');render();return}S.cycle.set={...S.cycle.set,[k]:v||0};save();toast(v?'Guardado ✓':'En automático');render();return}
   if(t.dataset?.actChange==='cycoach'){S.cycle.coach=t.checked;save();toast(t.checked?'El Coach verá tu ciclo':'El Coach ya no ve tu ciclo');return}
   if(t.dataset?.actChange==='extra'){const f=A[t.dataset.k];if(f)f();return}
-  if(t.dataset?.actChange==='pushopt'){const k=t.dataset.k;if(k==='frase')pushSave({frase:S.showPhrase&&t.checked});else if(k==='sup')pushSave({sup:t.checked});else{const o=new Set(pushCfg().off);t.checked?o.delete(k):o.add(k);pushSave({off:[...o]})}pushResync();toast(t.checked?'Aviso activado ✓':'Aviso desactivado');render();return}
+  if(t.dataset?.actChange==='pushopt'){const k=t.dataset.k;if(k==='frase')pushSave({frase:S.showPhrase&&t.checked});else if(k==='sup')pushSave({sup:t.checked});else{const o=new Set(pushCfg().off);t.checked?o.delete(k):o.add(k);pushSave({off:[...o]})}pushResync();toast(t.checked?pushSaved('Aviso activado ✓'):'Aviso desactivado');render();return}
   if(t.dataset?.p){setPath(draft,t.dataset.p,t.value);if(t.dataset.rr)render()}
   if(t.id==='imf'&&t.files[0]){const f=t.files[0];t.value='';try{let d=await readBackupFile(f);if(d&&d.vitalisEnc){const pw=prompt('Esta copia está cifrada. Escribe su contraseña:');if(!pw)return;try{d=JSON.parse(await decryptObj(d,pw))}catch(_){return toast('Contraseña incorrecta o archivo dañado')}}
       if(confirmBackup(d)){{const cs=cloudLoad(),conNube=!!(cs.at&&cs.dek);if(conNube){if(confirm('Tienes una copia en la nube. ¿Quieres que esta copia restaurada la reemplace?\n\nAceptar: reemplazar la nube.\nCancelar: dejar la nube como está.'))A.clforce(null,true);else cloudSet({conflict:true,srvRev:cs.rev})}}toast('Restaurado ✓');render()}}catch(_){toast('Archivo no válido')}}});
