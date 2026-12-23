@@ -21,7 +21,7 @@ export function cleanReminders(input: unknown) {
       if (phrase || id !== "frase" || !validLanguage(r.lang)) continue;
       reminders.push({ id, t: r.t, kind: "frase", name: phraseName(r.name), lang: r.lang });
       phrase = true;
-    } else if (r.kind == null && /^[hs]-[a-z0-9-]+$/i.test(id) && r.id === id && fixed < 14) {
+    } else if (r.kind == null && /^[hs]-[a-z0-9-]+$/i.test(id) && r.id === id && fixed < 24) {
       const title = clean(r.title, 80);
       if (!title) continue;
       reminders.push({ id, t: r.t, title, body: clean(r.body, 140) });
