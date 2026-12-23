@@ -29,3 +29,14 @@ La dirección sin parámetros de la ficha de magnesio del NIH ODS no se abrió e
 - El peso más reciente toma prioridad para la cafeína. El objetivo proteico provisional se calcula con el plan del cuestionario, que considera el peso y el objetivo. Después se usa el objetivo guardado, incluso si se personalizó. Los días de entrenamiento no justifican subir un límite. No se revisó clínicamente el algoritmo previo del plan. Registrar proteína en Suplementos no registra automáticamente sus nutrientes en Comida.
 - La referencia se consulta de forma local bajo demanda. Solo el usuario introduce la cantidad y decide guardarla. No se infiere que una toma manual esté dentro de los límites. Se desconocen los aportes de todos los alimentos, otras mezclas, la concentración por unidad y las tomas simultáneas. El saldo de cafeína depende de lo que declare la persona.
 - Se interpretan las dosis antiguas al leerlas, sin reescribir copias. Solo se ofrecen equivalencias métricas de masa. No se adivina la unidad que falta ni se alteran claves de almacenamiento.
+
+## Cantidad personal («Calcular mi cantidad») · 23/12/2026
+
+- Creatina: 0,05 g/kg al día, siempre entre 3 y 5 g. El factor por kilo es una regla nuestra para situar a cada persona dentro del intervalo; la fuente solo respalda el intervalo.
+- Beta-alanina: 0,065 g/kg al día, siempre entre 4 y 6 g, en tomas de 2 g o menos ([ISSN 2015](https://link.springer.com/article/10.1186/s12970-015-0090-y)). El factor por kilo también es nuestro.
+- Proteína en polvo: lo que falta hasta el objetivo según la media de los últimos 7 días (mínimo 3 con comida apuntada), con tope de 40 g por toma. Sin datos, 0,3 g/kg. Se supone un 80 % de proteína y se dice.
+- Colágeno: 10 g, dentro de los 5–15 g usados en ensayos ([revisión 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8521576/)). Resultados desiguales entre estudios.
+- Zinc: solo el máximo europeo de 25 mg al día ([revisión 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11243279/)).
+- Cafeína, omega-3, vitamina D y magnesio: las referencias de arriba. Los máximos no se ofrecen para rellenar la cantidad.
+- Con alergias se calcula y se pide revisar la etiqueta. Menores, embarazo, medicación o enfermedad: sin cifras.
+- Consulta hecha con un buscador; no hay revisión clínica independiente.
