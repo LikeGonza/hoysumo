@@ -509,6 +509,7 @@ dialog.own strong{display:block;color:var(--tx);font-size:18px;margin-block-end:
 .daily-h label{font-size:15px;text-transform:none;display:flex;align-items:center;gap:8px;min-height:44px}
 .daily-h input[type=checkbox]{appearance:auto;width:22px;height:22px;min-height:0;flex:none;accent-color:#007a5e}
 .daily-h [hidden]{display:none!important}
+#habitSheet section>div{padding-inline-start:30px}#habitSheet section>label{font-weight:600}#habitSheet form>small{display:block;color:var(--mut);margin-block:10px}
 .daily-h button{min-height:44px;margin-block:6px;white-space:normal;overflow-wrap:anywhere}
 .daily-h .hrow{padding:12px 0}.daily-h .hrow+.hrow{border-top:1px solid var(--card2)}.daily-h .hhead{display:flex;align-items:center;gap:12px}
 .daily-h .hico{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--card2);font-size:22px}
@@ -1924,25 +1925,23 @@ function habitCard(){
 }
 function habitBefore(t){const m=(toMin(t)+1410)%1440;return pad(Math.floor(m/60))+':'+pad(m%60)}
 function habitEdit(){
- const owner=S,d=document.createElement('dialog');d.className='own daily-h';d.dataset.notr='';d.setAttribute('aria-label',ht('Mis hábitos'));
- d.innerHTML='<form><h2>'+ht('Elegir hábitos')+'</h2>'+Object.entries(habitList()).map(([id,[icon,name,def,cat]])=>{
+ const owner=S,d=wmSheet('habitSheet',ht('Elegir hábitos'));d.classList.add('own','daily-h');
+ d.querySelector('section').outerHTML='<form>'+Object.entries(habitList()).map(([id,[icon,name,def,cat]])=>{
  const h=S.habits.find(x=>x.id===id),at=h?.at||def;
  return '<section><label><input type="checkbox" name="'+id+'" '+(h?'checked':'')+'> '+icon+' '+ht(name)+'</label><div '+(h?'':'hidden')+'>'+(def?'<input type="time" aria-label="'+ht(name)+'" value="'+at+'">':'')+'<label><input type="checkbox" '+(h?.alert?'checked':'')+'> 🔔 '+ht('Aviso')+'</label><input aria-label="'+ht('Aviso')+'" type="time" value="'+(h?.alert||(id==='dinner'?habitBefore(at):'09:00'))+'">'+(!pushOn||pushCfg().off.includes(cat)?'<small>'+ht('Activa los avisos en Ajustes')+'</small>':'')+'</div></section>'
- }).join('')+'<small>'+catText('El texto y los días del aviso se guardan en el servidor al activar los avisos.')+'</small><button class="full">'+trStr('Guardar')+'</button><button type="button" class="ghost full">'+trStr('Cancelar')+'</button></form>';
+ }).join('')+'<small>'+catText('El texto y los días del aviso se guardan en el servidor al activar los avisos.')+'</small><button class="pri full">'+trStr('Guardar')+'</button></form>';
  const boxes=[...d.querySelectorAll('[name]')];
  for(const box of boxes){
-  const area=box.closest('section').querySelector('div'),alert=area.querySelector('[type=checkbox]'),time=area.querySelector('input:last-of-type');
+  const area=box.closest('section').querySelector('div'),alert=area.querySelector('[type=checkbox]'),time=area.querySelector(':scope>input[type=time]:last-of-type');
   box.onchange=()=>{area.hidden=!box.checked};
   alert.onchange=()=>time.hidden=!alert.checked;alert.onchange();
   if(box.name==='dinner')area.querySelector('input').onchange=e=>{if(validTime(e.target.value))time.value=habitBefore(e.target.value)}
  }
- d.querySelector('[type=button]').onclick=()=>d.close();
  d.onsubmit=e=>{e.preventDefault();if(owner!==S)return;habitRoll();
  const chosen=boxes.filter(b=>b.checked).map(b=>{const area=b.closest('section').querySelector('div'),ts=area.querySelectorAll('[type=time]');return {...S.habits.find(h=>h.id===b.name),id:b.name,at:ts.length===2?ts[0].value:undefined,alert:area.querySelector('[type=checkbox]').checked?ts[ts.length-1].value:null}});
  if(chosen.some(x=>x.at!==undefined&&!validTime(x.at)||x.alert!==null&&!validTime(x.alert)))return window.alert(trStr('Hora'));
  if(chosen.filter(x=>x.alert).length+S.ownAlerts.length>10)return window.alert(ht('Máximo 10 avisos personalizados'));
- S.habits=habitClean(chosen);d.close();save();pushResync();render()};
- document.body.append(d);d.onclose=()=>d.remove();d.showModal()
+ S.habits=habitClean(chosen);d.close();save();pushResync();if(S.habits.some(h=>h.alert)&&!pushOn)toast(pushSaved(''));render()}
 }
 const habitWins=new WeakMap();
 function habitCelebrate(){
