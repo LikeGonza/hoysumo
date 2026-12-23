@@ -606,6 +606,22 @@ dialog.own strong{display:block;color:var(--tx);font-size:18px;margin-block-end:
  linear-gradient(to right,var(--mut) 1px,transparent 1px) left bottom/40px 30px repeat-x,
  linear-gradient(to right,var(--mut) 1px,transparent 1px) left bottom/8px 18px repeat-x}
 .rin .rt:before{display:none}
+/* Una sola marca de hecho en toda la app: mismo círculo, mismo verde y mismo trazo. */
+:root{--tick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 14.5l3.8 3.8 7.4-8'/%3E%3C/svg%3E");--ring:rgba(8,20,38,.34)}
+:root[data-theme=dark]{--tick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23081426' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 14.5l3.8 3.8 7.4-8'/%3E%3C/svg%3E");--ring:rgba(245,249,250,.36)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--tick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23081426' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 14.5l3.8 3.8 7.4-8'/%3E%3C/svg%3E");--ring:rgba(245,249,250,.36)}}
+button.ck,.daily-h .hcheck,.daily-h .hcheck.auto{display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:0;background:none;font-size:0}
+button.ck.on,.daily-h .hcheck.on{background:none}
+button.ck::before,.daily-h .hcheck::before,.chk .box{content:"";box-sizing:border-box;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--ring);background:center/100% no-repeat;font-size:0;transition:background-color .18s,border-color .18s}
+button.ck.on::before,.daily-h .hcheck.on::before,.chk.done .box{border-color:var(--acf);background-color:var(--acf);background-image:var(--tick);background-origin:border-box}
+.daily-h .hcheck{margin-inline-end:-8px}.sesr button.ck{margin-inline-start:-8px}.daily-h .hcheck.auto:not(.on){visibility:hidden}
+.daily-h .hmeta{display:flex;align-items:center;gap:10px;min-height:16px}.daily-h .hweek{display:flex;gap:5px;margin:0}.daily-h .hweek small{display:none}
+.daily-h .hweek i,.daily-h .hweek .m i,.daily-h .hweek .f i{width:7px;height:7px;border:0;border-radius:50%;background:var(--ring);opacity:.55;font-size:0}.daily-h .hweek .f i{opacity:.25}
+.daily-h .hweek .y i{background:var(--acf);opacity:1}.daily-h .hweek .t i{background:none;box-shadow:0 0 0 1.5px var(--acf);opacity:1}
+/* La negrita se guarda para los títulos y los números que importan. */
+.card>h2,details.grp>summary,.hist-launch b{font-weight:600}
+.hist-launch small{font-weight:400}.now2 b{font-weight:700}.now2 span{font-weight:400}
+.nowrow,.nowrow b{font-weight:400}.frase .fq,.daily-h .hname b,.sesr .sest b,.today-actions button{font-weight:500}.slot{font-weight:500}
 </style>
 <script src="./web/planes.js"></script><script src="./ai-policy.js"></script></head>
 <body>
@@ -1924,7 +1940,7 @@ function habitCard(){
  const week=Array.from({length:7},(_,i)=>{const d=addDays(now,i-6),yes=d>=h.start&&done.has(d),pending=d===now||d<h.start,cls=yes?'y':d===now?'t':d<h.start?'f':'m';
  return '<span class="'+cls+'" aria-label="'+d+' · '+ht(yes?'Hecho':pending?'Pendiente':'Saltado')+'"><small>'+ownDay(new Date(d+'T12:00:00').getDay()).replace(/^ال/,'').slice(0,2)+'</small><i>'+(yes?'✓':'')+'</i></span>'}).join('');
  const mark=manual?'<button class="hcheck'+(ok?' on':'')+'" aria-pressed="'+ok+'" aria-label="'+nm+'" data-act="habitTick" data-id="'+h.id+'">'+(ok?'✓':'')+'</button>':'<span class="hcheck auto'+(ok?' on':'')+'"'+(ok?' role="img" aria-label="'+ht('Hecho')+'"':' aria-hidden="true"')+'>'+(ok?'✓':'')+'</span>';
- return '<div class="hrow" data-habit="'+h.id+'"><div class="hhead"><span class="hico" aria-hidden="true">'+icon+'</span><span class="hname"><b>'+nm+'</b><small>🔥 '+count+(manual?'':' · '+ht('Automático'))+'</small></span>'+mark+'</div><div class="hweek">'+week+'</div></div>'
+ return '<div class="hrow" data-habit="'+h.id+'"><div class="hhead"><span class="hico" aria-hidden="true">'+icon+'</span><span class="hname"><b>'+nm+'</b><span class="hmeta"><span class="hweek">'+week+'</span><small>'+[count?'🔥 '+count:'',manual?'':ht('Automático')].filter(Boolean).join(' · ')+'</small></span></span>'+mark+'</div></div>'
  }).join('')+'<button class="ghost full" data-act="habitEdit">'+ht('Elegir hábitos')+'</button></div>'
 }
 function habitBefore(t){const m=(toMin(t)+1410)%1440;return pad(Math.floor(m/60))+':'+pad(m%60)}
@@ -2624,7 +2640,7 @@ const rutinaCard=()=>{const R=S.routine||[];
   if(!spStrength(hoy.sport))return`<div class="card"><h2 data-notr>${wm('Hoy toca:')} ${esc(hoy.name)}</h2><div class="sub" style="margin:0 0 10px">${sp.e} ${sp.n}</div><button class="pri full" data-act="sesother">Apuntar este entreno</button><button class="full" data-act="sesskip" style="margin-top:10px">😌 Hoy no entreno</button>${sem}</div>`;
   sesInit(hoy);const hechos=SES.rows.filter(r=>r.done).length;
   const rows=hoy.exercises.map((e,i)=>{const r=SES.rows[i]||{done:false,kg:''},lx=lastEx(e.name),top=lx&&lx.sets.length?Math.max(...lx.sets.map(s=>+s.kg||0)):0;
-    return`<div class="sesr${r.done?' done':''}" data-i="${i}"><button class="ck${r.done?' on':''}" data-act="sesck" data-i="${i}" aria-pressed="${r.done}" aria-label="Hecho: ${esc(e.name)}">${r.done?'✓':''}</button><div class="sest"><b>${esc(e.name)}</b><small>${e.sets} × ${r.reps||e.reps}${top?` · última vez ${top} kg`:''}</small></div>${exBtn(e.name)}<input class="kgi" inputmode="decimal" placeholder="${top?top:'kg'}" data-ses="${i}" aria-label="Kilos de ${esc(e.name)}" value="${esc(r.kg)}"></div>${liftHint(e,i,true)}`}).join('');
+    return`<div class="sesr${r.done?' done':''}" data-i="${i}"><button class="ck${r.done?' on':''}" data-act="sesck" data-i="${i}" aria-pressed="${r.done}" aria-label="Hecho: ${esc(e.name)}">${r.done?'✓':''}</button><div class="sest"><b>${esc(e.name)}</b><small>${e.sets} × ${r.reps||e.reps}${top?` · última vez ${top} kg`:''}</small></div><input class="kgi" inputmode="decimal" placeholder="${top?top:'kg'}" data-ses="${i}" aria-label="Kilos de ${esc(e.name)}" value="${esc(r.kg)}"></div>${liftHint(e,i,true)}`}).join('');
   return`<div class="card"><h2 data-notr>${wm('Hoy toca:')} ${esc(hoy.name)}</h2><div class="sub" style="margin:0 0 8px">${sp.e} ${sp.n} · <span id="sesn">${hechos}/${hoy.exercises.length}</span> hechos. Marca cada ejercicio y apunta los kilos; si no cambias el peso, se apunta el de la última vez.</div>${liveBlock()}${rows}
   <label>Duración</label><select data-ses="dur" aria-label="Duración del entreno">${durOpts(SES.dur)}</select>
   <label>Qué tan duro fue</label><div class="rpe"><div class="rpev"><b id="srpev">${SES.rpe>0?Math.round(SES.rpe):'–'}</b><span id="srpet">${rpeText(SES.rpe)}</span></div><input type="range" min="0" max="10" step="1" aria-label="Esfuerzo del entreno de 0 a 10" value="${Math.min(10,Math.max(0,Math.round(SES.rpe)||0))}" data-ses="rpe"><div class="rpel"><small>Muy suave</small><small>Máximo</small></div></div>
@@ -2659,7 +2675,6 @@ function sessionChoices(id){
   if(['football','basket','padel','volleyball','handball','rugby','hockey','badminton'].includes(id))return ['Entreno','Partido','Técnica','Movilidad','Estiramientos'];
   return ['yoga','other','dance','climbing','skiing','skating','surf','golf'].includes(id)?['Clase','Entreno','Técnica','Movilidad','Estiramientos','Recuperación']:[]
 }
-const sessionGuides={combat:['jab','slip','knee','teep','sprawl','upa'],yoga:['dog','warrior','catcow','bridge','child','hundred'],running:['stride','skip'],boxing:['jab','slip'],muaythai:['jab','knee','teep'],mma:['jab','knee','sprawl','upa'],bjj:['sprawl','upa']};
 const WN_STR=['Torso','Pierna','Empuje','Tirón','Brazos','Hombros','Espalda','Pecho','Core','Glúteos','Cuerpo completo','Cardio'],WN_OTH=['Clase','Entreno libre','Partido','Competición','Suave','Intenso'];
 const wnList=sp=>spStrength(sp)?WN_STR:WN_OTH;
 function nameChips(d){const list=wnList(d.sport),names=list.map(x=>wmt(x)),cur=String(d.name||''),custom=!!cur&&!names.includes(cur),open=custom||wnOther;
@@ -2668,8 +2683,7 @@ function sessionButtons(d){
   const options=sessionChoices(d.sport);
   if(!options.length)return '';
   return `<div data-notr role="group" aria-labelledby="sessionLabel"><div class="sub" id="sessionLabel">${catText('Tipo de sesión (opcional)')}</div>
-    <div class="sports" style="flex-wrap:wrap;margin-bottom:12px">${options.map(x=>`<button style="min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere" data-act="sessionType" data-v="${x}" class="${x===d.sessionType?'on':''}" aria-pressed="${x===d.sessionType}">${esc(catText(x))}</button>`).join('')}</div>
-    ${sessionGuides[d.sport]?`<div class="chips figchips">${sessionGuides[d.sport].map(id=>`<button class="chip" data-act="exhelp" data-id="${id}">▶ ${esc(figName(EXG.find(x=>x.id===id)))}</button>`).join('')}</div>`:''}</div>`
+    <div class="sports" style="flex-wrap:wrap;margin-bottom:12px">${options.map(x=>`<button style="min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere" data-act="sessionType" data-v="${x}" class="${x===d.sessionType?'on':''}" aria-pressed="${x===d.sessionType}">${esc(catText(x))}</button>`).join('')}</div></div>`
 }
 function combatFocus(type){
   if(['Striking','Grappling','Sparring'].includes(type))return type.toLowerCase();
@@ -2689,7 +2703,6 @@ V.entreno=()=>{
   const rep0=tplH+(lastS&&!d.exercises.some(e=>e.name)?`<button class="full" style="margin-bottom:10px" data-act="repeatw">↻ Repetir mi último entreno: ${esc(lastS.name||wSport(lastS).n)} (${fmtDate(lastS.date)})</button>`:'');
   if(kind==='strength'){body=rep0+d.exercises.map((e,i)=>{const lx=lastEx(e.name);
     return`<div class="card ex" style="background:var(--card2)"><div class="row"><button class="ghost" style="flex:1;min-width:0;min-height:44px;overflow-wrap:anywhere" data-act="pickExercise" aria-haspopup="dialog" data-i="${i}" data-routine="0" value="${esc(e.name)}">${esc(e.name||catText('Elegir ejercicio'))}</button><button class="sm dng" data-act="delex" data-i="${i}" style="flex:none">✕</button></div>
-    ${exFind(e.name)?`<button class="sm ghost exb" data-act="exhelp" data-id="${exFind(e.name).id}">▶ Ver cómo se hace</button>`:''}
     ${lx?liftHint(e,i):''}
     ${lx?`<div class="hint">Última vez (${fmtDate(lx.date)}): ${lx.sets.map(s=>`${s.kg}×${s.reps}`).join(' · ')}</div>`:''}
     ${e.sets.map((s,j)=>`<div class="setr"><span>${j+1}</span><input inputmode="decimal" placeholder="kg" aria-label="Kilos serie ${j+1}" data-p="exercises.${i}.sets.${j}.kg" value="${esc(s.kg)}"><input inputmode="numeric" placeholder="reps" aria-label="Repeticiones serie ${j+1}" data-p="exercises.${i}.sets.${j}.reps" value="${esc(s.reps)}"><button class="sm ghost" data-act="delset" data-i="${i}" data-j="${j}">✕</button></div>`).join('')}
