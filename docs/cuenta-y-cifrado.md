@@ -35,7 +35,7 @@ Varios aparatos con la misma cuenta juntan sus datos solos, dato a dato, dentro 
 - **Pausas que siguen existiendo.** Copia borrada desde otro aparato, copia con otra clave, datos locales dañados, y copia restaurada sin querer reemplazar la nube. Un aparato vacío nunca reemplaza la nube.
 - **Límites.** Dos ediciones del mismo registro no se mezclan: queda la última según el reloj de cada aparato. Las fotos de progreso, el entrenamiento en curso y el historial de escaneos no salen del aparato. Cerrar la app sin conexión retrasa la subida hasta la siguiente apertura.
 
-El límite diario de IA no se sincroniza entre aparatos: lo cuenta el servidor por cuenta (`ai_hit`). La función `ai-quota` solo lee ese contador para la barra del Coach; hay que desplegarla aparte y, mientras no exista, la barra no aparece. Las dos funciones usan los mismos secretos de límites.
+El límite diario de IA no se sincroniza entre aparatos: lo cuenta el servidor por cuenta (`ai_hit`).
 
 Pruebas en `tests-sync.js` (las ejecuta `tests.html`).
 
