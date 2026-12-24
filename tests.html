@@ -786,7 +786,7 @@ t('coach urgencia: agujetas en el pecho NO dispara el aviso',E(`urgenciaCoach('T
  t('nube: la clave de recuperación se muestra para guardarla',E(`cl.step='rk';cl.rk='ABCD-EFGH-JKLM-NPQR-STUV';cloudCard()`).includes('ABCD-EFGH-JKLM-NPQR-STUV'));
  t('nube: el correo escrito se escapa',!E(`cl.step='email';cl.email='"><img src=x>';cloudCard()`).includes('<img'));
  t('nube: con la copia activa se ve el estado y no pide nada',E(`cl.step='';cl.err='';cloudSet({at:'x',exp:9e15,dek:'x',email:'yo@ej.com',last:Date.now()});cloudCard()`).includes('Copia activa'));
- t('nube: el aviso de conflicto no sobrescribe sin elegir',E(`cloudSet({conflict:true});cloudCard()`).includes('Otro móvil ha guardado')&&!E(`cloudCard()`).includes('data-act="clnow"'));
+ t('nube: con otra clave no sobrescribe y pide entrar',E(`cloudSet({conflict:true,badIv:'z'});cloudCard()`).includes('acshowlogin')&&!E(`cloudCard()`).includes('data-act="clnow"'));E(`cloudSet({badIv:undefined})`);
  // Cuenta v2. WebCrypto real y transporte aislado.
  {const result=await E(`(async()=>{
   const real=cApi,prev=S,prior=ob,where=tab,email='demo@example.invalid',pw='fixture-only-42',next='second-fixture-73',last='third-fixture-99';
@@ -850,8 +850,8 @@ t('coach urgencia: agujetas en el pecho NO dispara el aviso',E(`urgenciaCoach('T
    checks.safe=writes===count&&cl.step==='restore'&&!cloudCard().includes('clkeep')&&!cloudLoad().dek;
    S=norm({weights:[{date:'2026-01-01',kg:80},{date:'2026-01-02',kg:81}]});
    checks.choice=cloudCard().includes('clkeep')&&cloudCard().includes('clrestore');
-   clApply(cl.pending.d,row,cl.pending.dek);row={...row,rev:row.rev+1};await cloudUpload();checks.adopt=!cloudLoad().conflict&&row.ct!==ct;
-   {const e=await cEnc(text,cunb64(dek));row={...row,...e,rev:row.rev+1};S.weights[0].kg=90;await cloudUpload();checks.conflict=cloudLoad().conflict&&row.ct===e.ct}
+   clApply(cl.pending.d,row,cl.pending.dek);row={...row,rev:row.rev+1};S.weights[1].kg=88;await cloudUpload();checks.adopt=!cloudLoad().conflict&&row.ct!==ct;
+   {const e=await cEnc(text,cunb64(dek));row={...row,...e,rev:row.rev+1};S.weights[0].kg=90;document.querySelectorAll('dialog').forEach(x=>{x.close();x.remove()});syTouch=0;await cloudUpload();checks.conflict=!cloudLoad().conflict&&row.ct!==e.ct&&JSON.parse(await cDec(row,cunb64(dek))).weights[0].kg===90}
    const ct2=row.ct;
    cloudOut();S=norm({});row={...row,vault:{v:1,rk:row.vault.rk,pw:await cWrap(cunb64(dek),pw)}};
    await accountStart('legacy',email);await accountVerify('123456');
@@ -871,6 +871,9 @@ t('coach urgencia: agujetas en el pecho NO dispara el aviso',E(`urgenciaCoach('T
     cloudSet({at:''});checks.notice=cloudNotice().includes('cloudfix')&&V.hoy().includes('cloudfix');
     S=many(7);await accountStart('login',email,pw);cl.busy=false;await cloudUpload();
     checks.sameDevice=!cl.pending&&cloudLoad().dek&&!cloudNotice()&&JSON.parse(await cDec(row,cunb64(cloudLoad().dek))).weights.length===7;
+    {const d=JSON.parse(await cDec(row,cunb64(cloudLoad().dek)));d.workouts=[{id:'ipad',date:today(),type:'gym',sport:'gym',name:'iPad',exercises:[]}];const e=await cEnc(JSON.stringify(d),cunb64(cloudLoad().dek));row={...row,...e,rev:row.rev+1};
+     cloudSet({at:''});S.weights[0].kg=99;save();clearTimeout(cTimer);await accountStart('login',email,pw);cl.busy=false;await cloudUpload();clearTimeout(cTimer);const w=JSON.parse(await cDec(row,cunb64(cloudLoad().dek)));
+     checks.sesionCaducadaYOtroAparato=!cl.pending&&S.workouts.length===1&&S.weights.some(x=>x.kg===99)&&w.workouts.length===1&&w.weights.some(x=>x.kg===99);S.workouts=[];S.weights.forEach((x,i)=>x.kg=70+i);save();clearTimeout(cTimer);await cloudUpload()}
     const phoneB=snap(),kept=row;
     row=null;cloudOut();S=many(9);await accountStart('login',email,pw);keySaved();row={...row,rev:kept.rev};cloudSet({rev:kept.rev});const good=row.ct;
     const phoneA=snap();back(phoneB);S=many(8);await cloudUpload();
@@ -889,6 +892,8 @@ t('coach urgencia: agujetas en el pecho NO dispara el aviso',E(`urgenciaCoach('T
   }finally{cApi=real;cloudOut();ob=prior;S=prev;tab=where;render()}
  })()`);
  for(const [k,v] of Object.entries(result))t('Cuenta y copia cifrada · '+k,!!v)}
+ // varios aparatos con la misma cuenta
+ for(const [n,ok] of await E(await (await fetch('tests-sync.js?'+Date.now())).text()))t('Varios aparatos · '+n,ok);
  // avisos a medida
  t('Avisos: cada hábito lleva su propio texto (el móvil no muestra solo «from WellMaxxing AI»)',E(`pushReminders({supps:[]},{manana:'08:00',tarde:'15:00',noche:'22:00'},true).every(r=>r.body&&r.body.length>10&&r.body.length<=140)`));
  t('Avisos: apagar el agua quita sus 3 avisos y deja los otros',E(`(()=>{const r=pushReminders({supps:[]},{manana:'08:00',tarde:'15:00',noche:'22:00'},true,{off:['agua']});return r.length===3&&!r.some(x=>x.id.startsWith('h-agua'))})()`));

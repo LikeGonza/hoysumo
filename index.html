@@ -3755,8 +3755,8 @@ async function cloudPut(tok,c,enc,vault,baseRev){const now=new Date().toISOStrin
   // El iv identifica el contenido: rev puede repetirse si la copia se borró y se creó otra.
   const r=await cApi('/rest/v1/backups?user_id=eq.'+c.uid+(c.iv?'&iv=eq.'+encodeURIComponent(c.iv):'')+'&rev=eq.'+baseRev,{method:'PATCH',token:tok,prefer:'return=representation',body:{iv:enc.iv,ct:enc.ct,z:enc.z,rev:baseRev+1,updated_at:now}});return r&&r[0]||null}
 function cloudHold(c){if(c.recovery)return true;try{const h=localStorage.getItem('hoysumo_hold');return (h===KEY||(h==='1'&&!ACT))&&c.rev!=null}catch(_){return false}}
-function cloudSchedule(){if(cNoSched||!cloudHasData())return;const c=cloudLoad();if(!c.at||!c.dek||c.conflict||cloudHold(c))return;cChanges++;try{localStorage.setItem(CK+'_d','1')}catch(_){}clearTimeout(cTimer);cTimer=setTimeout(()=>cloudUpload().catch(()=>{}),1500)}
-// Sube la copia cifrada. Si otro móvil guardó antes, no pisa nada: avisa y deja elegir.
+function cloudSchedule(){if(cNoSched||!cloudHasData())return;const c=cloudLoad();if(!c.dek)return;cChanges++;try{localStorage.setItem(CK+'_d','1')}catch(_){}if(!c.at||c.conflict||cloudHold(c))return;clearTimeout(cTimer);cTimer=setTimeout(()=>cloudUpload().catch(()=>{}),1500)}
+// Sube la copia cifrada. Si otro aparato guardó antes, no pisa nada: junta los dos y sube el resultado.
 // c.iv: contenido que este móvil conoce. c.sent: envíos cuya respuesta puede haberse perdido.
 const cloudKnown=(c,srv)=>c.iv||c.sent?.length?srv.iv===c.iv||!!c.sent?.includes(srv.iv):srv.rev===c.rev;
 const cloudOpens=async(row,dek)=>{try{await cDec(row,cunb64(dek));return true}catch(_){return false}};
@@ -3765,39 +3765,202 @@ async function keyFrom(c,row,raw){for(const k of [c.tryKey,c.pendingKey])if(k)tr
 async function cloudUpload(){const c=cloudLoad();
   // Un móvil sin registros no reemplaza una copia que sí los tiene.
   if(c.dek&&c.vault?.v===2&&c.rev!=null&&!cloudHasRecords()&&!c.initial)return;
-  if(!cloudHasData()||!c.at||!c.dek||c.conflict||cBusy||cl.busy||cloudHold(c))return;if(!navigator.onLine){cl.err='Sin conexión';return}
-  cBusy=true;let again=false;try{
-    const tok=await cToken(),seq=cChanges,initial=!cloudHasRecords();
-    const enc=await cEnc(JSON.stringify(cloudPayload(S)),cunb64(c.dek));
-    let base=c,srv=null,row=null;
-    const current=()=>{const now=cloudLoad(),ok=now.uid===c.uid&&now.dek===c.dek&&now.rev===base.rev&&!now.conflict&&!cloudHold(now);if(!ok)again=true;return ok};
-    // Si la nube tiene lo último que subió este móvil (o solo cambió la contraseña), se sigue desde ahí.
-    const adopt=async()=>{
-      srv=await cloudFetch(tok);const now=cloudLoad();
-      if(!srv||!(cloudKnown(now,srv)||cloudKnown(base,srv))||!await cloudOpens(srv,c.dek))return false;
-      const o={rev:srv.rev,iv:srv.iv,vault:srv.vault};
-      if(now.tryKey){const k=await keyFrom({tryKey:now.tryKey},srv,cunb64(c.dek));o.tryKey=undefined;if(k)o.pendingKey=k}
-      if(!current())return false;
-      base={...base,...o};cloudSet(o);return true
-    };
-    if(!current())return;
-    if(c.rev==null||c.iv||await adopt())for(let i=0;i<2;i++){
+  if(!cloudHasData()||!c.at||!c.dek||c.conflict||cBusy||cl.busy||cloudHold(c))return;
+  if(!navigator.onLine){syncMark();cl.err='Sin conexión';return}
+  cBusy=true;let again=false;const raw=cunb64(c.dek);
+  const current=()=>{const now=cloudLoad(),ok=now.uid===c.uid&&now.dek===c.dek&&!now.conflict&&!cloudHold(now);if(!ok)again=true;return ok};
+  const clean=()=>{try{localStorage.removeItem(CK+'_d')}catch(_){}};
+  // La nube no está como la conocíamos: se junta y se vuelve a intentar.
+  const catchUp=async tok=>{
+    const srv=await cloudFetch(tok);if(!current())return false;
+    if(!srv){cloudSet({conflict:true,gone:true,srvRev:null});cl.err='';return false}
+    const now=cloudLoad();
+    // Solo cambió la contraseña: mismo contenido, otra revisión.
+    if(srv.iv===now.iv&&syncLoad()&&await cloudOpens(srv,c.dek)){const o=await cVault(now,srv,raw);if(!current())return false;cloudSet(o);return true}
+    return await syncRow(srv,c)!==null
+  };
+  try{
+    const tok=await cToken();let i=0;
+    for(;i<5;i++){
       if(!current())return;
-      base={...base,sent:[...(cloudLoad().sent||[]),enc.iv].slice(-6)};cloudSet({sent:base.sent});
-      try{row=await cloudPut(tok,base,enc,base.vault,base.rev??null)}catch(e){if(e.status!==409)throw e}
+      const now=cloudLoad(),mk=now.rev==null?null:syncMark();
+      if(now.rev!=null&&!mk){if(!await catchUp(tok))return;continue}
+      if(mk&&!mk.dirty){cloudSet({last:Date.now()});clean();cl.err='';return}
+      const seq=cChanges,initial=!cloudHasRecords(),m=mk?.m,u=mk?mk.u:syncUnits(S),sm=syncTimes(m),sv=uid().slice(0,8),sa=[...(m?.sa||[]),m?.sv].filter(Boolean).slice(-200);
+      const text=JSON.stringify({...cloudPayload(S),sm,sv,sa});
+      if(m){const w=Object.fromEntries(Object.entries(m.t).map(([k,x])=>[k,x[1]]));m.p=[...(m.p||[]),{v:sv,w}].slice(-6);syncSave(m)}
+      const enc=await cEnc(text,raw);if(!current())return;
+      cloudSet({sent:[...(cloudLoad().sent||[]),enc.iv].slice(-6)});
+      let row=null;try{row=await cloudPut(tok,now,enc,now.vault,now.rev??null)}catch(e){if(e.status!==409)throw e}
       if(!current())return;
-      if(row||i||!await adopt())break
+      if(!row){if(!await catchUp(tok))return;continue}
+      cloudSet({initial,rev:row.rev,iv:enc.iv,sent:[],vault:row.vault||now.vault,last:Date.now(),conflict:false});
+      syncSave({iv:enc.iv,b:syncSig(u),t:{},sm,sv,sa,p:[]});cl.err='';
+      if(seq!==cChanges)cloudSchedule();else clean();
+      return
     }
-    if(!current())return;
-    if(!row){cloudSet({conflict:true,gone:!srv,srvRev:srv?.rev??null});cl.err='';return}
-    cloudSet({initial,rev:row.rev,iv:enc.iv,sent:[],vault:row.vault||base.vault,last:Date.now(),conflict:false});cl.err='';again=false;
-    if(seq!==cChanges)cloudSchedule();
-    else try{localStorage.removeItem(CK+'_d')}catch(_){}
+    again=true
   }
-  catch(e){cl.err=cErr(e,'No se pudo guardar')}finally{cBusy=false;if(again)cloudSchedule();if(tab==='datos'&&!fieldBusy())render()}}
+  catch(e){cl.err=cErr(e,'No se pudo guardar')}finally{cBusy=false;if(again)cloudSchedule();if(tab==='datos'&&!fieldBusy()&&!document.querySelector('dialog[open]'))render()}}
+/* ---- Varios aparatos con la misma cuenta: se juntan dato a dato ----
+   Cada registro es una pieza con su nombre. Guardamos la huella de cada pieza en la última copia común (b):
+   si solo cambió un lado, vale ese; si cambiaron los dos, vale el último cambio. El agua se suma. */
+const SYK=CK+'_m',SY_DAYS=30*864e5,syX=new WeakMap();let syMem=null;
+const syLow=x=>String(x).toLowerCase(),syId=x=>x.id;
+const SY_LIST={workouts:syId,food:syId,supps:syId,retos:syId,ownAlerts:syId,tpl:syId,weights:x=>x.date,sleep:x=>x.date,exerciseBook:x=>x.sport+' '+x.key,skips:String,badgesSeen:String,allergies:String,extraAllergies:syLow,'cycle.periods':x=>x.start,'shop.items':syId,'shop.history':x=>syLow(x.name),'shop.stores':String};
+const SY_ORDER=['supps','ownAlerts','tpl','shop.items','shop.stores'],SY_MAP=['water','naps','supNo','prod','remind','goals','profile','cycle.set'],SY_DEEP=['suppLog','cycle.days'];
+const SY_OWN=new Set(['v','habits','checkins','routine','cycle','shop','suppLog','sm','sv','sa',...Object.keys(SY_LIST),...SY_MAP]);
+const syAt=(o,p)=>p.split('.').reduce((x,k)=>x?.[k],o);
+function syH(s){let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}
+  a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);
+  return((4294967296*(2097151&b)+(a>>>0))%2821109907456).toString(36)}
+const syTxt=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(n=>[n,x[n]])):x);
+// Mapa pieza → {v: valor, k: huella del nombre, h: huella del valor}. Los números y los sí/no van tal cual.
+function syncUnits(state){
+  // Con la misma forma que tendrá al leerse en otro aparato: así un dato recién apuntado no parece distinto al reabrir.
+  const s=cloudPayload(norm(state)),m=new Map(),
+  put=(key,v,seen=v)=>{if(v!==undefined)m.set(key,{v,k:syH(key),h:typeof v==='number'||typeof v==='boolean'?v:syH(syTxt(seen))})},
+  keys=(list,by)=>{const n={};return list.map(x=>{const k=by(x);n[k]=(n[k]||0)+1;return n[k]>1?k+'#'+n[k]:k})};
+  for(const p in SY_LIST){const list=syAt(s,p);if(!Array.isArray(list))continue;
+    const ks=keys(list,SY_LIST[p]);list.forEach((x,i)=>put(p+'|'+ks[i],x,p==='weights'||p==='sleep'?{...x,id:undefined}:x));
+    if(SY_ORDER.includes(p)&&ks.length)put('o|'+p,ks)}
+  for(const p of SY_MAP)for(const [k,v] of Object.entries(syAt(s,p)||{}))put(p+'|'+k,v);
+  for(const p of SY_DEEP)for(const [d,o] of Object.entries(syAt(s,p)||{}))for(const [k,v] of Object.entries(o))put(p+'|'+d+'|'+k,v);
+  for(const [c,o] of Object.entries(s.shop.prices))for(const [k,v] of Object.entries(o))put('shop.prices|'+JSON.stringify([c,k]),v);
+  const cs=keys(s.checkins,x=>x.date);s.checkins.forEach((x,i)=>{for(const k in x)if(k!=='date')put('checkins|'+x.date+'|'+(cs[i].split('#')[1]||1)+'|'+k,x[k])});
+  for(const {days,...h} of s.habits){put('habits|'+h.id,h);for(const d of days)put('hd|'+h.id+'|'+d,true)}
+  if(s.habits.length)put('o|habits',s.habits.map(syId));
+  for(const r of s.routine)put('routine|'+r.day,r);
+  for(const k of ['on','coach'])put('cycle|'+k,s.cycle[k]);for(const k of ['store','share'])put('shop|'+k,s.shop[k]);
+  for(const k in s)if(!SY_OWN.has(k))put('v|'+k,s[k]);
+  return m
+}
+function syncBuild(pieces,local){
+  const o={shop:{prices:{}},cycle:{days:{}},suppLog:{}},order={},lists={},hd={},ck={};
+  const box=p=>{const [a,b]=p.split('.');if(!b)return o[a]||(o[a]={});return o[a][b]||(o[a][b]={})};
+  for(const [key,v] of pieces){const i=key.indexOf('|'),g=key.slice(0,i),r=key.slice(i+1);
+    if(g==='v')o[r]=v;
+    else if(g==='o')order[r]=v;
+    else if(g==='hd'){const [id,d]=r.split('|');(hd[id]||(hd[id]=[])).push(d)}
+    else if(g==='checkins'){const [d,n,...f]=r.split('|');(ck[d+'|'+n]||(ck[d+'|'+n]={date:d}))[f.join('|')]=v}
+    else if(g==='shop.prices'){const [c,k]=JSON.parse(r);(o.shop.prices[c]||(o.shop.prices[c]={}))[k]=v}
+    else if(SY_DEEP.includes(g)){const b=box(g),d=r.slice(0,10);(b[d]||(b[d]={}))[r.slice(11)]=v}
+    else if(SY_MAP.includes(g)||g==='cycle'||g==='shop')box(g)[r]=v;
+    else(lists[g]||(lists[g]=[])).push([r,v])
+  }
+  for(const g in lists){const w=order[g];if(w){const at=new Map(w.map((x,i)=>[x,i])),n=x=>at.has(x[0])?at.get(x[0]):1e9;lists[g].sort((a,b)=>n(a)-n(b))}
+    const [a,b]=g.split('.'),list=lists[g].map(x=>x[1]);if(b)o[a][b]=list;else o[a]=list}
+  o.habits=(o.habits||[]).map(h=>({...h,days:(hd[h.id]||[]).sort()}));o.checkins=Object.values(ck);
+  o.profile=o.profile||null;if(!o.badgesSeen)o.badgesSeen=local.badgesSeen?[]:null;
+  for(const [c,p] of Object.entries(local.prod))if(p.scanLocal)(o.prod||(o.prod={}))[c]=p;
+  const n=norm({...o,scanHistory:local.scanHistory,live:local.live});n.ai=local.ai;n.live=local.live;n.scanHistory=local.scanHistory;return n
+}
+const syncSig=u=>{const b={};for(const x of u.values())b[x.k]=x.h;return b};
+// Decide pieza a pieza. b=null: nunca han compartido copia, así que se unen y en los ajustes manda la nube.
+function syncMerge(L,R,b,t={},sm={},at=0){
+  const out=[];let push=false,news=false;const moved=new Set();
+  for(const key of new Set([...L.keys(),...R.keys()])){
+    const l=L.get(key),r=R.get(key),k=(l||r).k,hb=b?b[k]:undefined,water=key.startsWith('water|');let x;
+    if(l?.h===r?.h&&!(water&&b&&l.h!==hb))x=l;
+    else if(!b)x=!l||!r?l||r:water?(l.v>r.v?l:r):key.startsWith('suppLog|')?(l.v?l:r):key==='v|created'?(l.v<r.v?l:r):r;
+    else if(l?.h===hb)x=r;
+    else if(r?.h===hb)x=l;
+    else if(water){const v=Math.max(0,(l?.v||0)+(r?.v||0)-(hb||0));x={v,k,h:v}}
+    else{const a=t[k]?.[0]||0,c=sm[k]||at;x=a>c||a===c&&String(l?.h)>String(r?.h)?l:r}
+    if(x?.h!==r?.h)push=true;
+    if(x?.h!==l?.h){news=true;moved.add(key.split('|')[0])}
+    if(x)out.push([key,x.v])
+  }
+  return{out,push,news,moved}
+}
+// Lo mismo apuntado en los dos aparatos por separado (mismo suplemento, mismo producto en la lista) no se duplica.
+function syncAlias(s,r,b){
+  const map=(mine,theirs,g,by)=>{const ids={};for(const x of mine){if(theirs.some(y=>y.id===x.id)||b&&b[syH(g+'|'+x.id)]!==undefined)continue;
+    const y=theirs.find(y=>by(y)===by(x)&&!mine.some(z=>z.id===y.id)&&!Object.values(ids).includes(y.id));if(y)ids[x.id]=y.id}return ids};
+  const a=map(s.supps,r.supps,'supps',x=>x.slot+' '+pKey(x.name)),i=map(s.shop.items,r.shop.items,'shop.items',x=>pKey(x.name));
+  if(!Object.keys(a).length&&!Object.keys(i).length)return s;
+  const ren=(l,m)=>l.map(x=>m[x.id]?{...x,id:m[x.id]}:x);
+  return{...s,supps:ren(s.supps,a),suppLog:Object.fromEntries(Object.entries(s.suppLog).map(([d,o])=>[d,Object.fromEntries(Object.entries(o).map(([k,v])=>[a[k]||k,v]))])),shop:{...s.shop,items:ren(s.shop.items,i)}}
+}
+function syncLoad(){const m=syncStored();return m&&m.b&&m.iv&&m.iv===cloudLoad().iv?m:null}
+function syncSave(m){syMem=m;try{localStorage.setItem(SYK,JSON.stringify(m))}catch(_){try{localStorage.removeItem(SYK)}catch(_){}}}
+const syncStored=()=>{try{return JSON.parse(localStorage.getItem(SYK)||'null')||syMem}catch(_){return syMem}};
+const syncForget=()=>{syMem=null;try{localStorage.removeItem(SYK)}catch(_){}};
+// Aparta del contenido las marcas de sincronización que viajan (cifradas) con la copia.
+function syncStrip(d){const {sm,sv,sa}=d;for(const k of ['sm','sv','sa'])delete d[k];
+  syX.set(d,{sm:sm&&typeof sm==='object'&&!Array.isArray(sm)?sm:{},sv:typeof sv==='string'?sv:'',sa:Array.isArray(sa)?sa.filter(x=>typeof x==='string').slice(-200):[]});return d}
+async function syncRead(row,raw){const d=JSON.parse(await cDec(row,raw));if(!d||!Array.isArray(d.weights)||!Array.isArray(d.workouts))throw new Error('copia no válida');return syncStrip(d)}
+function syncBase(d,iv,units){const x=syX.get(d)||{sm:{},sv:'',sa:[]};syncSave({iv,b:syncSig(units||syncUnits(norm(d))),t:{},...x,p:[]})}
+// Apunta cuándo cambió cada pieza desde la última copia común.
+function syncMark(){const m=syncLoad();if(!m)return null;
+  const u=syncUnits(S),now=Date.now(),old=m.t||{},t={},left=new Set(Object.keys(m.b)),
+  note=(k,h)=>{t[k]=old[k]&&old[k][1]===h?old[k]:[Math.max(now,(m.sm[k]||0)+1),h]};
+  for(const x of u.values()){left.delete(x.k);if(x.h!==m.b[x.k])note(x.k,x.h)}
+  for(const k of left)note(k,null);
+  if(JSON.stringify(t)!==JSON.stringify(old)){m.t=t;syncSave(m)}
+  return{m,u,dirty:Object.keys(t).length>0}
+}
+function syncTimes(m){const lim=Date.now()-SY_DAYS,all={...(m?.sm||{})};for(const k in m?.t||{})all[k]=m.t[k][0];
+  return Object.fromEntries(Object.entries(all).filter(x=>x[1]>=lim).sort((a,b)=>b[1]-a[1]).slice(0,4000))}
+// No se cambia la pantalla mientras escribes, tienes una ventana abierta o estás tocando.
+let syTouch=0,syUse=Date.now();
+const syncBusy=()=>!!ob||fieldBusy()||timeEdit||chatBusy||Date.now()-syTouch<900||!!document.querySelector('dialog[open],#scanov,#newprod');
+const syncPaused=c=>!!(c.gone||c.conflict&&c.badIv||cloudHold(c));
+const cVault=async(now,srv,raw)=>{const o={rev:srv.rev,vault:srv.vault};if(now.tryKey){const k=await keyFrom({tryKey:now.tryKey},srv,raw);o.tryKey=undefined;if(k)o.pendingKey=k}return o};
+// Junta la copia de la nube con lo de este aparato. Devuelve si queda algo por subir, o null si no se pudo guardar.
+function syncJoin(d,row,{union=false,extra={}}={}){
+  {const raw=localStorage.getItem(KEY);if(raw&&lastRaw&&raw!==lastRaw)otherTab(raw)}
+  const x=syX.get(d)||{sm:{},sv:'',sa:[]},c=cloudLoad(),r=norm(d),R=syncUnits(r),rs=syncSig(R),mk=union?null:syncMark(),m=mk?.m;
+  let dirty=true;try{dirty=!!localStorage.getItem(CK+'_d')}catch(_){}
+  let b=null;
+  if(!union){
+    if(cloudKnown(c,row)||m?.p?.some(p=>p.v===x.sv))b=rs;
+    else if(m){b=m.b;const p=m.p?.filter(p=>x.sa.includes(p.v)).at(-1);if(p){b={...b,...p.w};for(const k in p.w)if(p.w[k]===null)delete b[k]}}
+    else if(!dirty&&!c.conflict)b=syncSig(syncUnits(S))
+  }
+  const mine=syncAlias(S,r,b),g=syncMerge(syncUnits(mine),R,b,m?.t,x.sm,Date.parse(row.updated_at)||Date.now()),news=g.news||mine!==S;
+  if(news){
+    const next=syncBuild(g.out,mine),count=s=>s.workouts.length+s.food.length+s.sleep.length+s.weights.length;
+    if(!b||count(S)-count(next)>=10)try{localStorage.setItem(PV,JSON.stringify(S))}catch(_){}
+    try{const raw=JSON.stringify(next);localStorage.setItem(KEY,raw);lastRaw=raw}catch(_){cl.err=wmt('No queda espacio en este aparato');return null}
+    for(const k in S)delete S[k];Object.assign(S,next)
+  }
+  cloudSet({...extra,rev:row.rev,vault:row.vault,iv:row.iv,sent:[],conflict:false,gone:false,badIv:undefined,initial:!cloudHasRecords(),last:Date.now()});
+  syncSave({iv:row.iv,b:rs,t:m?.t||{},...x,p:[]});
+  const push=syncMark().dirty;
+  try{push?localStorage.setItem(CK+'_d','1'):localStorage.removeItem(CK+'_d')}catch(_){}
+  if(news){
+    if(RD&&!RD.dirty)RD=null;
+    if(['supps','habits','remind','ownAlerts','v','profile'].some(k=>g.moved.has(k)))pushResync();
+    if(!ob){for(const e of document.querySelectorAll('#app input[id],#app textarea[id],#app select[id]'))if(e.matches('select')?[...e.options].every(o=>o.selected===o.defaultSelected):e.value===e.defaultValue)noKeep.add(e.id);gameSync();render()}
+  }
+  return push
+}
+// true/false: junto (y si falta subir). null: ahora no se puede; se reintenta solo.
+async function syncRow(row,c){
+  const raw=cunb64(c.dek);let d;
+  try{d=await syncRead(row,raw)}catch(_){cloudSet({conflict:true,badIv:row.iv,srvRev:row.rev});return null}
+  const now=cloudLoad(),extra=await cVault(now,row,raw),same=cloudLoad();
+  if(same.uid!==c.uid||same.dek!==c.dek||same.gone||cloudHold(same)||syncBusy())return null;
+  return syncJoin(d,row,{extra})
+}
+// Mira si otro aparato ha guardado algo. Solo pide la copia entera cuando ha cambiado.
+async function cloudSync(){const c=cloudLoad();
+  if(cBusy||cl.busy||cl.pending||cNoSched||!navigator.onLine||!c.at||!c.dek||c.rev==null||c.gone||cloudHold(c)||!cloudHasData()||syncBusy())return false;
+  cBusy=true;let ok=false;
+  try{
+    const tok=await cToken(),q=(await cApi('/rest/v1/backups?select=iv,rev',{token:tok}))?.[0];
+    if(q&&(q.iv!==c.iv||c.conflict||!syncLoad())&&!(c.conflict&&q.iv===c.badIv)){
+      const row=await cloudFetch(tok);ok=!!row&&await syncRow(row,c)!==null
+    }else ok=!!q&&!c.conflict;
+    if(ok)cl.err=''
+  }catch(e){cl.err=cErr(e,'No se pudo guardar')}finally{cBusy=false}
+  if(localStorage.getItem(CK+'_d')&&!cloudLoad().conflict){clearTimeout(cTimer);await cloudUpload()}
+  return ok
+}
 // Avisa en Hoy cuando la copia no se está guardando.
 function cloudNotice(){const c=cloudLoad();if(!c.dek)return'';
-  const m=!c.at?'Tu sesión ha caducado. Entra otra vez para seguir guardando tu copia.':c.conflict||cloudHold(c)?'Tu copia en la nube está en pausa. Elige qué datos conservar.':'';
+  const m=!c.at?'Tu sesión ha caducado. Entra otra vez para seguir guardando tu copia.':syncPaused(c)?'Tu copia en la nube está en pausa. Elige qué datos conservar.':'';
   return m?'<div class="card" data-notr role="status"><p style="margin:0 0 10px">☁️ '+wm(m)+'</p><button class="pri full" data-act="cloudfix">'+wm('Revisar mi copia')+'</button></div>':''}
 const cloudHasData=()=>!!(S.weights.length||S.workouts.length||S.food.length||S.sleep.length||S.supps.length||S.profile||S.checkins?.length||S.habits?.length||S.routine?.length||S.cycle?.periods?.length||Object.keys(S.water||{}).length||Object.keys(S.naps||{}).length);
 // Registros propios (lo que solo deja un cuestionario recién hecho no cuenta).
@@ -3807,9 +3970,9 @@ function clApply(d,row,dekB64){toast(wm(photoKeep));const previous=S;clearTimeou
   if(cloudHasData())try{localStorage.setItem(PV,JSON.stringify(S))}catch(_){return toast('No se pudo guardar')}const a=S.ai;cNoSched=true;S=norm({...d,scanHistory:S.scanHistory,live:S.live});S.ai=a;const ok=save();cNoSched=false;
   if(!ok){S=previous;toast('No se pudo guardar');render();return}
   try{localStorage.removeItem('hoysumo_hold');localStorage.removeItem(CK+'_d')}catch(_){}
-  cloudSet({initial:!cloudHasRecords(),recovery:false,dek:dekB64,vault:row.vault,rev:row.rev,iv:row.iv,sent:[],last:Date.now(),stage:'',conflict:false,gone:false});cl.step='';cl.pending=null;cl.srv=null;if(ob){ob=null;tab='hoy'}pushResync();toast('Copia restaurada ✓');render()}
+  cloudSet({initial:!cloudHasRecords(),recovery:false,dek:dekB64,vault:row.vault,rev:row.rev,iv:row.iv,sent:[],last:Date.now(),stage:'',conflict:false,gone:false,badIv:undefined});syncBase(d,row.iv);cl.step='';cl.pending=null;cl.srv=null;if(ob){ob=null;tab='hoy'}pushResync();toast('Copia restaurada ✓');render()}
 const cloudWhen=ts=>ts?new Date(ts).toLocaleString(LOC(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
-const clSummary=d=>[[d.workouts,'entrenos'],[d.weights,'pesos'],[d.food,'comidas'],[d.sleep,'noches de sueño']].filter(x=>Array.isArray(x[0])&&x[0].length).map(x=>x[0].length+' '+x[1]).join(' · ')||'sin registros';
+const clSummary=d=>[[d.workouts,'🏋️'],[d.food,'🍽️'],[d.weights,'⚖️'],[d.sleep,'😴']].filter(x=>Array.isArray(x[0])&&x[0].length).map(x=>x[1]+' '+x[0].length).join(' · ')||trStr('sin registros');
 // Cuenta v2. La credencial de Auth y el secreto local se derivan en dominios distintos.
 const accountEmail=email=>email.trim().toLowerCase();
 async function accountKeys(email,pw){
@@ -3860,21 +4023,21 @@ async function accountEnter(c,keys,row,raw){
   const vault={v:2,pw:await cWrap(dek,keys.local),rk:await cWrap(dek,cNormRK(rk))};
   // El alta al final del cuestionario debe incluir el perfil en la primera subida.
   if(ob&&!ob.login&&obId()==='acct'){cNoSched=true;try{A.obfinish()}finally{cNoSched=false}}
-  const payload=JSON.stringify(cloudPayload(S)),enc=await cEnc(payload,dek);
+  const payload=JSON.stringify(cloudPayload(S)),units=syncUnits(S),enc=await cEnc(payload,dek);
   // Si se pierde la respuesta, al volver a entrar se reconoce la clave y se enseña.
   const pendingKey=await cEnc(rk,dek);
   localStorage.setItem(CK,JSON.stringify({email:c.email,uid:c.uid,tryKey:pendingKey}));
   const added=await cloudPut(c.at,c,enc,vault,null);
   if(!added)throw Error();
   accountBind({...c,pendingKey,initial:!cloudHasRecords(),dek:cb64(dek),vault,rev:added.rev,iv:enc.iv,last:Date.now()});
+  syncBase({},enc.iv,units);
   cl.rk=rk;
   cl.step='rk';if(!ob&&tab!=='hoy'){tab='datos';grpOpen.cuenta=true}
   if(payload!==JSON.stringify(cloudPayload(S)))cloudSchedule();
   return
  }
  raw=raw||await accountOpen(row,keys);
- const d=JSON.parse(await cDec(row,raw));
- if(!Array.isArray(d.weights)||!Array.isArray(d.workouts))throw Error();
+ const d=await syncRead(row,raw);
  if(row.vault.next){
   // El acceso por contraseña prueba cuál de las dos envolturas aceptó Auth.
   const pw=await cWrap(raw,keys.local);
@@ -3882,13 +4045,20 @@ async function accountEnter(c,keys,row,raw){
  }
  const dek=cb64(raw);
  const pendingKey=await keyFrom(prev,row,raw);
+ const syM0=syncStored();
  accountBind({...c,stage:'login',...(pendingKey?{pendingKey}:{})});
- const equal=JSON.stringify(cloudPayload(S))===JSON.stringify(d);
+ const equal=(()=>{const g=syncMerge(syncUnits(S),syncUnits(norm(d)),null);return !g.push&&!g.news})();
  if(!cloudHasData()||equal)clApply(d,row,dek);
  else if(cloudHasRecords()&&prev.dek===dek&&!prev.conflict&&!cloudHold(prev)&&cloudKnown(prev,row)){
   // Mismo móvil con la sesión caducada: la nube es su propia copia, se sigue guardando.
   cloudSet({dek,vault:row.vault,rev:row.rev,iv:row.iv,sent:[],last:prev.last,initial:false,stage:''});
   if(ob){ob=null;tab='hoy'}toast('Sesión iniciada ✓');cloudSchedule()
+ }else if(cloudHasRecords()&&prev.dek===dek&&!syncPaused(prev)&&!prev.conflict&&prev.iv&&syM0?.iv===prev.iv){
+  // Mismo móvil y otro aparato guardó mientras tanto: se juntan solos.
+  cloudSet({dek,stage:'',vault:prev.vault,rev:prev.rev,iv:prev.iv,sent:prev.sent||[]});
+  if(ob){ob=null;tab='hoy'}
+  if(syncJoin(d,row)===null){toast('No se pudo guardar');return}
+  toast('Sesión iniciada ✓');if(localStorage.getItem(CK+'_d'))cloudSchedule()
  }else{cl.pending={d,row,dek};cl.step='restore';return}
  if(pendingKey&&cloudLoad().dek)await resumeKey()
 }
@@ -4078,14 +4248,14 @@ function cloudCard(){const c=cloudLoad(),st=cl.step||(c.at?(c.dek?'active':(c.st
 
   else if(st==='rk')b='<p><b>Guarda esta clave de recuperación</b> '+wm('Si olvidas la contraseña y pierdes esta clave, tus datos no se pueden recuperar.')+'</p><div class="rkey" style="overflow-wrap:anywhere" dir="ltr" data-notr>'+esc(cl.rk)+'</div><button class="full" style="margin-top:8px" data-act="clcopy">Copiar clave</button>'+go(wm('Guardar clave en un archivo'),'acfile','ghost')+'<button class="pri full" style="margin-top:8px" data-act="clrkdone">Ya la he guardado</button>';
 
-  else if(st==='restore'&&cl.pending)b='<p>Copia del <b>'+esc(cloudWhen(cl.pending.row.updated_at))+'</b>:<br>'+esc(clSummary(cl.pending.d))+'.</p>'+go('Restaurar en este móvil','clrestore')+'<div class="sub">Reemplaza los datos de este móvil. Antes guardamos una copia de seguridad por si acaso.</div>'+(cloudHasRecords()?'<button class="full" style="margin-top:8px" data-act="clkeep">Mantener este móvil y reemplazar la copia de la nube</button>':'')+'<button class="ghost full" data-act="clcancel">Cancelar</button>';
+  else if(st==='restore'&&cl.pending)b='<p>Copia del <b>'+esc(cloudWhen(cl.pending.row.updated_at))+'</b>:<br>'+esc(clSummary(cl.pending.d))+'.</p>'+(cloudHasRecords()?go(wm('Juntar los dos'),'clmerge')+'<div class="sub">'+wm('Lo de este aparato y lo de la nube, todo junto. No se pierde nada.')+'</div>':'')+go('Restaurar en este móvil','clrestore',cloudHasRecords()?'sec':'pri')+'<div class="sub">Reemplaza los datos de este móvil. Antes guardamos una copia de seguridad por si acaso.</div>'+(cloudHasRecords()?'<button class="full" style="margin-top:8px" data-act="clkeep">Mantener este móvil y reemplazar la copia de la nube</button>':'')+'<button class="ghost full" data-act="clcancel">Cancelar</button>';
   else if(st==='active'&&c.recovery)b='<p>'+wm('Hemos pausado las subidas para proteger tu copia.')+'</p>'+go('Restaurar desde la nube','clpull')+(cloudHasRecords()?'<button class="full" style="margin-top:8px" data-act="clforce">Sobrescribir la nube con este móvil</button>':'')+go('Cerrar sesión en este móvil','cllogout','ghost');
   else if(st==='active'){const bits=['☁️ <b>Copia activa</b> · '+esc(c.email||'')];bits.push(c.last?'Última copia: '+esc(cloudWhen(c.last)):'Aún sin subir');
     b='<p>'+bits.join('<br>')+'</p>'+(cl.err?'<div class="sub" style="color:#ff9500">'+esc(cl.err)+'. Se reintentará al guardar.</div>':'')
-    +(cloudHold(c)?'<div class="warn">Tus datos de este móvil estaban dañados y la app empezó en blanco. No subimos nada para no pisar tu copia de la nube.</div><button class="pri full" style="margin-top:8px" data-act="clpull">Restaurar desde la nube</button>'+(cloudHasRecords()?'<button class="full" style="margin-top:8px" data-act="clforce">Sobrescribir la nube con este móvil</button>':'')+'':c.gone?'<div class="warn">La copia de la nube se borró desde otro móvil. No la subimos de nuevo sin tu permiso.</div><button class="pri full" style="margin-top:8px" data-act="clreup">Volver a subir mi copia</button>':c.conflict?'<div class="warn">Otro móvil ha guardado una copia más reciente. Elige cuál conservar.</div><button class="pri full" style="margin-top:8px" data-act="clpull">Usar la copia de la nube (reemplaza este móvil)</button>'+(cloudHasRecords()?'<button class="full" style="margin-top:8px" data-act="clforce">Sobrescribir la nube con este móvil</button>':'')+''
-      :'<button class="pri full" style="margin-top:8px" data-act="clnow"'+dis+'>'+(cl.busy?'Guardando…':'Guardar ahora')+'</button><button class="full" style="margin-top:8px" data-act="clpull">Restaurar desde la nube</button>')
+    +(cloudHold(c)?'<div class="warn">Tus datos de este móvil estaban dañados y la app empezó en blanco. No subimos nada para no pisar tu copia de la nube.</div><button class="pri full" style="margin-top:8px" data-act="clpull">Restaurar desde la nube</button>'+(cloudHasRecords()?'<button class="full" style="margin-top:8px" data-act="clforce">Sobrescribir la nube con este móvil</button>':'')+'':c.gone?'<div class="warn">La copia de la nube se borró desde otro móvil. No la subimos de nuevo sin tu permiso.</div><button class="pri full" style="margin-top:8px" data-act="clreup">Volver a subir mi copia</button>':syncPaused(c)?'<div class="warn">'+wm('Esta copia usa otra clave. Vuelve a entrar con tu contraseña.')+'</div>'+go(wm('Iniciar sesión'),'acshowlogin')
+      :'<button class="pri full" style="margin-top:8px" data-act="clnow"'+dis+'>'+wm('Sincronizar ahora')+'</button><div class="sub" style="margin-top:8px">'+wm('Entra con esta cuenta en tus otros aparatos y todos se ponen al día solos. Las fotos de progreso se quedan en cada uno.')+'</div>')
     +(c.vault?.v===2?go(wm('Cambiar contraseña'),'acshowchange','ghost')+go(wm('Crear una clave nueva'),'acshowrenew','ghost'):go(wm('Antes entraba con un código'),'acshowlogin','ghost'))
-    +'<details style="margin-top:8px"><summary>Más opciones</summary><button class="full" style="margin-top:8px" data-act="cllogout">Cerrar sesión en este móvil</button><button class="full dng" style="margin-top:8px" data-act="cldel">Borrar mi copia de la nube</button><button class="full dng" style="margin-top:8px" data-act="cldelacct">Eliminar mi cuenta y todo lo de la nube</button></details>'+note}
+    +'<details style="margin-top:8px"><summary>Más opciones</summary><button class="full" style="margin-top:8px" data-act="clpull">Restaurar desde la nube</button><button class="full" style="margin-top:8px" data-act="cllogout">Cerrar sesión en este móvil</button><button class="full dng" style="margin-top:8px" data-act="cldel">Borrar mi copia de la nube</button><button class="full dng" style="margin-top:8px" data-act="cldelacct">Eliminar mi cuenta y todo lo de la nube</button></details>'+note}
   return'<div class="card"><h2>Cuenta y copia en la nube</h2>'+b+(cl.problem?'<p role="alert">'+(accountErrors[cl.problem]?wm(accountErrors[cl.problem]):wm('No pudimos completar el paso. Revisa los datos y la conexión. Si ya tienes cuenta, prueba a entrar.'))+'</p>':'')+'</div>'}
 
 // La nube usa otra clave de datos (se borró y se creó otra copia): hay que volver a entrar para abrirla.
@@ -4093,11 +4263,11 @@ function otherKey(){cl.step='login';cl.problem=false;toast(wmt('Esta copia usa o
 async function clPull(){cl.busy=true;render();
   try{const c=cloudLoad(),tok=await cToken(),row=await cloudFetch(tok);if(!row){toast('No hay copia en la nube');return}
     if(!await cloudOpens(row,c.dek))return otherKey();
-    const d=JSON.parse(await cDec(row,cunb64(c.dek)));if(!Array.isArray(d.weights)||!Array.isArray(d.workouts))throw new Error('copia no válida');
+    const d=await syncRead(row,cunb64(c.dek));
     if(!confirm(wm(photoKeep)+'\n'+'Esto reemplazará los datos de este móvil por los de la nube ('+clSummary(d)+'). Antes guardamos una copia por si acaso. ¿Continuar?'))return;
     clApply(d,row,c.dek)}
   catch(e){toast(cErr(e,'No pudimos restaurar la copia'))}finally{cl.busy=false;render()}}
-const cloudOut=()=>{try{localStorage.removeItem(CK);localStorage.removeItem(CK+'_d')}catch(_){}clearTimeout(cTimer);Object.assign(cl,{step:'',flow:null,problem:false,busy:false,err:'',rk:'',srv:null,pending:null})};
+const cloudOut=()=>{try{localStorage.removeItem(CK);localStorage.removeItem(CK+'_d')}catch(_){}syncForget();clearTimeout(cTimer);Object.assign(cl,{step:'',flow:null,problem:false,busy:false,err:'',rk:'',srv:null,pending:null})};
 // Selector de día de Comida: tarjeta con flechas grandes y el día con su fecha. Si no es hoy, tocar el centro vuelve a hoy.
 function dayLabel(d,t){const diff=dd(t,d);return diff===0?'Hoy':diff===-1?'Ayer':diff===1?'Mañana':fmtDate(d).replace(/^./,c=>c.toUpperCase())}
 function dayNav(){const t=today(),d=foodDate,l=dayLabel(d,t),isT=d===t;
@@ -4402,7 +4572,7 @@ function cleanScans(rows){
   return out
 }
 function cloudPayload(state){
-  const {ai,scanHistory,prod,live,...rest}=state;
+  const {ai,scanHistory,prod,live,sm,sv,sa,...rest}=state;
   return {...rest,prod:Object.fromEntries(Object.entries(prod).filter(([,p])=>!p.scanLocal))}
 }
 function rememberScan(p,code){
@@ -7144,7 +7314,7 @@ const A={retoWin:e=>shareOpen('reto',S.retos.find(r=>r.id===e.dataset.id)),lvOpe
  exclose:()=>{EXV=null;render()},
  exnop:()=>{},
  uni:e=>{setUni(e.dataset.k,e.dataset.v);if(ob)obSyncPick();render()},
- undoprev:()=>{let x;try{x=JSON.parse(localStorage.getItem(PV)||'null')}catch(_){}if(!x||!Array.isArray(x.weights)||!Array.isArray(x.workouts)){toast('No hay nada que deshacer');return}if(!confirm('Volverás a los datos que tenías antes de la última restauración. Lo de ahora se perderá. ¿Continuar?'))return;try{localStorage.setItem(PV,JSON.stringify(S))}catch(_){}const a=S.ai,rk=S.rank;S=norm(x);S.ai=a;S.rank=rk;cNoSched=true;save();cNoSched=false;pushResync();{const c=cloudLoad();if(c.dek)cloudSet({conflict:true,gone:false,srvRev:c.rev})}toast('Deshecho ✓');render()},
+ undoprev:()=>{let x;try{x=JSON.parse(localStorage.getItem(PV)||'null')}catch(_){}if(!x||!Array.isArray(x.weights)||!Array.isArray(x.workouts)){toast('No hay nada que deshacer');return}if(!confirm('Volverás a los datos que tenías antes de la última restauración. Lo de ahora se perderá. ¿Continuar?'))return;try{localStorage.setItem(PV,JSON.stringify(S))}catch(_){}const a=S.ai,rk=S.rank;S=norm(x);S.ai=a;S.rank=rk;cNoSched=true;save();cNoSched=false;pushResync();{const c=cloudLoad();if(c.dek)cloudSet({conflict:true,recovery:true,gone:false,srvRev:c.rev})}toast('Deshecho ✓');render()},
  imcsv:()=>$('#imc').click(),
  ahpick:()=>$('#ahf').click(),
  ahno:()=>{AH=null;render()},
@@ -7164,7 +7334,7 @@ const A={retoWin:e=>shareOpen('reto',S.retos.find(r=>r.id===e.dataset.id)),lvOpe
   if(conNube)borraNube=confirm('También tienes una copia en la nube.\n\nAceptar: borrarla también.\nCancelar: conservarla (podrás recuperarla desde Ajustes).');
   const a=S.ai;try{Object.keys(localStorage).filter(k=>k===PV||k.startsWith('vitalis_corrupt_')||k===BK).forEach(k=>localStorage.removeItem(k))}catch(_){}
   clearTimeout(cTimer);cNoSched=true;S=blank();S.ai=a;save();cNoSched=false;if(pushOn){pushSave({sync:''});pushFlush()}
-  if(conNube){if(borraNube){try{const tok=await cToken();await cApi('/rest/v1/backups?user_id=eq.'+cs.uid,{method:'DELETE',token:tok});cloudSet({dek:'',iv:null,sent:[],vault:null,rev:null,last:0,conflict:false,stage:'setup'});cl.step='setup'}catch(e){cloudSet({conflict:true,srvRev:cs.rev});toast('No pudimos borrar la nube; sigue guardada')}}
+  if(conNube){if(borraNube){try{const tok=await cToken();await cApi('/rest/v1/backups?user_id=eq.'+cs.uid,{method:'DELETE',token:tok});cloudSet({dek:'',iv:null,sent:[],vault:null,rev:null,last:0,conflict:false,stage:'setup'});cl.step='setup'}catch(e){cloudSet({conflict:true,recovery:true,srvRev:cs.rev});toast('No pudimos borrar la nube; sigue guardada')}}
     else cloudSet({conflict:true,recovery:true,srvRev:cs.rev})}
   render()}
 };
@@ -7251,14 +7421,17 @@ Object.assign(A,{
  acfile:()=>{if(cl.rk)download('WellMaxxing-recovery.txt',cl.rk,'text/plain')},
  clcopy:async()=>{try{await navigator.clipboard.writeText(cl.rk);toast('Clave copiada ✓')}catch(_){toast('No pudimos copiar: anótala a mano')}},
  clrestore:()=>{const p=cl.pending;if(!p)return;if(!confirm(wm(photoKeep)+'\n'+'Esto reemplazará los datos de este móvil por los de la nube ('+clSummary(p.d)+'). Antes guardamos una copia por si acaso. ¿Continuar?'))return;clApply(p.d,p.row,p.dek)},
- clkeep:()=>{const p=cl.pending;if(!p||!cloudHasRecords())return;if(!confirm('La copia de la nube se reemplazará por los datos de este móvil. ¿Seguro?'))return;try{localStorage.removeItem('hoysumo_hold')}catch(_){}cloudSet({recovery:false,dek:p.dek,vault:p.row.vault,rev:p.row.rev,iv:p.row.iv,sent:[],stage:''});cl.step='';cl.pending=null;cl.srv=null;if(ob){ob=null;tab='hoy'}render();cloudUpload().catch(()=>{})},
- clnow:async()=>{const was=cloudLoad().last;cl.busy=true;render();clearTimeout(cTimer);cl.busy=false;await cloudUpload();toast(cl.err?cl.err:cloudLoad().conflict?'Hay una copia más reciente en la nube':cloudLoad().last!==was?'Copia guardada ☁️':'No se pudo guardar');render()},
+ clmerge:()=>{const p=cl.pending;if(!p)return;try{localStorage.removeItem('hoysumo_hold')}catch(_){}
+   if(syncJoin(p.d,p.row,{union:true,extra:{recovery:false,dek:p.dek,stage:''}})===null)return toast('No se pudo guardar');
+   cl.step='';cl.pending=null;cl.srv=null;if(ob){ob=null;tab='hoy'}toast(wmt('Datos juntados ✓'));render();cloudUpload().catch(()=>{})},
+ clkeep:()=>{const p=cl.pending;if(!p||!cloudHasRecords())return;if(!confirm('La copia de la nube se reemplazará por los datos de este móvil. ¿Seguro?'))return;try{localStorage.removeItem('hoysumo_hold')}catch(_){}cloudSet({recovery:false,dek:p.dek,vault:p.row.vault,rev:p.row.rev,iv:p.row.iv,sent:[],stage:''});syncBase(p.d,p.row.iv);cl.step='';cl.pending=null;cl.srv=null;if(ob){ob=null;tab='hoy'}render();cloudUpload().catch(()=>{})},
+ clnow:async()=>{syTouch=0;clearTimeout(cTimer);const ok=await cloudSync();toast(cl.err?cl.err:ok&&!localStorage.getItem(CK+'_d')?wmt('Todo al día ✓'):navigator.onLine?'No se pudo guardar':'Sin conexión');render()},
  clreup:async()=>{try{localStorage.removeItem('hoysumo_hold')}catch(_){}try{cloudSet({conflict:false,gone:false,recovery:false,rev:null,iv:null,sent:[]});await cloudUpload()}catch(e){toast(cErr(e,'No pudimos guardar'))}render()},
- clforce:async(_,sure)=>{if(!cloudHasRecords())return;try{const tok=await cToken(),srv=await cloudFetch(tok),c=cloudLoad();let was='';
-   if(srv){if(!await cloudOpens(srv,c.dek)){otherKey();return render()}was='\n\n☁️ '+clSummary(JSON.parse(await cDec(srv,cunb64(c.dek))))}
+ clforce:async(_,sure)=>{if(!cloudHasRecords())return;try{const tok=await cToken(),srv=await cloudFetch(tok),c=cloudLoad();let was='',d=null;
+   if(srv){if(!await cloudOpens(srv,c.dek)){otherKey();return render()}was='\n\n☁️ '+clSummary(d=await syncRead(srv,cunb64(c.dek)))}
    if(sure!==true&&!confirm('La copia de la nube se reemplazará por los datos de este móvil. ¿Seguro?'+was))return;
    try{localStorage.removeItem('hoysumo_hold')}catch(_){}
-   cloudSet({conflict:false,gone:false,recovery:false,sent:[],rev:srv?srv.rev:null,iv:srv?srv.iv:null,vault:srv?srv.vault:c.vault});await cloudUpload()}
+   cloudSet({conflict:false,gone:false,recovery:false,sent:[],rev:srv?srv.rev:null,iv:srv?srv.iv:null,vault:srv?srv.vault:c.vault,badIv:undefined});if(srv)syncBase(d,srv.iv);await cloudUpload()}
    catch(e){toast(cErr(e,'No pudimos guardar'))}render()},
  cloudfix:()=>{tab='datos';grpOpen.cuenta=true;render();document.getElementById('grp-cuenta')?.scrollIntoView({block:'start'})},
  cllogout:async()=>{if(!confirm('¿Cerrar sesión? Tus datos siguen en este móvil y la copia sigue en la nube.'))return;try{const tok=await cToken();await cApi('/auth/v1/logout?scope=local',{method:'POST',token:tok})}catch(_){}cloudOut();render()},
@@ -7438,11 +7611,14 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset?.actChange==='pushopt'){const k=t.dataset.k;if(k==='frase')pushSave({frase:S.showPhrase&&t.checked});else if(k==='sup')pushSave({sup:t.checked});else{const o=new Set(pushCfg().off);t.checked?o.delete(k):o.add(k);pushSave({off:[...o]})}pushResync();toast(t.checked?pushSaved('Aviso activado ✓'):'Aviso desactivado');render();return}
   if(t.dataset?.p){setPath(draft,t.dataset.p,t.value);if(t.dataset.rr)render()}
   if(t.id==='imf'&&t.files[0]){const f=t.files[0];t.value='';try{let d=await readBackupFile(f);if(d&&d.vitalisEnc){const pw=prompt('Esta copia está cifrada. Escribe su contraseña:');if(!pw)return;try{d=JSON.parse(await decryptObj(d,pw))}catch(_){return toast('Contraseña incorrecta o archivo dañado')}}
-      if(confirmBackup(d)){{const cs=cloudLoad(),conNube=!!(cs.at&&cs.dek);if(conNube){if(confirm('Tienes una copia en la nube. ¿Quieres que esta copia restaurada la reemplace?\n\nAceptar: reemplazar la nube.\nCancelar: dejar la nube como está.'))A.clforce(null,true);else cloudSet({conflict:true,srvRev:cs.rev})}}toast('Restaurado ✓');render()}}catch(_){toast('Archivo no válido')}}});
+      if(confirmBackup(d)){{const cs=cloudLoad(),conNube=!!(cs.at&&cs.dek);if(conNube){if(confirm('Tienes una copia en la nube. ¿Quieres que esta copia restaurada la reemplace?\n\nAceptar: reemplazar la nube.\nCancelar: dejar la nube como está.'))A.clforce(null,true);else cloudSet({conflict:true,recovery:true,srvRev:cs.rev})}}toast('Restaurado ✓');render()}}catch(_){toast('Archivo no válido')}}});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(_){}
-try{if(localStorage.getItem(CK+'_d')&&cloudLoad().dek)setTimeout(()=>cloudUpload().catch(()=>{}),8000)}catch(_){}
-window.addEventListener('online',()=>{try{if(localStorage.getItem(CK+'_d'))cloudSchedule()}catch(_){}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&localStorage.getItem(CK+'_d'))cloudUpload().catch(()=>{})});
+// Al abrir, al volver y cada pocos segundos mientras se usa, se mira si otro aparato ha guardado algo.
+const syncNow=()=>{if(!document.hidden)cloudSync().catch(()=>{})};
+for(const ev of ['pointerdown','touchmove','wheel','keydown'])document.addEventListener(ev,()=>{syUse=Date.now();if(ev!=='keydown')syTouch=syUse},{passive:true,capture:true});
+let syTick=0;setInterval(()=>{syTick++;if(Date.now()-syUse<3e5||syTick%6===0)syncNow()},10000);
+window.addEventListener('online',syncNow);window.addEventListener('focus',()=>setTimeout(syncNow,100));setTimeout(syncNow,1500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){syUse=Date.now();setTimeout(syncNow,100)}else if(localStorage.getItem(CK+'_d'))cloudUpload().catch(()=>{})});
 // Dos pestañas comparten el almacenamiento: la que se queda atrás toma los datos nuevos antes de guardar.
 function otherTab(raw){try{S=norm(JSON.parse(raw));lastRaw=raw}catch(_){return}if(!ob&&!fieldBusy())render()}
 window.addEventListener('storage',e=>{if(e.key===KEY&&e.newValue&&e.newValue!==lastRaw)otherTab(e.newValue)});
@@ -7452,6 +7628,8 @@ function dayRoll(){if(document.hidden)return;if(today()!==lastDay){if(foodDate==
  if(dayDue&&!ob&&!fieldBusy()&&!document.querySelector('dialog[open]')){dayDue=false;for(const id of ['sd','wd'])noKeep.add(id);render()}}
 document.addEventListener('visibilitychange',dayRoll);setInterval(dayRoll,15000);
 if(!cloudHasData()&&cloudLoad().dek&&!cloudLoad().initial)cloudSet({recovery:true});
+// Quien ya tenía la copia al día antes de esta versión: su punto de partida común es lo que hay ahora.
+try{const c=cloudLoad();if(c.at&&c.dek&&c.iv&&!syncStored()&&!c.conflict&&!cloudHold(c)&&!localStorage.getItem(CK+'_d')&&cloudHasRecords())syncBase({},c.iv,syncUnits(S))}catch(_){}
 try{if(cloudHasData()&&!S.badgesSeen?.some(x=>x.startsWith('hw:')))logroNuevo()}catch(_){}
 // La comida a medio apuntar sobrevive a una recarga, solo en esta pestaña y para este perfil.
 const FDK='hoysumo_fd',fdWho=()=>localStorage.getItem('vitalis_active')||'';
