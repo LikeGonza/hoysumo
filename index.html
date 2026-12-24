@@ -3165,9 +3165,10 @@ window.addEventListener('hashchange',()=>{if(langReady)retoHash()});
 const rankAdult=()=>new Date().getFullYear()-S.profile?.birthYear>=18;
 const rankNick=v=>{const n=String(v||'').normalize('NFC').trim().replace(/\s+/g,' ');return /^[\p{L}\p{N} _-]{3,16}$/u.test(n)&&/\p{L}/u.test(n)&&!/\d{5}/.test(n)?n:''};
 const rankMonth=(t=today())=>t.slice(0,7)+'-01';
-// Entrenar 3, dormir 7 h 2, quedarse cerca de tus calorías 1. Las calorías cuentan al acabar el día.
+// Entrenar 3 (máximo 4 días por semana: descansar no debe restar), dormir 7 h 2, quedarse cerca de tus calorías 1. Las calorías cuentan al acabar el día.
 function rankPts(t=today()){
- const a=rankMonth(t),in_=x=>x.date>=a&&x.date<=t,train=new Set(S.workouts.filter(in_).map(w=>w.date)).size,sleep=new Set(S.sleep.filter(s=>in_(s)&&timedNight(s)&&restMins(s)>=420).map(s=>s.date)).size;
+ const a=rankMonth(t),in_=x=>x.date>=a&&x.date<=t,wk=new Map(),sleep=new Set(S.sleep.filter(s=>in_(s)&&timedNight(s)&&restMins(s)>=420).map(s=>s.date)).size;
+ new Set(S.workouts.filter(in_).map(w=>w.date)).forEach(d=>wk.set(mondayOf(d),(wk.get(mondayOf(d))||0)+1));const train=[...wk.values()].reduce((n,x)=>n+Math.min(4,x),0);
  const k=new Map();S.food.filter(m=>in_(m)&&m.date<t).forEach(m=>k.set(m.date,(k.get(m.date)||0)+tot(m.items).kcal));
  const food=[...k].filter(([d,v])=>{const g=kcalGoal(d);return g>0&&v>=g*.9&&v<=g*1.1}).length;
  return{train,sleep,food,pts:train*3+sleep*2+food}
@@ -3179,7 +3180,7 @@ async function rankSync(force){
  rkBusy=true;try{const x=await cApi('/rest/v1/rpc/rank_save',{method:'POST',token:await cToken(),body:{p_nick:r.nick,p_month:rankMonth(),p_pts:p}});if(x==='ok')rkSent=key;return x}finally{rkBusy=false}
 }
 const rankLeave=async()=>cApi('/rest/v1/rpc/rank_leave',{method:'POST',token:await cToken(),body:{}});
-const rankRules=()=>`<table class="phs rkr">${[['🏋️','Entrenar',3],['🌙','Dormir 7 h',2],['🍽️','Quedarte cerca de tus calorías',1]].map(([e,n,p])=>`<tr><th scope="row"><span aria-hidden="true">${e}</span> ${wm(n)}</th><td><bdi dir="ltr">+${p}</bdi></td></tr>`).join('')}</table><div class="sub" style="margin:0 0 12px;font-size:13px">${wm('Puntos por día. Comer de más o de menos no resta, solo no suma.')}</div>`;
+const rankRules=()=>`<table class="phs rkr">${[['🏋️','Entrenar',3],['🌙','Dormir 7 h',2],['🍽️','Quedarte cerca de tus calorías',1]].map(([e,n,p])=>`<tr><th scope="row"><span aria-hidden="true">${e}</span> ${wm(n)}</th><td><bdi dir="ltr">+${p}</bdi></td></tr>`).join('')}</table><div class="sub" style="margin:0 0 12px;font-size:13px">${wm('Cuentan 4 entrenos por semana. Descansar también es parte del plan.')} ${wm('Puntos por día. Comer de más o de menos no resta, solo no suma.')}</div>`;
 function rankCard(){
  if(S.profile?.birthYear&&!rankAdult())return'';const on=S.rank?.on;
  return`<button type="button" data-notr class="hist-launch" style="--tint:#d79a00" data-act="rankOpen" aria-haspopup="dialog"><span class="hi" aria-hidden="true">🏆</span><span><b>${wm('Ranking del mes')}</b><small>${on?esc(fcF('Llevas {n} puntos',{n:rankPts().pts})):wm('Los 100 más constantes. Tú decides si entras.')}</small></span><i aria-hidden="true">›</i></button>`
