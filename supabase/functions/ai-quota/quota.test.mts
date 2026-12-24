@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {quota,DEFAULTS} from './quota.ts';
+const now=Date.parse('2026-12-24T22:30:00Z'),old='2026-01-01T00:00:00Z',env=()=>undefined,q=(rows:any[],c=old,e:any=env)=>quota(rows,c,e,now);
+test('sin uso: 100 % y todas las fotos',()=>assert.deepEqual(q([]),{pct:100,photos:15,reset:'2026-12-25T00:00:00.000Z'}));
+test('10 de 40: 75 %',()=>assert.equal(q([{kind:'chat',n:10}]).pct,75));
+test('agotado: 0, y nunca 0 si queda alguno',()=>{assert.equal(q([{kind:'chat',n:40}]).pct,0);assert.equal(q([{kind:'chat',n:39}],old,(k:string)=>k==='AI_CHAT_LIMIT'?'400000':undefined).pct,99);assert.equal(q([{kind:'chat',n:1,tokens:199999}]).pct,1)});
+test('manda el tope que antes se agota',()=>assert.equal(q([{kind:'chat',n:4,tokens:100000},{kind:'vision',n:2,tokens:50000}]).pct,25));
+test('sin tokens tampoco hay fotos',()=>assert.deepEqual([q([{kind:'vision',n:1,tokens:200000}]).pct,q([{kind:'vision',n:1,tokens:200000}]).photos],[0,0]));
+test('primer día: tope más bajo',()=>{const r=q([{kind:'chat',n:6}],'2026-12-24T10:00:00Z');assert.deepEqual([r.pct,r.photos],[50,4])});
+test('mismos valores que coach-ai',()=>{const s=readFileSync(new URL('../coach-ai/index.ts',import.meta.url),'utf8');for(const [k,v] of Object.entries(DEFAULTS))assert.ok(s.includes("num('"+k+"', "+v+")")||s.includes("num('"+k+"',"+v+")"),k)});

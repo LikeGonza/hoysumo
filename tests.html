@@ -892,6 +892,8 @@ t('coach urgencia: agujetas en el pecho NO dispara el aviso',E(`urgenciaCoach('T
   }finally{cApi=real;cloudOut();ob=prior;S=prev;tab=where;render()}
  })()`);
  for(const [k,v] of Object.entries(result))t('Cuenta y copia cifrada · '+k,!!v)}
+ // IA que queda hoy
+ {const r=await E(`(async()=>{const old=S,o0=ob,ot=tab,oa=cApi,ok=cToken,ls=localStorage.getItem(CK);let calls=[];try{ob=null;S=norm({ai:{cp:'srv',vp:'srv',srv:true},coachName:'Leo'});cloudSet({at:'t',exp:9e15,uid:'u9'});cToken=async()=>'t';let n=78;cApi=async p=>{calls.push(p);if(n<0)throw Error('x');return{pct:n,photos:3,reset:new Date(Date.now()+36e5).toISOString()}};aiq=null;tab='coach';coachSeen=false;render();await new Promise(r=>setTimeout(r,50));const e=()=>document.getElementById('aiq');const a=!e().hidden&&e().textContent.includes('78 %')&&e().querySelector('[role=progressbar]').getAttribute('aria-valuenow')==='78'&&!e().classList.contains('low');n=0;await aiqLoad();const b=e().textContent.includes('0 %')&&e().textContent.includes(':')&&e().classList.contains('low');cloudSet({uid:'otro'});aiqDraw();const c=e().hidden;cloudSet({uid:'u9'});aiq=null;n=-1;await aiqLoad();aiqDraw();return JSON.stringify([a,b,c,e().hidden,calls.every(p=>p.endsWith('ai-quota'))])}finally{cApi=oa;cToken=ok;aiq=null;ls==null?localStorage.removeItem(CK):localStorage.setItem(CK,ls);S=old;ob=o0;tab=ot;coachSeen=false;render()}})()`);t('Coach: la barra enseña el % que queda, avisa al agotarse, no mezcla cuentas y se esconde si no se sabe '+r,r==='[true,true,true,true,true]')}
  // varios aparatos con la misma cuenta
  for(const [n,ok] of await E(await (await fetch('tests-sync.js?'+Date.now())).text()))t('Varios aparatos · '+n,ok);
  // avisos a medida
