@@ -330,3 +330,8 @@ Arroz blanco largo | [169756](https://fdc.nal.usda.gov/food-details/169756/nutri
 Arroz blanco largo · cocido | [169757](https://fdc.nal.usda.gov/food-details/169757/nutrients) Rice, white, long-grain, regular, unenriched, cooked without salt | 130.0 | 2.69 | 28.17 | 0.28
 Vacuno picado 10% | [174030](https://fdc.nal.usda.gov/food-details/174030/nutrients) Beef, ground, 90% lean meat / 10% fat, raw | 176.0 | 20.0 | 0.0 | 10.0
 Vacuno picado 10% · calor seco | [174031](https://fdc.nal.usda.gov/food-details/174031/nutrients) Beef, ground, 90% lean meat / 10% fat, patty, cooked, broiled | 217.0 | 26.11 | 0.0 | 11.75
+
+
+## Comida de cada día (`CAT_QUICK`)
+
+Valores aproximados por 100 g. De referencia USDA: cervezas, vinos, refrescos, jamón cocido, chorizo, filete, patatas fritas, pizza, galletas, cacao soluble y proteína en polvo. Jamón serrano, croquetas, magdalena y turrón son valores típicos de estos productos, no de una ficha concreta.
