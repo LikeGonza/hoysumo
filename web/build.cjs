@@ -10,7 +10,7 @@ write('media/app-qr.svg',qr.createSvgTag({cellSize:4,margin:16,scalable:true}))
 const pages=[]
 const render=(en)=>{
 const t=(a,b)=>en?b:a,lang=t('es','en'),root=t('../','../../'),w=t('','../'),url=site+t('','en/'),legal=t('privacidad.html','privacy.html');
-const title=t('WellMaxxing AI: Coach de IA, comida, entreno y sueño','WellMaxxing AI: AI coach, food, workouts and sleep'),desc=t('Registra comida con foto o escáner, entrena y vigila tu sueño. Un Coach de IA ajusta tus números. Gratis, con datos en tu móvil.','Log meals by photo or barcode, track workouts and sleep. An AI coach adjusts your numbers. Free, with your data on your phone.')
+const title=t('WellMaxxing AI: comida, entreno y sueño en una sola app','WellMaxxing AI: food, workouts and sleep in one app'),desc=t('Registra comida con foto o escáner, entrena y vigila tu sueño. Un Coach de IA ajusta tus números. Gratis, con datos en tu móvil.','Log meals by photo or barcode, track workouts and sleep. An AI coach adjusts your numbers. Free, with your data on your phone.')
 const logo='<svg class="logo" role="img" aria-label="WellMaxxing AI" viewBox="0 0 980 240"><use href="'+root+'logo-wellmaxxing.svg#marca"/></svg>';
 const theme=`<button class="theme" type="button" aria-label="${t('Modo noche','Dark mode')}" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path class="moon" d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></g></svg></button>`;
 const cta=`<a class="cta" href="${app}">${t('Empieza gratis en tu móvil','Start free on your phone')} <span aria-hidden="true">↗</span></a>`;
@@ -104,8 +104,8 @@ ${head}
 <main id="main">
 <section class="hero wrap">
  <div class="lead">
-  <h1>${t('Tu comida, tu entreno','Your meals, workouts')}<br><em>${t('y tu sueño.','and sleep.')}<svg aria-hidden="true" viewBox="0 0 360 23" preserveAspectRatio="none"><path fill="currentColor" d="M2 19Q104 -11 347 8Q370 13 349 14Q146 7 6 23Z"/></svg></em></h1>
-  <p>${t('Registra tu día y pregúntale al Coach de IA qué hacer hoy. Tú decides qué ajustes guardar. Gratis, sin anuncios.','Log your day and ask your AI coach what to do next. You decide which changes to save. Free, with no ads.')}</p>
+  <h1>${t('Comida, entreno y sueño','Food, workouts and sleep')}<br><em>${t('en una sola app.','in one app.')}<svg aria-hidden="true" viewBox="0 0 360 23" preserveAspectRatio="none"><path fill="currentColor" d="M2 19Q104 -11 347 8Q370 13 349 14Q146 7 6 23Z"/></svg></em></h1>
+  <p>${t('Escanea, registra y ve cómo vas. Gratis, sin anuncios y sin cuenta para empezar.','Scan, log and see how you are doing. Free, with no ads and no account needed to start.')}</p>
   <div class="launch"><div>${cta}<a class="browser-link" href="${app}">${t('Abrir en el navegador','Open in browser')} ↗</a></div>
   <figure><img src="${w}media/app-qr.svg" width="116" height="116" alt="${t('Código QR para abrir la app','QR code to open the app')}"><figcaption>${t('Escanéalo con tu móvil','Scan with your phone')}</figcaption></figure></div>
   ${badges}

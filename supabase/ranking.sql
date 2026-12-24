@@ -20,16 +20,20 @@ language sql stable set search_path = '' as $$
     date_trunc('month', (now() at time zone 'utc') + interval '14 hours')::date)
 $$;
 
-create or replace function public.rank_save(p_nick text, p_month date, p_pts int) returns text
+-- Solo entra quien pulsa Participar (p_join). La app abierta en otro móvil actualiza la fila si existe, pero no la vuelve a crear.
+drop function if exists public.rank_save(text, date, int);
+create or replace function public.rank_save(p_nick text, p_month date, p_pts int, p_join boolean default false) returns text
 language plpgsql security definer set search_path = '' as $$
 declare u uuid := auth.uid(); n text := regexp_replace(btrim(coalesce(p_nick, '')), '\s+', ' ', 'g'); top int;
 begin
   if u is null then raise exception 'auth' using errcode = '42501'; end if;
   if not public.rank_month_ok(p_month) then return 'month'; end if;
   if n !~ '^[[:alnum:] _-]{3,16}$' or n ~ '[0-9]{5}' or n !~ '[[:alpha:]]' then return 'nick'; end if;
-  if regexp_replace(lower(n), '[^[:alpha:]]', '', 'g') ~ '(wellmax|admin|soporte|support|puta|puto|mierda|gilipoll|cabron|cabrón|maric|nazi|hitler|fuck|shit|nigg|fagg|cunt|whore|rapist|porn)' then return 'nick'; end if;
+  -- Antes de buscar palabras feas se quitan nombres y palabras normales que las contienen.
+  if regexp_replace(regexp_replace(lower(n), '[^[:alpha:]]', '', 'g'), '(maricarmen|maricruz|maricel|computa|disputa|reputa|diputa|imputa|nazir|nazar|shiitake|shitake)', '.', 'g') ~ '(wellmax|admin|soporte|support|puta|puto|mierda|gilipoll|cabron|cabrón|maric|nazi|hitler|fuck|shit|nigg|fagg|cunt|whore|rapist|porn)' then return 'nick'; end if;
   -- Máximo 6 puntos por día transcurrido del mes.
   top := 6 * least(31, greatest(1, ((now() at time zone 'utc') + interval '14 hours')::date - p_month + 1));
+  if not coalesce(p_join, false) and not exists (select 1 from public.ranking where user_id = u) then return 'gone'; end if;
   insert into public.ranking as r (user_id, nick, month, pts) values (u, n, p_month, least(top, greatest(0, coalesce(p_pts, 0))))
     on conflict (user_id) do update set nick = excluded.nick, month = excluded.month, pts = excluded.pts, updated_at = now();
   -- Quien deja de usar la app desaparece también de la tabla.
@@ -63,5 +67,5 @@ begin
   delete from public.ranking where user_id = auth.uid();
 end $$;
 
-revoke all on function public.rank_month_ok(date), public.rank_save(text, date, int), public.rank_top(date), public.rank_leave() from public, anon, authenticated;
-grant execute on function public.rank_save(text, date, int), public.rank_top(date), public.rank_leave() to authenticated;
+revoke all on function public.rank_month_ok(date), public.rank_save(text, date, int, boolean), public.rank_top(date), public.rank_leave() from public, anon, authenticated;
+grant execute on function public.rank_save(text, date, int, boolean), public.rank_top(date), public.rank_leave() to authenticated;

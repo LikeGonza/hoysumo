@@ -1,6 +1,6 @@
 // El mismo HTML para la app y el generador de la web. Sin pagos.
 function planCards(cfg,locale,translate,app=false,title=''){
- const live=cfg.status==='live',p=cfg.plans,ids=['free','monthly','quarterly','annual'];
+ const live=cfg.status==='live',p=cfg.plans,ids=['free','monthly','quarterly','annual'].filter(id=>p[id].cents!=null); // Sin precio decidido, el plan no se enseña.
  const money=new Intl.NumberFormat(locale,{style:'currency',currency:'EUR'});
  const price=c=>'<bdi>'+money.format(c/100)+'</bdi>';
  const text=k=>translate(cfg.es[k]);
@@ -41,7 +41,7 @@ function planCards(cfg,locale,translate,app=false,title=''){
   return `<div class="planHero"><img src="logo-icono.svg" alt="" width="64" height="64"><h2>${title||text(live?'title':'off')}</h2>${live?'':`<p>${text('all')}</p>`}</div>
   <ul class="planGets">${gets}</ul>
   <div class="planRow mine" data-plan="free"><span><h3>${text('free')}</h3><small>${live?limits('usage',cfg.limits.free):text('current')}</small></span><span><b class="price"><bdi>${new Intl.NumberFormat(locale,{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(0)}</bdi></b></span></div>
-  ${live?'':`<div class="planSoon">${text('soon')}</div>`}${['annual','quarterly','monthly'].map(row).join('')}
+  ${live||ids.length<2?'':`<div class="planSoon">${text('soon')}</div>`}${['annual','quarterly','monthly'].filter(id=>ids.includes(id)).map(row).join('')}
   <button type="button" class="pri full planGo" ${live?'data-purchase':'data-stay'}>${text(live?'choose':'stay')}</button>
   ${live?`<p class="planFoot" data-renew>${text('renew')}</p>`:''}<p class="planFoot">${limits('first',cfg.limits.firstDay)}</p>`
  }

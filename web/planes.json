@@ -11,7 +11,7 @@
       ]
     },
     "monthly": {
-      "cents": 699,
+      "cents": null,
       "months": 1,
       "includes": [
         "tracking",
@@ -20,7 +20,7 @@
       ]
     },
     "quarterly": {
-      "cents": 1599,
+      "cents": null,
       "months": 3,
       "includes": [
         "tracking",
@@ -29,7 +29,7 @@
       ]
     },
     "annual": {
-      "cents": 3999,
+      "cents": null,
       "months": 12,
       "includes": [
         "tracking",
