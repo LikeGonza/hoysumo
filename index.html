@@ -419,7 +419,7 @@ button.ghost[data-act=cclear]::before{content:'🗑️ ' / ''}
 button.ghost[data-act=legalopen]::before{content:'📄 ' / ''}
 button.ghost[data-act=supguide]::before{content:'💡 ' / ''}
 button.ghost[data-act=scanNumber]::before{content:'⌨️ ' / ''}
-button.ghost[data-act=shop]::before{content:'🏷️ ' / ''}
+button.ghost[data-act=shop]::before{content:'🏷️' / ''}.shline button[data-act=shop]{padding:0;width:44px;flex:none}.shline{flex-wrap:nowrap}.shline .shp{min-width:0}.shline .shsub{white-space:nowrap}
 button.ghost[data-act=legalback]{background:var(--card);box-shadow:var(--sh);padding-inline:16px}
 .local-info,[data-burn-off]{display:flex;align-items:center;gap:10px;padding:12px;font-size:14px;line-height:1.45;border-radius:var(--r)}
 .local-info{margin-bottom:14px;color:var(--mut);background:var(--card);box-shadow:var(--sh)}
@@ -6388,7 +6388,7 @@ function shopHtml(inner){
     const dot=i.n100?DOT[assess(i.n100).level]+' ':'';
     return`<div class="item shi${i.done?' dn':''}"><div class="t"><div class="row" style="align-items:center;gap:8px"><label class="shl" style="flex:1;min-width:0"><input type="checkbox" ${i.done?'checked':''} data-act="shdone" data-id="${i.id}"> <span style="min-width:0"><b>${dot}${esc(i.name)}</b>${av?` <small data-notr style="color:var(--mut)"><bdi>${av[2]}</bdi></small>`:''}</span>${algB(i.name,i.n100?.alg)}</label><button class="sm ghost dng" data-act="shdel" data-id="${i.id}" aria-label="Quitar">✕</button></div>
      ${productLink(i.code)}<div class="shline"><span class="shq"><button class="sm ghost" data-act="shqty" data-id="${i.id}" data-d="-1" aria-label="Menos">−</button><b>${q}</b><button class="sm ghost" data-act="shqty" data-id="${i.id}" data-d="1" aria-label="Más">+</button></span>
-     <span class="shp"><input inputmode="decimal" placeholder="${av?'≈ '+av[1].toFixed(2).replace('.',DECS()):'0'+DECS()+'00'}" aria-label="Precio por unidad en ${esc(st)}" data-act-change="shprice" data-id="${i.id}" value="${p!=null?String(p).replace('.',DECS()):''}"><span>€</span></span>${p!=null?`<span class="shsub">${eur(p*q)}</span>`:''}<button class="sm ghost" style="margin-inline-start:auto" data-act="shop" data-id="${i.id}" ${op==='load'?'disabled aria-busy="true"':''} aria-label="Ver precios de otros usuarios" title="Ver precios de otros usuarios">🏷️</button></div>
+     <span class="shp"><input inputmode="decimal" placeholder="${av?'≈ '+av[1].toFixed(2).replace('.',DECS()):'0'+DECS()+'00'}" aria-label="Precio por unidad en ${esc(st)}" data-act-change="shprice" data-id="${i.id}" value="${p!=null?String(p).replace('.',DECS()):''}"><span>€</span></span>${p!=null?`<span class="shsub">${eur(p*q)}</span>`:''}<button class="sm ghost" style="margin-inline-start:auto" data-act="shop" data-id="${i.id}" ${op==='load'?'disabled aria-busy="true"':''} aria-label="Ver precios de otros usuarios" title="Ver precios de otros usuarios"></button></div>
      ${op?`<div class="sub" style="font-size:12px;margin-top:6px">${op==='load'?waitBlock('price-'+i.id,'Buscando…'):op.length?op.map((o,k)=>`<div>${esc(o.txt)} <button class="sm ghost" data-act="shuse" data-id="${i.id}" data-k="${k}">Usar</button></div>`).join('')+'<div>Precios aportados por la comunidad: pueden estar desactualizados.</div>':'No hay precios de la comunidad para este producto.'}</div>`:''}</div></div>`};
   const cmp=sh.items.length?Object.entries(tot).filter(([,v])=>v.t>0).sort((a,b)=>a[1].miss-b[1].miss||a[1].t-b[1].t):[];
   const full=cmp.filter(([,v])=>v.miss===0);const best=full.length?full.reduce((a,b)=>a[1].t<=b[1].t?a:b):null;
