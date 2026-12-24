@@ -105,7 +105,6 @@ button.sm.ghost{min-width:44px;min-height:44px}button.full.ghost{min-height:44px
 .msg.u{align-self:flex-end;background:var(--acf);color:var(--onac);border-bottom-right-radius:6px}
 .msg.a{align-self:flex-start;background:var(--card);border-bottom-left-radius:6px;box-shadow:var(--sh)}
 #chatbar{position:fixed;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom));padding:8px 12px;background:var(--navbg);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line);z-index:9;display:flex;gap:8px;max-width:720px;margin:0 auto}
-#chatbar{flex-wrap:wrap}#aiq{flex:0 0 100%;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mut)}#aiq[hidden]{display:none}#aiq i{flex:1;height:6px;border-radius:6px;background:var(--card2);overflow:hidden}#aiq i:before{content:'';display:block;height:100%;width:var(--p);border-radius:6px;background:var(--acf);transition:width .5s}#aiq.low i:before{background:var(--warn)}#aiq b{color:var(--tx);font-weight:600}
 #chatbar[hidden]{display:none}#chatbar input{flex:1;border-radius:20px;padding:11px 16px}#chatbar button{border-radius:50%;width:44px;height:44px;padding:0;font-size:20px;flex:none}
 #scanov{position:fixed;inset:0;background:#000;z-index:50;display:flex;flex-direction:column}
 .scbar{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;color:#fff}
@@ -4920,23 +4919,11 @@ const aiNeed=()=>{toast(cloudLoad().at?'Activa el Coach para usarlo 🙌':'Crea 
 function aiEnable(){
   if(!cloudLoad().at){tab='datos';grpOpen.cuenta=true;render();toast('Primero crea tu cuenta gratis');return}
   S.ai.srv=true;S.ai.cp='srv';S.ai.vp='srv';try{localStorage.setItem('hoysumo_coach_ok',new Date().toISOString().slice(0,10))}catch(_){}save();render();toast('Coach activado ✓')}
-/* IA que queda hoy. La cuenta la lleva el servidor por cuenta: todos los aparatos ven lo mismo. */
-let aiq=null,aiqAt=0;
-const aiqWho=()=>cloudLoad().uid||'';
-function aiqDraw(){const e=document.getElementById('aiq');if(!e)return;
-  const on=!!aiq&&aiq.who===aiqWho()&&aiReady('c')&&S.ai.cp==='srv'&&Date.parse(aiq.reset)>Date.now();e.hidden=!on;if(!on)return;
-  const when=new Date(aiq.reset).toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'});
-  e.className=aiq.pct<=20?'low':'';e.style.setProperty('--p',aiq.pct+'%');
-  e.innerHTML='<span>'+(aiq.pct?wm('IA que te queda hoy'):wm('Vuelve a las {n}').replace('{n}',when))+'</span><i role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+aiq.pct+'" aria-label="'+wm('IA que te queda hoy')+'"></i><b dir="ltr">'+aiq.pct+' %</b>'}
-async function aiqLoad(){if(S.ai.cp!=='srv'||!aiReady('c')||!navigator.onLine)return;aiqAt=Date.now();const who=aiqWho();
-  try{const j=await cApi('/functions/v1/ai-quota',{method:'POST',token:await cToken(),body:{}});
-    if(Number.isFinite(j?.pct)&&Date.parse(j.reset)&&who===aiqWho()){aiq={pct:Math.max(0,Math.min(100,Math.round(j.pct))),reset:j.reset,who};aiqDraw()}}catch(_){}}
 async function srvAi(kind,req,signal){
   if(!allowAI(kind))throw Error();
   const tk=await cToken();
   const r=await fetch(CLOUD.url+'/functions/v1/coach-ai',{method:'POST',signal,redirect:'error',headers:{apikey:CLOUD.key,Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify({kind,req})});
   if(!r.ok){let e='';try{e=(await r.json()).error||''}catch(_){}
-    if(e==='limite_usuario'&&kind!=='vision'&&aiq){aiq.pct=0;aiqDraw()}
     if(e==='plan_requerido')planPrompt();
     const m={limite_usuario:'Has llegado al límite de hoy. Mañana tendrás más 🙌',limite_global:'El Coach está muy solicitado ahora mismo. Prueba más tarde.',no_disponible:'El Coach no está disponible ahora mismo. Prueba más tarde.',auth:'Vuelve a iniciar sesión en Ajustes para usar el Coach.'}[e];
     const mealMessage=r.status===422&&e==='estimacion'?mealUnrecognized:m;
@@ -5092,7 +5079,7 @@ async function chatAsk(text){
   try{await chatStream(hist,tk=>{if(tk.trim())clearTimeout(deadline);a.content+=tk;const el=$('#lastmsg');if(el&&a.content.trim()){el.innerHTML=fmtMsg(a.content);window.scrollTo(0,document.body.scrollHeight)}},fc=>calls.push(fc))}
   catch(e){const m=expired?'Tiempo agotado.':e.name==='AbortError'?'(detenido)':e instanceof TypeError?ownFailure():e.message;a.content+=(a.content?'\n\n':'')+'⚠ '+m}
   clearTimeout(deadline);chatBusy=false;const ps=calls.map(c=>propNorm(c.name,c.args)).filter(Boolean).slice(0,2);if(ps.length){coachProp={items:ps};if(!a.content.trim())a.content='Te lo dejo listo para apuntar 👇'}
-  if(!a.content.trim())a.content='⚠ Sin respuesta.';save();chatScroll=true;render();setTimeout(aiqLoad,1500)}
+  if(!a.content.trim())a.content='⚠ Sin respuesta.';save();chatScroll=true;render()}
 const setChatBusy=b=>{const s=$('#csend');if(s)s.textContent=b?'■':'↑'};
 V.coach=()=>{
   if(!aiAccess('chat'))return '<button class="full pri" data-act="showplan">'+catText('Activa el Coach')+'</button>';
@@ -5100,7 +5087,7 @@ V.coach=()=>{
   const chips=!S.chat.length?`<div class="chips" style="margin-top:8px">${CHIPS.map((c,i)=>`<button class="chip" data-act="cchip" data-i="${i}">${esc(c)}</button>`).join('')}</div>`:'';
   const note=!ready?(cloudLoad().at?`<div class="card"><h2>Activa tu Coach 🙌</h2><div class="sub" style="margin:0 0 10px">Tu entrenador de salud, gratis. Responde con tus datos y te propone cambios que tú confirmas.</div><div class="sub" style="margin:0 0 10px;font-size:13px" data-ai-disclosure>Para responderte, el Coach envía a Google (Gemini), a través de nuestro servidor, tus preguntas, un resumen de tus datos de salud y de tu perfil, y las fotos que analices. No enviamos tu correo. Puedes desactivarlo cuando quieras en Ajustes.</div><button class="full" data-act="aion">Acepto y activar el Coach</button><button class="ghost full" data-act="legalopen">Leer términos y privacidad</button></div>`:`<div class="card"><h2>Tu Coach te espera 🙌</h2><div class="sub" style="margin:0 0 10px">Crea tu cuenta gratis y actívalo. Solo tarda un minuto.</div><button class="full" data-act="aigo">Crear mi cuenta</button></div>`):'';
   const nameCard=S.coachName?'':`<div class="card"><h2>¿Cómo quieres llamar a tu coach?</h2><div class="sub" style="margin:0 0 8px">Ponle el nombre que quieras. Lo usará para hablarte.</div><input id="cname" maxlength="20" placeholder="Por ejemplo: Leo" autocomplete="off"><div class="row" style="margin-top:10px;gap:8px"><button class="pri" data-act="csavename" style="margin-top:0">Guardar</button><button class="sm ghost" data-act="cskipname">Dejarlo como «Coach»</button></div></div>`;
-  return`<h1 class="hcoach"><svg role="img" aria-label="WellMaxxing AI" viewBox="0 0 100 100"><use href="logo-icono.svg#icono"/></svg>${esc(S.coachName||'Coach')}</h1><div class="sub">Tu coach de salud: directo y sin rodeos. Usa tus datos de WellMaxxing AI. No sustituye a un médico.</div>${nameCard}${note}<div class="msgs">${msgs}</div>${propCard()}${chips}${S.chat.length?'<button class="sm ghost" data-act="cclear" style="margin-top:12px">Borrar conversación</button>':''}${S.coachName?'<button class="sm ghost" data-act="crename" style="margin-top:12px">Cambiar nombre del coach</button>':''}<div style="height:120px"></div>`};
+  return`<h1 class="hcoach"><svg role="img" aria-label="WellMaxxing AI" viewBox="0 0 100 100"><use href="logo-icono.svg#icono"/></svg>${esc(S.coachName||'Coach')}</h1><div class="sub">Tu coach de salud: directo y sin rodeos. Usa tus datos de WellMaxxing AI. No sustituye a un médico.</div>${nameCard}${note}<div class="msgs">${msgs}</div>${propCard()}${chips}${S.chat.length?'<button class="sm ghost" data-act="cclear" style="margin-top:12px">Borrar conversación</button>':''}${S.coachName?'<button class="sm ghost" data-act="crename" style="margin-top:12px">Cambiar nombre del coach</button>':''}<div style="height:90px"></div>`};
 
 /* ---- Escáner de códigos de barras ---- */
 async function lookupCode(code,local=false){const state=S,c=S.prod[code];if(c)return c;
@@ -7211,7 +7198,7 @@ function render(){if(!langReady)return;const same=lastTab===tab;lastTab=tab;cons
   if(aid){const e=document.getElementById(aid);if(e&&e.focus)try{e.focus({preventScroll:true})}catch(_){}}}
 
 function afterRender(){if(retoPend&&!ob){const p=retoPend;retoPend=null;setTimeout(()=>retoIn(p),600)}if(!ob&&tab==='comida'&&fTab==='plan'&&!S.planVisited){S.planVisited=true;save()}photoRefresh();habitCelebrate();refreshWaits();obInitPick();enableDials();document.querySelectorAll('#app label').forEach(l=>{const n=l.nextElementSibling;if(n&&/^(INPUT|SELECT|TEXTAREA)$/.test(n.tagName)&&!n.getAttribute('aria-label')&&!(n.labels&&n.labels.length))n.setAttribute('aria-label',l.textContent.trim())});const cb=$('#chatbar'),g=$('#gear');g.hidden=(tab==='datos'||tab==='onb'||tab==='legal');$('#nav').hidden=(tab==='onb'||(tab==='legal'&&!!ob));
-  if(tab==='coach'){cb.hidden=false;if(!cb.firstChild)cb.innerHTML='<div id="aiq" data-notr hidden></div><input id="cin" placeholder="Pregunta lo que quieras…" autocomplete="off" enterkeyhint="send"><button id="csend" class="pri" data-act="csend" aria-label="Enviar">↑</button>';setChatBusy(chatBusy);aiqDraw();if(!coachSeen)aiqLoad();if(chatScroll||!coachSeen){chatScroll=false;scrollEnd()}coachSeen=true}
+  if(tab==='coach'){cb.hidden=false;if(!cb.firstChild)cb.innerHTML='<input id="cin" placeholder="Pregunta lo que quieras…" autocomplete="off" enterkeyhint="send"><button id="csend" class="pri" data-act="csend" aria-label="Enviar">↑</button>';setChatBusy(chatBusy);if(chatScroll||!coachSeen){chatScroll=false;scrollEnd()}coachSeen=true}
   else{cb.hidden=true;cb.innerHTML='';coachSeen=false}}
 {const _r=render;render=function(){if(!langReady)return;const same=lastTab===tab,prev=moBars().map(e=>e.style.width);_r();moAfter(same,prev);afterRender();gameCheck()}}
 /* ============ acciones ============ */
@@ -7629,7 +7616,7 @@ document.addEventListener('change',async e=>{const t=e.target;
       if(confirmBackup(d)){{const cs=cloudLoad(),conNube=!!(cs.at&&cs.dek);if(conNube){if(confirm('Tienes una copia en la nube. ¿Quieres que esta copia restaurada la reemplace?\n\nAceptar: reemplazar la nube.\nCancelar: dejar la nube como está.'))A.clforce(null,true);else cloudSet({conflict:true,recovery:true,srvRev:cs.rev})}}toast('Restaurado ✓');render()}}catch(_){toast('Archivo no válido')}}});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(_){}
 // Al abrir, al volver y cada pocos segundos mientras se usa, se mira si otro aparato ha guardado algo.
-const syncNow=()=>{if(document.hidden)return;cloudSync().catch(()=>{});if(tab==='coach'&&!ob&&!chatBusy&&Date.now()-aiqAt>25000&&Date.now()-syUse<6e4)aiqLoad()};
+const syncNow=()=>{if(document.hidden)return;cloudSync().catch(()=>{})};
 for(const ev of ['pointerdown','touchmove','wheel','keydown'])document.addEventListener(ev,()=>{syUse=Date.now();if(ev!=='keydown')syTouch=syUse},{passive:true,capture:true});
 let syTick=0;setInterval(()=>{syTick++;if(Date.now()-syUse<3e5||syTick%6===0)syncNow()},10000);
 window.addEventListener('online',syncNow);window.addEventListener('focus',()=>setTimeout(syncNow,100));setTimeout(syncNow,1500);
