@@ -38,6 +38,7 @@ begin
 exception when unique_violation then return 'taken';
 end $$;
 
+-- Quien no abre la app pierde 1 punto al día desde el cuarto día entero sin usarla (updated_at = última vez que la abrió).
 -- Hasta que haya 20 personas solo se dice cuántas son.
 create or replace function public.rank_top(p_month date) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
@@ -46,8 +47,9 @@ begin
   if u is null then raise exception 'auth' using errcode = '42501'; end if;
   if not public.rank_month_ok(p_month) then return jsonb_build_object('total', 0, 'open', false, 'rows', '[]'::jsonb, 'me', null); end if;
   select count(*) into n from public.ranking where month = p_month;
-  with t as (select user_id, nick, pts, rank() over (order by pts desc) as pos, row_number() over (order by pts desc, updated_at, user_id) as i
-             from public.ranking where month = p_month)
+  with v as (select user_id, nick, updated_at, greatest(0, pts - greatest(0, floor(extract(epoch from now() - updated_at) / 86400)::int - 4)) as pts
+             from public.ranking where month = p_month),
+  t as (select user_id, nick, pts, rank() over (order by pts desc) as pos, row_number() over (order by pts desc, updated_at, user_id) as i from v)
   select jsonb_build_object('total', n, 'open', n >= 20,
     'rows', case when n >= 20 then coalesce((select jsonb_agg(jsonb_build_object('p', pos, 'n', nick, 's', pts, 'me', user_id = u) order by i) from t where i <= 100), '[]'::jsonb) else '[]'::jsonb end,
     'me', (select jsonb_build_object('p', case when n >= 20 then pos end, 's', pts, 'n', nick) from t where user_id = u)) into res;
