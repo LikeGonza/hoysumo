@@ -4,75 +4,63 @@
   try { dark = localStorage.getItem(key) === 'dark' } catch {}
   const root = document.documentElement
   root.dataset.theme = dark ? 'dark' : 'light'
+  root.classList.add('js')
   document.addEventListener('DOMContentLoaded', () => {
-    const button = document.querySelector('.theme')
-    const video = document.querySelector('video')
-    const play = document.querySelector('.play')
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-    const en = root.lang === 'en'
-    let paused = reduced.matches
-    function updatePlay() {
-      play.textContent = video.paused ? (en?'▶ Play demo':'▶ Ver demo') : (en?'Ⅱ Pause':'Ⅱ Pausar')
-    }
-    function run() {
-
-      video.play().catch(updatePlay)
-    }
+    const $ = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)]
+    // Modo noche: cambia también las capturas y el color de la barra del navegador
+    const button = $('.theme')
     function apply() {
       root.dataset.theme = dark ? 'dark' : 'light'
-      button.setAttribute('aria-pressed',String(dark))
-      document.querySelectorAll('source.night').forEach(s => s.media = dark?'all':'not all')
-      if (!video) return
-      video.poster = video.dataset.base+'hoy-'+root.dataset.theme+'.webp'
-      for (const source of video.querySelectorAll('source')) {
-        source.src = video.dataset.base + root.dataset.theme + (source.type==='video/mp4'?'.mp4':'.webm')
-      }
-      video.load()
-      if (!paused) run()
-      updatePlay()
+      button?.setAttribute('aria-pressed', String(dark))
+      all('source.night').forEach(s => s.media = dark ? 'all' : 'not all')
+      $('meta[name=theme-color]')?.setAttribute('content', dark ? '#081426' : '#ffffff')
     }
-    button.hidden = false
-    button.onclick = () => {
-      dark = !dark
-      try { localStorage.setItem(key,dark?'dark':'light') } catch {}
-      apply()
+    if (button) {
+      button.hidden = false
+      button.onclick = () => {
+        dark = !dark
+        try { localStorage.setItem(key, dark ? 'dark' : 'light') } catch {}
+        apply()
+      }
     }
     apply()
-    document.querySelectorAll('[data-purchase]:enabled').forEach(button=>{
-      button.onclick=()=>window.alert(document.querySelector('#plans [role=status]').textContent)
+    // Menú del móvil
+    const burger = $('.burger'), menu = $('#menu')
+    if (burger && menu) {
+      const expand = open => { menu.classList.toggle('open', open); burger.setAttribute('aria-expanded', String(open)) }
+      burger.onclick = () => expand(!menu.classList.contains('open'))
+      menu.onclick = e => { if (e.target.closest('a')) expand(false) }
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && menu.classList.contains('open')) { expand(false); burger.focus() }
+      })
+    }
+    // Pantallas de la portada: pasan solas hasta que la persona elige una
+    const slides = all('.slide'), dots = all('.dots button')
+    if (slides.length) {
+      let at = 0, timer = 0
+      const show = i => {
+        at = i
+        slides.forEach((s, k) => { s.classList.toggle('on', k === i); s.setAttribute('aria-hidden', String(k !== i)) })
+        dots.forEach((d, k) => d.setAttribute('aria-pressed', String(k === i)))
+      }
+      const stop = () => { clearInterval(timer); timer = 0 }
+      dots.forEach((d, i) => d.onclick = () => { stop(); show(i) })
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+      if (!reduced.matches) timer = setInterval(() => { if (!document.hidden) show((at + 1) % slides.length) }, 3500)
+      reduced.onchange = () => { if (reduced.matches) stop() }
+      $('.stage').addEventListener('focusin', stop)
+      show(0)
+    }
+    all('[data-purchase]:enabled').forEach(b => {
+      b.onclick = () => window.alert($('#plans [role=status]').textContent)
     })
-    if (!video) return
-    video.controls = false
-    play.disabled = false
-    video.onplay = video.onpause = updatePlay
-    play.onclick = () => {
-      paused = !video.paused
-      if (paused) video.pause()
-      else run()
+    // Botón fijo en el móvil: solo cuando el de la portada ya no se ve
+    const dock = $('.dock'), start = $('.lead .cta'), end = $('.closing')
+    if (dock && start && end) {
+      const sync = () => { dock.hidden = start.getBoundingClientRect().bottom > 0 || end.getBoundingClientRect().top <= innerHeight }
+      addEventListener('scroll', sync, { passive: true })
+      addEventListener('resize', sync)
+      sync()
     }
-    reduced.onchange = () => { if (reduced.matches) { paused = true; video.pause() } }
-    const burger = document.querySelector('.burger')
-    const menu = document.querySelector('#menu')
-    function expand(open) {
-      menu.classList.toggle('open',open)
-      burger.setAttribute('aria-expanded',String(open))
-    }
-    burger.onclick = () => {
-      expand(!menu.classList.contains('open'))
-      if (menu.classList.contains('open')) menu.querySelector('a').focus()
-    }
-    menu.onclick = () => expand(false)
-    document.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && menu.classList.contains('open')) {expand(false);burger.focus()}
-    })
-    const dock = document.querySelector('.dock')
-    const start = document.querySelector('.lead .cta')
-    const end = document.querySelector('.closing')
-    function syncDock() {
-      dock.hidden = start.getBoundingClientRect().bottom > 0 || end.getBoundingClientRect().top <= innerHeight
-    }
-    addEventListener('scroll',syncDock,{passive:true})
-    addEventListener('resize',syncDock)
-    syncDock()
   })
 })()
