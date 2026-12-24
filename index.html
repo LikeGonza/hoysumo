@@ -648,7 +648,7 @@ button.ck.on::before,.daily-h .hcheck.on::before,.chk.done .box{border-color:var
 .easy{background:var(--card2);border-radius:14px;padding:12px 14px;margin:0 0 12px;line-height:1.4}.easy .row{margin-top:10px}.easy>button{display:block;margin-top:6px}
 .reto+.reto{border-top:1px solid var(--card2);margin-top:16px;padding-top:16px}.reto>small{display:block;color:var(--mut);margin-top:4px}.reto p{margin:10px 0 0;font-size:14px;line-height:1.4}.reto .row{margin-top:10px}.reto .row button{flex:none}.patb.solo{grid-template-columns:1fr auto}
 .rch{display:flex;align-items:center;gap:14px;text-align:start;padding:12px 14px;color:var(--tx);white-space:normal}.rch+.rch{margin-top:8px}.rch>span:first-child{font-size:24px;flex:none}.rch small{display:block;color:var(--mut);margin-top:2px;font-weight:400}
-.rkr td{text-align:end}.rkm{color:var(--bad);min-height:22px;margin:8px 0;font-size:14px}.rkme{display:flex;align-items:center;gap:14px;margin:0 0 16px}.rkme b{font-size:44px;line-height:1;color:var(--ac)}.rkme small{display:block;color:var(--mut);margin-top:4px}
+.rkr td{text-align:end}.rkr td.neg,.rkr td.neg bdi{color:var(--bad)!important}.rkme b{flex:none;white-space:nowrap}.rkme small span{white-space:nowrap;display:inline-block;margin-inline-end:10px}.rkm{color:var(--bad);min-height:22px;margin:8px 0;font-size:14px}.rkme{display:flex;align-items:center;gap:14px;margin:0 0 16px}.rkme b{font-size:44px;line-height:1;color:var(--ac)}.rkme small{display:block;color:var(--mut);margin-top:4px}
 .rkl{list-style:none;margin:0 0 12px;padding:0}.rkl li{display:flex;align-items:center;gap:10px;padding:11px 10px;border-radius:12px}.rkl li+li:not(.me){border-top:1px solid var(--card2)}.rkl .me{background:var(--card2);color:var(--ac);font-weight:600}.rkp{flex:none;width:34px;text-align:center;font-variant-numeric:tabular-nums}.rkn{flex:1;min-width:0;overflow-wrap:anywhere}
 </style>
 <script src="./web/planes.js"></script><script src="./ai-policy.js"></script></head>
@@ -865,7 +865,7 @@ showPhrase:d.showPhrase!==false,haptics:d.haptics!==false,burnAdd:d.burnAdd===tr
     chat:arr('chat').filter(m=>ok(m)&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string').slice(-40),scanHistory:cleanScans(d.scanHistory),prod:normalizeProducts(obj('prod')),
     plan:d.plan&&typeof d.plan==='object'&&DATE_RE.test(d.plan.at)&&isFinite(+d.plan.seed)?{at:d.plan.at,seed:Math.max(1,Math.min(100000,Math.round(+d.plan.seed)))}:null,
     tpl:(Array.isArray(d.tpl)?d.tpl:[]).filter(t=>t&&typeof t==='object'&&typeof t.name==='string'&&Array.isArray(t.exercises)).slice(0,30).map(t=>({id:cid(t.id),name:t.name.slice(0,40),sport:spOk(t.sport)?t.sport:'gym',exercises:t.exercises.filter(e=>e&&typeof e==='object').slice(0,30).map(e=>({name:String(e.name||'').slice(0,60),sets:Array.isArray(e.sets)?e.sets.filter(x=>x&&typeof x==='object').slice(0,15).map(x=>({kg:isFinite(+x.kg)?+x.kg:0,reps:isFinite(+x.reps)?+x.reps:0})):[]}))})),
-    rank:ok(d.rank)&&d.rank.on===true&&typeof d.rank.nick==='string'&&/^[\p{L}\p{N} _-]{3,16}$/u.test(d.rank.nick)?{on:true,nick:d.rank.nick}:null,
+    rank:ok(d.rank)&&d.rank.on===true&&typeof d.rank.nick==='string'&&/^[\p{L}\p{N} _-]{3,16}$/u.test(d.rank.nick)?{on:true,nick:d.rank.nick,since:/^\d{4}-\d\d-\d\d$/.test(d.rank.since)?d.rank.since:''}:null,
     easy:ok(d.easy)&&DATE_RE.test(d.easy.date)?{date:d.easy.date,on:d.easy.on===true}:null,
     retos:arr('retos').filter(r=>ok(r)&&['dinner','sleep','water','protein','train'].includes(r.k)&&/^[a-z0-9]{4,20}$/.test(r.id)&&/^[a-z0-9]{4,20}$/.test(r.me)&&DATE_RE.test(r.start)&&r.days>=7&&r.days<=60&&r.goal>=1&&r.goal<=r.days).slice(-12).map(r=>({id:r.id,k:r.k,goal:Math.round(r.goal),days:Math.round(r.days),start:r.start,me:r.me,fr:ok(r.fr)?Object.fromEntries(Object.entries(r.fr).filter(([k,f])=>/^[a-z0-9]{4,20}$/.test(k)&&ok(f)).slice(0,8).map(([k,f])=>[k,{n:cleanName(f.n),c:Math.min(60,Math.max(0,Math.round(+f.c)||0))}])):null})),
     planSeen:DATE_RE.test(d.planSeen)?d.planSeen:'',
@@ -3171,16 +3171,22 @@ function rankPts(t=today()){
  new Set(S.workouts.filter(in_).map(w=>w.date)).forEach(d=>wk.set(mondayOf(d),(wk.get(mondayOf(d))||0)+1));const train=[...wk.values()].reduce((n,x)=>n+Math.min(4,x),0);
  const k=new Map();S.food.filter(m=>in_(m)&&m.date<t).forEach(m=>k.set(m.date,(k.get(m.date)||0)+tot(m.items).kcal));
  const food=[...k].filter(([d,v])=>{const g=kcalGoal(d);return g>0&&v>=g*.9&&v<=g*1.1}).length;
- return{train,sleep,food,pts:train*3+sleep*2+food}
+ // Usar la app 1 al día y pesarse 2 a la semana. Se resta por una semana entera sin pesarse y desde el cuarto día seguido sin usarla, nunca de antes de apuntarse.
+ const rec=recordedDays(),has=d=>rec.has(d)||Object.values(S.suppLog[d]||{}).some(Boolean)||(S.water[d]||0)>0||napMins(d)>0;
+ const from=[a,S.rank?.since||[...rec].sort()[0]||t].sort()[1],ws=new Set(S.weights.filter(in_).map(w=>mondayOf(w.date)));
+ let used=0,gone=0,run=0,noW=0;
+ for(let d=a;d<=t;d=addDays(d,1)){if(has(d)){used++;run=0}else if(d>=from&&d<t&&++run>3)gone++;if(mondayOf(d)===d&&d>=from&&addDays(d,6)<t&&!ws.has(d))noW++}
+ const minus=gone+noW*2;
+ return{train,sleep,food,used,weigh:ws.size,minus,pts:Math.max(0,Math.min(6*+t.slice(8),train*3+sleep*2+food+used+ws.size*2-minus))}
 }
 let rkSent='',rkBusy=false;
 async function rankSync(force){
  const r=S.rank;if(!r?.on||rkBusy||!rankAdult()||!cloudLoad().at)return'';
- const p=rankPts().pts,key=[r.nick,rankMonth(),p].join('|');if(!force&&key===rkSent)return'ok';
+ const p=rankPts().pts,key=[r.nick,today(),p].join('|');if(!force&&key===rkSent)return'ok';
  rkBusy=true;try{const x=await cApi('/rest/v1/rpc/rank_save',{method:'POST',token:await cToken(),body:{p_nick:r.nick,p_month:rankMonth(),p_pts:p}});if(x==='ok')rkSent=key;return x}finally{rkBusy=false}
 }
 const rankLeave=async()=>cApi('/rest/v1/rpc/rank_leave',{method:'POST',token:await cToken(),body:{}});
-const rankRules=()=>`<table class="phs rkr">${[['🏋️','Entrenar',3],['🌙','Dormir 7 h',2],['🍽️','Quedarte cerca de tus calorías',1]].map(([e,n,p])=>`<tr><th scope="row"><span aria-hidden="true">${e}</span> ${wm(n)}</th><td><bdi dir="ltr">+${p}</bdi></td></tr>`).join('')}</table><div class="sub" style="margin:0 0 12px;font-size:13px">${wm('Cuentan 4 entrenos por semana. Descansar también es parte del plan.')} ${wm('Puntos por día. Comer de más o de menos no resta, solo no suma.')}</div>`;
+const rankRules=()=>`<table class="phs rkr">${[['🏋️','Entrenar',3],['🌙','Dormir 7 h',2],['🍽️','Quedarte cerca de tus calorías',1],['📱','Usar la app',1],['⚖️','Pesarte 1 vez por semana',2],['⚖️','Una semana sin pesarte',-2],['👻','Cada día sin la app, desde el 4.º seguido',-1]].map(([e,n,p])=>`<tr><th scope="row"><span aria-hidden="true">${e}</span> ${wm(n)}</th><td${p<0?' class="neg"':''}><bdi dir="ltr">${p<0?'−':'+'}${Math.abs(p)}</bdi></td></tr>`).join('')}</table><div class="sub" style="margin:0 0 12px;font-size:13px">${wm('Cuentan 4 entrenos por semana. Descansar también es parte del plan.')} ${wm('Nadie ve tu peso: solo cuenta que te peses.')}</div>`;
 function rankCard(){
  if(S.profile?.birthYear&&!rankAdult())return'';const on=S.rank?.on;
  return`<button type="button" data-notr class="hist-launch" style="--tint:#d79a00" data-act="rankOpen" aria-haspopup="dialog"><span class="hi" aria-hidden="true">🏆</span><span><b>${wm('Ranking del mes')}</b><small>${on?esc(fcF('Llevas {n} puntos',{n:rankPts().pts})):wm('Los 100 más constantes. Tú decides si entras.')}</small></span><i aria-hidden="true">›</i></button>`
@@ -3200,7 +3206,7 @@ function rankJoin(d,box){
  box.innerHTML=`<p style="margin-top:0">${wm('Suma puntos por ser constante. Cada mes empieza de cero.')}</p>${rankRules()}<label for="rkN">${wm('Tu apodo')}</label><input id="rkN" maxlength="16" autocomplete="off" autocapitalize="words" value="${esc(was?.nick||'')}"><div class="sub" style="margin:6px 0 0;font-size:13px">${wm('No uses tu nombre completo. Lo verán otras personas.')}</div><div role="status" class="rkm"></div><button type="button" class="pri full">${wm(was?.on?'Guardar':'Participar')}</button>`;
  const go=box.querySelector('.pri'),msg=box.querySelector('.rkm');
  go.onclick=async()=>{const n=rankNick(box.querySelector('#rkN').value);if(!n){msg.textContent=wmt('Usa de 3 a 16 letras o números.');return}
-  go.disabled=true;msg.textContent='';const st=S;S.rank={on:true,nick:n};let x='';
+  go.disabled=true;msg.textContent='';const st=S;S.rank={on:true,nick:n,since:was?was.since:today()};let x='';
   try{x=await rankSync(true)}catch(e){x='err'}
   if(st!==S)return;
   if(x!=='ok'){S.rank=was;go.disabled=false;msg.textContent=wmt(x==='taken'?'Ese apodo ya está cogido.':x==='nick'?'Ese apodo no se puede usar.':'No pudimos conectar. Prueba otra vez.');return}
@@ -3209,7 +3215,7 @@ function rankJoin(d,box){
 const rankRows=l=>l.map(r=>`<li class="${r.me?'me':''}"><span class="rkp">${r.p===1?'🥇':r.p===2?'🥈':r.p===3?'🥉':+r.p}</span><span class="rkn">${esc(r.n)}${r.me?' · '+wm('Tú'):''}</span><bdi dir="ltr">${+r.s}</bdi></li>`).join('');
 async function rankShow(d,box){
  const p=rankPts();
- box.innerHTML=`<div class="rkme"><b>${p.pts}</b><span>${wm('puntos este mes')}<small>🏋️ ${p.train} · 🌙 ${p.sleep} · 🍽️ ${p.food}</small></span></div><div data-list role="status"><div class="sub">${wm('Cargando…')}</div></div><details><summary>${wm('Cómo se suman')}</summary>${rankRules()}</details><div class="row"><button type="button" class="sm" data-n>${wm('Cambiar apodo')}</button><button type="button" class="sm ghost" data-x>${wm('Salir del ranking')}</button></div>`;
+ box.innerHTML=`<div class="rkme"><b>${p.pts}</b><span>${wm('puntos este mes')}<small>${[['🏋️',p.train],['🌙',p.sleep],['🍽️',p.food],['📱',p.used],['⚖️',p.weigh]].map(x=>`<span>${x[0]} ${x[1]}</span>`).join('')}${p.minus?`<span style="color:var(--bad)"><bdi dir="ltr">−${p.minus}</bdi></span>`:''}</small></span></div><div data-list role="status"><div class="sub">${wm('Cargando…')}</div></div><details><summary>${wm('Cómo se suman')}</summary>${rankRules()}</details><div class="row"><button type="button" class="sm" data-n>${wm('Cambiar apodo')}</button><button type="button" class="sm ghost" data-x>${wm('Salir del ranking')}</button></div>`;
  box.querySelector('[data-n]').onclick=()=>rankJoin(d,box);
  box.querySelector('[data-x]').onclick=()=>rankOff(d);
  const list=box.querySelector('[data-list]');

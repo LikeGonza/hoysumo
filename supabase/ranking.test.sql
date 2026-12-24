@@ -17,6 +17,10 @@ begin
   assert public.rank_save('Zorro', m, 1) = 'ok', 'segundo';
   insert into public.ranking(user_id, nick, month, pts) select gen_random_uuid(), 'prueba ' || g, m, g % 7 from generate_series(1, 150) g;
   r := public.rank_top(m); assert jsonb_array_length(r->'rows') = 100 and not (r->'rows')::text ~ b::text, 'cien';
+  update public.ranking set pts = 20, updated_at = now() - interval '7 days 1 hour' where user_id = b;
+  assert (public.rank_top(m)->'me'->>'s')::int = 17, 'ausencia';
+  update public.ranking set updated_at = now() - interval '4 days 1 hour' where user_id = b;
+  assert (public.rank_top(m)->'me'->>'s')::int = 20, 'margen';
   perform public.rank_leave();
   assert not exists(select 1 from public.ranking where user_id = b) and exists(select 1 from public.ranking where user_id = a), 'salir';
   assert not has_table_privilege('authenticated', 'public.ranking', 'select') and not has_table_privilege('anon', 'public.ranking', 'select'), 'tabla';
