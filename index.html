@@ -2402,13 +2402,14 @@ async function photoOpen(ask=false,cmp=false){
  const epoch=photoEpoch,d=wmSheet('photoSheet',wm(ask?'¿Añadir una foto de hoy?':'Fotos de progreso')),box=d.querySelector('section');
  async function paint(){
   const state=await photoDB();if(!d.open)return;
-  box.innerHTML='<p>'+wm(photoNotice)+'</p><div role="status"></div><label class="photoSwitch">'+wm('Ángulo')+' <select aria-label="'+wm('Ángulo')+'">'+photoAngle.map((x,i)=>'<option value="'+i+'">'+(x?wm(x):'—')+'</option>').join('')+'</select></label><button class="full pri">📷 '+wm('Añadir foto')+'</button><input type="file" accept="image/*" hidden><label class="photoSwitch"><input type="checkbox" data-hide> '+wm('Ocultar fotos hasta tocar')+'</label>'+photoReminder()+'<button class="full" data-compare>'+wm('Ver mi cambio')+'</button><small data-tip>'+wm('Para comparar otras, marca dos fotos.')+'</small><div data-pair></div><div class="photoGrid"></div>';
+  box.innerHTML='<p>'+wm(photoNotice)+'</p><div role="status"></div><label class="photoSwitch">'+wm('Ángulo')+' <select aria-label="'+wm('Ángulo')+'">'+photoAngle.map((x,i)=>'<option value="'+i+'">'+(x?wm(x):'—')+'</option>').join('')+'</select></label><button class="full pri">📷 '+wm('Añadir foto')+'</button>'+(ask?'<button class="full" data-skip style="margin-top:10px">'+esc(trStr('Ahora no'))+'</button>':'')+'<input type="file" accept="image/*" hidden><label class="photoSwitch"><input type="checkbox" data-hide> '+wm('Ocultar fotos hasta tocar')+'</label>'+photoReminder()+'<button class="full" data-compare'+(ask?' hidden':'')+'>'+wm('Ver mi cambio')+'</button><small data-tip'+(ask?' hidden':'')+'>'+wm('Para comparar otras, marca dos fotos.')+'</small><div data-pair></div><div class="photoGrid"></div>';
   bindPhotoPrefs(box,state);
   const msg=box.querySelector('[role=status]'),file=box.querySelector('[type=file]'),hide=box.querySelector('[data-hide]'),add=box.querySelector('button'),compare=box.querySelector('[data-compare]'),chosen=new Set();
   hide.checked=state.hide;hide.onchange=()=>update(x=>x.hide=hide.checked);
-  async function update(fn){try{await photoDB(photoOwner,x=>{if(epoch!==photoEpoch)throw Error();fn(x)});await paint();render()}catch{msg.textContent=wm(photoFail)}}
+  async function update(fn){try{await photoDB(photoOwner,x=>{if(epoch!==photoEpoch)throw Error();fn(x);if(x.list.length)ask=false});await paint();render()}catch{msg.textContent=wm(photoFail)}}
   if(state.list.length>=60){msg.textContent=wm('Máximo 60 fotos');add.disabled=true}
   else if(navigator.storage?.estimate)navigator.storage.estimate().then(({quota,usage})=>{if(quota-usage<12000000)msg.textContent=wm('Poco espacio disponible')}).catch(()=>{});
+  const skip=box.querySelector('[data-skip]');if(skip)skip.onclick=()=>d.close();
   add.onclick=()=>file.click();
   file.onchange=async()=>{
    if(!file.files[0])return;add.disabled=true;
