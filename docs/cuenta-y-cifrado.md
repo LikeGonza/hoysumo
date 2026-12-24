@@ -25,7 +25,17 @@ El reenvío espera 60 segundos en la pantalla del código. Usamos resend para re
 
 ## Sincronización
 
-El alta inserta la primera copia sin sobrescribir una fila existente. En móvil vacío se abre directamente la copia. Si los contenidos difieren se ofrece elegir, sin escribir hasta confirmar. Solo se puede reemplazar la nube con registros locales, nunca con el cuestionario solo. Conservamos la comprobación de revisión en las actualizaciones y la protección frente a una copia eliminada por otro móvil. Los cambios se agrupan durante 1,5 segundos. Si se guarda durante la subida, queda otra pendiente. Cerrar el navegador antes de terminar o perder la conexión puede retrasar la última subida. No es sincronización simultánea en tiempo real.
+Varios aparatos con la misma cuenta juntan sus datos solos, dato a dato, dentro de cada aparato (el servidor solo ve contenido cifrado).
+
+- **Piezas.** `syncUnits` divide el estado en piezas con nombre: cada comida, entreno, noche, peso del día, toma de suplemento, día de hábito, ajuste. `syncBuild` lo recompone. Un campo nuevo de primer nivel se sincroniza entero sin tocar nada; si debe juntarse por partes, añadirlo a `SY_LIST`, `SY_MAP` o `SY_DEEP`.
+- **Punto común.** En `hoysumo_cloud…_m` se guarda la huella de cada pieza en la última copia común y la hora de los cambios locales. Si solo cambió un lado, vale ese. Si cambiaron los dos, vale el último cambio (también entre borrar y editar). El agua se suma. Sin punto común (primer «Juntar los dos») se une todo y en los ajustes manda la nube.
+- **Marcas que viajan cifradas con la copia.** `sm` (hora de los cambios de 30 días), `sv` (versión) y `sa` (versiones anteriores, para reconocer una subida cuya respuesta se perdió). Nunca entran en el estado de la app.
+- **Cuándo.** Al abrir, al volver a la app, al recuperar internet y cada 10 segundos mientras se usa (cada minuto si lleva 5 sin tocarse). Primero se piden solo `iv` y `rev`; la copia entera se baja si cambió. Con un campo activo, una ventana abierta o el Coach respondiendo, se espera a la siguiente vuelta.
+- **Escritura.** Cada subida exige la revisión y el `iv` conocidos. Si otro aparato se adelantó, se baja, se junta y se reintenta.
+- **Pausas que siguen existiendo.** Copia borrada desde otro aparato, copia con otra clave, datos locales dañados, y copia restaurada sin querer reemplazar la nube. Un aparato vacío nunca reemplaza la nube.
+- **Límites.** Dos ediciones del mismo registro no se mezclan: queda la última según el reloj de cada aparato. Las fotos de progreso, el entrenamiento en curso y el historial de escaneos no salen del aparato. Cerrar la app sin conexión retrasa la subida hasta la siguiente apertura.
+
+Pruebas en `tests-sync.js` (las ejecuta `tests.html`).
 
 ## Comprobaciones antes de publicar
 
