@@ -19,4 +19,10 @@ assert.ok(!isDue(av,now,{"h-comida":sentMark(now.date,"21:30")}));
 assert.ok(!isDue(av,now,{"h-comida":now.date}));
 assert.ok(isDue(av,now,{"h-comida":sentMark(now.date,"20:00")}),"si cambia la hora, vuelve a salir");
 assert.ok(!isDue({...av,t:"21:25"},now,{}) && !isDue({...av,t:"21:32"},now,{}));
+// Aviso con fecha: espera hasta ese día y luego sale cada semana. 2026-12-23 es miércoles.
+const f={id:"u-chequeo",t:"21:30",days:[3]};
+assert.ok(isDue({...f,from:"2026-12-23"},now,{}) && isDue({...f,from:"2026-12-16"},now,{}) && !isDue({...f,from:"2026-12-30"},now,{}));
+assert.equal(cleanReminders([{...r,from:"2027-01-25"}])[0].from,"2027-01-25");
+assert.ok(!("from" in cleanReminders([r])[0]));
+for(const from of ["2027-13-01","<b>",5,null]) assert.equal(cleanReminders([{...r,from}]).length,0);
 console.log("Calendario y límites OK");

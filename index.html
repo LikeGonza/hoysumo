@@ -1581,8 +1581,8 @@ function pushReminders(st,T,hab,cfg){
    flush();
  });
  if(hab)for(const {id,title,days,t,more,on} of ownClean(st.ownAlerts))if(on)[t,...(more||[])].forEach((h,i)=>r.push({kind:"custom",id:id+['','b','c'][i],title,days,t:h,body:""}));
- // Chequeo: se avisa cada semana desde el día que toca hasta que se hace. El servidor solo sabe de días de la semana, así que se programa cuando faltan 6 días o menos.
- if(hab&&st.chk?.rem&&!(new Date().getFullYear()-(st.profile?.birthYear||NaN)<18)&&pvNext(st.chk)<=addDays(today(),6))r.push({kind:'custom',id:'u-chequeo',t:'10:00',days:[new Date(pvNext(st.chk)+'T12:00:00').getDay()],title:wmt('Toca tu chequeo').slice(0,40),body:wmt('Son 2 minutos. Ábrelo en Cuerpo, Salud.')});
+ // Chequeo: el servidor espera a la fecha y, desde ese día, avisa cada semana hasta que se hace.
+ if(hab&&st.chk?.rem&&!(new Date().getFullYear()-(st.profile?.birthYear||NaN)<18))r.push({kind:'custom',id:'u-chequeo',t:'10:00',from:pvNext(st.chk),days:[new Date(pvNext(st.chk)+'T12:00:00').getDay()],title:wmt('Toca tu chequeo').slice(0,40),body:wmt('Son 2 minutos. Ábrelo en Cuerpo, Salud.')});
  if(hab)for(const h of st.habits||[]){
   if(!h.alert||off.has(habitList()[h.id][3]))continue;
   const early=h.id==='dinner'&&h.alert===habitBefore(h.at);
@@ -2976,13 +2976,13 @@ function fcCopy(k,r){
  return{big:fcN(Math.round(wShow(r.v)))+' '+uW(),txt:fcF('{ex}: tu máximo de una repetición, ahora en unos {n} {u}. Margen de ±{e} {u}.',{ex:r.name,n:fcN(Math.round(wShow(r.now))),u:uW(),e:fcN(Math.max(1,Math.round(wShow(r.e))))})}
 }
 const FC_META=[['weight','⚖️','Tu peso en 4 semanas'],['tired','🥱','Riesgo de cansancio estos días'],['energy','🔋','Tu energía de hoy'],['lift','🏋️','Tu fuerza en 4 semanas'],['week','📅','Tu semana de entreno']];
-function fcLaunch(){
- const f=fcAll(),k=f.tired?.level===2?'tired':['weight','energy','lift','tired'].find(x=>f[x]&&!f[x].need),m=k&&FC_META.find(x=>x[0]===k);
- return '<button type="button" data-notr class="hist-launch" style="--tint:#8172de" data-act="forecast" aria-haspopup="dialog"><span class="hi" aria-hidden="true">🔮</span><span><b>'+wm('Tu previsión')+'</b><small>'+(k?wm(m[2])+': <bdi'+(k==='tired'?'':' dir="ltr"')+'>'+esc(fcCopy(k,f[k]).big)+'</bdi>':wm('Apunta unos días y te decimos hacia dónde vas.'))+'</small></span><i aria-hidden="true">›</i></button>'
+// Va dentro de «Cómo estás»: solo lo que ya se puede calcular. Cada fila abre su explicación.
+function fcRows(){
+ const f=fcAll();return FC_META.filter(([k])=>f[k]&&!f[k].need).map(([k,e,n])=>`<button type="button" class="nowrow" data-act="forecast" data-v="${k}" aria-haspopup="dialog"><span aria-hidden="true">${e}</span><b>${wm(n)}<small><bdi>${esc(fcCopy(k,f[k]).big)}</bdi></small></b><i aria-hidden="true">›</i></button>`).join('')
 }
-function fcOpen(){
- const d=wmSheet('fcSheet',wm('Tu previsión')),f=fcAll();
- d.querySelector('section').innerHTML='<p class="sub" style="margin-top:0">'+wm('Es aproximada: sale de lo que apuntas y se calcula en tu móvil. No es un diagnóstico.')+'</p>'+FC_META.filter(([k])=>f[k]).map(([k,e,n])=>{const r=f[k];
+function fcOpen(only){
+ const d=wmSheet('fcSheet',wm('Hacia dónde vas')),f=fcAll();
+ d.querySelector('section').innerHTML='<p class="sub" style="margin-top:0">'+wm('Es aproximada: sale de lo que apuntas y se calcula en tu móvil. No es un diagnóstico.')+'</p>'+FC_META.filter(([k])=>f[k]&&(!only||k===only)).map(([k,e,n])=>{const r=f[k];
   if(r.need)return '<div class="fc wait"><div class="fch"><span>'+e+' '+wm(n)+'</span></div><p>'+esc(r.need)+'</p><div class="restbar"><i style="width:'+Math.round(100*Math.min(1,r.have))+'%"></i></div></div>';
   const c=fcCopy(k,r);return '<div class="fc'+(k==='tired'?' lv'+r.level:'')+'"><div class="fch"><span>'+e+' '+wm(n)+'</span><small class="fcc" title="'+wm('Confianza')+'">'+wm('Confianza')+' <b>'+wm(['baja','media','alta'][r.conf])+'</b></small></div><strong><bdi'+(/^[-−\d]/.test(c.big)?' dir="ltr"':'')+'>'+esc(c.big)+'</bdi></strong><p>'+esc(c.txt)+'</p></div>'}).join('')
 }
@@ -3153,15 +3153,15 @@ function pvPlan(a){
  for(const x of a.sym)doc('s-'+x[0],x[1],x[4],wmt(x[5]),wmt(x[3]),{sos:x[4]>2});
  // Una crisis no se puede dar por hecha: se resuelve volviendo a medir.
  if(a.bp?.lvl){const cr=a.bp.k==='crisis',t=wmt('Tensión')+': '+(cr?a.bp.last.s+'/'+a.bp.last.d:a.bp.s+'/'+a.bp.d)+' · '+wmt(PV_BP[a.bp.k][0]),o={go:['bpq','Apuntar otra medida']};a.bp.lvl>1?doc('bp-'+a.bp.k,'❤️',a.bp.lvl,t,wmt(PV_BP[a.bp.k][1]),cr?{...o,sos:true,done:false,no:true}:{}):todo('bp','❤️',t,wmt(PV_BP[a.bp.k][1]),o)}
- else if(!a.bp){const l=pvBpOld(),hi=l&&(l.s>=135||l.d>=85);if(!l||hi)todo('bp','❤️',hi?fcF('Vuelve a medirte la tensión. La última fue {x}.',{x:l.s+'/'+l.d}):wmt('Tómate la tensión este mes'),wmt('La tensión alta no se nota, pero es de lo que más infartos e ictus causa.')+' '+wmt('En una farmacia: muchas te la toman en el momento.'),{lvl:hi?1:0,go:['bpq','Apuntar medida']})}
+ else if(!a.bp){const l=pvBpOld(),hi=l&&(l.s>=135||l.d>=85);if(!l||hi)todo('bp','❤️',hi?fcF('Vuelve a medirte la tensión. La última fue {x}.',{x:l.s+'/'+l.d}):wmt('Tómate la tensión este mes'),(l?'':wmt('Te sale porque no has apuntado ninguna en el último año.')+' ')+wmt('La tensión alta no se nota, pero es de lo que más infartos e ictus causa.')+' '+wmt('En una farmacia: muchas te la toman en el momento.'),{lvl:hi?1:0,go:['bpq','Apuntar medida']})}
  const lab=[a.dia?.lvl>1&&['d',wmt('Riesgo de diabetes')+': '+wmt(PV_RISK[a.dia.i])],sg('waist')?.lvl>1&&['w',wmt(sg('waist').n)],sg('mix')&&['m',wmt(sg('mix').n)]].filter(Boolean);
- if(lab.length)doc('lab-'+lab.map(x=>x[0]).join(''),'🧪',2,wmt('Pide una analítica de azúcar y colesterol, y que te midan la tensión.'),lab.map(x=>x[1]).join(' · '),{lab:true,done:dn.some(z=>z.startsWith('lab-')&&lab.every(x=>z.slice(4).includes(x[0])))});
+ if(lab.length)doc('lab-'+lab.map(x=>x[0]).join(''),'🧪',2,wmt('Pide una analítica de azúcar y colesterol, y que te midan la tensión.'),fcF('Te sale por esto: {x}.',{x:lab.map(x=>x[1]).join(' · ')}),{lab:true,done:dn.some(z=>z.startsWith('lab-')&&lab.every(x=>z.slice(4).includes(x[0])))});
  for(const x of a.out)if(x.lvl>1&&!['mix','waist'].includes(x.id))doc(x.id,x.e,2,wmt(x.n),wmt(x.doc));
  for(const x of a.out)if(x.todo&&x.id!=='mix'&&!(x.id==='waist'&&(sg('move')||sg('up')))&&!(x.id==='alc'&&x.lvl>1))todo(x.id,x.id==='waist'?'🚶':x.e,wmt(x.todo),wmt(x.n)+'. '+x.see);
- if(a.dia){const w=wmt('Riesgo de diabetes')+': '+wmt(PV_RISK[a.dia.i]);
-  if(S.dia.move===false&&!sg('move')&&!sg('waist'))todo('walk','🚶',wmt('Camina 30 minutos al día.'),w);
-  if(S.dia.veg===false&&!sg('plants'))todo('plants','🥦',wmt('Come fruta o verdura todos los días.'),w);
-  if(a.dia.lvl&&bmi>=25&&!sg('waist'))todo('kg','⚖️',wmt('Baja un poco de peso: con un 5 % ya se nota.'),w,{rem:'walk'})}
+ if(a.dia){
+  if(S.dia.move===false&&!sg('move')&&!sg('waist'))todo('walk','🚶',wmt('Camina 30 minutos al día.'),wmt('Te sale porque has contestado que no te mueves 30 minutos al día.')+' '+wmt('Moverse poco aumenta el riesgo de infarto, diabetes y algunos cánceres.'));
+  if(S.dia.veg===false&&!sg('plants'))todo('plants','🥦',wmt('Come fruta o verdura todos los días.'),wmt('Te sale porque has contestado que no la comes a diario.')+' '+wmt('Comer poca durante años se asocia a más diabetes, infarto, ictus y algunos cánceres.')+' '+wmt('Empieza por una pieza de fruta al día.'));
+  if(a.dia.lvl&&bmi>=25&&!sg('waist'))todo('kg','⚖️',wmt('Baja un poco de peso: con un 5 % ya se nota.'),wmt('Te sale porque pesas más de lo recomendado para tu altura, y eso sube tu riesgo de diabetes.'),{rem:'walk'})}
  else if(pvFew(a))D.unshift({id:'dia',e:'🩸',lvl:0,t:wmt('Mídete la cintura y haz el test de diabetes'),why:wmt('Sin eso no podemos decirte cómo vas.'),go:['diaq','Hacerlo ahora']});
  return [...P.sort((x,y)=>y.lvl-x.lvl),...D.sort((x,y)=>y.lvl-x.lvl).slice(0,3)]
 }
@@ -3202,12 +3202,11 @@ function healthView(){
  const a=pvAge()>=18?pvAll():null,pat=patterns(),c=S.chk,due=pvDue();
  const few=!pat.length&&new Set([...S.sleep.filter(timedNight),...S.checkins].filter(x=>x.date>=addDays(today(),-89)).map(x=>x.date)).size<14;
  let tips=insights();if(a?.out.some(x=>x.id==='sleep'))tips=tips.replace(/<div class="ins [bw]">Sueño medio.*?<\/div>/,'');
- const all=a?pvPlan(a):[],plan=all.filter(x=>c||x.lvl>1),sum=a&&pvSum(a,all);
+ const all=a?pvPlan(a):[],plan=all.filter(x=>c||x.lvl>1),sum=a&&pvSum(a,all),now=a&&(c||a.bp||a.dia)?pvViews.main():'',fc=fcRows();
  const head=!pvOn()?'':`<div class="card" data-notr><h2>🛡️ ${wm('Tu chequeo de salud')}</h2>${!a||!c||due?`<p class="sub" style="margin:0 0 12px">${wm(c&&due?'Ya toca repetirlo. Son 2 minutos y vemos qué ha cambiado.':'Son 2 minutos. Te decimos qué vigilar, qué hacer y cuándo repetirlo.')}</p><button type="button" class="pri full" data-act="pvgo" data-v="c1">${wm('Empezar')}</button>`
   :`<div class="pvres${sum.lvl==null?'':' l'+sum.lvl}" style="margin:0"><b style="margin:0">${wm(sum.t)}</b><p style="margin-top:6px">${wm('Próximo chequeo')}: ${esc(dLong(pvNext()))}</p></div>${pvDiff()}${pvBell()}<button type="button" class="full ghost" data-act="pvgo" data-v="c1">${wm('Repetirlo ahora')}</button>`}</div>`;
  return`${head}${plan.length||a&&c?`<div class="card" data-notr><h2>📋 ${wm('Tu plan')}</h2>${pvPlanHtml(plan)}</div>`:''}
- ${a&&(c||a.bp||a.dia)?`<div class="card" data-notr><h2>${wm('Cómo estás')}</h2>${pvViews.main()}</div>`:''}
- ${Object.values(fcAll()).some(f=>f&&!f.need)?fcLaunch():''}
+ ${now||fc?`<div class="card" data-notr><h2>${wm('Cómo estás')}</h2>${now}${fc?`${now?`<h3 class="pvh">${wm('Hacia dónde vas')}</h3>`:''}<div class="pvr">${fc}</div>`:''}</div>`:''}
  ${tips||pat.length||few?`<div class="card" id="patCard"><h2 data-notr>🧠 ${wm('Lo que vemos en tus datos')}</h2>${tips}${pat.length?`<div data-notr>${pat.slice(0,3).map(patRow).join('')}<div class="sub" style="margin:10px 0 0;font-size:13px">${wm('Son coincidencias en tus datos, no una causa segura.')}</div></div>`:few?`<div class="sub" style="margin:0" data-notr>${wm('Apunta tu sueño y cómo estás. Con unos 14 días empezamos a comparar.')}</div>`:''}</div>`:''}
  ${(w=>w.some(x=>x.v>0||x.lvl)?winsCard(w):'')(healthWins())}
  <div data-notr><button type="button" class="full" data-act="pdfOpen">📄 ${wm('PDF para tu médico')}</button><p class="sub" style="font-size:13px;margin:12px 0 0">${wm('Se calcula en tu móvil con lo que apuntas. No es un diagnóstico: que no salga nada no descarta una enfermedad.')}</p></div>`
@@ -7658,7 +7657,7 @@ const A={retoWin:e=>shareOpen('reto',S.retos.find(r=>r.id===e.dataset.id)),lvOpe
  delwt:e=>{if(!confirm('¿Borrar este registro de peso?'))return;S.weights=S.weights.filter(x=>x.id!==e.dataset.id);noKeep.add('wk');save();render()},
  savesleep:()=>{const b=val('sb'),w=val('sw'),dt=val('sd');if(!validTime(b)||!validTime(w))return toast('Pon las dos horas');if(!DATE_RE.test(dt||'')||dt>today())return toast('Fecha no válida');
    if(b===w||sleepMins({bed:b,wake:w})>16*60)return invalidEntry('Revisa las horas: duración no válida');upsert(S.sleep,{id:uid(),date:dt,bed:b,wake:w,q:+val('sq'),wk:(k=>k==null?undefined:+k)(document.querySelector('#swk .chip.on')?.dataset.v),dream:dreamRead()});if(sleepD){sleepD='';document.querySelectorAll('#app [id]').forEach(e=>noKeep.add(e.id))}saveFeedback();felicita('Sueño guardado ✓');render()},
- forecast:()=>fcOpen(),pvgo:e=>pvOpen(e.dataset.v),
+ forecast:e=>fcOpen(e.dataset.v),pvgo:e=>pvOpen(e.dataset.v),
  pvto:e=>{document.getElementById('pvSheet')?.close();A.go(e)},
  pvdone:e=>{const id=e.dataset.id;if(!S.chk)return;const on=!S.chk.done.includes(id);if(id.startsWith('lab-'))S.chk.done=S.chk.done.filter(x=>!x.startsWith('lab-'));
   S.chk.done=on?[...new Set([...S.chk.done,id])]:S.chk.done.filter(x=>x!==id);if(!pvPlan(pvAll()).some(x=>x.doc&&!x.done))S.ownAlerts=S.ownAlerts.filter(x=>x.title!==wmt(PV_REM.doc).slice(0,40));save();pushResync();render();pvNow?.();if(on)toast(wmt('Bien hecho'))},

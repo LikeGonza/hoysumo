@@ -15,8 +15,9 @@ export function cleanReminders(input: unknown) {
           !r.days.every((n: number) => Number.isInteger(n) && n >= 0 && n <= 6)) continue;
       const title = typeof r.title === "string" ? clean(r.title, 40).trim() : "";
       if (!title) continue;
+      if (r.from !== undefined && !(typeof r.from === "string" && /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(r.from))) continue;
       custom.add(id);
-      reminders.push({ id, t:r.t, title, body:clean(r.body,120), days:[...new Set(r.days)] });
+      reminders.push({ id, t:r.t, title, body:clean(r.body,120), days:[...new Set(r.days)], ...(r.from ? { from:r.from } : {}) });
     } else if (r.kind === "frase") {
       if (phrase || id !== "frase" || !validLanguage(r.lang)) continue;
       reminders.push({ id, t: r.t, kind: "frase", name: phraseName(r.name), lang: r.lang });
