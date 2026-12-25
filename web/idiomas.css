@@ -1,0 +1,13 @@
+header.top{flex-wrap:wrap}
+.top nav{flex-wrap:wrap}
+details.langs{position:relative;margin:0;padding:0;border:0;background:transparent}
+.langs summary{min-height:44px;padding:0 6px;gap:4px;font-size:14px}
+.langs summary::after{content:"▾";font-size:14px}
+.langs[open] summary::after{content:"▴"}
+.langs div{position:absolute;inset-inline-end:0;z-index:10;display:grid;grid-template-columns:repeat(2,1fr);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;max-height:65vh;overflow:auto}
+.langs [aria-current]{font-weight:bold;text-decoration:underline}
+main,footer{overflow-wrap:anywhere}
+[dir=rtl] ol.steps li{padding:18px 64px 18px 18px}
+[dir=rtl] ol.steps li::before{left:auto;right:18px}
+[dir=rtl] .phone :is(.wr,.bb,.mac div){text-align:right}
+@media(max-width:600px){header.top nav a.hm{display:none}.top nav{margin-inline-start:auto}}
