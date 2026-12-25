@@ -6,12 +6,22 @@ import webpush from "npm:web-push@3.6.7";
 webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT")!, Deno.env.get("VAPID_PUBLIC_KEY")!, Deno.env.get("VAPID_PRIVATE_KEY")!);
 
 import { isDue, localNow, sentMark } from "./calendar.ts";
+let cronKey = "";   // clave interna (tabla push_key): solo el cron puede poner en marcha el envío
 let lastRun = 0;   // el cron llama cada minuto: si alguien lo llama más rápido, no se repite el trabajo
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response(JSON.stringify({ error: "método no permitido" }), { status: 405 });
+  const no = () => new Response(JSON.stringify({ error: "auth" }), { status: 401, headers: { "Content-Type": "application/json" } });
+  const key = req.headers.get("x-cron-key") ?? "";
+  if (!/^[0-9a-f]{64}$/.test(key)) return no();
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  if (!cronKey) {
+    const { data, error } = await db.from("push_key").select("key").eq("id", 1).single();
+    if (error) return new Response(JSON.stringify({ error: "clave no disponible" }), { status: 500 });
+    cronKey = data.key;
+  }
+  if (key !== cronKey) return no();
   if (Date.now() - lastRun < 20_000) return new Response(JSON.stringify({ ok: true, omitido: true }), { headers: { "Content-Type": "application/json" } });
   lastRun = Date.now();
-  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
   // Por páginas de 1000 (hasta 20 000), y de 50 en 50 para no abrir miles de conexiones a la vez.
   const subs: any[] = [];
   for (let page = 0; page < 20; page++) {
