@@ -27,3 +27,18 @@ create or replace view public.panel_resumen with (security_invoker = on) as
          (select count(distinct device) from public.shares) as moviles_que_compartieron,
          (select count(*) from auth.users) as personas_registradas;
 revoke all on public.panel_resumen from anon, authenticated;
+
+-- Freno: como mucho 20 al día por móvil y 500 a la hora en total. Lo que pase de ahí no se guarda (sin dar error).
+create index if not exists shares_at on public.shares (at);
+create or replace function public.shares_limit() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  new.at := now();
+  if (select count(*) from public.shares s where s.at > now() - interval '1 hour') >= 500
+     or (select count(*) from public.shares s where s.at > now() - interval '1 day' and s.device = new.device) >= 20
+  then return null; end if;
+  return new;
+end $$;
+revoke all on function public.shares_limit() from public, anon, authenticated;
+drop trigger if exists shares_limit on public.shares;
+create trigger shares_limit before insert on public.shares for each row execute function public.shares_limit();

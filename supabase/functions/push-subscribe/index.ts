@@ -4,7 +4,17 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 
 const ORIGINS = ["https://likegonza.github.io", "http://127.0.0.1:8123", "http://localhost:8123"];
-const PUSH_HOSTS = [/(^|\.)push\.apple\.com$/, /(^|\.)googleapis\.com$/, /(^|\.)push\.services\.mozilla\.com$/, /(^|\.)notify\.windows\.com$/];
+const PUSH_HOSTS = [/^([a-z0-9-]+\.)?push\.apple\.com$/, /^fcm\.googleapis\.com$/, /^([a-z0-9-]+\.)?push\.services\.mozilla\.com$/, /^([a-z0-9-]+\.)+notify\.windows\.com$/];
+// Altas nuevas por conexión y hora. Solo en memoria: la dirección no se guarda en ningún sitio.
+const PER_HOUR = 30, altas = new Map<string, number[]>();
+function demasiadas(req: Request) {
+  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "?", t = Date.now();
+  if (altas.size > 5000) altas.clear();
+  const rec = (altas.get(ip) ?? []).filter((x) => t - x < 3600_000);
+  if (rec.length >= PER_HOUR) return true;
+  altas.set(ip, [...rec, t]);
+  return false;
+}
 
 const cors = (req: Request) => {
   const o = req.headers.get("origin") ?? "";
@@ -64,13 +74,19 @@ Deno.serve(async (req) => {
 
   const p256dh = String(b.p256dh ?? ""), auth = String(b.auth ?? "");
   if (!/^[A-Za-z0-9_-]{80,100}$/.test(p256dh) || !/^[A-Za-z0-9_-]{16,32}$/.test(auth) || !okTz(b.tz)) return json(req, { error: "datos incompletos" }, 400);
+  const reminders = cleanReminders(b.reminders);
+  // Sin avisos que mandar no se guarda nada (y se borra lo que hubiera).
+  if (!reminders.length) {
+    await db.from("push_subs").delete().eq("endpoint", endpoint).eq("auth", auth);
+    return json(req, { ok: true, avisos: 0 });
+  }
   // Tope de filas: no se aceptan suscripciones nuevas si la tabla ya es enorme (las existentes se pueden actualizar).
   const { data: ya } = await db.from("push_subs").select("endpoint").eq("endpoint", endpoint).maybeSingle();
   if (!ya) {
+    if (demasiadas(req)) return json(req, { error: "espera" }, 429);
     const { count } = await db.from("push_subs").select("endpoint", { count: "exact", head: true });
     if ((count ?? 0) >= 50000) return json(req, { error: "no disponible" }, 503);
   }
-  const reminders = cleanReminders(b.reminders);
   const { error } = await db.from("push_subs").upsert({ endpoint, p256dh, auth, tz: b.tz, reminders, updated_at: new Date().toISOString() }, { onConflict: "endpoint" });
   if (error) return json(req, { error: "no se pudo guardar" }, 500);
   return json(req, { ok: true, avisos: reminders.length });
