@@ -621,8 +621,8 @@ button.ck.on::before,.daily-h .hcheck.on::before,.chk.done .box{border-color:var
 .card>h2,details.grp>summary,.hist-launch b{font-weight:600}
 .hist-launch small{font-weight:400}.now2 b{font-weight:700}.now2 span{font-weight:400}
 .nowrow,.nowrow b{font-weight:400}.frase .fq,.daily-h .hname b,.sesr .sest b,.today-actions button{font-weight:500}.slot{font-weight:500}
-.pat+.pat,.adv+.adv{border-top:1px solid var(--card2);margin-top:14px;padding-top:14px}.path{display:flex;gap:10px;align-items:baseline}.path b{font-weight:500;font-size:16px;line-height:1.35}
-.pat p,.adv p{margin:8px 0 0;font-size:14px;line-height:1.4;color:var(--mut)}.adv .row{margin-top:8px}.adv .row button{flex:none}
+.adv+.adv{border-top:1px solid var(--card2);margin-top:14px;padding-top:14px}.path{display:flex;gap:10px;align-items:baseline}.path b{font-weight:500;font-size:16px;line-height:1.35}
+.adv p{margin:8px 0 0;font-size:14px;line-height:1.4;color:var(--mut)}.adv .row{margin-top:8px}.adv .row button{flex:none}
 .patb{display:grid;grid-template-columns:minmax(0,96px) 1fr auto;gap:10px;align-items:center;margin-top:8px;font-size:13px}.patb small{color:var(--mut);font-size:13px;overflow-wrap:anywhere}.patb .bar{margin:0}.patb .bar i{background:var(--ring)}.patb .bar i.on{background:var(--acf)}.patb bdi{font-variant-numeric:tabular-nums;min-width:62px;text-align:end}
 .hw{display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;background:none;color:var(--tx);text-align:start;border-radius:0;white-space:normal}.hw+.hw{border-top:1px solid var(--card2)}.hwi,.medal{flex:none;display:grid;place-items:center;border-radius:50%;background:var(--card2)}.hwi{width:44px;height:44px;font-size:21px;box-shadow:inset 0 0 0 2px transparent}
 .hwt{flex:1;min-width:0}.hwn{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:16px;line-height:1.3}.hwt .bar{display:block;height:6px;margin:8px 0 5px}.hwt .bar i{background:var(--acf)}.hwt small{color:var(--mut);font-size:13px}
@@ -909,7 +909,7 @@ showPhrase:d.showPhrase!==false,haptics:d.haptics!==false,burnAdd:d.burnAdd===tr
     pvSeen:typeof d.pvSeen==='string'?d.pvSeen.slice(0,120):'',
     bp:arr('bp').filter(x=>ok(x)&&pvPast(String(x.at).slice(0,10))&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(x.at)&&x.s>=60&&x.s<=280&&x.d>=30&&x.d<=180&&+x.s>+x.d).slice(-400).map(x=>({at:x.at,s:+x.s,d:+x.d})),
     sym:ok(d.sym)&&Array.isArray(d.sym.on)&&pvPast(d.sym.at)?{on:[...new Set(d.sym.on)].filter(x=>PV_IDS.includes(x)),at:d.sym.at}:null,
-    dia:ok(d.dia)?{...Object.fromEntries(['move','veg','med','glu'].filter(k=>typeof d.dia[k]==='boolean').map(k=>[k,d.dia[k]])),...([0,3,5].includes(d.dia.fam)?{fam:d.dia.fam}:{}),...(['m','f'].includes(d.dia.sex)?{sex:d.dia.sex}:{}),...(d.dia.waist>=40&&d.dia.waist<=250&&pvPast(d.dia.at)?{waist:+d.dia.waist,at:d.dia.at}:{})}:null,
+    dia:ok(d.dia)?{...Object.fromEntries(['move','veg','med','glu'].filter(k=>typeof d.dia[k]==='boolean').map(k=>[k,d.dia[k]])),...Object.fromEntries(['movef','vegf'].filter(k=>['week','rare'].includes(d.dia[k])).map(k=>[k,d.dia[k]])),...([0,3,5].includes(d.dia.fam)?{fam:d.dia.fam}:{}),...(['m','f'].includes(d.dia.sex)?{sex:d.dia.sex}:{}),...(d.dia.waist>=40&&d.dia.waist<=250&&pvPast(d.dia.at)?{waist:+d.dia.waist,at:d.dia.at}:{})}:null,
     supNo:Object.fromEntries(Object.entries(obj('supNo')).filter(([k,v])=>/^\w{2,12}$/.test(k)&&DATE_RE.test(v))),
     naps:Object.fromEntries(Object.entries(obj('naps')).filter(([k,v])=>DATE_RE.test(k)&&+v>=5).map(([k,v])=>[k,Math.min(240,Math.round(+v))])),
     water:Object.fromEntries(Object.entries(obj('water')).filter(([k,v])=>DATE_RE.test(k)&&isFinite(+v)&&+v>=0).map(([k,v])=>[k,Math.min(10000,Math.round(+v))])),
@@ -1291,34 +1291,21 @@ function napCard(){const d=addDays(today(),-napDay),n=napMins(d),night=S.sleep.f
   ${n>30?`<div class="sub" style="margin:6px 0 0">${wm('Si luego te cuesta dormir, prueba con 20-30 min.')}</div>`:''}</div>`}
 
 /* ============ análisis (fase 1: reglas) ============ */
-function insights(weights=sortD(S.weights)){
-  // Solo avisos: las cifras ya están en «Tu semana».
-  const out=[];const add=(t,c='')=>{if(c)out.push(`<div class="ins ${c}">${t}</div>`)};
-  // Solo necesitamos dos medias de siete días, incluso si hay huecos.
-  const ws=[];
-  if(weights.length){
-    const last=weights.at(-1),cutoff=addDays(last.date,-7);
-    const previous=weights.filter(w=>w.date<=cutoff).at(-1);
-    for(const entry of [previous,last]){
-      if(!entry)continue;
-      const lo=addDays(entry.date,-6);
-      const values=weights.filter(w=>w.date>=lo&&w.date<=entry.date);
-      ws.push({date:entry.date,ma:avg(values.map(w=>w.kg))})
-    }
-  }
-  if(ws.length){const last=ws.at(-1);const cutoff=addDays(last.date,-7),prev=ws.filter(w=>w.date<=cutoff).at(-1);
-    if(last.date<addDays(today(),-6))add('Hace más de una semana que no registras tu peso.','w')}
+// Lo que se ve en tus registros, en el mismo formato que el plan: qué hacer y el dato que lo explica.
+function dataTips(){
+  const out=[],add=(id,e,t,why,o)=>out.push({id:'t-'+id,e,lvl:1,t:wmt(t),why,...o});
   const sl=within(S.sleep,7).filter(timedNight);
-  if(sl.length>=3){const m=avg(sl.map(restMins));const v=sd(sl.map(bedNorm));
-    add(`Sueño medio 7d: <b>${hm(m)}</b>${m<390?' · por debajo de 6h30, es poco.':''}`,m<390?'b':m<420?'w':'');
-    if(v!=null&&v>60)add(`Tu hora de acostarte varía ±${Math.round(v)} min. La regularidad pesa tanto como las horas.`,'w');
-    const wn=sl.filter(x=>x.wk===2).length;if(wn>=2)add(`Noches con varios despertares (últimos 7 días): <b>${wn}</b>`,'w')}
-  const ad=suppAdherence(7);if(ad!=null)add(`Suplementos: <b>${Math.round(ad*100)}%</b> de las tomas cumplidas esta semana.`,ad<.7?'w':'');
-  if(S.workouts.length){const lw=sortD(S.workouts).at(-1);if(dayNum(today())-dayNum(lw.date)>=5)add('Llevas 5+ días sin entrenar.','w')}
-  const c=within(S.checkins,7);if(c.length>=3){const e=avg(c.map(x=>x.energy).filter(Boolean));if(e!=null)add(`Energía media 7d: <b>${r1(e)}/5</b>.`,e<2.5?'w':'')}
-  const fl=[];for(let i=0;i<7;i++){const d=addDays(today(),-i);if(dayFood(d).length&&dayTot(d).kcal>=800)fl.push(dayTot(d))}
-  if(fl.length>=2){const k=avg(fl.map(x=>x.kcal)),pr=avg(fl.map(x=>x.p));add(`<span data-notr>${fcF('Comida ({d} días registrados): {k} y {p} de proteína de media.',{d:fl.length,k:`<b><bdi>${Math.round(k)} kcal</bdi></b>`,p:`<b><bdi>${Math.round(pr)} g</bdi></b>`})}</span>`,pr<S.goals.protein*.8?'w':'')}
-  return out.join('')}
+  if(sl.length>=3){const m=avg(sl.map(restMins)),v=sd(sl.map(bedNorm)),wn=sl.filter(x=>x.wk===2).length;
+    if(m<420)add('sleep','🌙','Acuéstate 30 minutos antes esta semana.',wmt('Duermes poco')+'. '+fcF('{n} por noche',{n:hm(m)})+'.',{rem:'sleep'});
+    if(v>60)add('bed','⏰','Acuéstate siempre a una hora parecida.',fcF('Tu hora de acostarte cambia unos {n} minutos de un día a otro.',{n:Math.round(v)}));
+    if(wn>=2)add('wake','🛏️','Por la noche, menos pantallas y nada de café por la tarde.',fcF('Esta semana llevas {n} noches con varios despertares.',{n:wn}))}
+  const e=avg(within(S.checkins,7).map(x=>x.energy).filter(Boolean));if(within(S.checkins,7).length>=3&&e&&e<2.5)add('energy','🔋','Descansa más estos días.',fcF('Tu energía media es de {n} sobre 5.',{n:r1(e)}));
+  const fl=[];for(let i=0;i<7;i++){const d=addDays(today(),-i);if(dayFood(d).length&&dayTot(d).kcal>=800)fl.push(dayTot(d).p)}
+  if(fl.length>=2&&S.goals.protein&&avg(fl)<S.goals.protein*.8)add('prot','🍗','Come más proteína.',fcF('Tomas unos {n} g al día y tu objetivo son {g} g.',{n:Math.round(avg(fl)),g:S.goals.protein}));
+  const lw=sortD(S.workouts).at(-1);if(lw&&dayNum(today())-dayNum(lw.date)>=5)add('train','🏋️','Haz un entreno corto.',wmt('Llevas 5 días o más sin entrenar.'));
+  const ad=suppAdherence(7);if(ad!=null&&ad<.7)add('supp','💊','Toma tus suplementos.',fcF('Esta semana llevas el {n} % de las tomas.',{n:Math.round(ad*100)}));
+  const w=sortD(S.weights).at(-1);if(w&&w.date<addDays(today(),-6))add('weigh','⚖️','Pésate esta semana.',wmt('Llevas más de una semana sin apuntar tu peso.'));
+  return out}
 
 /* ============ vistas ============ */
 const SLOTS=[['manana','Mañana'],['tarde','Tarde'],['noche','Noche']];
@@ -3014,8 +3001,7 @@ function patterns(){
  return out.sort((a,b)=>b.t-a.t)
 }
 const patVal=(v,f)=>f==='min'?hm(Math.round(v)):f==='kcal'?r0(v)+' kcal':r1(v)+(f==='q'?' / 5':' / 10');
-const patRow=p=>{const m=Math.max(p.x,p.y),lo=p.fmt==='min'||p.fmt==='kcal'?Math.min(p.x,p.y)*.6:0,w=v=>Math.round(100*(v-lo)/(m-lo));
- return`<div class="pat"><div class="path"><span aria-hidden="true">${p.e}</span><b>${wm(p.txt)}</b></div>${[[p.la,p.x,1],[p.lb,p.y,0]].map(([l,v,on])=>`<div class="patb"><small>${wm(l)}</small><div class="bar"><i class="${on?'on':''}" style="width:${w(v)}%"></i></div><bdi dir="ltr">${patVal(v,p.fmt)}</bdi></div>`).join('')}<p>${wm(p.tip)}</p></div>`};
+const patTip=p=>({id:'p-'+p.id,e:p.e,lvl:0,t:wmt(p.tip),why:wmt(p.txt)+' '+[[p.la,p.x],[p.lb,p.y]].map(([l,v])=>wmt(l)+': \u2066'+patVal(v,p.fmt)+'\u2069').join(' · ')+'.'});
 // Semana de entreno: mira cómo acabaron las semanas que iban como esta.
 function fcWeek(){
  const g=weekGoal(S),mon=mondayOf(today()),i=dd(mon,today()),days=[...new Set(S.workouts.map(w=>w.date).filter(d=>d<=today()))],cnt=(m,n)=>days.filter(d=>d>=m&&d<=addDays(m,n)).length;
@@ -3153,15 +3139,14 @@ function pvPlan(a){
  for(const x of a.sym)doc('s-'+x[0],x[1],x[4],wmt(x[5]),wmt(x[3]),{sos:x[4]>2});
  // Una crisis no se puede dar por hecha: se resuelve volviendo a medir.
  if(a.bp?.lvl){const cr=a.bp.k==='crisis',t=wmt('Tensión')+': '+(cr?a.bp.last.s+'/'+a.bp.last.d:a.bp.s+'/'+a.bp.d)+' · '+wmt(PV_BP[a.bp.k][0]),o={go:['bpq','Apuntar otra medida']};a.bp.lvl>1?doc('bp-'+a.bp.k,'❤️',a.bp.lvl,t,wmt(PV_BP[a.bp.k][1]),cr?{...o,sos:true,done:false,no:true}:{}):todo('bp','❤️',t,wmt(PV_BP[a.bp.k][1]),o)}
- else if(!a.bp){const l=pvBpOld(),hi=l&&(l.s>=135||l.d>=85);if(!l||hi)todo('bp','❤️',hi?fcF('Vuelve a medirte la tensión. La última fue {x}.',{x:l.s+'/'+l.d}):wmt('Tómate la tensión este mes'),(l?'':wmt('Te sale porque no has apuntado ninguna en el último año.')+' ')+wmt('La tensión alta no se nota, pero es de lo que más infartos e ictus causa.')+' '+wmt('En una farmacia: muchas te la toman en el momento.'),{lvl:hi?1:0,go:['bpq','Apuntar medida']})}
+ else if(!a.bp){const l=pvBpOld(),hi=l&&(l.s>=135||l.d>=85);if(!l||hi)todo('bp','❤️',hi?fcF('Vuelve a medirte la tensión. La última fue {x}.',{x:l.s+'/'+l.d}):wmt('Tómate la tensión este mes'),wmt('La tensión alta no se nota, pero es de lo que más infartos e ictus causa.')+' '+wmt('En una farmacia: muchas te la toman en el momento.'),{lvl:hi?1:0,go:['bpq','Apuntar medida']})}
  const lab=[a.dia?.lvl>1&&['d',wmt('Riesgo de diabetes')+': '+wmt(PV_RISK[a.dia.i])],sg('waist')?.lvl>1&&['w',wmt(sg('waist').n)],sg('mix')&&['m',wmt(sg('mix').n)]].filter(Boolean);
- if(lab.length)doc('lab-'+lab.map(x=>x[0]).join(''),'🧪',2,wmt('Pide una analítica de azúcar y colesterol, y que te midan la tensión.'),fcF('Te sale por esto: {x}.',{x:lab.map(x=>x[1]).join(' · ')}),{lab:true,done:dn.some(z=>z.startsWith('lab-')&&lab.every(x=>z.slice(4).includes(x[0])))});
+ if(lab.length)doc('lab-'+lab.map(x=>x[0]).join(''),'🧪',2,wmt('Pide una analítica de azúcar y colesterol, y que te midan la tensión.'),lab.map(x=>x[1]).join(' · '),{lab:true,done:dn.some(z=>z.startsWith('lab-')&&lab.every(x=>z.slice(4).includes(x[0])))});
  for(const x of a.out)if(x.lvl>1&&!['mix','waist'].includes(x.id))doc(x.id,x.e,2,wmt(x.n),wmt(x.doc));
  for(const x of a.out)if(x.todo&&x.id!=='mix'&&!(x.id==='waist'&&(sg('move')||sg('up')))&&!(x.id==='alc'&&x.lvl>1))todo(x.id,x.id==='waist'?'🚶':x.e,wmt(x.todo),wmt(x.n)+'. '+x.see);
  if(a.dia){
-  if(S.dia.move===false&&!sg('move')&&!sg('waist'))todo('walk','🚶',wmt('Camina 30 minutos al día.'),wmt('Te sale porque has contestado que no te mueves 30 minutos al día.')+' '+wmt('Moverse poco aumenta el riesgo de infarto, diabetes y algunos cánceres.'));
-  if(S.dia.veg===false&&!sg('plants'))todo('plants','🥦',wmt('Come fruta o verdura todos los días.'),wmt('Te sale porque has contestado que no la comes a diario.')+' '+wmt('Comer poca durante años se asocia a más diabetes, infarto, ictus y algunos cánceres.')+' '+wmt('Empieza por una pieza de fruta al día.'));
-  if(a.dia.lvl&&bmi>=25&&!sg('waist'))todo('kg','⚖️',wmt('Baja un poco de peso: con un 5 % ya se nota.'),wmt('Te sale porque pesas más de lo recomendado para tu altura, y eso sube tu riesgo de diabetes.'),{rem:'walk'})}
+  for(const [k,id,no] of [['move','walk',sg('move')||sg('waist')],['veg','plants',sg('plants')]])if(S.dia[k]===false&&!no){const h=pvHab(k);todo(id,PV_HAB[k].e,wmt(h[0]),h.slice(1).map(wmt).join(' '),{lvl:S.dia[k+'f']==='rare'?1:0})}
+  if(a.dia.lvl&&bmi>=25&&!sg('waist'))todo('kg','⚖️',wmt('Baja un poco de peso: con un 5 % ya se nota.'),wmt('Pesar más de lo recomendado para tu altura sube el riesgo de diabetes.'),{rem:'walk'})}
  else if(pvFew(a))D.unshift({id:'dia',e:'🩸',lvl:0,t:wmt('Mídete la cintura y haz el test de diabetes'),why:wmt('Sin eso no podemos decirte cómo vas.'),go:['diaq','Hacerlo ahora']});
  return [...P.sort((x,y)=>y.lvl-x.lvl),...D.sort((x,y)=>y.lvl-x.lvl).slice(0,3)]
 }
@@ -3201,13 +3186,11 @@ function pvArea(k,a){
 function healthView(){
  const a=pvAge()>=18?pvAll():null,pat=patterns(),c=S.chk,due=pvDue();
  const few=!pat.length&&new Set([...S.sleep.filter(timedNight),...S.checkins].filter(x=>x.date>=addDays(today(),-89)).map(x=>x.date)).size<14;
- let tips=insights();if(a?.out.some(x=>x.id==='sleep'))tips=tips.replace(/<div class="ins [bw]">Sueño medio.*?<\/div>/,'');
- const all=a?pvPlan(a):[],plan=all.filter(x=>c||x.lvl>1),sum=a&&pvSum(a,all),now=a&&(c||a.bp||a.dia)?pvViews.main():'',fc=fcRows();
+ const all=a?pvPlan(a):[],plan=all.filter(x=>c||x.lvl>1),sum=a&&pvSum(a,all),pats=pat.slice(0,2).map(patTip),tips=[...dataTips().filter(x=>!(x.id==='t-sleep'&&plan.some(y=>y.id==='sleep'))).slice(0,3),...pats],now=a&&(c||a.bp||a.dia)?pvViews.main():'',fc=fcRows();
  const head=!pvOn()?'':`<div class="card" data-notr><h2>🛡️ ${wm('Tu chequeo de salud')}</h2>${!a||!c||due?`<p class="sub" style="margin:0 0 12px">${wm(c&&due?'Ya toca repetirlo. Son 2 minutos y vemos qué ha cambiado.':'Son 2 minutos. Te decimos qué vigilar, qué hacer y cuándo repetirlo.')}</p><button type="button" class="pri full" data-act="pvgo" data-v="c1">${wm('Empezar')}</button>`
   :`<div class="pvres${sum.lvl==null?'':' l'+sum.lvl}" style="margin:0"><b style="margin:0">${wm(sum.t)}</b><p style="margin-top:6px">${wm('Próximo chequeo')}: ${esc(dLong(pvNext()))}</p></div>${pvDiff()}${pvBell()}<button type="button" class="full ghost" data-act="pvgo" data-v="c1">${wm('Repetirlo ahora')}</button>`}</div>`;
- return`${head}${plan.length||a&&c?`<div class="card" data-notr><h2>📋 ${wm('Tu plan')}</h2>${pvPlanHtml(plan)}</div>`:''}
+ return`${head}${plan.length||tips.length||few||a&&c?`<div class="card" id="planCard" data-notr><h2>📋 ${wm('Tu plan')}</h2>${plan.length||tips.length||a&&c?pvPlanHtml([...plan,...tips]):''}${pats.length?`<p class="sub" style="margin:12px 0 0;font-size:13px">${wm('Son coincidencias en tus datos, no una causa segura.')}</p>`:few&&!tips.length?`<p class="sub" style="margin:${plan.length||a&&c?12:0}px 0 0">${wm('Apunta tu sueño y cómo estás. Con unos 14 días empezamos a comparar.')}</p>`:''}</div>`:''}
  ${now||fc?`<div class="card" data-notr><h2>${wm('Cómo estás')}</h2>${now}${fc?`${now?`<h3 class="pvh">${wm('Hacia dónde vas')}</h3>`:''}<div class="pvr">${fc}</div>`:''}</div>`:''}
- ${tips||pat.length||few?`<div class="card" id="patCard"><h2 data-notr>🧠 ${wm('Lo que vemos en tus datos')}</h2>${tips}${pat.length?`<div data-notr>${pat.slice(0,3).map(patRow).join('')}<div class="sub" style="margin:10px 0 0;font-size:13px">${wm('Son coincidencias en tus datos, no una causa segura.')}</div></div>`:few?`<div class="sub" style="margin:0" data-notr>${wm('Apunta tu sueño y cómo estás. Con unos 14 días empezamos a comparar.')}</div>`:''}</div>`:''}
  ${(w=>w.some(x=>x.v>0||x.lvl)?winsCard(w):'')(healthWins())}
  <div data-notr><button type="button" class="full" data-act="pdfOpen">📄 ${wm('PDF para tu médico')}</button><p class="sub" style="font-size:13px;margin:12px 0 0">${wm('Se calcula en tu móvil con lo que apuntas. No es un diagnóstico: que no salga nada no descarta una enfermedad.')}</p></div>`
 }
@@ -3216,7 +3199,13 @@ const pvYn=(k,q)=>`<div class="lab">${wm(q)}</div><div class="chips" data-k="${k
 const pvBodyQ=()=>{const p=S.profile||{},d=S.dia||{};return`${p.birthYear?'':`<label for="pvy">${esc(trStr('Año de nacimiento'))}</label><input id="pvy" inputmode="numeric" maxlength="4" placeholder="1990">`}${p.height?'':`<label for="pvh">${esc(trStr('Altura'))} (cm)</label><input id="pvh" inputmode="numeric" maxlength="3" placeholder="170">`}${sortD(S.weights).at(-1)?.kg||p.weight?'':`<label for="pvk">${esc(trStr('Peso'))} (${uW()})</label><input id="pvk" inputmode="decimal" maxlength="5">`}
   ${['m','f'].includes(p.sex)?'':`<div class="lab">${wm('Sexo al nacer (cambia el cálculo)')}</div><div class="chips" data-k="sex">${[['m','Hombre'],['f','Mujer']].map(([v,n])=>`<button type="button" class="chip${d.sex===v?' on':''}" aria-pressed="${d.sex===v}" data-x="${v}">${wm(n)}</button>`).join('')}</div>`}
   <label for="pvw">${wm('Cintura a la altura del ombligo (cm)')}</label><input id="pvw" inputmode="decimal" maxlength="5" value="${pvWaist()?r1(pvWaist()):''}">`};
-const pvLifeQ=()=>`${pvYn('move','¿Te mueves al menos 30 minutos al día?')}${pvYn('veg','¿Comes fruta o verdura todos los días?')}${pvYn('med','¿Has tomado medicación para la tensión?')}${pvYn('glu','¿Te han encontrado alguna vez el azúcar alto?')}
+// El test solo distingue «a diario» o no (move/veg); movef/vegf guardan si es casi nunca, para no aconsejar igual a quien lo hace cada semana.
+const pvFq=(k,q)=>`<div class="lab">${wm(q)}</div><div class="chips" data-k="${k}">${[['true','Todos los días'],['week','Varias veces por semana'],['rare','Casi nunca']].map(([v,n])=>{const on=v==='true'?S.dia?.[k]===true:S.dia?.[k]===false&&S.dia[k+'f']===v;return`<button type="button" class="chip${on?' on':''}" aria-pressed="${on}" data-x="${v}">${wm(n)}</button>`}).join('')}</div>`;
+const PV_HAB={
+ move:{e:'🚶',week:['Añade un paseo los días que no te mueves.','Llegar a 150 minutos por semana reduce el riesgo de infarto y diabetes.'],rare:['Camina 30 minutos al día.','Moverse poco aumenta el riesgo de infarto, diabetes y algunos cánceres.']},
+ veg:{e:'🥦',week:['Añade fruta o verdura los días que no comes.','Comerla a diario se asocia a menos infarto, ictus y diabetes.'],rare:['Come fruta o verdura todos los días.','Comer poca durante años se asocia a más diabetes, infarto, ictus y algunos cánceres.','Empieza por una pieza de fruta al día.']}};
+const pvHab=k=>PV_HAB[k][S.dia[k+'f']==='rare'?'rare':'week'];
+const pvLifeQ=()=>`${pvFq('move','¿Cada cuánto te mueves 30 minutos o más?')}${pvFq('veg','¿Cada cuánto comes fruta o verdura?')}${pvYn('med','¿Has tomado medicación para la tensión?')}${pvYn('glu','¿Te han encontrado alguna vez el azúcar alto?')}
   <div class="lab">${wm('¿Alguien de tu familia tiene diabetes?')}</div><div class="chips" data-k="fam">${[[0,'Nadie'],[3,'Abuelos, tíos o primos'],[5,'Padres, hermanos o hijos']].map(([v,n])=>`<button type="button" class="chip${S.dia?.fam===v?' on':''}" aria-pressed="${S.dia?.fam===v}" data-x="${v}">${wm(n)}</button>`).join('')}</div>`;
 const pvBpIn=()=>`<div class="row"><div><label for="pvs">${wm('Número alto')}</label><input id="pvs" inputmode="numeric" maxlength="3" placeholder="115"></div><div><label for="pvd">${wm('Número bajo')}</label><input id="pvd" inputmode="numeric" maxlength="3" placeholder="65"></div></div>`;
 const pvViews={
@@ -3229,7 +3218,7 @@ const pvViews={
  dia(){
   const r=pvDia();if(!r)return pvViews.diaq();
   const p=S.profile||{},bmi=(sortD(S.weights).at(-1)?.kg||p.weight)/(p.height/100)**2,n=Math.round(100/r.odds),d=S.dia;
-  const todo=[r.lvl>1&&['🩺','Pide a tu médico un análisis de azúcar en sangre (glucosa y HbA1c).'],r.lvl&&bmi>=25&&['⚖️','Baja un poco de peso: con un 5 % ya se nota.'],!d.move&&['🚶','Camina 30 minutos al día.'],!d.veg&&['🥦','Come fruta o verdura todos los días.']].filter(Boolean);if(todo.length<2)todo.push(['📅','Lo volvemos a mirar en tu próximo chequeo.']);
+  const todo=[r.lvl>1&&['🩺','Pide a tu médico un análisis de azúcar en sangre (glucosa y HbA1c).'],r.lvl&&bmi>=25&&['⚖️','Baja un poco de peso: con un 5 % ya se nota.'],!d.move&&['🚶',pvHab('move')[0]],!d.veg&&['🥦',pvHab('veg')[0]]].filter(Boolean);if(todo.length<2)todo.push(['📅','Lo volvemos a mirar en tu próximo chequeo.']);
   return`<h2 class="pvq">🩸 ${wm('Tu riesgo de diabetes')}</h2><div class="pvres l${r.lvl}" role="status"><b>${wm(PV_RISK[r.i])}</b>${pvGauge(r.i,5)}
   <div class="pvdots" aria-hidden="true">${Array.from({length:100},(_,i)=>`<i${i<n?' class="on"':''}></i>`).join('')}</div><p>${wm(n===1?'De 100 personas como tú, 1 tendría diabetes en 10 años, según este test.':'De 100 personas como tú, unas {n} tendrían diabetes en 10 años, según este test.').replace('{n}',n)}</p></div>
   <h3 class="pvh">${wm('Qué hacer ahora')}</h3>${pvTodo(todo)}
@@ -3278,7 +3267,7 @@ for(const k in PV_AREA)pvViews[k]=()=>{
 const pvGo=(box,draw)=>{box.querySelectorAll('button[data-x]').forEach(b=>{if(!b.closest('[data-k]'))b.onclick=()=>draw(b.dataset.x)});};
 // Las respuestas del cuerpo y del día a día se guardan juntas en S.dia.
 function pvChips(box){
- const v={...(S.dia||{})};box.querySelectorAll('[data-k] .chip').forEach(b=>b.onclick=()=>{const g=b.parentNode,k=g.dataset.k;v[k]=k==='fam'?+b.dataset.x:k==='sex'?b.dataset.x:b.dataset.x==='true';g.querySelectorAll('.chip').forEach(c=>{const o=c===b;c.classList.toggle('on',o);c.setAttribute('aria-pressed',o)})});return v
+ const v={...(S.dia||{})};box.querySelectorAll('[data-k] .chip').forEach(b=>b.onclick=()=>{const g=b.parentNode,k=g.dataset.k;v[k]=k==='fam'?+b.dataset.x:k==='sex'?b.dataset.x:b.dataset.x==='true';if(PV_HAB[k])v[k+'f']=b.dataset.x;g.querySelectorAll('.chip').forEach(c=>{const o=c===b;c.classList.toggle('on',o);c.setAttribute('aria-pressed',o)})});return v
 }
 function pvPutWaist(box,v){
  const g=x=>box.querySelector(x),Y=new Date().getFullYear(),y=g('#pvy')&&num(g('#pvy').value),h=g('#pvh')&&num(g('#pvh').value),k=g('#pvk')&&wIn(g('#pvk').value),bad=(x,m)=>{toast(wmt(m));g(x).focus();return false};
@@ -3295,7 +3284,7 @@ function pvPutBp(box){
 const pvNextBtn=(box,f)=>{box.querySelector('[data-next]').onclick=f};
 // Falta algo: se marca la pregunta y se lleva hasta ella, sin tapar los botones.
 function pvMiss(box,v){
- const ks=['sex','move','veg','med','glu','fam'].filter(k=>box.querySelector('[data-k="'+k+'"]')&&v[k]==null);box.querySelectorAll('.pvmiss').forEach(x=>x.classList.remove('pvmiss'));
+ const ks=['sex','move','veg','med','glu','fam'].filter(k=>box.querySelector('[data-k="'+k+'"]')&&(v[k]==null||PV_HAB[k]&&v[k]===false&&!v[k+'f']));box.querySelectorAll('.pvmiss').forEach(x=>x.classList.remove('pvmiss'));
  ks.forEach(k=>box.querySelector('[data-k="'+k+'"]').previousElementSibling.classList.add('pvmiss'));const f=ks[0]&&box.querySelector('[data-k="'+ks[0]+'"]');
  if(f){f.previousElementSibling.scrollIntoView({block:'center'});f.querySelector('button').focus({preventScroll:true})}return ks.length>0
 }
