@@ -1581,8 +1581,8 @@ function pushReminders(st,T,hab,cfg){
    flush();
  });
  if(hab)for(const {id,title,days,t,more,on} of ownClean(st.ownAlerts))if(on)[t,...(more||[])].forEach((h,i)=>r.push({kind:"custom",id:id+['','b','c'][i],title,days,t:h,body:""}));
- // Chequeo: se avisa cada semana desde el día que toca hasta que se hace. El servidor solo sabe de días de la semana, así que se programa cuando faltan 6 días o menos.
- if(hab&&st.chk?.rem&&!(new Date().getFullYear()-(st.profile?.birthYear||NaN)<18)&&pvNext(st.chk)<=addDays(today(),6))r.push({kind:'custom',id:'u-chequeo',t:'10:00',days:[new Date(pvNext(st.chk)+'T12:00:00').getDay()],title:wmt('Toca tu chequeo').slice(0,40),body:wmt('Son 2 minutos. Ábrelo en Cuerpo, Salud.')});
+ // Chequeo: el servidor espera a la fecha y, desde ese día, avisa cada semana hasta que se hace.
+ if(hab&&st.chk?.rem&&!(new Date().getFullYear()-(st.profile?.birthYear||NaN)<18))r.push({kind:'custom',id:'u-chequeo',t:'10:00',from:pvNext(st.chk),days:[new Date(pvNext(st.chk)+'T12:00:00').getDay()],title:wmt('Toca tu chequeo').slice(0,40),body:wmt('Son 2 minutos. Ábrelo en Cuerpo, Salud.')});
  if(hab)for(const h of st.habits||[]){
   if(!h.alert||off.has(habitList()[h.id][3]))continue;
   const early=h.id==='dinner'&&h.alert===habitBefore(h.at);
