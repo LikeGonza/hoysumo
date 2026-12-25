@@ -3126,12 +3126,10 @@ function pvAll(){const s=pvSignals(),dia=pvDia(),bp=pvBp(),sym=pvSym(),lvl=Math.
 function pvLaunch(hoy){
  if(!pvOn())return'';const a=pvAll();const seen=(S.pvSeen||'').split(',');if(hoy&&(!(pvAge()>=18)||S.pvSeen&&(a.sig==='ok'||a.sig.split(',').every(x=>seen.includes(x)))))return'';
  const n=a.out.length+(a.dia?.lvl?1:0)+(a.bp?.lvl?1:0)+a.sym.length;
- return`<button type="button" data-notr class="hist-launch" style="--tint:${a.lvl>1?'#d9534f':'#00a985'}" data-act="prevent" aria-haspopup="dialog"><span class="hi" aria-hidden="true">🛡️</span><span><b>${wm('Tu salud a futuro')}</b><small>${a.lvl>1?wm('Hay algo que conviene consultar'):n?esc(fcF('Señales a mejorar: {n}',{n})):wm('Detecta a tiempo lo que puedes evitar')}</small></span><i aria-hidden="true">›</i></button>`
+ return`<button type="button" data-notr class="hist-launch" style="--tint:${a.lvl>1?'#d9534f':'#00a985'}" data-act="go" data-t="prevenir"><span class="hi" aria-hidden="true">🛡️</span><span><b>${wm('Tu salud a futuro')}</b><small>${a.lvl>1?wm('Hay algo que conviene consultar'):n?esc(fcF('Señales a mejorar: {n}',{n})):wm('Detecta a tiempo lo que puedes evitar')}</small></span><i aria-hidden="true">›</i></button>`
 }
-function pvOpen(view='main'){
- const old=document.getElementById('pvSheet'),d=old||wmSheet('pvSheet',wm('Tu salud a futuro')),box=d.querySelector('section');
- const back=`<button type="button" class="ghost" data-v="main">‹ ${wm('Volver')}</button>`,draw=v=>{box.innerHTML=pvViews[v](back);d.scrollTop=0;
-  box.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>draw(b.dataset.v));pvBind[v]?.(box,draw)};
+function pvOpen(view){
+ const d=wmSheet('pvSheet',wm('Tu salud a futuro')),box=d.querySelector('section'),draw=v=>{if(!v)return d.close();box.innerHTML=pvViews[v]();d.scrollTop=0;pvBind[v](box,draw)};
  draw(view)
 }
 const pvCard=(e,n,lvl,see,why,todo,doc,src)=>`<div class="fc pv l${lvl}"><div class="fch"><span>${e} ${wm(n)}</span>${pvTag(lvl)}</div>${see?`<p class="pvs">${esc(see)}</p>`:''}${why?`<p>${wm(why)}</p>`:''}${todo?`<p><b>${wm('Esta semana')}:</b> ${wm(todo)}</p>`:''}${doc?`<p class="pvd">🩺 ${wm(doc)}</p>`:''}${src?`<small class="pvf">${wm('Fuente médica')}: ${wm(src)}</small>`:''}</div>`;
@@ -3139,39 +3137,38 @@ const pvViews={
  main(){
   if(!(pvAge()>=18))return`<div class="warn">${wm('Falta tu año de nacimiento. Añádelo en Ajustes.')}</div>`;
   const a=pvAll();S.pvSeen!==a.sig&&(S.pvSeen=a.sig,save());
-  const row=(v,e,n,st,l)=>`<button type="button" class="nowrow" data-v="${v}"><span aria-hidden="true">${e}</span><b>${wm(n)}<small>${esc(st)}</small></b>${l==null?'':pvTag(l)}<i aria-hidden="true">›</i></button>`;
+  const row=(v,e,n,st,l)=>`<button type="button" class="nowrow" data-act="pvgo" aria-haspopup="dialog" data-v="${v}"><span aria-hidden="true">${e}</span><b>${wm(n)}<small>${esc(st)}</small></b>${l==null?'':pvTag(l)}<i aria-hidden="true">›</i></button>`;
   return`<p class="sub" style="margin-top:0">${wm('Busca señales de enfermedades que se pueden evitar o tratar a tiempo. Lo que salga, confírmalo con un médico.')}</p>
   <div class="pvr">${row('dia','🩸','Riesgo de diabetes',a.dia?fcF('1 de cada {n} personas como tú la tendrá en 10 años',{n:a.dia.odds}):wmt('Test médico de 1 minuto'),a.dia?.lvl)}${row('bp','❤️','Tensión',a.bp?a.bp.s+'/'+a.bp.d+' · '+wmt(PV_BP[a.bp.k][0]):wmt('Apunta tu medida y te decimos cómo está'),a.bp?.lvl)}${row('sym','🩺','Síntomas que no debes dejar pasar',a.sym.length?fcF('Marcados: {n}',{n:a.sym.length}):wmt(S.sym?.at?'Ninguno marcado':'Repásalos en 20 segundos'),a.sym.length?Math.max(...a.sym.map(x=>x[4])):S.sym?.at?0:null)}</div>
   ${a.out.length?`<h3 class="pvh">${wm('Lo que vemos en tus datos')}</h3>`+a.out.slice(0,3).map(x=>pvCard(x.e,x.n,x.lvl,x.see,x.why,x.todo,x.doc,x.src)).join('')+(a.out.length>3&&!a.out.some(x=>x.id==='mix')?`<div class="chips">${a.out.slice(3).map(x=>`<span class="pvg pva">${x.e} ${wm(x.n)}</span>`).join('')}</div>`:''):''}
   ${a.good.length?`<h3 class="pvh">${wm('Vas bien en')}</h3><div class="chips">${a.good.map(x=>`<span class="pvg">✓ ${wm(x)}</span>`).join('')}</div>`:''}
   ${a.miss.length?`<h3 class="pvh">${wm('Para afinar más')}</h3><ul class="plw">${a.miss.map(x=>`<li>${wm(x)}</li>`).join('')}</ul>`:''}
-  <button type="button" class="full pvpdf">📄 ${wm('PDF para tu médico')}</button>
+  <button type="button" class="full" data-act="pdfOpen">📄 ${wm('PDF para tu médico')}</button>
   <p class="sub" style="font-size:13px;margin:12px 0 0">${wm('Se calcula en tu móvil con lo que apuntas. No es un diagnóstico: que no salga nada no descarta una enfermedad.')}</p>`},
- dia(back){
+ dia(){
   const p=S.profile||{},d=S.dia||{},r=pvDia(),yn=(k,q)=>`<div class="lab">${wm(q)}</div><div class="chips" data-k="${k}">${[[true,'Sí'],[false,'No']].map(([v,n])=>`<button type="button" class="chip${d[k]===v?' on':''}" aria-pressed="${d[k]===v}" data-x="${v}">${wm(n)}</button>`).join('')}</div>`;
   const kg=sortD(S.weights).at(-1)?.kg||p.weight;
-  return back+`<h2 class="pvq">🩸 ${wm('Riesgo de diabetes tipo 2')}</h2>${r?pvCard('📊',['Riesgo bajo','Riesgo algo elevado','Riesgo moderado','Riesgo alto','Riesgo muy alto'][r.i],r.lvl,fcF('{p} de 26 puntos. De cada {n} personas como tú, 1 la tendrá en 10 años.',{p:r.n,n:r.odds}),r.lvl?'La mayoría de los casos se pueden evitar o retrasar con peso, movimiento y comida.':'Sigue cuidándote y repite el test cada año.','',r.lvl>1?'Pide a tu médico un análisis de azúcar en sangre (glucosa y HbA1c).':'','FINDRISC'):`<p class="sub">${wm('Es el test que usan muchos centros de salud. Si ya tienes diabetes, no es para ti.')}</p>`}
+  return`<h2 class="pvq">🩸 ${wm('Riesgo de diabetes tipo 2')}</h2>${r?pvCard('📊',['Riesgo bajo','Riesgo algo elevado','Riesgo moderado','Riesgo alto','Riesgo muy alto'][r.i],r.lvl,fcF('{p} de 26 puntos. De cada {n} personas como tú, 1 la tendrá en 10 años.',{p:r.n,n:r.odds}),r.lvl?'La mayoría de los casos se pueden evitar o retrasar con peso, movimiento y comida.':'Sigue cuidándote y repite el test cada año.','',r.lvl>1?'Pide a tu médico un análisis de azúcar en sangre (glucosa y HbA1c).':'','FINDRISC'):`<p class="sub">${wm('Es el test que usan muchos centros de salud. Si ya tienes diabetes, no es para ti.')}</p>`}
   ${!p.height||!kg?`<div class="warn">${wm('Falta tu altura o tu peso. Añádelos en Ajustes.')}</div>`:''}
   ${['m','f'].includes(p.sex)?'':`<div class="lab">${wm('Sexo al nacer (cambia el cálculo)')}</div><div class="chips" data-k="sex">${[['m','Hombre'],['f','Mujer']].map(([v,n])=>`<button type="button" class="chip${d.sex===v?' on':''}" aria-pressed="${d.sex===v}" data-x="${v}">${wm(n)}</button>`).join('')}</div>`}
   <label for="pvw">${wm('Cintura a la altura del ombligo (cm)')}</label><input id="pvw" inputmode="decimal" maxlength="5" value="${pvWaist()?r1(pvWaist()):''}">
   ${yn('move','¿Te mueves al menos 30 minutos al día?')}${yn('veg','¿Comes fruta o verdura todos los días?')}${yn('med','¿Has tomado medicación para la tensión?')}${yn('glu','¿Te han encontrado alguna vez el azúcar alto?')}
   <div class="lab">${wm('¿Alguien de tu familia tiene diabetes?')}</div><div class="chips" data-k="fam">${[[0,'Nadie'],[3,'Abuelos, tíos o primos'],[5,'Padres, hermanos o hijos']].map(([v,n])=>`<button type="button" class="chip${d.fam===v?' on':''}" aria-pressed="${d.fam===v}" data-x="${v}">${wm(n)}</button>`).join('')}</div>
   <button type="button" class="pri full" style="margin-top:16px">${wm('Ver mi resultado')}</button>`},
- bp(back){
+ bp(){
   const r=pvBp(),l=[...(S.bp||[])].sort((a,b)=>a.at<b.at?1:-1).slice(0,6);
-  return back+`<h2 class="pvq">❤️ ${wm('Tensión')}</h2>${r?pvCard('📊',PV_BP[r.k][0],r.lvl,r.k==='crisis'?r.last.s+'/'+r.last.d:fcF('Media de {n} medidas: {x}',{n:r.n,x:r.s+'/'+r.d}),PV_BP[r.k][1],'','','ESC 2024'):`<p class="sub">${wm('La tensión alta no se nota, pero es de lo que más infartos e ictus causa. Mídela sentado, tras 5 minutos de reposo.')}</p>`}
+  return`<h2 class="pvq">❤️ ${wm('Tensión')}</h2>${r?pvCard('📊',PV_BP[r.k][0],r.lvl,r.k==='crisis'?r.last.s+'/'+r.last.d:fcF('Media de {n} medidas: {x}',{n:r.n,x:r.s+'/'+r.d}),PV_BP[r.k][1],'','','ESC 2024'):`<p class="sub">${wm('La tensión alta no se nota, pero es de lo que más infartos e ictus causa. Mídela sentado, tras 5 minutos de reposo.')}</p>`}
   ${S.profile?.sex==='m'||pvAge()>55?'':`<p class="sub">${wm('Si estás embarazada y te sale 140/90 o más, llama a tu médico el mismo día.')}</p>`}
   <div class="row"><div><label for="pvs">${wm('Alta (sistólica)')}</label><input id="pvs" inputmode="numeric" maxlength="3" placeholder="120"></div><div><label for="pvd">${wm('Baja (diastólica)')}</label><input id="pvd" inputmode="numeric" maxlength="3" placeholder="75"></div></div>
   <button type="button" class="pri full" style="margin-top:12px">${wm('Guardar medida')}</button>
   ${l.map(x=>`<div class="item"><div class="t"><b><bdi dir="ltr">${x.s}/${x.d}</bdi></b> <small>${fmtDate(x.at.slice(0,10))} · <bdi dir="ltr">${x.at.slice(11,16)}</bdi></small></div><button type="button" class="sm ghost dng" data-del="${esc(x.at)}" aria-label="${wm('Borrar')}">✕</button></div>`).join('')}`},
- sym(back){
+ sym(){
   const on=S.sym?.on||[];
-  return back+`<h2 class="pvq">🩺 ${wm('¿Te pasa algo de esto?')}</h2><p class="sub">${wm('Márcalo y te decimos qué puede ser y qué hacer.')}</p>
+  return`<h2 class="pvq">🩺 ${wm('¿Te pasa algo de esto?')}</h2><p class="sub">${wm('Márcalo y te decimos qué puede ser y qué hacer.')}</p>
   ${PV_SYM.map(([id,e,n,tx,l])=>{const k=on.includes(id);return`<button type="button" class="pvo${k?' on':''}" role="checkbox" aria-checked="${k}" data-s="${id}"><span aria-hidden="true">${k?'✓':e}</span><b>${wm(n)}</b></button>${k?`<div class="fc pv l${l}" style="margin-top:-4px"><p style="margin:0">${wm(tx)}</p></div>`:''}`}).join('')}
   <button type="button" class="full${on.length?'':' pri'}" data-none>${wm(on.length?'Quitar todo':'No me pasa nada de esto')}</button>`}
 };
 const pvBind={
- main(box){const b=box.querySelector('.pvpdf');if(b)b.onclick=()=>{box.closest('dialog').close();pdfOpen()}},
  dia(box,draw){
   const v={...(S.dia||{})};box.querySelectorAll('[data-k] .chip').forEach(b=>b.onclick=()=>{const g=b.parentNode,k=g.dataset.k;v[k]=k==='fam'?+b.dataset.x:k==='sex'?b.dataset.x:b.dataset.x==='true';g.querySelectorAll('.chip').forEach(c=>{const o=c===b;c.classList.toggle('on',o);c.setAttribute('aria-pressed',o)})});
   box.querySelector('.pri').onclick=()=>{const w=num(box.querySelector('#pvw').value);if(!(w>=40&&w<=250))return toast(wmt('Escribe tu cintura en centímetros'));
@@ -3183,7 +3180,7 @@ const pvBind={
  sym(box,draw){
   const put=on=>{const y=box.closest('dialog').scrollTop;S.sym={on,at:today()};save();render();draw('sym');box.closest('dialog').scrollTop=y};
   box.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const on=S.sym?.on||[],id=b.dataset.s;put(on.includes(id)?on.filter(x=>x!==id):[...on,id])});
-  box.querySelector('[data-none]').onclick=()=>{const had=S.sym?.on?.length;put([]);if(!had)draw('main')}}
+  box.querySelector('[data-none]').onclick=()=>{const had=S.sym?.on?.length;put([]);if(!had)draw()}}
 };
 // ---- Suplementos: solo si algo de lo apuntado lo justifica, y siempre después de la comida.
 function supSuggest(){
@@ -3850,6 +3847,7 @@ function cyDayCard(){const t=today(),e=S.cycle.days[cyDay]||{};
   +'<label for="cytemp">Temperatura basal (°C)</label><input id="cytemp" inputmode="decimal" placeholder="36,5" value="'+(e.temp!=null?String(e.temp).replace('.',DECS()):'')+'" data-act-change="cytemp">'
   +'<label class="shl" style="margin:10px 0"><input type="checkbox" data-act-change="cypill"'+(e.pill?' checked':'')+'> <span>Pastilla anticonceptiva tomada</span></label>'
   +'<label for="cynote">Nota</label><input id="cynote" maxlength="200" placeholder="Lo que quieras recordar" value="'+esc(e.note||'')+'" data-act-change="cynote"></details></div>'}
+V.prevenir=()=>`<h1>Salud</h1>${segCuerpo()}<div class="card pvtab" data-notr>${pvViews.main()}</div>`;
 V.ciclo=()=>{const c=S.cycle,t=today(),i=cycInfo(c,t),s=cycStats(c),open=c.periods.filter(p=>!p.end).pop();if(cyTab==='hoy'&&cyDay!==t)cyDay=t;
   const tabs=[['hoy','Hoy'],['cal','Calendario'],['ana','Análisis'],['aju','Ajustes']].map(([k,n])=>'<button class="chip '+(cyTab===k?'on':'')+'" data-act="cytab" data-v="'+k+'">'+n+'</button>').join('');
   let body='';
@@ -4999,7 +4997,7 @@ function progLaunch(r=runStats()){const n=r.weeks.get(mondayOf(r.now))||0;
   return'<button type="button" data-notr class="hist-launch" style="--tint:#00a985" data-act="go" data-t="progreso"><span class="hi" aria-hidden="true">📈</span><span><b>'+wm('Tu progreso')+'</b><small>'+wm('Nivel')+' '+levelInfo().lvl+(S.profile?.daysWeek===0?'':' · '+wm('Esta semana: {n} de {m} entrenos').replace('{n}',n).replace('{m}',r.goal))+'</small></span><i aria-hidden="true">›</i></button>'}
 V.progreso=()=>{const r=runStats(),dates=recordedDays(),run=streak(dates),weights=sortD(S.weights);
   return`<button class="ghost" data-act="go" data-t="hoy">‹ <span>Hoy</span></button><h1 data-notr>${wm('Tu progreso')}</h1>
-  ${runChip(r)}${levelCard()}${weekCard()}${(x=>x?`<div class="card"><h2>Lo más importante ahora</h2>${x}</div>`:'')(insights(weights))}${patCard()}${pvLaunch()}${fcLaunch()}${retoCard()}${rankCard()}
+  ${runChip(r)}${levelCard()}${weekCard()}${(x=>x?`<div class="card"><h2>Lo más importante ahora</h2>${x}</div>`:'')(insights(weights))}${patCard()}${fcLaunch()}${retoCard()}${rankCard()}
   ${winsCard(healthWins(),milestones(r))}`};
 V.comida=()=>{const g=segComida(fTab==='compra'?'plan':fTab);return(fTab==='compra'||fTab==='plan'?planSections():V.comida0()).replace('</h1>',()=>'</h1>'+g)};
 V.comida0=()=>{
@@ -7373,7 +7371,7 @@ async function encKey(pw,salt){const k=await crypto.subtle.importKey('raw',new T
 async function encryptText(txt,pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),key=await encKey(pw,salt),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(txt)));return JSON.stringify({vitalisEnc:1,salt:b64e(salt),iv:b64e(iv),data:b64e(ct)})}
 async function decryptObj(o,pw){const key=await encKey(pw,b64d(o.salt));return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(o.iv)},key,b64d(o.data)))}
 const TABS=[['hoy','🏠','Hoy'],['entreno','🏋️','Entreno'],['comida','🍽️','Comida\u200b'],['cuerpo','⚖️','Cuerpo'],['coach','💬','Coach']];
-const segCuerpo=()=>{const cy=S.cycle&&S.cycle.on;return`<div class="seg" data-tabs style="margin-bottom:12px"><button class="${tab==='cuerpo'?'on':''}" data-act="go" data-t="cuerpo">⚖️ Peso</button><button class="${tab==='salud'?'on':''}" data-act="go" data-t="salud">😴 Sueño</button>${cy?`<button class="${tab==='ciclo'?'on':''}" data-act="go" data-t="ciclo">🌸 Ciclo</button>`:''}</div>`};
+const segCuerpo=()=>{const cy=S.cycle&&S.cycle.on;return`<div class="seg" data-tabs style="margin-bottom:12px"><button class="${tab==='cuerpo'?'on':''}" data-act="go" data-t="cuerpo">⚖️ Peso</button><button class="${tab==='salud'?'on':''}" data-act="go" data-t="salud">😴 Sueño</button>${pvOn()?`<button class="${tab==='prevenir'?'on':''}" data-act="go" data-t="prevenir">🛡️ Salud</button>`:''}${cy?`<button class="${tab==='ciclo'?'on':''}" data-act="go" data-t="ciclo">🌸 Ciclo</button>`:''}</div>`};
 const segComida=on=>`<div class="seg" data-tabs style="margin-bottom:12px">${[['registro','🍽️','Registro'],['plan','📅','Plan'],['supl','💊','Suplementos']].map(([k,e,n])=>`<button aria-pressed="${on===k}" class="${on===k?'on':''}" data-act="ftab" data-v="${k}">${e} ${n}</button>`).join('')}</div>`;
 let lastTab=tab;const noKeep=new Set();
 const TIT_EMOJI=[[/^Avisos$/,'🔔'],[/^Sugerencias$/,'💬'],[/^Cómo lo vemos/,'👀'],[/^Duración de tus/,'📊'],[/^Por fase/,'🔄'],[/^Para tu fase/,'💡'],[/^Coach y ciclo/,'🤖'],[/^Tus datos del/,'🗑️'],[/^Resumen$/,'📋'],[/^Frase del día/,'💬'],[/^Cuenta y copia/,'☁️'],[/^Tu ciclo/,'🌸'],[/^Ciclo/,'🌸'],[/^Registrar periodo/,'🩸'],[/^¿Cómo estab/,'🙂'],[/^Calendario/,'📆'],[/^Tus ciclos/,'🔁'],[/^¿Cómo voy/,'📊'],[/^Suplementos/,'💊'],[/^Recordatorios/,'⏰'],[/^Últimas 2/,'📈'],[/^¿Dónde sale/,'🏷️'],[/^¿Cómo quieres/,'✏️'],[/^¿Cómo estás/,'🙂'],[/^Zona peligrosa/,'⚠️'],[/^Tus mejores/,'🏅'],[/^Tu semana/,'📅'],[/^Tu rutina/,'🗓️'],[/^Tu hora/,'🌙'],[/^Tu cuerpo/,'🧍'],[/^Sueño/,'😴'],[/^Resumen por/,'🗂️'],[/^Registro del/,'📝'],[/^Puedes cambiar/,'🎚️'],[/^Progreso por/,'📈'],[/^Por comprar/,'🛒'],[/^Pesos anotados/,'⚖️'],[/^Peso de hoy/,'⚖️'],[/^Personas en/,'👥'],[/^Personaliza/,'✨'],[/^Perfil y/,'🎯'],[/^Pantalla/,'🎨'],[/^Objetivos/,'🎯'],[/^Nuevo registro/,'➕'],[/^Logros/,'🏆'],[/^Lo más importante/,'💡'],[/^Inst[aá]l/,'📲'],[/^Hoy te toca/,'💪'],[/^Historial/,'🕘'],[/^Guarda una copia/,'💾'],[/^Evolución/,'📉'],[/^Esta comida/,'🍴'],[/^En el carro/,'🧺'],[/^Copia de seguridad/,'💾'],[/^Configura el Coach/,'🤖'],[/^Coach e IA/,'🤖'],[/^Compartir/,'🔗'],[/^Comida de hoy/,'🍽️'],[/^Añadir/,'➕'],[/^Avisos/,'🔔'],[/^Agua/,'💧'],[/^¿(Lo apunto|Guardo)/,'📝'],[/^Ojo/,'⚠️']];
@@ -7383,9 +7381,9 @@ function alineaGear(){const g=document.getElementById('gear'),f=document.getElem
   let el=f,top=0;while(el&&el!==document.body){top+=el.offsetTop;el=el.offsetParent}
   g.style.top=Math.max(0,Math.round(top+f.offsetHeight/2-(g.offsetHeight||44)/2))+'px'}
 addEventListener('resize',alineaGear);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(alineaGear);
-const FINTABS=['hoy','progreso','entreno','comida','cuerpo','salud','supl','ciclo','datos'],FIN='<div class="fin"><svg class="marca" role="img" aria-label="WellMaxxing AI" width="180" height="44" viewBox="0 0 980 240"><use href="logo-wellmaxxing.svg#marca"/></svg></div>';
+const FINTABS=['hoy','progreso','entreno','comida','cuerpo','salud','prevenir','supl','ciclo','datos'],FIN='<div class="fin"><svg class="marca" role="img" aria-label="WellMaxxing AI" width="180" height="44" viewBox="0 0 980 240"><use href="logo-wellmaxxing.svg#marca"/></svg></div>';
 function render(){if(!langReady)return;aiWho();const same=lastTab===tab;lastTab=tab;const keep={};if(same)document.querySelectorAll('#app [id]').forEach(e=>{if(e.matches('input,select,textarea')&&e.type!=='file'&&!['ac-secret','ac-pass','cl-code'].includes(e.id))keep[e.id]=e.value});const aid=document.activeElement?.id;
-  $('#nav').innerHTML=TABS.map(([k,i,n])=>`<button class="${tab===k||((k==='cuerpo'&&(tab==='salud'||tab==='ciclo'))||(k==='hoy'&&tab==='progreso')||(k==='comida'&&tab==='supl'))?'on':''}" data-act="go" data-t="${k}"${tab===k||((k==='cuerpo'&&(tab==='salud'||tab==='ciclo'))||(k==='hoy'&&tab==='progreso')||(k==='comida'&&tab==='supl'))?' aria-current="page"':''}><span>${ICON[k]||i}</span>${n}</button>`).join('');
+  $('#nav').innerHTML=TABS.map(([k,i,n])=>`<button class="${tab===k||((k==='cuerpo'&&['salud','ciclo','prevenir'].includes(tab))||(k==='hoy'&&tab==='progreso')||(k==='comida'&&tab==='supl'))?'on':''}" data-act="go" data-t="${k}"${tab===k||((k==='cuerpo'&&['salud','ciclo','prevenir'].includes(tab))||(k==='hoy'&&tab==='progreso')||(k==='comida'&&tab==='supl'))?' aria-current="page"':''}><span>${ICON[k]||i}</span>${n}</button>`).join('');
   const openAiSections=same&&tab==='datos'?[...document.querySelectorAll('#aiSettings details[open]')].map(section=>section.id):[];
   $('#app').innerHTML=V[tab]()+(FINTABS.includes(tab)?FIN:'')+exSheet();emojiTitulos();i18nApply($('#app'));
   if(globalThis.WM_PROVIDER?.startsWith('Anthropic')){
@@ -7481,7 +7479,7 @@ const A={retoWin:e=>shareOpen('reto',S.retos.find(r=>r.id===e.dataset.id)),lvOpe
  delwt:e=>{if(!confirm('¿Borrar este registro de peso?'))return;S.weights=S.weights.filter(x=>x.id!==e.dataset.id);noKeep.add('wk');save();render()},
  savesleep:()=>{const b=val('sb'),w=val('sw'),dt=val('sd');if(!validTime(b)||!validTime(w))return toast('Pon las dos horas');if(!DATE_RE.test(dt||'')||dt>today())return toast('Fecha no válida');
    if(b===w||sleepMins({bed:b,wake:w})>16*60)return invalidEntry('Revisa las horas: duración no válida');upsert(S.sleep,{id:uid(),date:dt,bed:b,wake:w,q:+val('sq'),wk:(k=>k==null?undefined:+k)(document.querySelector('#swk .chip.on')?.dataset.v),dream:dreamRead()});if(sleepD){sleepD='';document.querySelectorAll('#app [id]').forEach(e=>noKeep.add(e.id))}saveFeedback();felicita('Sueño guardado ✓');render()},
- forecast:()=>fcOpen(),prevent:()=>pvOpen(),
+ forecast:()=>fcOpen(),pvgo:e=>pvOpen(e.dataset.v),
  dreamfeel:e=>{hap('tic');const was=e.classList.contains('on');document.querySelectorAll('#drf .chip').forEach(c=>{const on=c===e&&!was;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)});document.getElementById('drmore').hidden=was||e.dataset.v==='none'},
  dreamtheme:e=>{hap('tic');const on=e.classList.toggle('on');e.setAttribute('aria-pressed',on)},
  swk:e=>{const was=e.classList.contains('on');document.querySelectorAll('#swk .chip').forEach(c=>{c.classList.remove('on');c.setAttribute('aria-pressed','false')});if(!was){e.classList.add('on');e.setAttribute('aria-pressed','true')}},
