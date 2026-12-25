@@ -3,6 +3,8 @@ const fs=require('node:fs')
 const app='https://likegonza.github.io/hoysumo/'
 const site=app+'web/'
 const plans=require('./planes.json')
+// El aviso de privacidad de la web sigue al proveedor activo en ai-policy.js.
+const claude=/WM_PROVIDER\s*=\s*'Anthropic/.test(fs.readFileSync('ai-policy.js','utf8'))
 const write=(file,data)=>fs.writeFileSync('web/'+file,data+'\n')
 const qr=require('./vendor/qrcode.cjs')(0,'M')
 qr.addData(app);qr.make()
@@ -45,7 +47,7 @@ const extras=[
 const privacy=[
  [t('En tu móvil','On your phone'),t('Tus registros se guardan en tu dispositivo. Puedes exportarlos o borrarlos cuando quieras.','Your logs are stored on your device. You can export or delete them at any time.')],
  [t('Copia cifrada','Encrypted backup'),t('Si creas una cuenta, la copia se cifra en tu móvil antes de subir. Nosotros no podemos leerla.','If you create an account, your backup is encrypted on your phone before upload. We cannot read it.')],
- [t('El Coach es opcional','The Coach is optional'),t('Si lo activas, envía un resumen de tus datos a Google Gemini para responderte. En su servicio gratuito, Google puede usarlo para mejorar sus productos.','If you turn it on, it sends a summary of your data to Google Gemini to answer you. On its free service, Google may use it to improve its products.')]]
+ [t('El Coach es opcional','The Coach is optional'),claude?t('Si lo activas, envía un resumen de tus datos a Anthropic (Claude) para responderte.','If you turn it on, it sends a summary of your data to Anthropic (Claude) to answer you.'):t('Si lo activas, envía un resumen de tus datos a Google Gemini para responderte. En su servicio gratuito, Google puede usarlo para mejorar sus productos.','If you turn it on, it sends a summary of your data to Google Gemini to answer you. On its free service, Google may use it to improve its products.')]]
 const login=`<a href="${app}">${t('Abrir la app','Open app')}</a>`
 const guide=t('instalacion.html','install.html'),support=t('soporte.html','support.html')
 const badges=`<!-- Al publicar, sustituir por enlaces a las fichas y las insignias oficiales localizadas sin modificar. -->
