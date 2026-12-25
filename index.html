@@ -2,6 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<!-- Barrera extra: solo se carga código propio, ninguna etiqueta puede llevar código (onclick, onerror…) y solo se conecta con estos servicios. Si se añade un servicio nuevo, va aquí en connect-src. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob: mediastream:; connect-src 'self' data: blob: https://yourqtlqbqklhrtoedru.supabase.co https://generativelanguage.googleapis.com https://world.openfoodfacts.org https://prices.openfoodfacts.org; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F5F9FA" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#081426" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -239,7 +241,7 @@ button:disabled:is(.wait-action,[aria-busy=true]){opacity:1;cursor:progress}
 .sesr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line,rgba(0,0,0,.08))}.sesr:last-of-type{border-bottom:0}.sesr .sest{flex:1;min-width:0}.sesr .sest b{display:block;font-size:15px;overflow-wrap:anywhere}.sesr .sest small{color:var(--mut);font-size:12px}.sesr.done .sest b{color:var(--mut)}
 .ck{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--mut);background:transparent;color:#fff;font-size:18px;line-height:1;padding:0;margin:0}.ck.on{background:var(--ok);border-color:var(--okt)}
 .kgi{flex:none;width:76px;text-align:center;margin:0!important}
-.item:has(+.rcp){border-bottom:0;padding-bottom:4px}.rcp:not(:last-child){border-bottom:.5px solid var(--line)}details.grp{margin:12px 0 0}.rcp{margin:0 0 6px}.dishc .rcp{margin:4px 0 0}.ingr{padding:10px 0;border-top:.5px solid var(--line)}.rcp>summary{list-style:none;cursor:pointer;color:var(--ac);font-size:15px;padding:4px 0 6px;min-height:44px;display:flex;align-items:center}.rcp>summary::-webkit-details-marker{display:none}.rcp .rb{background:var(--card2);border-radius:12px;padding:12px;margin:2px 0 8px}.rcp .rb ol{margin:6px 0 0;padding-inline-start:20px}.rcp .rb li{margin:5px 0}.rcp .ri{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.item.slnk{cursor:pointer}.item .chev{flex:none;margin-left:8px;color:var(--mut);font-size:20px;line-height:1}details.grp>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:16px;background:var(--card);border-radius:14px;color:var(--tx);font-size:17px;font-weight:700}details.grp>summary::-webkit-details-marker{display:none}details.grp>summary::after{content:'›';font-size:24px;line-height:1;color:var(--mut);transition:transform .2s}details.grp[open]>summary::after{transform:rotate(90deg)}.grpb{margin-top:10px}.grpb>.card:first-child{margin-top:0}details.extra{margin:12px 0}details.extra>summary{font-weight:600;padding:12px 4px}
+.item:has(+.rcp){border-bottom:0;padding-bottom:4px}.rcp:not(:last-child){border-bottom:.5px solid var(--line)}details.grp{margin:12px 0 0}.rcp{margin:0 0 6px}.dishc .rcp{margin:4px 0 0}.ingr{padding:10px 0;border-top:.5px solid var(--line)}.rcp>summary{list-style:none;cursor:pointer;color:var(--ac);font-size:15px;padding:4px 0 6px;min-height:44px;display:flex;align-items:center}.rcp>summary::-webkit-details-marker{display:none}.rcp .rb{background:var(--card2);border-radius:12px;padding:12px;margin:2px 0 8px}.rcp .rb ol{margin:6px 0 0;padding-inline-start:20px}.rcp .rb li{margin:5px 0}.rcp .ri{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.item.slnk{cursor:pointer}.item .chev{flex:none;margin-left:8px;color:var(--mut);font-size:20px;line-height:1}details.grp{background:var(--card);border-radius:14px;box-shadow:var(--sh);overflow:clip}details.grp>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:16px;color:var(--tx);font-size:17px;font-weight:700}details.grp>summary::-webkit-details-marker{display:none}details.grp>summary::after{content:'›';font-size:24px;line-height:1;color:var(--mut);transition:transform .2s}details.grp[open]>summary::after{transform:rotate(90deg)}/* todo lo desplegado va dentro de la misma tarjeta, separado solo por líneas */.grp>.card,.grpb>.card,.grpb>.grp,.grpb>.local-info{margin:0;border-radius:0;box-shadow:none;background:none;border-top:.5px solid var(--line)}.grp>.card,.grpb>.card{padding:16px}#grp-avisos .grpb>.card>h2:first-child{display:none}details.grp+.rkset{margin:12px 0 0;padding:4px 16px;border-radius:14px}.grpb>.local-info{padding:12px 16px}.card details.grp{box-shadow:none;border:1px solid var(--line)}.grp>.hist-launch{margin:0!important;border-radius:0;box-shadow:none;border-top:.5px solid var(--line)}details.grp+#aiSettings{margin-top:12px;padding:0 16px;border-radius:14px}#aiSettings #aiOwn>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0;color:var(--tx);font-size:17px;font-weight:600}#aiOwn>summary::-webkit-details-marker{display:none}#aiOwn>summary::after{content:'›';font-size:24px;line-height:1;color:var(--mut);transition:transform .2s}#aiOwn[open]>summary::after{transform:rotate(90deg)}#aiOwn[open]{padding-bottom:16px}details.extra{margin:12px 0}details.extra>summary{font-weight:600;padding:12px 4px}
 /* Árabe (derecha a izquierda): lo que va fijo a un lado, se invierte; números, barras y calendarios siguen de izquierda a derecha */
 html[dir=rtl] #gear{right:auto;left:14px}
 html[dir=rtl] .seg[style*="46px"]{margin:9px 0 12px 46px!important}
@@ -3341,7 +3343,7 @@ function rankCard(){
 }
 function rankSetCard(){
  if(S.profile?.birthYear&&!rankAdult())return'';const on=!!S.rank?.on;
- return`<div class="card" data-notr><label class="swr"><span class="swt"><b>🏆 ${wm('Participar en el ranking')}</b><small>${on?esc(S.rank.nick):wm('Los demás solo ven tu apodo y tus puntos.')}</small></span><input type="checkbox" class="sw" role="switch" data-act="rankSet"${on?' checked':''}></label>${on?`<button class="full" data-act="rankOpen">${wm('Ver ranking')}</button>`:''}</div>`
+ return`<div class="card rkset" data-notr><label class="swr"><span class="swt"><b>🏆 ${wm('Participar en el ranking')}</b><small>${on?esc(S.rank.nick):wm('Los demás solo ven tu apodo y tus puntos.')}</small></span><input type="checkbox" class="sw" role="switch" data-act="rankSet"${on?' checked':''}></label>${on?`<button class="full" data-act="rankOpen">${wm('Ver ranking')}</button>`:''}</div>`
 }
 // Quien entra con otra cuenta no hereda la participación de la anterior.
 const rankMine=()=>!!S.rank?.on&&(!S.rank.uid||S.rank.uid===cloudLoad().uid);
@@ -4344,7 +4346,7 @@ V.datos=()=>{
   </div>
   <div class="card"><h2>Instalar la app en el iPhone</h2><ol class="steps"><li>Abre el enlace de WellMaxxing AI en <b>Safari</b> (no vale Chrome).</li><li>Toca el botón <b>Compartir</b>: el cuadrado con una flecha hacia arriba, abajo en la pantalla.</li><li>Baja y toca <b>«Añadir a pantalla de inicio»</b>.</li><li>Toca <b>«Añadir»</b> arriba a la derecha. ¡Listo! Ya la tienes como una app más.</li></ol><div class="sub" style="margin-top:8px">En Android: en Chrome, toca los tres puntos y elige «Instalar app».</div></div>
   ${fbCard()}${legalCard()}
-  ${gC()}<div class="card" id="aiSettings"><details id="aiOwn"><summary data-notr>${catText('Avanzado · Tu propia IA')}</summary>
+  ${gC()}<div class="card" id="aiSettings"><details id="aiOwn"><summary data-notr><span>⚙️ ${catText('Avanzado · Tu propia IA')}</span></summary>
   <p data-notr>${catText('Usa tu propia clave de Google para el Coach y las fotos.')}</p>
   <label for="googleKey">Clave de Google</label>
   <div class="key-field">
@@ -4354,7 +4356,7 @@ V.datos=()=>{
   <button class="pri full" data-notr data-act="gactivate">${catText('Guardar y probar')}</button>
   ${aiReady('c')||aiReady('v')?'<button class="full" data-act="aioff">Desactivar IA</button>':''}
   <p class="key-info" data-notr>${catText('La clave se queda en este móvil, fuera de copias y exportaciones. Al usarla, Google recibe tus consultas, el resumen de salud del Coach y las fotos que analices según sus condiciones.')}</p>
-  </details></details></div>`};
+  </details></div>`};
 
 
 /* ============ comida ============ */

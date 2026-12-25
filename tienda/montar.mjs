@@ -17,5 +17,7 @@ fs.writeFileSync(path.join(www,'frases.json'),JSON.stringify(quotes));
 const p=path.join(www,'index.html');let h=fs.readFileSync(p,'utf8');
 if(!h.includes('<script src="./web/planes.js">'))throw Error('No encuentro dónde añadir nativo.js');
 h=h.replace('<script src="./web/planes.js">','<script src="./capacitor.js"></script><script src="./nativo.js"></script><script src="./web/planes.js">').replace('<link rel="manifest" href="manifest.webmanifest">','');
+if(!h.includes("default-src 'self';"))throw Error('Falta la política de seguridad en index.html');
+h=h.replace(/(<meta http-equiv="Content-Security-Policy" content=")([^"]*)/,(_,a,b)=>a+b.replaceAll("'self'","'self' capacitor://localhost"));
 fs.writeFileSync(p,h);
 console.log('www listo:',fs.readdirSync(www,{recursive:true}).length,'archivos');
