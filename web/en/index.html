@@ -1,104 +1,92 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WellMaxxing AI · Health, Performance &amp; Personal AI Coach</title>
-<meta name="description" content="Take a photo of your food, log your training and sleep, and let your Coach guide you. Free and private, on your phone.">
-<meta name="theme-color" content="#081426">
+<title>WellMaxxing AI: food, workouts and sleep in one app</title>
+<meta name="description" content="Log your meals, train, track your sleep and see how your weight changes. Free, with no ads and no account needed to start.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="WellMaxxing AI · Health, Performance &amp; Personal AI Coach">
-<meta property="og:description" content="Your health and performance, day by day. Food with a photo, training, sleep and a Coach that guides you.">
-<meta property="og:image" content="https://likegonza.github.io/hoysumo/og-wellmaxxing.png">
-<link rel="icon" type="image/png" href="../../icon-192.png">
+<meta property="og:url" content="https://likegonza.github.io/hoysumo/web/en/">
+<meta property="og:title" content="WellMaxxing AI: food, workouts and sleep in one app">
+<meta property="og:description" content="Log your meals, train, track your sleep and see how your weight changes. Free, with no ads and no account needed to start.">
+<meta property="og:image" content="https://likegonza.github.io/hoysumo/web/media/og-en.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:locale" content="en_US">
+<meta property="og:site_name" content="WellMaxxing AI">
+<meta property="og:image:alt" content="WellMaxxing AI · Food, workouts and sleep">
+<meta name="theme-color" content="#ffffff">
+<link rel="apple-touch-icon" href="../../icon-180.png">
+<link rel="icon" href="../../icon-192.png">
 <link rel="canonical" href="https://likegonza.github.io/hoysumo/web/en/">
 <link rel="alternate" hreflang="es" href="https://likegonza.github.io/hoysumo/web/">
 <link rel="alternate" hreflang="en" href="https://likegonza.github.io/hoysumo/web/en/">
 <link rel="alternate" hreflang="x-default" href="https://likegonza.github.io/hoysumo/web/">
-<meta property="og:url" content="https://likegonza.github.io/hoysumo/web/en/">
-<meta property="og:locale" content="en_US">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="WellMaxxing AI · Health, Performance &amp; Personal AI Coach">
-<meta name="twitter:description" content="Your health and performance, day by day. Food with a photo, training, sleep and a Coach that guides you.">
-<meta name="twitter:image" content="https://likegonza.github.io/hoysumo/og-wellmaxxing.png">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "WellMaxxing AI", "applicationCategory": "HealthApplication", "operatingSystem": "Web, iOS, Android", "url": "https://likegonza.github.io/hoysumo/", "inLanguage": "en", "description": "Take a photo of your food, log your training and sleep, and let your Coach guide you. Free and private, on your phone.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"WellMaxxing AI","applicationCategory":"HealthApplication","operatingSystem":"iOS, Android, Web","description":"Log your meals, train, track your sleep and see how your weight changes. Free, with no ads and no account needed to start.","url":"https://likegonza.github.io/hoysumo/web/en/","offers":{"@type":"Offer","price":0,"priceCurrency":"EUR"},"image":"https://likegonza.github.io/hoysumo/web/media/og-en.png","inLanguage":"en","screenshot":["https://likegonza.github.io/hoysumo/web/media/en-hoy-light.webp","https://likegonza.github.io/hoysumo/web/media/en-comida-light.webp","https://likegonza.github.io/hoysumo/web/media/en-entreno-light.webp","https://likegonza.github.io/hoysumo/web/media/en-cuerpo-light.webp","https://likegonza.github.io/hoysumo/web/media/en-coach-light.webp"]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is it free?","acceptedAnswer":{"@type":"Answer","text":"Yes. It is free today, with no ads and no card. The Coach will become a paid feature and we will tell you beforehand."}},{"@type":"Question","name":"Do I need an account?","acceptedAnswer":{"@type":"Answer","text":"Not to start. An account gives you the encrypted backup, several devices, reminders and the Coach."}},{"@type":"Question","name":"Does it work offline?","acceptedAnswer":{"@type":"Answer","text":"Yes, you can log meals, workouts, weight and sleep. The Coach, meal photos and new product searches need a connection."}},{"@type":"Question","name":"How do I install it?","acceptedAnswer":{"@type":"Answer","text":"Open it in Safari on iPhone or Chrome on Android and choose Add to Home Screen. It takes up very little space."}},{"@type":"Question","name":"Can I delete my data?","acceptedAnswer":{"@type":"Answer","text":"Yes, from Settings. You can delete what is on your phone and also your account with its cloud backup."}}]}</script>
+<link rel="preload" as="font" href="../media/montserrat.woff2" type="font/woff2" crossorigin>
+<script src="../tema.js"></script>
 <link rel="stylesheet" href="../estilo.css">
-<link rel="stylesheet" href="../telefono.css">
-<script defer src="../contacto.js"></script>
 </head>
 <body>
-<div class="wrap">
-<header class="top">
-  <img src="../../logo-wellmaxxing.svg" alt="WellMaxxing AI">
-  <nav><a class="hm" href="#how">How it works</a><a href="#faq">FAQ</a><a href="../">Español</a></nav>
+<a href="#main" class="skip">Skip to content</a>
+<header class="wrap top">
+ <a href="./"><svg class="logo" role="img" aria-label="WellMaxxing AI" viewBox="0 0 980 240"><use href="../../logo-wellmaxxing.svg#marca"/></svg></a>
+ <nav id="menu"><a href="#features">Features</a><a href="#privacidad">Your data</a><a href="#plans">Plans</a><a href="#faq">FAQ</a><a href="https://likegonza.github.io/hoysumo/">Open app</a></nav>
+ <div class="tools"><a class="language" lang="es" hreflang="es" href="../" aria-label="ES · Español"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>ES</a><button class="theme" type="button" aria-label="Dark mode" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path class="moon" d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></g></svg></button><button class="burger" type="button" aria-controls="menu" aria-expanded="false" aria-label="Menu"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
 </header>
-
-<main>
-<div class="hero">
-  <div>
-    <ul class="chips"><li>Free today</li><li>No card needed</li><li>10 languages</li><li>Your data stays on your phone</li></ul>
-    <h1>Health and performance,<br><em>with a personal AI coach.</em></h1>
-    <p class="lead">Take a photo of your food, log your training and sleep, and let your Coach guide you. All in one place.</p>
-    <div class="btns">
-      <a class="btn pri" href="https://likegonza.github.io/hoysumo/">Open WellMaxxing AI</a>
-      <a class="btn" href="#instalar">Install on your phone</a>
-    </div>
-    <p class="note">It runs in your browser and installs like an app. No app store.</p>
-  </div>
-  <div class="phonewrap"><div class="phone" aria-hidden="true"><div class="pscr">
-  <div class="sc s1"><div class="plate"><span>🥪</span><span>🍟</span></div><i class="cn a"></i><i class="cn b"></i><i class="cn c"></i><i class="cn d"></i><div class="capw">📷 Take a photo of your food</div><div class="shut"></div></div>
-  <div class="sc s2"><div class="big">🥪🍟</div><b class="nm">Turkey sandwich with chips</b><div class="kc">460 kcal</div><div class="mac"><div><small>Protein</small><i style="--w:55%"></i></div><div><small>Carbs</small><i style="--w:75%"></i></div><div><small>Fat</small><i style="--w:40%"></i></div></div></div>
-  <div class="sc s3"><div class="ring"><b>1739</b><small>kcal left</small></div><div class="capd">Your day, under control</div></div>
-  <div class="sc s4"><div class="wh">Today’s workout</div><div class="wr"><span>Bench press</span><em>4×8</em><i class="tk"></i></div><div class="wr"><span>Pull-ups</span><em>3×10</em><i class="tk"></i></div><div class="wr"><span>Dips</span><em>3×12</em><i class="tk"></i></div></div>
-  <div class="sc s5"><div class="big" style="font-size:34px;font-weight:800">7 h 40</div><div class="sl"><i style="--h:60px"></i><i style="--h:72px"></i><i style="--h:55px"></i><i style="--h:80px"></i><i style="--h:68px"></i><i style="--h:85px"></i><i style="--h:76px"></i></div><div class="capd">Sleep better, perform better</div></div>
-  <div class="sc s6" style="align-items:stretch"><div class="bb u">I’m low on energy today</div><div class="bb c">Noted. Light dinner tonight and an early night.</div><div class="capd" style="text-align:center">Your Coach, always with you</div></div>
- </div><div class="pnotch"></div></div></div>
+<main id="main">
+<section class="hero wrap">
+ <div class="lead">
+  <h1>Food, workouts and sleep <em>in one app</em></h1>
+  <p>Log your day in a minute and see if you are on track. Free, with no ads and no account needed to start.</p>
+  <div class="launch"><a class="cta" href="https://likegonza.github.io/hoysumo/">Start free <span aria-hidden="true">→</span></a><a class="guide" href="install.html">How to install</a></div>
+  <!-- Al publicar, sustituir por enlaces a las fichas y las insignias oficiales localizadas sin modificar. -->
+<p class="soon">Coming soon to the App Store and Google Play</p>
+  <figure class="qr"><img src="../media/app-qr.svg" width="104" height="104" alt="QR code to open the app"><figcaption>On a computer? Scan it with your phone.</figcaption></figure>
+ </div>
+ <div class="stage" role="group" aria-label="App screens with sample data">
+  <div class="phone"><div class="slide on"><picture><source class="night" media="not all" srcset="../media/en-hoy-dark.webp"><img src="../media/en-hoy-light.webp" width="780" height="1608" fetchpriority="high" decoding="async" alt="Today screen: calories and protein left"></picture></div><div class="slide"><picture><source class="night" media="not all" srcset="../media/en-comida-dark.webp"><img src="../media/en-comida-light.webp" width="780" height="1608" loading="lazy" decoding="async" alt="Food screen: what you have eaten so far"></picture></div><div class="slide"><picture><source class="night" media="not all" srcset="../media/en-entreno-dark.webp"><img src="../media/en-entreno-light.webp" width="780" height="1608" loading="lazy" decoding="async" alt="Workout screen: training days per week"></picture></div><div class="slide"><picture><source class="night" media="not all" srcset="../media/en-cuerpo-dark.webp"><img src="../media/en-cuerpo-light.webp" width="780" height="1608" loading="lazy" decoding="async" alt="Body screen: weight trend"></picture></div></div>
+  <div class="dots"><button type="button" aria-pressed="true">Today</button><button type="button" aria-pressed="false">Food</button><button type="button" aria-pressed="false">Workouts</button><button type="button" aria-pressed="false">Body</button></div>
+ </div>
+</section>
+<div class="wrap" id="features">
+<section class="feature" id="comida"><div><strong>Food</strong><h2>Log a meal in seconds</h2>
+<p>Search for a food, scan the package, take a photo or describe it. You check the amounts before saving.</p>
 </div>
-
-<section id="how">
-  <h2>Start in a minute</h2>
-  <p class="lead">Three steps and you have your plan.</p>
-  <ol class="steps"><li><b>Tell us about you</b>A few simple questions and I work out your calorie, protein and training goals.</li><li><b>Log in seconds</b>Take a photo of your food, scan a barcode and log your training, weight and sleep.</li><li><b>Let your Coach guide you</b>A friendly coach that knows your data and tells you what to do today.</li></ol>
-</section>
-
-<section id="funciones">
-  <h2>Everything you add up each day</h2>
-  <p class="lead">Simple, quick and made to use with one hand.</p>
-  <div class="grid"><div class="c"><div class="e">🏋️</div><h3>Training</h3><p>Your routine, sets and weights, with progress, consistency and records.</p></div><div class="c"><div class="e">🍽️</div><h3>Food</h3><p>Photo, barcode, meal plan, recipes and a shopping list.</p></div><div class="c"><div class="e">😴</div><h3>Sleep and body</h3><p>Log how you sleep and follow your weight with a 7-day average.</p></div><div class="c"><div class="e">🧠</div><h3>AI Coach</h3><p>Guides you with your data. It does not diagnose or replace a doctor.</p></div><div class="c"><div class="e">💊</div><h3>Supplements and reminders</h3><p>Choose what you take and when, and get a reminder on your phone.</p></div><div class="c"><div class="e">🌍</div><h3>10 languages</h3><p>Spanish, English, Arabic, Norwegian, Russian, Chinese, French, German, Italian and Portuguese.</p></div></div>
-</section>
-
-<section>
-  <div class="band">
-    <h2 style="margin:0 0 8px;font-size:22px">🔒 Your data stays yours</h2>
-    <p>Your weight, meals, workouts and sleep are stored on your phone. You can use WellMaxxing AI without an account.</p>
-    <p>If you turn on the cloud backup, it is encrypted on your phone with your password before upload: we cannot read it. If you turn on the Coach, a summary of your data is sent to Google (Gemini) so it can answer you, as explained in the <a href="privacy.html">privacy policy</a>.</p>
-  </div>
-</section>
-
-<section id="instalar">
-  <h2>Install it in a minute</h2>
-  <p class="lead">No app store needed.</p>
-  <div class="grid"><div class="c"><h3>🍎 iPhone</h3><ol class="steps" style="grid-template-columns:1fr;margin-top:10px"><li><b>Open in Safari</b>Go to WellMaxxing AI from Safari.</li><li><b>Share</b>Tap the share button, the square with an arrow.</li><li><b>Add to Home Screen</b>Choose “Add to Home Screen” and you are done.</li></ol></div><div class="c"><h3>🤖 Android</h3><ol class="steps" style="grid-template-columns:1fr;margin-top:10px"><li><b>Open in Chrome</b>Go to WellMaxxing AI from Chrome.</li><li><b>Menu</b>Tap the three dots at the top right.</li><li><b>Install</b>Choose “Install app” or “Add to Home screen”.</li></ol></div></div>
-</section>
-
-<section id="faq">
-  <h2>Frequently asked questions</h2>
-  <details><summary>Is it free?</summary><p>It is free today, with no card needed.</p></details><details><summary>Do I need an account?</summary><p>Not to start: you can use it without an account and your data stays on your phone. An account (with your email and a code, no password) is needed for the AI Coach, the cloud backup and reminders.</p></details><details><summary>How do I install it?</summary><p>Open it in Safari (iPhone) or Chrome (Android) and tap “Add to Home Screen”. The steps are above.</p></details><details><summary>Does it replace a doctor?</summary><p>No. It is a guidance tool and the Coach can be wrong. For serious symptoms, call your local emergency number.</p></details><details><summary>What happens to my data?</summary><p>It is stored on your phone. If you turn on the cloud backup, it is encrypted with your password before upload. If you use the Coach, a summary is sent to Google (Gemini) so it can answer you. It is all in the privacy policy.</p></details><details><summary>Does it work offline?</summary><p>The app opens without a connection and you can log your things. The Coach, reminders and the cloud backup need internet.</p></details>
-</section>
-
-<div class="final">
-  <h2>Start today. Add up tomorrow.</h2>
-  <p>Your personal plan in one minute. Free.</p>
-  <div class="btns"><a class="btn pri" href="https://likegonza.github.io/hoysumo/">Open WellMaxxing AI</a></div>
+<div class="preview"><div class="phone"><picture><source class="night" media="not all" srcset="../media/en-anadir-dark.webp"><img src="../media/en-anadir-light.webp" width="780" height="1608" loading="lazy" decoding="async" alt="Food. Screen with sample data"></picture></div></div></section>
+<section class="feature" id="escaner"><div><strong>Scanner</strong><h2>See what is in each product</h2>
+<p>The Natural Index gives a score from 0 to 10 based on processing, ingredients, additives and nutrients.</p><p>Scores and allergen alerts are a guide. Always check the label.</p>
 </div>
+<div class="preview"><div class="phone"><picture><source class="night" media="not all" srcset="../media/en-escaner-dark.webp"><img src="../media/en-escaner-light.webp" width="780" height="1608" loading="lazy" decoding="async" alt="Scanner. Screen with sample data"></picture></div></div></section>
+<section class="feature" id="entreno"><div><strong>Workouts</strong><h2>Train and see your progress</h2>
+<p>Build your routine, see how each exercise is done and follow your personal bests. Coming from Hevy or Strong? Bring your workouts with you.</p>
+<div class="moves"><img loading="lazy" width="160" height="142" src="../media/ex0.svg" alt="Squat"><img loading="lazy" width="160" height="142" src="../media/ex3.svg" alt="Pull-up"><img loading="lazy" width="160" height="142" src="../media/ex5.svg" alt="Push-up"></div></div>
+<div class="preview"><div class="phone"><picture><source class="night" media="not all" srcset="../media/en-entreno-dark.webp"><img src="../media/en-entreno-light.webp" width="780" height="1608" loading="lazy" decoding="async" alt="Workouts. Screen with sample data"></picture></div></div></section>
+<section class="feature" id="cuerpo"><div><strong>Body and rest</strong><h2>Your weight, sleep and cycle</h2>
+<p>The app looks at the average over several days, not one morning’s number. That shows whether you are on track.</p>
+</div>
+<div class="preview"><div class="phone"><picture><source class="night" media="not all" srcset="../media/en-cuerpo-dark.webp"><img src="../media/en-cuerpo-light.webp" width="780" height="1608" loading="lazy" decoding="async" alt="Body and rest. Screen with sample data"></picture></div></div></section>
+<section class="feature" id="coach"><div><strong>AI Coach</strong><h2>Ask and get a clear plan</h2>
+<p>The Coach knows your logs and gets to the point. If it suggests new targets, you decide.</p><p>It offers guidance, but it can be wrong and does not replace a doctor.</p>
+</div>
+<div class="preview"><div class="phone"><picture><source class="night" media="not all" srcset="../media/en-coach-dark.webp"><img src="../media/en-coach-light.webp" width="780" height="1608" loading="lazy" decoding="async" alt="AI Coach. Screen with sample data"></picture></div></div></section></div>
+<section class="wrap block"><h2>Plus</h2><ul class="grid"><li><span aria-hidden="true">🔄</span><h3>On all your devices</h3><p>With your account, your phone and tablet stay in step.</p></li><li><span aria-hidden="true">🛒</span><h3>Meal plan and shopping</h3><p>A week of meals and the shopping list to match.</p></li><li><span aria-hidden="true">💊</span><h3>Supplements</h3><p>What you take, how much and when, with reminders.</p></li><li><span aria-hidden="true">🏅</span><h3>Challenges with friends</h3><p>Send a link and start together.</p></li><li><span aria-hidden="true">📄</span><h3>History as a PDF</h3><p>Download it to keep or to show your doctor.</p></li><li><span aria-hidden="true">🌍</span><h3>In 10 languages</h3><p>Including Arabic, from right to left.</p></li></ul></section>
+<section class="band" id="privacidad"><div class="wrap"><h2>Your data is yours</h2><ul class="grid three"><li><h3>On your phone</h3><p>Your logs are stored on your device. You can export or delete them at any time.</p></li><li><h3>Encrypted backup</h3><p>If you create an account, your backup is encrypted on your phone before upload. We cannot read it.</p></li><li><h3>The Coach is optional</h3><p>If you turn it on, it sends a summary of your data to Google Gemini to answer you. On its free service, Google may use it to improve its products.</p></li></ul><a class="guide" href="privacy.html#privacy">Read the privacy policy</a></div></section>
+<section class="wrap block" id="plans">
+<h2>Plans</h2>
+<p>Everything is free today</p><div class="plans"><article data-plan="free">
+
+   <h3>Free</h3><div class="price"><bdi>€0.00</bdi></div>
+
+
+   <ul><li>Meals and workouts</li><li>Sleep and habits</li><li>Product scanner</li>
+   <li>Per day, up to 40 Coach or text requests and 15 photos</li></ul>
+
+  </article></div><p>First 24 hours, up to 12 requests and 4 photos. Shared limits may reduce usage.</p>
+</section>
+<section class="faq wrap" id="faq"><h2>Frequently asked questions</h2><div><details><summary>Is it free?</summary><p>Yes. It is free today, with no ads and no card. The Coach will become a paid feature and we will tell you beforehand.</p></details><details><summary>Do I need an account?</summary><p>Not to start. An account gives you the encrypted backup, several devices, reminders and the Coach.</p></details><details><summary>Does it work offline?</summary><p>Yes, you can log meals, workouts, weight and sleep. The Coach, meal photos and new product searches need a connection.</p></details><details><summary>How do I install it?</summary><p>Open it in Safari on iPhone or Chrome on Android and choose Add to Home Screen. It takes up very little space.</p></details><details><summary>Can I delete my data?</summary><p>Yes, from Settings. You can delete what is on your phone and also your account with its cloud backup.</p></details></div></section>
+<section class="closing"><h2>Start today</h2><p>It opens in your browser, without an account.</p><a class="cta" href="https://likegonza.github.io/hoysumo/">Start free <span aria-hidden="true">→</span></a></section>
 </main>
-
-<footer>
-  <a href="terms.html">Terms of use</a><a href="privacy.html">Privacy policy</a><a href="privacy.html#contact">Contact</a><a href="../">Español</a><a href="https://likegonza.github.io/hoysumo/">Open the app</a>
-  <p>WellMaxxing AI is a guidance tool: it does not replace a doctor or a dietitian. For serious symptoms, call your local emergency number.</p>
-  <p data-contacto>Responsible party: <span data-responsable>[Name pending]</span><br>Email: <span data-correo>[Email pending]</span></p>
-  <p>© 2026 WellMaxxing AI</p>
-</footer>
-</div>
-</body>
-</html>
+<footer class="wrap"><a href="./"><svg class="logo" role="img" aria-label="WellMaxxing AI" viewBox="0 0 980 240"><use href="../../logo-wellmaxxing.svg#marca"/></svg></a><a href="https://likegonza.github.io/hoysumo/">Open app</a><a href="install.html">Install</a><a href="support.html">Support</a>
+<a href="privacy.html#privacy">Privacy</a><a href="privacy.html#terms">Terms</a></footer><div class="dock" hidden><a class="cta" href="https://likegonza.github.io/hoysumo/">Start free <span aria-hidden="true">→</span></a></div>
+</body></html>

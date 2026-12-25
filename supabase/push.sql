@@ -22,3 +22,4 @@ create extension if not exists pg_cron;
 select cron.unschedule('hoysumo-push') where exists (select 1 from cron.job where jobname='hoysumo-push');
 select cron.schedule('hoysumo-push','* * * * *',
   $$select net.http_post(url:='https://yourqtlqbqklhrtoedru.supabase.co/functions/v1/push-send', headers:='{"Content-Type":"application/json"}'::jsonb, body:='{}'::jsonb, timeout_milliseconds:=20000)$$);
+-- Después, ejecutar push-key.sql: añade la clave interna que exige push-send.

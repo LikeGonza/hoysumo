@@ -1,9 +1,13 @@
+import '../../../ai-policy.js';
+import {callProvider, modelFor, provider, reserveTokens} from './provider.ts';
 // WellMaxxing AI · IA del Coach en el servidor. La clave de Google vive aquí (secreto GEMINI_API_KEY) y nunca llega a la app.
 // Solo atiende a personas con sesión y correo confirmado, con límite diario por persona (más bajo el primer día) y otro global.
 // Reconstruye la petición campo a campo: solo pasa texto, UNA foto JPEG (en vision), instrucciones del Coach y sus funciones.
+import { mealRequest, mealResult } from './meal.ts';
+import { metered, type Usage } from './usage.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const ORIGINS = ['https://likegonza.github.io', 'http://127.0.0.1:8123', 'http://localhost:8123'];
+const ORIGINS = ['https://likegonza.github.io', 'capacitor://localhost', 'https://localhost', 'http://127.0.0.1:8123', 'http://localhost:8123'];
 const cors = (req: Request) => {
   const o = req.headers.get('origin') ?? '';
   return {
@@ -22,8 +26,9 @@ const LIMITS = { chat: num('AI_CHAT_LIMIT', 40), vision: num('AI_VISION_LIMIT', 
 const NEW_LIMITS = { chat: num('AI_NEW_CHAT_LIMIT', 12), vision: num('AI_NEW_VISION_LIMIT', 4) };
 const NEW_MS = 24 * 3600 * 1000;
 const GLOBAL = num('AI_GLOBAL_LIMIT', 900);
-const MODEL = (Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite').replace(/[^a-zA-Z0-9._-]/g, '');
-const BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
+const P=provider(Deno.env.get('AI_PROVIDER'));
+const MODEL = modelFor(P, (Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite').replace(/[^a-zA-Z0-9._-]/g, ''));
+const DAILY=num('AI_DAILY_TOKENS',200000);
 
 const B64 = /^[A-Za-z0-9+/]+={0,2}$/;
 const onlyKeys = (o: any, n: number) => o && typeof o === 'object' && !Array.isArray(o) && Object.keys(o).length === n;
@@ -101,7 +106,10 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
   if (req.method !== 'POST') return json(req, { error: 'metodo' }, 405);
   if (!ORIGINS.includes(req.headers.get('origin') ?? '')) return json(req, { error: 'origen' }, 403);
-  const key = Deno.env.get('GEMINI_API_KEY');
+  // Impide un cambio de proveedor sin actualizar el aviso público.
+  const label=(globalThis as typeof globalThis & {WM_PROVIDER?:string}).WM_PROVIDER;
+  if (!label || (P==='anthropic')!==label.startsWith('Anthropic')) return json(req,{error:'no_disponible'},503);
+  const key = Deno.env.get(P==='anthropic'?'ANTHROPIC_API_KEY':'GEMINI_API_KEY');
   if (!key) return json(req, { error: 'no_disponible' }, 503);
 
   const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
@@ -109,16 +117,21 @@ Deno.serve(async (req) => {
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: u, error: ue } = await admin.auth.getUser(token);
   if (ue || !u?.user) return json(req, { error: 'auth' }, 401);
+  // TODO verificar el plan del usuario autenticado antes de habilitar pagos.
+  const activePlan = false;
+  if ((globalThis as typeof globalThis & {AI_PAID_ONLY?: boolean}).AI_PAID_ONLY && !activePlan)
+    return json(req, { error: 'plan_requerido' }, 403);
   // Sin correo confirmado no hay Coach (frena cuentas inventadas).
   if (!(u.user.email_confirmed_at || (u.user as any).confirmed_at)) return json(req, { error: 'auth' }, 401);
 
   let b: any;
   try { const t = await req.text(); if (t.length > 2_600_000) return json(req, { error: 'grande' }, 413); b = JSON.parse(t); } catch { return json(req, { error: 'json' }, 400); }
-  const kind: 'chat' | 'vision' | '' = b?.kind === 'vision' ? 'vision' : b?.kind === 'chat' ? 'chat' : '';
+  const meal = b?.kind === 'meal';
+  const kind: 'chat' | 'vision' | '' = b?.kind === 'vision' ? 'vision' : meal || b?.kind === 'chat' ? 'chat' : '';
   const r = b?.req;
-  if (!kind || !r || typeof r !== 'object') return json(req, { error: 'peticion' }, 400);
+  if (!kind || !r || (meal ? typeof r !== 'string' || Object.keys(b).length !== 2 : typeof r !== 'object')) return json(req, { error: 'peticion' }, 400);
 
-  const s = sanitize(kind, r);
+  const s = meal ? mealRequest(r) : sanitize(kind, r);
   if ('err' in s) return json(req, { error: s.err }, s.err === 'grande' ? 413 : 400);
   const out = s.out;
 
@@ -130,11 +143,38 @@ Deno.serve(async (req) => {
   if (hit.data === 'user') return json(req, { error: 'limite_usuario' }, 429);
   if (hit.data === 'global') return json(req, { error: 'limite_global' }, 429);
 
-  const url = BASE + MODEL + (kind === 'chat' ? ':streamGenerateContent?alt=sse' : ':generateContent');
+  const day=new Date().toISOString().slice(0,10),reserved=reserveTokens(out);
+  const budget=(delta:number)=>admin.rpc('ai_budget',{p_user:u.user.id,p_kind:kind,p_day:day,p_delta:delta,p_limit:DAILY});
+  const hold=await budget(reserved);
+  if(hold.error)return json(req,{error:'no_disponible'},503);
+  if(!hold.data)return json(req,{error:'limite_usuario'},429);
+
+  // Solo datos técnicos. Un fallo de telemetría no altera la respuesta del Coach.
+  const save = (row: Usage) => {
+    const work = (async () => {
+      try {
+        // Mantener la reserva conservadora si se interrumpe el flujo.
+        if(row.total_tokens!=null && row.total_tokens<reserved)await budget(row.total_tokens-reserved);
+        if(row.outcome==='upstream_error')await budget(-reserved);
+        const result = await admin.from('ai_token_usage').insert({ model: MODEL, kind, ...row })
+          .abortSignal(AbortSignal.timeout(3000));
+        if (result.error) console.warn('ai_token_usage: insert failed');
+      } catch { console.warn('ai_token_usage: unavailable'); }
+    })();
+    const runtime = (globalThis as typeof globalThis & {
+      EdgeRuntime?: { waitUntil: (p: Promise<void>) => void }
+    }).EdgeRuntime;
+    runtime?.waitUntil(work);
+  };
   let up: Response;
   try {
-    up = await fetch(url, { method: 'POST', headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' }, body: JSON.stringify(out), signal: AbortSignal.timeout(55_000) });
-  } catch { return json(req, { error: 'no_disponible' }, 502); }
-  if (!up.ok) { await up.body?.cancel(); return json(req, { error: up.status === 429 ? 'limite_global' : 'no_disponible' }, up.status === 429 ? 429 : 502); }
-  return new Response(up.body, { status: 200, headers: { ...cors(req), 'Content-Type': kind === 'chat' ? 'text/event-stream' : 'application/json', 'Cache-Control': 'no-store' } });
+    up=await callProvider({p:P,key,model:MODEL,out,stream:kind==='chat'&&!meal});
+  } catch { save({ outcome: 'upstream_error' }); return json(req, { error: 'no_disponible' }, 502); }
+  if (!up.ok) { save({ outcome: 'upstream_error' }); await up.body?.cancel(); return json(req, { error: up.status === 429 ? 'limite_global' : 'no_disponible' }, up.status === 429 ? 429 : 502); }
+  if (meal) {
+    // Same chat quota and token row. Only the transport is non-streaming.
+    const items = await mealResult(metered(up.body, 'json', save));
+    return items.length ? json(req, { items }) : json(req, { error: 'estimacion' }, 422);
+  }
+  return new Response(metered(up.body, kind, save), { status: 200, headers: { ...cors(req), 'Content-Type': kind === 'chat' ? 'text/event-stream' : 'application/json', 'Cache-Control': 'no-store' } });
 });

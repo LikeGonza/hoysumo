@@ -2,7 +2,8 @@
 // Se identifica con el token de sesión del propio usuario; nadie puede borrar a otro.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const ORIGIN = 'https://likegonza.github.io';
+// Vale cualquier origen (web y apps de tienda): manda el token de sesión, no hay cookies.
+const ORIGIN = '*';
 const cors = {
   'Access-Control-Allow-Origin': ORIGIN,
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
