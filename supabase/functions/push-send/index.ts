@@ -22,9 +22,9 @@ Deno.serve(async (req) => {
   if (key !== cronKey) return no();
   if (Date.now() - lastRun < 20_000) return new Response(JSON.stringify({ ok: true, omitido: true }), { headers: { "Content-Type": "application/json" } });
   lastRun = Date.now();
-  // Por páginas de 1000 (hasta 20 000), y de 50 en 50 para no abrir miles de conexiones a la vez.
+  // Por páginas de 1000 (hasta 50 000, el tope de la tabla), y de 50 en 50 para no abrir miles de conexiones a la vez.
   const subs: any[] = [];
-  for (let page = 0; page < 20; page++) {
+  for (let page = 0; page < 51; page++) {
     const { data, error } = await db.from("push_subs").select("*").order("endpoint").range(page * 1000, page * 1000 + 999);
     if (error) return new Response(JSON.stringify({ error: error.message }), { status: 500 });
     subs.push(...(data ?? []));
