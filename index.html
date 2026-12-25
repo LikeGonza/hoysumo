@@ -334,7 +334,7 @@ dialog.natural[open]{display:flex;flex-direction:column}
 .dream{border-top:1px solid var(--line);margin-top:16px;padding-top:4px}.dream[hidden],#drmore[hidden]{display:none}
 .drb{display:grid;grid-template-columns:minmax(0,9.5em) 1fr 1.6em;gap:10px;align-items:center;min-height:32px;font-size:14px}.drb i{height:8px;border-radius:8px;background:var(--card2);overflow:hidden}.drb i b{display:block;height:100%;border-radius:8px;background:#8172de}.drb small{text-align:end;color:var(--mut)}
 .fc{padding:16px;border-radius:18px;background:var(--card2);margin-bottom:12px}.fch{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px;font-weight:600}.fcc{color:var(--mut);font-weight:400;font-size:12px;text-align:end;flex:none}
-.fc strong{display:block;margin-top:6px;font-size:28px;line-height:1.15;color:var(--ac)}.fc.lv1 strong{color:var(--warnt)}.fc.lv2 strong{color:var(--bad)}.fc p{margin:6px 0 0;font-size:14px;line-height:1.4}.fc.wait{background:none;border:1.5px dashed var(--line)}.fc.wait p{color:var(--mut)}
+.fc strong{display:block;margin-top:6px;font-size:28px;line-height:1.15;color:var(--ac)}.fc.lv1 strong{color:var(--warnt)}.fc.lv2 strong{color:var(--bad)}.fc p{margin:6px 0 0;font-size:14px;line-height:1.4}.fc.wait{background:none;border:1.5px dashed var(--line)}.fc.wait p{color:var(--mut)}.pvt{flex:none;font-size:12px;font-weight:600;padding:4px 9px;border-radius:12px;background:color-mix(in srgb,var(--okt) 14%,transparent);color:var(--okt)}.pvt.l1{background:color-mix(in srgb,var(--warnt) 14%,transparent);color:var(--warnt)}.pvt.l2,.pvt.l3{background:color-mix(in srgb,var(--bad) 13%,transparent);color:var(--bad)}.fc.pv .fch{font-size:16px;align-items:center}.fc.pv .pvs{color:var(--mut)}.fc.pv .pvd{font-weight:600}.pvf{display:block;margin-top:8px;color:var(--mut);font-size:12px}.pvh{font-size:15px;font-weight:600;margin:20px 0 10px}.pvq{font-size:20px;font-weight:700;color:var(--tx);text-transform:none;margin:6px 0 12px}.pvg{padding:8px 12px;border-radius:16px;font-size:14px;background:color-mix(in srgb,var(--okt) 12%,transparent);color:var(--okt)}.pva{background:color-mix(in srgb,var(--warnt) 14%,transparent);color:var(--warnt)}.pvr .nowrow b small{display:block;font-weight:400;color:var(--mut);font-size:13px;margin-top:2px}.pvo{display:flex;width:100%;gap:12px;align-items:center;text-align:start;padding:14px;margin:0 0 10px;border-radius:14px;background:var(--card2);min-height:56px}.pvo{color:var(--tx)}.pvo span{width:26px;text-align:center;flex:none}.pvr .nowrow>span{width:26px;text-align:center}.pvo b{font-weight:500;font-size:15px;line-height:1.35}.pvo.on{outline:2px solid var(--ac);outline-offset:-2px}.pvpdf{margin-top:18px}#pvSheet .lab{margin-top:14px}
 .hist-launch,.h-row{display:flex;align-items:center;gap:12px;width:100%;text-align:start;white-space:normal;color:var(--tx);border:none;background:var(--card);padding:12px 14px;min-height:70px}
 .hist-launch{box-shadow:var(--sh);border-radius:var(--r);margin:0 0 14px}
 #app :is(.card,details):has(+ .hist-launch){margin-bottom:14px}
@@ -867,6 +867,7 @@ function cleanExtras(a){
   }
   return out
 }
+const PV_IDS=['chest','blood','lump','thirst','snore','pale','mood'];
 function norm(d){d=(d&&typeof d==='object'&&!Array.isArray(d))?d:{};
   const ok=x=>x&&typeof x==='object',arr=k=>Array.isArray(d[k])?d[k]:[],obj=k=>ok(d[k])&&!Array.isArray(d[k])?d[k]:{};
   return{...d,v:1,planVisited:d.planVisited===true,
@@ -903,6 +904,10 @@ showPhrase:d.showPhrase!==false,haptics:d.haptics!==false,burnAdd:d.burnAdd===tr
     photoNo:typeof d.photoNo==='string'&&DATE_RE.test(d.photoNo)?d.photoNo:'',
     retos:arr('retos').filter(r=>ok(r)&&['dinner','sleep','water','protein','train'].includes(r.k)&&/^[a-z0-9]{4,20}$/.test(r.id)&&/^[a-z0-9]{4,20}$/.test(r.me)&&DATE_RE.test(r.start)&&r.days>=7&&r.days<=60&&r.goal>=1&&r.goal<=r.days).slice(-12).map(r=>({id:r.id,k:r.k,goal:Math.round(r.goal),days:Math.round(r.days),start:r.start,me:r.me,fr:ok(r.fr)?Object.fromEntries(Object.entries(r.fr).filter(([k,f])=>/^[a-z0-9]{4,20}$/.test(k)&&ok(f)).slice(0,8).map(([k,f])=>[k,{n:cleanName(f.n),c:Math.min(60,Math.max(0,Math.round(+f.c)||0))}])):null})),
     planSeen:DATE_RE.test(d.planSeen)?d.planSeen:'',
+    pvSeen:typeof d.pvSeen==='string'?d.pvSeen.slice(0,120):'',
+    bp:arr('bp').filter(x=>ok(x)&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(x.at)&&x.s>=60&&x.s<=280&&x.d>=30&&x.d<=180&&+x.s>+x.d).slice(-400).map(x=>({at:x.at,s:+x.s,d:+x.d})),
+    sym:ok(d.sym)&&Array.isArray(d.sym.on)&&DATE_RE.test(d.sym.at)?{on:[...new Set(d.sym.on)].filter(x=>PV_IDS.includes(x)),at:d.sym.at}:null,
+    dia:ok(d.dia)?{...Object.fromEntries(['move','veg','med','glu'].filter(k=>typeof d.dia[k]==='boolean').map(k=>[k,d.dia[k]])),...([0,3,5].includes(d.dia.fam)?{fam:d.dia.fam}:{}),...(['m','f'].includes(d.dia.sex)?{sex:d.dia.sex}:{}),...(d.dia.waist>=40&&d.dia.waist<=250&&DATE_RE.test(d.dia.at)?{waist:+d.dia.waist,at:d.dia.at}:{})}:null,
     supNo:Object.fromEntries(Object.entries(obj('supNo')).filter(([k,v])=>/^\w{2,12}$/.test(k)&&DATE_RE.test(v))),
     naps:Object.fromEntries(Object.entries(obj('naps')).filter(([k,v])=>DATE_RE.test(k)&&+v>=5).map(([k,v])=>[k,Math.min(240,Math.round(+v))])),
     water:Object.fromEntries(Object.entries(obj('water')).filter(([k,v])=>DATE_RE.test(k)&&isFinite(+v)&&+v>=0).map(([k,v])=>[k,Math.min(10000,Math.round(+v))])),
@@ -2578,7 +2583,7 @@ V.hoy=()=>{
    <button type="button" data-act="todayFood"><span aria-hidden="true">🍽️</span>${esc(catText('Registrar comida'))}</button>
    <button type="button" data-act="todayWorkout"><span aria-hidden="true">🏋️</span>${esc(catText(wk.length?'Ver entreno':'Registrar entreno'))}</button>
   </div>`}
-  ${nowCard()}
+  ${nowCard()}${fresh?'':pvLaunch(true)}
   ${supHtml?`<div class="card"><h2>Suplementos</h2>${supHtml}</div>`:''}
   ${fresh&&!S.habits.length?'':habitCard()}
   ${S.showWater?waterCard():''}${S.cycle.on?cycleCard():''}
@@ -3022,6 +3027,162 @@ function fcWeek(){
  const same=past.filter(m=>cnt(m,i)===now),use=same.length>=3?same:past,hit=use.filter(m=>cnt(m,6)>=g).length;
  return{hit,n:use.length,g,now,same:use===same,level:hit/use.length>=.65?2:hit/use.length>=.35?1:0,conf:use===same&&use.length>=6?2:use===same?1:0}
 }
+// ---- Tu salud a futuro: detecta señales a tiempo con baremos médicos públicos. Orienta y manda a confirmar; nunca afirma una enfermedad.
+// Fuentes: FINDRISC (diabetes tipo 2), ESC 2024 (tensión en casa), OMS (dieta, alcohol, movimiento), IARC (carne procesada), NICE (cintura), AASM (sueño), NHS (síntomas).
+const PV_KW={
+ not:{es:'vinagre|pipas|salsa|concentrado|compota|cebollino|semilla',en:'vinegar|seeds|sauce|paste |ketchup|applesauce|peanut|ginger|chives',ar:'خل |معجون|صلصة|بذور|فول سوداني|محمص|موزاريلا|مهروس|لحم خنزير مفروم',no:'eddik|juice|appelsinjuice|mandarinjuice|eplejuice|kjerner|gresskarkjerner|tomatpure|tomatsaus|sitronsaft|limesaft',ru:'уксус|соус|паста |семечк|шнитт|арахис',zh:'醋|南瓜子|果泥|番茄酱|番茄沙司|粉|籽',fr:'vinaigre|sauce|concentre|graines|compote|basilic|thym|romarin',de:'essig|weinessig|apfelessig|kurbiskerne|tomatenmark|tomatensauce|sauce|kuchenrolle|apfelmus',it:'aceto|semi di|concentrato|salsa|erba cipollina|purea',pt:'vinagre|sementes|molho|concentrado|pure de|cebolinho'},
+ alc:{es:'cerveza|vino |vino tinto|vino blanco|copa de vino|cava |champan|whisky|ron |ginebra|gin tonic|vodka|licor|sangria|tinto de verano|cubata|mojito|vermut|sidra',en:'beer|wine |red wine|white wine|champagne|whisk|rum |gin |gin tonic|vodka|liqueur|sangria|cocktail|mojito|vermouth|cider ',ar:'بيرة|نبيذ|ويسكي|فودكا|كحول',no:'ol |vin |rodvin|hvitvin|champagne|whisky|rom |gin |vodka|likor|cider|sprit',ru:'пиво|вино |шампанск|виски|ром |джин |водк|ликер|коктейл|сидр',zh:'啤酒|葡萄酒|红酒|白酒|香槟|威士忌|伏特加|鸡尾酒',fr:'biere|vin |vin rouge|vin blanc|champagne|whisky|rhum|gin |vodka|liqueur|cocktail|mojito|cidre',de:'bier|wein |rotwein|weisswein|weißwein|sekt|champagner|whisky|rum |gin |wodka|likor|cocktail|aperol',it:'birra|vino |vino rosso|vino bianco|prosecco|spumante|whisky|rum |gin |vodka|liquore|spritz|cocktail',pt:'cerveja|vinho |vinho tinto|vinho branco|champanhe|espumante|uisque|whisky|rum |gin |vodka|licor|caipirinha|sidra'},
+ up:{es:'refresco|coca cola|cocacola|fanta|bebida energetica|red bull|monster|galleta|bollo|bolleria|donut|croissant|cruasan|magdalena|tarta|pastel|bizcocho|helado|chocolate|chocolatina|caramelo|gominola|chuche|nube|patatas fritas|patata frita|nachos|doritos|snack|nugget|pizza|croqueta|mermelada|nutella|kebab',en:'soda|coke|coca cola|cola |fanta|energy drink|red bull|cookie|biscuit|donut|doughnut|croissant|muffin|cake|apple pie|pie |pastry|ice cream|chocolate|candy|sweets|gummies|marshmallow|chips|crisps|french fries|fries|nachos|snack bar|nugget|pizza|croquette|jam |nutella|kebab',ar:'رقائق بطاطس|كولا|مشروب غازي|مشروب طاقة|بسكويت|كعك|دونات|كرواسون|كيك|ايس كريم|آيس كريم|مثلجات|شوكولات|حلوى|مارشميلو|شيبس|رقائق البطاطس|بطاطس مقلية|ناجتس|بيتزا|كروكيت|مربى|نوتيلا',no:'brus|cola|energidrikk|kjeks|bolle|smultring|croissant|muffins|kake|iskrem|sjokolade|godteri|marshmallow|potetgull|chips|pommes frites|nugget|pizza|kroket|syltetoy|nugatti|nutella|kebab',ru:'газировк|кола|энергетик|печень|булочк|пончик|круассан|маффин|торт|пирожн|кекс|морожен|шоколад|конфет|мармелад|зефир|маршмел|чипс|картофель фри|картошка фри|наггетс|пицц|крокет|варень|джем|нутелла|шаурм',zh:'可乐|汽水|能量饮料|饼干|甜甜圈|可颂|牛角|蛋糕|冰淇淋|巧克力|糖果|棉花糖|薯片|薯条|鸡块|比萨|披萨|可乐饼|炸丸|果酱',fr:'soda|coca|fanta|boisson energisante|biscuit|cookie|beignet|donut|croissant|pain au chocolat|gateau|tarte|patisserie|glace|chocolat|bonbon|guimauve|chips|frites|nugget|pizza|croquette|confiture|nutella|kebab',de:'limonade|cola|fanta|energydrink|energy drink|keks|platzchen|donut|croissant|muffin|kuchen|torte|geback|eis |vanilleeis|speiseeis|schokolade|sussigkeit|gummibar|marshmallow|chips|kartoffelchips|salzige kartoffelchips|pommes|nugget|pizza|krokette|kroketten|marmelade|konfiture|nutella|doner',it:'bibita|coca cola|aranciata|fanta|energy drink|biscott|ciambell|cornetto|croissant|merendin|torta|gelato|cioccolat|caramell|marshmallow|patatine|nugget|pizza|crocchett|marmellata|confettura|nutella|kebab',pt:'refrigerante|coca cola|fanta|bebida energetica|bolacha|biscoito|donut|croissant|queque|bolo |bolo de|bolos|gelado|chocolate|rebucado|goma|marshmallow|batatas fritas|batata frita|nugget|pizza|croquete|compota de morango|doce de|geleia|nutella|kebab'},
+ meat:{es:'salchich|chorizo|salami|bacon|beicon|panceta|mortadela|fuet|longaniza|morcilla|embutido|fiambre|jamon|sobrasada|frankfurt|perrito|lomo embuchado|pavo en lonchas|pechuga de pavo en lonchas',en:'sausage|chorizo|salami|bacon|pancetta|mortadella|ham |serrano|prosciutto|pepperoni|hot dog|deli meat|cold cuts|sliced turkey|frankfurter',ar:'نقانق|سجق|سلامي|بيكون|لحم مقدد|مرتديلا|هوت دوغ|تشوريزو|لحم خنزير',no:'polse|chorizo|salami|bacon|skinke|spekemat|palegg|serrano|pepperoni|servelat',ru:'колбас|сосиск|сардельк|чорисо|салями|бекон|ветчин|хамон|пепперони|хот дог|нарезк',zh:'香肠|火腿|培根|腊肉|腊肠|午餐肉|热狗|萨拉米|意大利腊肠',fr:'saucisse|saucisson|chorizo|salami|bacon|lardon|mortadelle|jambon|charcuterie|pepperoni|hot dog|merguez',de:'wurst|bierschinken|bratwurst|leberwurst|wiener|chorizo|salami|speck|bacon|bauchspeck|fruhstucksspeck|schinken|serrano|aufschnitt|mortadella|hot dog|leberkase',it:'salsicci|wurstel|chorizo|salame|bacon|pancetta|mortadella|prosciutto|affettat|bresaola|speck|hot dog',pt:'salsicha|linguica|chourico|chorizo|salame|bacon|toucinho|mortadela|presunto|fiambre|enchidos|hot dog|cachorro quente'},
+ no:{es:'zumo|patata|boniato|yuca|vinagre|yogur|leche|bebida de|aceite|harina|infusion|te |salsa de soja|batido de protein',en:'juice|potato|cassava|vinegar|yogurt|yoghurt|milk|drink|oil|flour|tea |soy sauce|protein shake',ar:'عصير|بطاط|خل |زبادي|لبن|حليب|زيت|دقيق|شاي|صلصة الصويا',no:'juice|potet|kassava|eddik|yoghurt|melk|olje|mel |te |soyasaus',ru:'сок |картоф|картош|батат|уксус|йогурт|молок|масло|мука|чай |соевый соус',zh:'果汁|橙汁|柠檬汁|柑汁|柚汁|汁 |土豆|马铃薯|红薯|醋|酸奶|牛奶|奶粉|豆奶|橄榄油|食用油|面粉|茶|酱油',fr:'jus|pomme de terre|pommes de terre|patate|manioc|vinaigre|yaourt|lait |boisson|huile|farine|the |sauce soja',de:'saft|apfelsaft|orangensaft|kartoffel|susskartoffel|maniok|essig|apfelessig|joghurt|milch|drink|ol |olivenol|mehl|tee |sojasauce',it:'succo|patata|patate|manioca|aceto|yogurt|latte|bevanda|olio|farina|te |salsa di soia',pt:'sumo|batata|mandioca|vinagre|iogurte|leite|bebida|azeite|oleo|farinha|cha |molho de soja'},
+ plant:{es:'fruta|verdura|ensalada|legumbre|gazpacho|menestra|pisto|macedonia|crema de calab|hummus|guacamole|judias|frijol|potaje',en:'fruit|vegetable|veggies|salad|legume|beans|gazpacho|stir fry veg|hummus|guacamole|coleslaw',ar:'فاكهة|فواكه|خضار|خضروات|سلطة|بقوليات|فاصوليا|حمص|عدس|فول',no:'frukt|gronnsak|salat|belgfrukt|bonner|hummus|guacamole',ru:'фрукт|овощ|салат|бобов|фасол|борщ|хумус|гуакамоле',zh:'水果|蔬菜|沙拉|青菜|豆类|豆腐|鹰嘴豆|菜心|生菜',fr:'fruit|legume|salade|crudite|legumineuse|haricot|ratatouille|houmous|guacamole',de:'obst|fruchte|gemuse|salat|hulsenfruchte|bohnen|hummus|guacamole|eintopf',it:'frutta|verdur|insalata|legumi|fagioli|minestrone|caponata|hummus|guacamole',pt:'fruta|legumes|verdura|salada|leguminosa|feijao|feijoada|gaspacho|sopa de legumes|humus|guacamole'}};
+const pvN=s=>' '+algNorm(s).replace(/ß/g,'ss').replace(/ø/g,'o').replace(/æ/g,'ae').replace(/[^\p{L}\p{N}]+/gu,' ').trim()+' ';
+let pvIx=null;
+function pvIndex(){
+ if(pvIx?.lang===LANG&&pvIx.dict===DICT)return pvIx;
+ const exact=new Map(),stems=new Set(),up=new Set(['Cruasán de mantequilla','Chocolate negro 70–85%','Nubes de azúcar','Galletas','Mermelada','Helado de vainilla','Pizza congelada','Croquetas','Patatas fritas de bolsa']),meat=new Set(['Beicon','Jamón serrano','Chorizo']),none=/^(Patata|Boniato|Yuca|Ajo|Jengibre|Cilantro|Cebollino)\b/;
+ CAT_GROUPS.forEach(([,g,keys])=>keys.forEach(k=>{
+  const c=up.has(k)?'up':meat.has(k)?'meat':(['Frutas','Verduras','Legumbres'].includes(g)||k.endsWith(' · congelado'))&&!none.test(k)?'plant':'base';
+  for(const n of [k,catText(k),k.split(' · ').map(x=>catText(x)).join(' · ')]){exact.set(pvN(n),c);
+   if(c==='plant'){const w=pvN(k===n||!k.includes(' · ')?n:'').trim();if(k.includes(' · '))continue;if(!w.includes(' ')||/[\u4e00-\u9fff]/.test(w))stems.add(/[\u0600-\u06ff\u4e00-\u9fff]/.test(w)?w:w.length>5?w.slice(0,-1):w+' ')}}}));
+ const kw={};for(const c in PV_KW)kw[c]=[...new Set((c==='not'?[PV_KW.not[LANG]]:[PV_KW[c][LANG],PV_KW[c].es,PV_KW[c].en]).filter(Boolean).flatMap(x=>x.split('|')))].map(w=>/[\u0600-\u06ff\u4e00-\u9fff]/.test(w)?pvN(w).trim():LANG==='de'&&/^(wurst|salat|kuchen|saft|gemuse|schokolade|schinken)$/.test(w)?w:' '+algNorm(w));
+ kw.stem=[...stems].filter(w=>w.trim().length>1).map(w=>/[\u0600-\u06ff\u4e00-\u9fff]/.test(w)?w:' '+w);
+ return pvIx={lang:LANG,dict:DICT,exact,kw}
+}
+// Clase de un alimento: alc, up (dulces y ultraprocesados), meat (procesada), plant, base (reconocido) o '' (desconocido).
+function pvClass(i){
+ const x=pvIndex(),n=pvN(i.name),e=x.exact.get(n);if(e)return e;
+ const has=c=>x.kw[c].some(w=>n.includes(w));if(has('not'))return'base';
+ if(has('meat'))return'meat';if(has('alc'))return'alc';if(has('up')||i.n100?.nova===4&&['d','e'].includes(i.n100.nutri))return'up';
+ if(has('no'))return'base';const m=n.split(/ (?:con|with|mit|med|avec|au|aux|com|al|alla|с|со|مع) /)[0]+' ';if(has('plant')||x.kw.stem.some(w=>m.includes(w)))return'plant';return i.n100||i.dish?'base':''
+}
+const pvAge=()=>new Date().getFullYear()-(S.profile?.birthYear||NaN);
+const pvWaist=()=>{const a=sortD(S.weights.filter(x=>x.waist>0&&x.date>=addDays(today(),-180))).at(-1),b=S.dia?.waist>0&&S.dia.at>=addDays(today(),-180)?S.dia:null;return b&&(!a||b.at>=a.date)?b.waist:a?.waist||null};
+function pvFood(){
+ const t=today(),from=addDays(t,-28),D=new Map();
+ for(const m of S.food)if(m.date>=from&&m.date<t){const d=D.get(m.date)||{kcal:0,known:0,plant:0,meat:0,up:0,alc:0};
+  for(const i of m.items){const c=pvClass(i),k=num(i.kcal)||0,g=num(i.g)||(num(i.qty)||1)*(c==='meat'?40:120);d.kcal+=k;if(c)d.known+=k;if(c==='plant')d.plant+=Math.min(g,300);if(c==='meat')d.meat+=Math.min(g,200);if(c==='up'&&k>=60)d.up=1;if(c==='alc')d.alc=1}
+  D.set(m.date,d)}
+ const f=[...D.values()].filter(d=>d.kcal>=800),n=f.length;if(n<10)return{n};
+ const s=k=>f.reduce((a,d)=>a+d[k],0);return{n,plant:s('plant')/n,meat:s('meat')/n,up:s('up'),alc:s('alc'),known:s('known')/s('kcal')}
+}
+// Señales de los últimos 28 días. lvl: 1 a mejorar, 2 consultar.
+function pvSignals(){
+ const p=S.profile||{},t=today(),out=[],good=[],miss=[],add=(id,e,lvl,n,see,why,todo,doc,src)=>out.push({id,e,lvl,n,see,why,todo,doc,src}),fd=pvFood(),h=+p.height||0;
+ const ws=sortD(S.weights).filter(w=>w.date>=addDays(t,-180)&&w.date<=t),kg=ws.length?movAvg(ws).at(-1).ma:0,bmi=h&&kg?kg/(h/100)**2:0,thin=bmi>0&&bmi<18.5;
+ if(ws.length>=4&&p.goal!=='lose'){const m=movAvg(ws),top=Math.max(...m.map(x=>x.ma)),pc=(top-kg)/top*100;if(pc>=5)add('loss','⚖️',2,'Has bajado de peso',fcF('Has perdido un {n} % en los últimos 6 meses.',{n:r0(pc)}),'Si no lo buscabas, puede tener muchas causas y conviene descartarlas.','','Si no era tu intención, pide cita con tu médico pronto.','NHS')}
+ if(thin)add('thin','🪶',2,'Peso bajo',fcF('Tu IMC es {n}. Lo saludable empieza en 18,5.',{n:r1(bmi)}).replace('18,5','18'+DECS()+'5'),'Un peso bajo puede afectar a los huesos y a las defensas.','','Coméntalo con tu médico o con un dietista.','OMS');
+ if(fd.n>=10&&fd.plant!=null){const v={a:0,b:fd.n};
+  if(fd.known<.6)miss.push('No reconocemos parte de tu comida. Elígela de la lista para afinar.');
+  else if(fd.plant<300)add('plants','🥦',1,'Poca fruta, verdura y legumbre',fcF('Unos {n} g al día. Lo recomendado son 400 g.',{n:Math.round(fd.plant/10)*10}),'Comer poca durante años se asocia a más diabetes, infarto, ictus y algunos cánceres.','Añade una ración en la comida y otra en la cena.','','OMS');
+  else if(fd.plant>=400)good.push('Fruta y verdura');
+  if(fd.meat>=25)add('meat','🥓',1,'Mucha carne procesada',fcF('Unos {n} g al día entre embutido, bacon y salchichas.',{n:Math.round(fd.meat/5)*5}),'Cada 50 g al día aumentan un 18 % el riesgo de cáncer de colon.','Cámbiala dos días por huevo, atún, hummus o pollo.','','OMS · IARC');else if(fd.known>=.6)good.push('Poca carne procesada');
+  if(!thin&&fd.up/fd.n>=.5)add('up','🍩',1,'Muchos dulces y ultraprocesados',fcF('Aparecen en {a} de {b} días.',{...v,a:fd.up}),'Demasiado azúcar favorece subir de peso, y con ello la diabetes y los problemas de corazón.','Empieza por la bebida: agua en lugar de refrescos.','','OMS');else if(fd.known>=.6&&fd.up/fd.n<.25)good.push('Pocos dulces');
+  if(fd.alc/fd.n>=.25)add('alc','🍷',fd.alc/fd.n>=.7?2:1,'Alcohol a menudo',fcF('Aparece en {a} de {b} días.',{...v,a:fd.alc}),'Aumenta el riesgo de varios cánceres y sube la tensión. No hay una cantidad segura.','Pon días sin alcohol cada semana.','Si bebes a diario o te cuesta parar, hazlo con ayuda de tu médico. No lo cortes de golpe.','OMS')
+ }else miss.push('Apunta tu comida 10 días para analizar tu alimentación.');
+ const wk=S.workouts.filter(w=>w.date>=addDays(t,-28)&&w.date<t);
+ if(wk.length){const m=wk.reduce((a,w)=>a+(+w.dur||0)*(w.rpe>=7?2:1),0)/4;if(m<150)add('move','🚶',1,'Te mueves poco',fcF('Unos {n} minutos por semana según tus entrenos. Lo mínimo son 150.',{n:r0(m)}),'Moverse poco aumenta el riesgo de infarto, diabetes y algunos cánceres.','Camina 20 minutos al día a paso ligero.','','OMS');else good.push('Movimiento')}else miss.push('Apunta tus entrenos o paseos.');
+ const sl=S.sleep.filter(x=>timedNight(x)&&x.date>=addDays(t,-28)&&x.date<=t);
+ if(sl.length>=10){const m=avg(sl.map(restMins));if(m<390)add('sleep','🌙',1,'Duermes poco',fcF('Unas {n} por noche de media.',{n:hm(Math.round(m))}),'Dormir menos de 7 horas de forma habitual se asocia a tensión alta, diabetes y problemas de corazón.','Acuéstate 30 minutos antes esta semana.','','AASM');else if(m>=420)good.push('Sueño')}else miss.push('Apunta tu sueño 10 noches.');
+ const wa=pvWaist();
+ if(wa&&h&&!thin){const r=wa/h;if(r>=.5)add('waist','📏',r>=.6?2:1,'Cintura alta para tu altura',fcF('Tu cintura mide {n} veces tu altura. Lo ideal es menos de la mitad.',{n:r.toFixed(2).replace('.',DECS())}),'La grasa de la barriga aumenta el riesgo de diabetes, tensión alta e infarto.','Camina cada día y quita las bebidas con azúcar.',r>=.6?'Pide una analítica de azúcar y colesterol, y que te midan la tensión.':'','NICE');else good.push('Cintura')}else if(!wa)miss.push('Mídete la cintura a la altura del ombligo.');
+ if(p.diet==='vegan'&&!S.supps.some(s=>/b ?-?12|cobalamin|multi/.test(algNorm(s.name))))add('b12','🌱',1,'Dieta vegana sin B12 apuntada',wmt('No vemos ningún suplemento de B12 en tu lista.'),'La falta de B12 causa anemia y puede dañar los nervios.','Toma un suplemento o alimentos enriquecidos.','Una analítica te dice cómo estás.','NHS');
+ const mix=out.filter(x=>['plants','meat','up','move','sleep','waist','alc'].includes(x.id));
+ if(!thin&&mix.length>=(mix.some(x=>x.id==='waist')?3:4))add('mix','🔗',2,'Se juntan varias señales',mix.map(x=>wmt(x.n)).join(' · '),'Juntas pesan más: aumentan el riesgo de diabetes y de corazón.','Elige solo una y empieza por ella.','Pide una analítica de azúcar y colesterol, y que te midan la tensión.','OMS');
+ const o=['loss','thin','mix','waist','alc','plants','up','move','sleep','meat','b12'];return{out:out.sort((a,b)=>b.lvl-a.lvl||o.indexOf(a.id)-o.indexOf(b.id)),good,miss}
+}
+// FINDRISC: puntos oficiales. Sin algún dato, no se calcula.
+function pvDia(d=S.dia){
+ const p=S.profile||{},age=pvAge(),h=+p.height||0,kg=sortD(S.weights).at(-1)?.kg||+p.weight||0,w=pvWaist(),sex=['m','f'].includes(p.sex)?p.sex:d?.sex;
+ if(!d||!(age>=18)||!h||!kg||!w||!sex||[d.move,d.veg,d.med,d.glu].some(x=>typeof x!=='boolean')||![0,3,5].includes(d.fam))return null;
+ const bmi=kg/(h/100)**2,[a,b]=sex==='m'?[94,102]:[80,88];
+ const n=(age>64?4:age>=55?3:age>=45?2:0)+(bmi>30?3:bmi>=25?1:0)+(w>b?4:w>=a?3:0)+(d.move?0:2)+(d.veg?0:1)+(d.med?2:0)+(d.glu?5:0)+d.fam;
+ const i=n<7?0:n<12?1:n<15?2:n<=20?3:4;return{n,i,odds:[100,25,6,3,2][i],lvl:i>=2?2:i===1?1:0}
+}
+// Tensión en casa: media de los últimos 30 días. Hacen falta 3 días para hablar de tensión alta.
+function pvBp(){
+ const r=[...(S.bp||[])].filter(x=>x.at.slice(0,10)>=addDays(today(),-30)).sort((a,b)=>a.at<b.at?-1:1);if(!r.length)return null;
+ const s=r0(avg(r.map(x=>x.s))),d=r0(avg(r.map(x=>x.d))),l=r.at(-1),days=new Set(r.map(x=>x.at.slice(0,10))).size,o={s,d,days,n:r.length,last:l};
+ if((l.s>=180||l.d>=120)&&l.at.slice(0,10)>=addDays(today(),-1))return{...o,k:'crisis',lvl:3};
+ if(s>=135||d>=85)return{...o,k:days>=3?'high':'maybe',lvl:days>=3?2:1};
+ if(s<90||d<60)return{...o,k:'low',lvl:1};
+ return s>=120||d>=70?{...o,k:'mid',lvl:1}:{...o,k:'ok',lvl:0}
+}
+const PV_BP={crisis:['Muy alta','Repite la medida en 5 minutos, en reposo. Si sigue así, llama a un médico hoy mismo. Si además tienes dolor de pecho, falta de aire, visión borrosa, debilidad o te cuesta hablar, llama a emergencias ya.'],high:['Alta','Tu media es de tensión alta. Es compatible con hipertensión: pide cita para confirmarlo. Tratarla a tiempo evita infartos e ictus.'],maybe:['Alta por ahora','Un día suelto no basta. Mídela por la mañana y por la noche al menos 3 días.'],low:['Baja','Si te mareas o te desmayas, consúltalo. Si te encuentras bien, suele ser normal.'],mid:['Algo elevada','Aún estás a tiempo: menos sal y alcohol, más movimiento y dormir bien.'],ok:['Bien','Sigue así. Mídela de vez en cuando.']};
+const PV_SYM=[
+ ['chest','❤️','Dolor u opresión en el pecho al hacer esfuerzo','Puede ser del corazón. Que te vea un médico cuanto antes. Si te pasa ahora o en reposo, llama a emergencias.',3],
+ ['blood','🩸','Sangre en las heces, o cambios al ir al baño desde hace 3 semanas','Muchas veces no es grave, pero hay que descartar un cáncer de colon. Pide cita ya: a tiempo se cura mucho mejor.',2],
+ ['lump','🔎','Un bulto nuevo o un lunar que cambia','La mayoría son benignos. Que lo mire un médico para descartar un cáncer.',2],
+ ['thirst','💧','Mucha sed, orinas mucho y estás cansado','Puede ser azúcar alto. Pide una analítica esta semana. Si vomitas, respiras rápido o estás confuso, ve a urgencias.',2],
+ ['snore','😴','Roncas fuerte o dejas de respirar dormido','Puede ser apnea del sueño, que sube la tensión y cansa el corazón. Tiene tratamiento: pide que te lo estudien.',2],
+ ['pale','😓','Cansancio, piel pálida y te falta el aire','Puede ser anemia. Se ve con un análisis de sangre sencillo.',2],
+ ['mood','🌧️','Tristeza o desgana casi todos los días desde hace 2 semanas','Puede ser una depresión, y tiene tratamiento. Habla con tu médico. Si piensas en hacerte daño, llama a emergencias ahora.',2]];
+const pvSym=()=>PV_SYM.filter(x=>S.sym?.on?.includes(x[0]));
+const pvOn=()=>!(pvAge()<18);
+const PV_ST=['Bien','A mejorar','Consúltalo','Urgente'],pvTag=l=>`<small class="pvt l${l}">${wm(PV_ST[l])}</small>`;
+function pvAll(){const s=pvSignals(),dia=pvDia(),bp=pvBp(),sym=pvSym(),lvl=Math.max(0,...s.out.map(x=>x.lvl),dia?.lvl||0,bp?.lvl||0,...sym.map(x=>x[4]));return{...s,dia,bp,sym,lvl,sig:[...s.out.filter(x=>x.lvl>1).map(x=>x.id),dia?.lvl>1?'dia':'',bp?.lvl>1?bp.k:'',...sym.map(x=>x[0])].filter(Boolean).join()||'ok'}}
+function pvLaunch(hoy){
+ if(!pvOn())return'';const a=pvAll();const seen=(S.pvSeen||'').split(',');if(hoy&&(!(pvAge()>=18)||S.pvSeen&&(a.sig==='ok'||a.sig.split(',').every(x=>seen.includes(x)))))return'';
+ const n=a.out.length+(a.dia?.lvl?1:0)+(a.bp?.lvl?1:0)+a.sym.length;
+ return`<button type="button" data-notr class="hist-launch" style="--tint:${a.lvl>1?'#d9534f':'#00a985'}" data-act="prevent" aria-haspopup="dialog"><span class="hi" aria-hidden="true">🛡️</span><span><b>${wm('Tu salud a futuro')}</b><small>${a.lvl>1?wm('Hay algo que conviene consultar'):n?esc(fcF('Señales a mejorar: {n}',{n})):wm('Detecta a tiempo lo que puedes evitar')}</small></span><i aria-hidden="true">›</i></button>`
+}
+function pvOpen(view='main'){
+ const old=document.getElementById('pvSheet'),d=old||wmSheet('pvSheet',wm('Tu salud a futuro')),box=d.querySelector('section');
+ const back=`<button type="button" class="ghost" data-v="main">‹ ${wm('Volver')}</button>`,draw=v=>{box.innerHTML=pvViews[v](back);d.scrollTop=0;
+  box.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>draw(b.dataset.v));pvBind[v]?.(box,draw)};
+ draw(view)
+}
+const pvCard=(e,n,lvl,see,why,todo,doc,src)=>`<div class="fc pv l${lvl}"><div class="fch"><span>${e} ${wm(n)}</span>${pvTag(lvl)}</div>${see?`<p class="pvs">${esc(see)}</p>`:''}${why?`<p>${wm(why)}</p>`:''}${todo?`<p><b>${wm('Esta semana')}:</b> ${wm(todo)}</p>`:''}${doc?`<p class="pvd">🩺 ${wm(doc)}</p>`:''}${src?`<small class="pvf">${wm('Fuente médica')}: ${wm(src)}</small>`:''}</div>`;
+const pvViews={
+ main(){
+  if(!(pvAge()>=18))return`<div class="warn">${wm('Falta tu año de nacimiento. Añádelo en Ajustes.')}</div>`;
+  const a=pvAll();S.pvSeen!==a.sig&&(S.pvSeen=a.sig,save());
+  const row=(v,e,n,st,l)=>`<button type="button" class="nowrow" data-v="${v}"><span aria-hidden="true">${e}</span><b>${wm(n)}<small>${esc(st)}</small></b>${l==null?'':pvTag(l)}<i aria-hidden="true">›</i></button>`;
+  return`<p class="sub" style="margin-top:0">${wm('Busca señales de enfermedades que se pueden evitar o tratar a tiempo. Lo que salga, confírmalo con un médico.')}</p>
+  <div class="pvr">${row('dia','🩸','Riesgo de diabetes',a.dia?fcF('1 de cada {n} personas como tú la tendrá en 10 años',{n:a.dia.odds}):wmt('Test médico de 1 minuto'),a.dia?.lvl)}${row('bp','❤️','Tensión',a.bp?a.bp.s+'/'+a.bp.d+' · '+wmt(PV_BP[a.bp.k][0]):wmt('Apunta tu medida y te decimos cómo está'),a.bp?.lvl)}${row('sym','🩺','Síntomas que no debes dejar pasar',a.sym.length?fcF('Marcados: {n}',{n:a.sym.length}):wmt(S.sym?.at?'Ninguno marcado':'Repásalos en 20 segundos'),a.sym.length?Math.max(...a.sym.map(x=>x[4])):S.sym?.at?0:null)}</div>
+  ${a.out.length?`<h3 class="pvh">${wm('Lo que vemos en tus datos')}</h3>`+a.out.slice(0,3).map(x=>pvCard(x.e,x.n,x.lvl,x.see,x.why,x.todo,x.doc,x.src)).join('')+(a.out.length>3&&!a.out.some(x=>x.id==='mix')?`<div class="chips">${a.out.slice(3).map(x=>`<span class="pvg pva">${x.e} ${wm(x.n)}</span>`).join('')}</div>`:''):''}
+  ${a.good.length?`<h3 class="pvh">${wm('Vas bien en')}</h3><div class="chips">${a.good.map(x=>`<span class="pvg">✓ ${wm(x)}</span>`).join('')}</div>`:''}
+  ${a.miss.length?`<h3 class="pvh">${wm('Para afinar más')}</h3><ul class="plw">${a.miss.map(x=>`<li>${wm(x)}</li>`).join('')}</ul>`:''}
+  <button type="button" class="full pvpdf">📄 ${wm('PDF para tu médico')}</button>
+  <p class="sub" style="font-size:13px;margin:12px 0 0">${wm('Se calcula en tu móvil con lo que apuntas. No es un diagnóstico: que no salga nada no descarta una enfermedad.')}</p>`},
+ dia(back){
+  const p=S.profile||{},d=S.dia||{},r=pvDia(),yn=(k,q)=>`<div class="lab">${wm(q)}</div><div class="chips" data-k="${k}">${[[true,'Sí'],[false,'No']].map(([v,n])=>`<button type="button" class="chip${d[k]===v?' on':''}" aria-pressed="${d[k]===v}" data-x="${v}">${wm(n)}</button>`).join('')}</div>`;
+  const kg=sortD(S.weights).at(-1)?.kg||p.weight;
+  return back+`<h2 class="pvq">🩸 ${wm('Riesgo de diabetes tipo 2')}</h2>${r?pvCard('📊',['Riesgo bajo','Riesgo algo elevado','Riesgo moderado','Riesgo alto','Riesgo muy alto'][r.i],r.lvl,fcF('{p} de 26 puntos. De cada {n} personas como tú, 1 la tendrá en 10 años.',{p:r.n,n:r.odds}),r.lvl?'La mayoría de los casos se pueden evitar o retrasar con peso, movimiento y comida.':'Sigue cuidándote y repite el test cada año.','',r.lvl>1?'Pide a tu médico un análisis de azúcar en sangre (glucosa y HbA1c).':'','FINDRISC'):`<p class="sub">${wm('Es el test que usan muchos centros de salud. Si ya tienes diabetes, no es para ti.')}</p>`}
+  ${!p.height||!kg?`<div class="warn">${wm('Falta tu altura o tu peso. Añádelos en Ajustes.')}</div>`:''}
+  ${['m','f'].includes(p.sex)?'':`<div class="lab">${wm('Sexo al nacer (cambia el cálculo)')}</div><div class="chips" data-k="sex">${[['m','Hombre'],['f','Mujer']].map(([v,n])=>`<button type="button" class="chip${d.sex===v?' on':''}" aria-pressed="${d.sex===v}" data-x="${v}">${wm(n)}</button>`).join('')}</div>`}
+  <label for="pvw">${wm('Cintura a la altura del ombligo (cm)')}</label><input id="pvw" inputmode="decimal" maxlength="5" value="${pvWaist()?r1(pvWaist()):''}">
+  ${yn('move','¿Te mueves al menos 30 minutos al día?')}${yn('veg','¿Comes fruta o verdura todos los días?')}${yn('med','¿Has tomado medicación para la tensión?')}${yn('glu','¿Te han encontrado alguna vez el azúcar alto?')}
+  <div class="lab">${wm('¿Alguien de tu familia tiene diabetes?')}</div><div class="chips" data-k="fam">${[[0,'Nadie'],[3,'Abuelos, tíos o primos'],[5,'Padres, hermanos o hijos']].map(([v,n])=>`<button type="button" class="chip${d.fam===v?' on':''}" aria-pressed="${d.fam===v}" data-x="${v}">${wm(n)}</button>`).join('')}</div>
+  <button type="button" class="pri full" style="margin-top:16px">${wm('Ver mi resultado')}</button>`},
+ bp(back){
+  const r=pvBp(),l=[...(S.bp||[])].sort((a,b)=>a.at<b.at?1:-1).slice(0,6);
+  return back+`<h2 class="pvq">❤️ ${wm('Tensión')}</h2>${r?pvCard('📊',PV_BP[r.k][0],r.lvl,r.k==='crisis'?r.last.s+'/'+r.last.d:fcF('Media de {n} medidas: {x}',{n:r.n,x:r.s+'/'+r.d}),PV_BP[r.k][1],'','','ESC 2024'):`<p class="sub">${wm('La tensión alta no se nota, pero es de lo que más infartos e ictus causa. Mídela sentado, tras 5 minutos de reposo.')}</p>`}
+  ${S.profile?.sex==='m'||pvAge()>55?'':`<p class="sub">${wm('Si estás embarazada y te sale 140/90 o más, llama a tu médico el mismo día.')}</p>`}
+  <div class="row"><div><label for="pvs">${wm('Alta (sistólica)')}</label><input id="pvs" inputmode="numeric" maxlength="3" placeholder="120"></div><div><label for="pvd">${wm('Baja (diastólica)')}</label><input id="pvd" inputmode="numeric" maxlength="3" placeholder="75"></div></div>
+  <button type="button" class="pri full" style="margin-top:12px">${wm('Guardar medida')}</button>
+  ${l.map(x=>`<div class="item"><div class="t"><b><bdi dir="ltr">${x.s}/${x.d}</bdi></b> <small>${fmtDate(x.at.slice(0,10))} · <bdi dir="ltr">${x.at.slice(11,16)}</bdi></small></div><button type="button" class="sm ghost dng" data-del="${esc(x.at)}" aria-label="${wm('Borrar')}">✕</button></div>`).join('')}`},
+ sym(back){
+  const on=S.sym?.on||[];
+  return back+`<h2 class="pvq">🩺 ${wm('¿Te pasa algo de esto?')}</h2><p class="sub">${wm('Márcalo y te decimos qué puede ser y qué hacer.')}</p>
+  ${PV_SYM.map(([id,e,n,tx,l])=>{const k=on.includes(id);return`<button type="button" class="pvo${k?' on':''}" role="checkbox" aria-checked="${k}" data-s="${id}"><span aria-hidden="true">${k?'✓':e}</span><b>${wm(n)}</b></button>${k?`<div class="fc pv l${l}" style="margin-top:-4px"><p style="margin:0">${wm(tx)}</p></div>`:''}`}).join('')}
+  <button type="button" class="full${on.length?'':' pri'}" data-none>${wm(on.length?'Quitar todo':'No me pasa nada de esto')}</button>`}
+};
+const pvBind={
+ main(box){const b=box.querySelector('.pvpdf');if(b)b.onclick=()=>{box.closest('dialog').close();pdfOpen()}},
+ dia(box,draw){
+  const v={...(S.dia||{})};box.querySelectorAll('[data-k] .chip').forEach(b=>b.onclick=()=>{const g=b.parentNode,k=g.dataset.k;v[k]=k==='fam'?+b.dataset.x:k==='sex'?b.dataset.x:b.dataset.x==='true';g.querySelectorAll('.chip').forEach(c=>{const o=c===b;c.classList.toggle('on',o);c.setAttribute('aria-pressed',o)})});
+  box.querySelector('.pri').onclick=()=>{const w=num(box.querySelector('#pvw').value);if(!(w>=40&&w<=250))return toast(wmt('Escribe tu cintura en centímetros'));
+   if(w!==pvWaist()){v.waist=w;v.at=today()}const was=S.dia;S.dia=v;if(!pvDia()){S.dia=was;return toast(wmt('Responde a todas las preguntas'))}save();render();draw('dia')}},
+ bp(box,draw){
+  box.querySelector('.pri').onclick=()=>{const s=r0(num(box.querySelector('#pvs').value)),d=r0(num(box.querySelector('#pvd').value));if(!(s>=60&&s<=280&&d>=30&&d<=180&&s>d))return toast(wmt('Revisa los números. Ejemplo: 120 y 75'));
+   const n=new Date(),at=today()+'T'+[n.getHours(),n.getMinutes(),n.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':');S.bp=[...(S.bp||[]),{at,s,d}].slice(-400);save();render();draw('bp')};
+  box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{S.bp=S.bp.filter(x=>x.at!==b.dataset.del);save();render();draw('bp')})},
+ sym(box,draw){
+  const put=on=>{const y=box.closest('dialog').scrollTop;S.sym={on,at:today()};save();render();draw('sym');box.closest('dialog').scrollTop=y};
+  box.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const on=S.sym?.on||[],id=b.dataset.s;put(on.includes(id)?on.filter(x=>x!==id):[...on,id])});
+  box.querySelector('[data-none]').onclick=()=>{const had=S.sym?.on?.length;put([]);if(!had)draw('main')}}
+};
 // ---- Suplementos: solo si algo de lo apuntado lo justifica, y siempre después de la comida.
 function supSuggest(){
  const p=S.profile||{},age=new Date().getFullYear()-p.birthYear;if(!(age>=18))return[];
@@ -3183,6 +3344,12 @@ async function pdfMake(days){
  await head(wmt('Resumen'));
  for(const [a,b] of [[trStr('Peso'),D.ws.length?wT(D.ws[0].kg)+' → '+wT(D.ws.at(-1).kg)+' '+uW():'–'],[wmt('Cintura'),(()=>{const q=D.ws.filter(z=>z.waist>0);return q.length?r1(q[0].waist)+' → '+r1(q.at(-1).waist)+' cm':'–'})()],[wmt('Sueño por noche'),e(sm,hm)],[trStr('Entrenos'),D.wk.length],[wmt('Calorías al día'),e(kc,v=>r0(v)+' kcal')],[wmt('Proteína al día'),e(pr,v=>r0(v)+' g')],[trStr('Energía'),e(mean(D.ck,z=>z.energy),v=>r1(v)+' / 5')],[trStr('Estrés'),e(mean(D.ck,z=>z.stress),v=>r1(v)+' / 5')]]){
   if(b==='–')continue;await need(48);font(25);x.fillStyle=mut;x.textAlign='start';x.fillText(a,X(M),y+30,500);font(25,1);x.fillStyle=ink;x.textAlign=rtl?'right':'left';x.direction='ltr';x.fillText(b,X(M+520),y+30);x.direction=rtl?'rtl':'ltr';y+=46}
+ if(pvAge()>=18){const a=pvAll(),L=[];
+  if(a.dia)L.push([wmt('Riesgo de diabetes tipo 2')+' (FINDRISC): '+a.dia.n+'/26',fcF('1 de cada {n} personas como tú la tendrá en 10 años',{n:a.dia.odds})]);
+  if(a.bp)L.push([wmt('Tensión')+': '+a.bp.s+'/'+a.bp.d+' · '+wmt(PV_BP[a.bp.k][0]),fcF('Media de {n} medidas: {x}',{n:a.bp.n,x:a.bp.s+'/'+a.bp.d})+' · '+wmt('Última')+': '+a.bp.last.s+'/'+a.bp.last.d+' ('+dt(a.bp.last.at.slice(0,10))+')']);
+  for(const q of a.sym)L.push([wmt(q[2]),wmt('Síntoma marcado por ti')+' ('+dt(S.sym.at)+')']);
+  for(const q of a.out)if(q.id!=='mix')L.push([wmt(q.n),q.see]);
+  if(L.length){await head(wmt('Para comentar con tu médico'));for(const [n,v] of L){await text('• '+n,{b:1,gap:0});await text(v,{z:22,col:mut,left:M+24,gap:8})}}}
  if(D.ws.length>2){
   await head(trStr('Peso'));await need(360);const v=movAvg(D.ws),a=dnum(v[0].date),span=Math.max(1,dnum(v.at(-1).date)-a),lo=Math.min(...v.map(z=>z.kg))-.5,hi=Math.max(...v.map(z=>z.kg))+.5,px=z=>M+90+(W-2*M-100)*(dnum(z.date)-a)/span,py=k=>y+20+280*(hi-k)/(hi-lo);
   x.textAlign='left';x.direction='ltr';font(20);for(const k of [hi,(hi+lo)/2,lo]){x.fillStyle='#e3e9ef';x.fillRect(M+90,py(k),W-2*M-90,2);x.fillStyle=mut;x.fillText(wT(k),M,py(k)+7,80)}
@@ -3811,7 +3978,7 @@ async function cloudUpload(){const c=cloudLoad();
    si solo cambió un lado, vale ese; si cambiaron los dos, vale el último cambio. El agua se suma. */
 const SYK=CK+'_m',SY_DAYS=30*864e5,syX=new WeakMap();let syMem=null;
 const syLow=x=>String(x).toLowerCase(),syId=x=>x.id;
-const SY_LIST={chat:x=>x.role+' '+(x.at||syH(x.content)),workouts:syId,food:syId,supps:syId,retos:syId,ownAlerts:syId,tpl:syId,weights:x=>x.date,sleep:x=>x.date,exerciseBook:x=>x.sport+' '+x.key,skips:String,badgesSeen:String,allergies:String,extraAllergies:syLow,'cycle.periods':x=>x.start,'shop.items':syId,'shop.history':x=>syLow(x.name),'shop.stores':String};
+const SY_LIST={chat:x=>x.role+' '+(x.at||syH(x.content)),workouts:syId,food:syId,supps:syId,retos:syId,ownAlerts:syId,bp:x=>x.at,tpl:syId,weights:x=>x.date,sleep:x=>x.date,exerciseBook:x=>x.sport+' '+x.key,skips:String,badgesSeen:String,allergies:String,extraAllergies:syLow,'cycle.periods':x=>x.start,'shop.items':syId,'shop.history':x=>syLow(x.name),'shop.stores':String};
 const SY_ORDER=['supps','ownAlerts','tpl','shop.items','shop.stores'],SY_MAP=['water','naps','supNo','prod','remind','goals','profile','cycle.set'],SY_DEEP=['suppLog','cycle.days'];
 const SY_OWN=new Set(['v','habits','checkins','routine','cycle','shop','suppLog','sm','sv','sa',...Object.keys(SY_LIST),...SY_MAP]);
 const syAt=(o,p)=>p.split('.').reduce((x,k)=>x?.[k],o);
@@ -4820,7 +4987,7 @@ function progLaunch(r=runStats()){const n=r.weeks.get(mondayOf(r.now))||0;
   return'<button type="button" data-notr class="hist-launch" style="--tint:#00a985" data-act="go" data-t="progreso"><span class="hi" aria-hidden="true">📈</span><span><b>'+wm('Tu progreso')+'</b><small>'+wm('Nivel')+' '+levelInfo().lvl+(S.profile?.daysWeek===0?'':' · '+wm('Esta semana: {n} de {m} entrenos').replace('{n}',n).replace('{m}',r.goal))+'</small></span><i aria-hidden="true">›</i></button>'}
 V.progreso=()=>{const r=runStats(),dates=recordedDays(),run=streak(dates),weights=sortD(S.weights);
   return`<button class="ghost" data-act="go" data-t="hoy">‹ <span>Hoy</span></button><h1 data-notr>${wm('Tu progreso')}</h1>
-  ${runChip(r)}${levelCard()}${weekCard()}${(x=>x?`<div class="card"><h2>Lo más importante ahora</h2>${x}</div>`:'')(insights(weights))}${patCard()}${fcLaunch()}${retoCard()}${rankCard()}
+  ${runChip(r)}${levelCard()}${weekCard()}${(x=>x?`<div class="card"><h2>Lo más importante ahora</h2>${x}</div>`:'')(insights(weights))}${patCard()}${pvLaunch()}${fcLaunch()}${retoCard()}${rankCard()}
   ${winsCard(healthWins(),milestones(r))}`};
 V.comida=()=>{const g=segComida(fTab==='compra'?'plan':fTab);return(fTab==='compra'||fTab==='plan'?planSections():V.comida0()).replace('</h1>',()=>'</h1>'+g)};
 V.comida0=()=>{
@@ -7288,7 +7455,7 @@ const A={retoWin:e=>shareOpen('reto',S.retos.find(r=>r.id===e.dataset.id)),lvOpe
  delwt:e=>{if(!confirm('¿Borrar este registro de peso?'))return;S.weights=S.weights.filter(x=>x.id!==e.dataset.id);noKeep.add('wk');save();render()},
  savesleep:()=>{const b=val('sb'),w=val('sw'),dt=val('sd');if(!validTime(b)||!validTime(w))return toast('Pon las dos horas');if(!DATE_RE.test(dt||'')||dt>today())return toast('Fecha no válida');
    if(b===w||sleepMins({bed:b,wake:w})>16*60)return invalidEntry('Revisa las horas: duración no válida');upsert(S.sleep,{id:uid(),date:dt,bed:b,wake:w,q:+val('sq'),wk:(k=>k==null?undefined:+k)(document.querySelector('#swk .chip.on')?.dataset.v),dream:dreamRead()});if(sleepD){sleepD='';document.querySelectorAll('#app [id]').forEach(e=>noKeep.add(e.id))}saveFeedback();felicita('Sueño guardado ✓');render()},
- forecast:()=>fcOpen(),
+ forecast:()=>fcOpen(),prevent:()=>pvOpen(),
  dreamfeel:e=>{hap('tic');const was=e.classList.contains('on');document.querySelectorAll('#drf .chip').forEach(c=>{const on=c===e&&!was;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)});document.getElementById('drmore').hidden=was||e.dataset.v==='none'},
  dreamtheme:e=>{hap('tic');const on=e.classList.toggle('on');e.setAttribute('aria-pressed',on)},
  swk:e=>{const was=e.classList.contains('on');document.querySelectorAll('#swk .chip').forEach(c=>{c.classList.remove('on');c.setAttribute('aria-pressed','false')});if(!was){e.classList.add('on');e.setAttribute('aria-pressed','true')}},
