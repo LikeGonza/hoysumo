@@ -563,6 +563,25 @@ t('Frase: tarjeta por defecto, aviso opcional, hora y apagado conjunto',E(`(()=>
    return a&&b&&S.food.length===1&&S.food[0].meal==='cena'&&S.food[0].items.length===2&&S.food[0].items[0].g===170&&!document.querySelector('#mealSheet[open]')&&!fd.items.length
   }finally{({S,estimate,tab,fMode,fTab,fd}=old);document.getElementById('mealSheet')?.remove();render()}
  })()`));
+ t('Comida descrita: el día entero se reparte por comidas y se guarda de un toque',E(`(()=>{
+  const old={S,estimate,tab,fMode,fTab,fd};
+  try{
+   S=norm({});tab='comida';fMode='describe';fTab='registro';fd=newFD();
+   estimate={...mealDraft(),items:['Tostada','Lentejas','Fruta'].map(name=>({name,unit:'g',qty:100,amount:100,kcal:200,p:8,c:15,f:4}))};
+   render();mealSheet();const d=document.getElementById('mealSheet'),set=(i,v)=>{const e=d.querySelector('[data-meal="'+i+'"] [data-when]');e.value=v;e.onchange()};
+   d.querySelector('[data-meal-k=cena]').click();set(0,'desayuno');set(2,'desayuno');
+   const a=!d.querySelector('.mmeal .on')&&!d.querySelector('[data-more]');d.querySelector('[data-save]').click();
+   return a&&S.food.map(f=>f.meal+f.items.length).join()==='desayuno2,cena1'&&!fd.items.length&&!document.querySelector('#mealSheet[open]')
+  }finally{({S,estimate,tab,fMode,fTab,fd}=old);document.getElementById('mealSheet')?.remove();render()}
+ })()`));
+ t('IA saturada: insiste sola y no molesta si acaba respondiendo',await E(`(async()=>{
+  const token=cToken,send=window.fetch,w=AI_WAITS.meal.slice();let n=0;
+  try{cToken=async()=>'';AI_WAITS.meal.fill(1);
+   window.fetch=async()=>++n<4?Response.json({error:'no_disponible'},{status:502}):Response.json({items:[{name:'Pan',unit:'g',qty:50,kcal:120,p:4,c:24,f:1}]});
+   const ok=await requestMeal('pan',srvAi,true,true),calls=n;n=-99;const ko=await requestMeal('pan',srvAi,true,true);
+   return calls===4&&ok.items?.length===1&&n===-95&&!!ko.error
+  }finally{cToken=token;window.fetch=send;AI_WAITS.meal.splice(0,3,...w)}
+ })()`));
  t('Ajustes: deportes y alergias en una línea y se cambian en su ventana',E(`(()=>{const old=S,ot=tab;try{S=norm({profile:{done:true,sports:['gym','running','yoga','golf','surf']}});tab='datos';render();
    const a=!document.querySelector('#app [data-act=tgsport]')&&!document.querySelector('#app [data-act=tgalg]')&&document.querySelector('#app [data-v=sports]').textContent.includes('+2');
    document.querySelector('#app [data-v=sports]').click();const d=document.getElementById('setSheet');d.querySelector('[data-id=golf]').click();const b=!mySports().includes('golf');d.close();
