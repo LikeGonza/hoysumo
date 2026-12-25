@@ -550,24 +550,23 @@ t('Frase: tarjeta por defecto, aviso opcional, hora y apagado conjunto',E(`(()=>
   return big.qty===4&&big.kcal===200&&big.p===8&&scaledMeal(i,.75,false).qty===2.5&&
    scaledMeal({...i,amount:.1},.75,false).qty===.5&&scaledMeal({...i,unit:'ml'},1.25,false).qty===3.8
  })()`));
- t('Comida descrita: nombre multilínea, quitar separado y reglas independientes',E(`(()=>{
-  const old=estimate,back=tab,mode=fMode,ft=fTab;
+ t('Comida descrita: la estimación sale en una ventana con tarjetas, se ajusta y se guarda de un toque',E(`(()=>{
+  const old={S,estimate,tab,fMode,fTab,fd};
   try{
-   tab='comida';fMode='describe';fTab='registro';
-   estimate={...mealDraft(),items:['unit','ml'].map(unit=>({name:'Lentejas estofadas con arroz',unit,qty:3,amount:3,kcal:150,p:8.8,c:15,f:4}))};
-   render();
-   const name=$('[data-meal-name]'),remove=$('[data-act=mealRemove]');
-   if(name.tagName!=='TEXTAREA'||remove.previousElementSibling===name||!remove.getAttribute('aria-label'))return false;
-   for(const id of ['#est0','#est1'])$(id).closest('.measure').querySelector('[data-step="1"]').click();
-   return num($('#est0').value)===3.5&&num($('#est1').value)===3.1&&$('[data-meal-result]').textContent.includes('3,5')
-  }finally{estimate=old;tab=back;fMode=mode;fTab=ft;render()}
+   S=norm({});tab='comida';fMode='describe';fTab='registro';fd=newFD();
+   estimate={...mealDraft(),items:[['Pavo','g',160],['Huevo','unit',2],['Pan','g',40]].map(([name,unit,qty])=>({name,unit,qty,amount:qty,kcal:200,p:8.8,c:15,f:4}))};
+   render();mealSheet();const d=document.getElementById('mealSheet'),v=i=>d.querySelector('[data-meal="'+i+'"] [data-qty]').value;
+   for(const i of [0,1])d.querySelector('[data-meal="'+i+'"] [data-d="1"]').click();
+   const a=v(0)==='170'&&v(1)==='2,5'&&d.querySelector('.mtot b').textContent==='663 kcal';
+   d.querySelector('[data-meal="2"] [data-del]').click();d.querySelector('[data-meal-k=cena]').click();
+   const b=d.querySelectorAll('.mcard').length===2;d.querySelector('[data-save]').click();
+   return a&&b&&S.food.length===1&&S.food[0].meal==='cena'&&S.food[0].items.length===2&&S.food[0].items[0].g===170&&!document.querySelector('#mealSheet[open]')&&!fd.items.length
+  }finally{({S,estimate,tab,fMode,fTab,fd}=old);document.getElementById('mealSheet')?.remove();render()}
  })()`));
- t('Comida descrita: cantidades y macros usan el separador del idioma',E(`(()=>{
-   const lang=LANG,old=estimate;
-   try{estimate=mealDraft();const i={amount:2.5,qty:2.5,unit:'unit',kcal:120,p:8.8,c:4.7,f:1.2};
-    return ['es','en'].every(l=>{LANG=l;const s=mealNumbers(i);return ['2.5','8.8','4.7','1.2'].every(v=>s.includes(v.replace('.',l==='es'?',':'.')))})
-   }finally{LANG=lang;estimate=old}
- })()`));
+ t('Ajustes: deportes y alergias en una línea y se cambian en su ventana',E(`(()=>{const old=S,ot=tab;try{S=norm({profile:{done:true,sports:['gym','running','yoga','golf','surf']}});tab='datos';render();
+   const a=!document.querySelector('#app [data-act=tgsport]')&&!document.querySelector('#app [data-act=tgalg]')&&document.querySelector('#app [data-v=sports]').textContent.includes('+2');
+   document.querySelector('#app [data-v=sports]').click();const d=document.getElementById('setSheet');d.querySelector('[data-id=golf]').click();const b=!mySports().includes('golf');d.close();
+   return a&&b}finally{document.getElementById('setSheet')?.remove();S=old;tab=ot;render()}})()`));
  t('Comida descrita: 422 y lista vacía se distinguen del fallo de servidor',await E(`(async()=>{
   const token=cToken,send=window.fetch;
   try{
@@ -1594,7 +1593,7 @@ zh|含有|白面包,小麦粉,意大利面,啤酒,燕麦片|牛奶,酸奶,奶酪
   try{
     invalidEntry=m=>errors.push(m);
     S=norm({goals:{kcal:2300,protein:110},burnAdd:true});tab='datos';render();
-    const edit=(k,v)=>{const el=document.getElementById('goal-'+k);el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}))};
+    const edit=(k,v)=>{if(!document.getElementById('goal-'+k))setOpen('goals');const el=document.getElementById('goal-'+k);el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}))};
     edit('kcal','2.000');edit('protein','125');
     for(const v of ['799','6001',''])edit('kcal',v);
     for(const v of ['29','401'])edit('protein',v);
