@@ -1,0 +1,28 @@
+// Prueba nativo.js en Chrome con un móvil simulado: node probar.mjs (Chrome en 9333 y www servido en la dirección dada)
+const url=process.argv[2];const v=await(await fetch('http://127.0.0.1:9333/json/version')).json();const ws=new WebSocket(v.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);
+let id=0,sid;const p=new Map(),err=[];ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id)p.get(m.id)?.(m);if(m.method==='Runtime.exceptionThrown')err.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text)};
+const S=(method,params={},s=sid)=>new Promise(r=>{p.set(++id,r);ws.send(JSON.stringify({id,method,params,...(s?{sessionId:s}:{})}))}),z=ms=>new Promise(r=>setTimeout(r,ms));
+const ctx=(await S('Target.createBrowserContext',{},null)).result.browserContextId,t=(await S('Target.createTarget',{url:'about:blank',browserContextId:ctx},null)).result.targetId;sid=(await S('Target.attachToTarget',{targetId:t,flatten:true},null)).result.sessionId;
+for(const x of['Page','Runtime'])await S(x+'.enable');await S('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+await S('Page.addScriptToEvaluateOnNewDocument',{source:`window.LOG=[];window.PEND=[];const M={LocalNotifications:{checkPermissions:async()=>({display:window.PERM||'prompt'}),requestPermissions:async()=>({display:window.PERM='granted'}),getPending:async()=>({notifications:PEND}),cancel:async o=>{PEND=[]},schedule:async o=>{PEND.push(...o.notifications)}},Share:{share:async o=>LOG.push(['share',o])},Filesystem:{writeFile:async o=>{LOG.push(['write',o.path,o.data.length]);return{uri:'file:///'+o.path}}},Haptics:{impact:async()=>{},vibrate:async()=>{}},App:{addListener:(n,f)=>{window['ON_'+n]=f},minimizeApp:async()=>LOG.push(['salir'])}};
+let ce;Object.defineProperty(window,'capacitorExports',{get:()=>ce&&({...ce,registerPlugin:n=>M[n],Capacitor:{getPlatform:()=>'android'}}),set:v=>{ce=v}});`});
+await S('Page.navigate',{url});await z(2500);
+const ev=async x=>{const r=await S('Runtime.evaluate',{expression:'(async()=>{'+x+'})()',awaitPromise:true,returnByValue:true});return r.result.exceptionDetails?'ERROR '+r.result.exceptionDetails.exception.description:r.result.result.value};
+let bad=0;const t1=(n,ok)=>{console.log(ok===true?'✓':'✗',n,ok===true?'':JSON.stringify(ok));if(ok!==true)bad++};
+t1('arranca en el cuestionario y ofrece avisos',await ev(`return !!ob&&pushSupported()&&isStandalone()&&ob.notify===true||[!!ob,pushSupported(),isStandalone(),ob?.notify]`));
+await ev(`S=norm({profile:{name:'Ana',birthYear:1990},supps:[{id:'a',name:'Creatina',dose:'5 g',slot:'manana'}],ownAlerts:[{id:'u-o1',title:'Estirar',t:'20:00',days:[1,3],on:true}]});ob=null;tab='hoy';save();render();pushSave({frase:true})`);
+await ev(`await A.pushon()`);await z(300);
+t1('activar programa los avisos en el móvil',await ev(`const b=PEND.map(x=>x.schedule.on?.weekday);return pushOn&&PEND.some(x=>/Creatina/.test(x.body)&&x.schedule.on.hour>=0)&&b.includes(2)&&b.includes(4)&&PEND.filter(x=>x.schedule.at).length>=13&&PEND.length<=60&&new Set(PEND.map(x=>x.id)).size===PEND.length||PEND`));
+t1('la frase del aviso es la misma que la de la app',await ev(`return PEND.filter(x=>x.schedule.at).every(f=>f.body===fraseDelDia(f.schedule.at.toLocaleDateString('sv'),'Ana'))||PEND`));
+t1('nunca pasa de 60',await ev(`const n=await WM_NATIVO.plan([...Array(80)].map((_,i)=>({id:'x'+i,t:'10:00',title:'a'})));return n.length===60`));
+await ev(`await A.pushtest({disabled:false})`);t1('aviso de prueba',await ev(`return PEND.some(x=>x.id===9001)`));
+await ev(`await A.pushoff()`);t1('desactivar los borra',await ev(`return PEND.length===0&&!pushOn||PEND.length`));
+await ev(`LOG=[];await A.exjson()`);await z(400);t1('la copia se comparte como archivo',await ev(`return LOG.some(x=>x[0]==='write'&&/wellmaxxing-.*json/.test(x[1]))&&LOG.some(x=>x[0]==='share'&&x[1].files?.length===1)||LOG`));
+await ev(`LOG=[];download('a.csv','x;y')`);await z(500);t1('una descarga abre la hoja de compartir',await ev(`return LOG.some(x=>x[0]==='share')||LOG`));
+await ev(`LOG=[];await A.shareapp()`);t1('compartir la app usa la dirección pública',await ev(`return LOG[0]?.[1].url==='https://likegonza.github.io/hoysumo/'||LOG`));
+await ev(`A.forecast();`);t1('Atrás cierra la ventana abierta',await ev(`const a=!!document.querySelector('dialog[open]');ON_backButton();await new Promise(r=>setTimeout(r,400));return a&&!document.querySelector('dialog[open]')`));
+await ev(`tab='comida';render()`);t1('Atrás vuelve a Hoy',await ev(`ON_backButton();return tab==='hoy'||tab`));
+t1('Atrás en Hoy sale',await ev(`LOG=[];ON_backButton();return LOG[0]?.[0]==='salir'`));
+t1('cambia de idioma con los archivos de dentro',await ev(`await setLang('de');return LANG==='de'`));
+t1('no pide instalarse',await ev(`tab='datos';render();return installCta()===''`));
+t1('sin errores',err.length?err:true);await S('Target.disposeBrowserContext',{browserContextId:ctx},null);process.exit(bad?1:0);

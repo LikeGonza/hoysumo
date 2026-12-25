@@ -1,0 +1,11 @@
+{
+  "appId": "ai.wellmaxxing.app",
+  "appName": "WellMaxxing AI",
+  "webDir": "www",
+  "backgroundColor": "#F4F8F9",
+  "ios": { "contentInset": "never", "limitsNavigationsToAppBoundDomains": false },
+  "android": { "allowMixedContent": false },
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_aviso", "iconColor": "#047857" }
+  }
+}
