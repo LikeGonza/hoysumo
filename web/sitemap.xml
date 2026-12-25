@@ -1,15 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://likegonza.github.io/hoysumo/web/fr/</loc></url>
-  <url><loc>https://likegonza.github.io/hoysumo/web/de/</loc></url>
-  <url><loc>https://likegonza.github.io/hoysumo/web/it/</loc></url>
-  <url><loc>https://likegonza.github.io/hoysumo/web/pt/</loc></url>
-  <url><loc>https://likegonza.github.io/hoysumo/web/no/</loc></url>
-  <url><loc>https://likegonza.github.io/hoysumo/web/ru/</loc></url>
-  <url><loc>https://likegonza.github.io/hoysumo/web/zh/</loc></url>
-  <url><loc>https://likegonza.github.io/hoysumo/web/ar/</loc></url>
-  <url><loc>https://likegonza.github.io/hoysumo/web/</loc></url>
-  <url><loc>https://likegonza.github.io/hoysumo/web/en/</loc></url>
-  <url><loc>https://likegonza.github.io/hoysumo/web/privacidad.html</loc></url>
-  <url><loc>https://likegonza.github.io/hoysumo/web/en/privacy.html</loc></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<url><loc>https://likegonza.github.io/hoysumo/web/</loc><lastmod>2026-12-25</lastmod><xhtml:link rel="alternate" hreflang="es" href="https://likegonza.github.io/hoysumo/web/"/><xhtml:link rel="alternate" hreflang="en" href="https://likegonza.github.io/hoysumo/web/en/"/></url>
+<url><loc>https://likegonza.github.io/hoysumo/web/soporte.html</loc><lastmod>2026-12-25</lastmod><xhtml:link rel="alternate" hreflang="es" href="https://likegonza.github.io/hoysumo/web/soporte.html"/><xhtml:link rel="alternate" hreflang="en" href="https://likegonza.github.io/hoysumo/web/en/support.html"/></url>
+<url><loc>https://likegonza.github.io/hoysumo/web/instalacion.html</loc><lastmod>2026-12-25</lastmod><xhtml:link rel="alternate" hreflang="es" href="https://likegonza.github.io/hoysumo/web/instalacion.html"/><xhtml:link rel="alternate" hreflang="en" href="https://likegonza.github.io/hoysumo/web/en/install.html"/></url>
+<url><loc>https://likegonza.github.io/hoysumo/web/privacidad.html</loc><lastmod>2026-12-25</lastmod><xhtml:link rel="alternate" hreflang="es" href="https://likegonza.github.io/hoysumo/web/privacidad.html"/><xhtml:link rel="alternate" hreflang="en" href="https://likegonza.github.io/hoysumo/web/en/privacy.html"/></url>
+<url><loc>https://likegonza.github.io/hoysumo/web/en/</loc><lastmod>2026-12-25</lastmod><xhtml:link rel="alternate" hreflang="es" href="https://likegonza.github.io/hoysumo/web/"/><xhtml:link rel="alternate" hreflang="en" href="https://likegonza.github.io/hoysumo/web/en/"/></url>
+<url><loc>https://likegonza.github.io/hoysumo/web/en/support.html</loc><lastmod>2026-12-25</lastmod><xhtml:link rel="alternate" hreflang="es" href="https://likegonza.github.io/hoysumo/web/soporte.html"/><xhtml:link rel="alternate" hreflang="en" href="https://likegonza.github.io/hoysumo/web/en/support.html"/></url>
+<url><loc>https://likegonza.github.io/hoysumo/web/en/install.html</loc><lastmod>2026-12-25</lastmod><xhtml:link rel="alternate" hreflang="es" href="https://likegonza.github.io/hoysumo/web/instalacion.html"/><xhtml:link rel="alternate" hreflang="en" href="https://likegonza.github.io/hoysumo/web/en/install.html"/></url>
+<url><loc>https://likegonza.github.io/hoysumo/web/en/privacy.html</loc><lastmod>2026-12-25</lastmod><xhtml:link rel="alternate" hreflang="es" href="https://likegonza.github.io/hoysumo/web/privacidad.html"/><xhtml:link rel="alternate" hreflang="en" href="https://likegonza.github.io/hoysumo/web/en/privacy.html"/></url>
+<url><loc>https://likegonza.github.io/hoysumo/web/ar/</loc></url>
+<url><loc>https://likegonza.github.io/hoysumo/web/no/</loc></url>
+<url><loc>https://likegonza.github.io/hoysumo/web/ru/</loc></url>
+<url><loc>https://likegonza.github.io/hoysumo/web/zh/</loc></url>
+<url><loc>https://likegonza.github.io/hoysumo/web/fr/</loc></url>
+<url><loc>https://likegonza.github.io/hoysumo/web/de/</loc></url>
+<url><loc>https://likegonza.github.io/hoysumo/web/it/</loc></url>
+<url><loc>https://likegonza.github.io/hoysumo/web/pt/</loc></url>
 </urlset>

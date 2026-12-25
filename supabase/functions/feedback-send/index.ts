@@ -1,7 +1,7 @@
 // Guarda una sugerencia. No recibe ningún dato de salud ni de la cuenta: solo el texto, la plataforma y, si la persona quiere, su nombre.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const ORIGINS = ["https://likegonza.github.io", "http://127.0.0.1:8123", "http://localhost:8123"];
+const ORIGINS = ["https://likegonza.github.io", "capacitor://localhost", "https://localhost", "http://127.0.0.1:8123", "http://localhost:8123"];
 const cors = (req: Request) => {
   const o = req.headers.get("origin") ?? "";
   return {
