@@ -7,7 +7,7 @@ globalThis.demoDatos=(lang='es')=>{
  const weights=[],sleep=[],workouts=[],meals=[],checkins=[],water={};
  for(let n=84;n>=0;n-=3)weights.push({id:id('w',n),date:d(n),kg:+(78.2-(84-n)*.045+[.2,-.1,.15,-.2,0][n%5]).toFixed(1)});
  for(let n=27;n>=0;n--)sleep.push({id:id('s',n),date:d(n),bed:['23:10','23:30','22:55','23:45','23:05'][n%5],wake:['07:05','07:20','06:50','07:30','07:10'][n%5],q:[4,4,5,3,4][n%5],wk:n%3?0:1});
- const rut=[[['Press banca',60,8],['Remo con barra',55,10],['Press militar',35,8]],[['Sentadilla',80,8],['Peso muerto rumano',70,10],['Prensa',140,12]],[['Dominadas',0,8],['Press inclinado con mancuernas',22,10],['Curl de bíceps con mancuernas',12,12]]];
+ const rut=[[['Press banca',60,8],['Remo con barra',55,10],['Press militar',35,8]],[['Sentadilla',80,8],['Peso muerto rumano',70,10],['Prensa de piernas',140,12]],[['Dominadas',0,8],['Press inclinado',22,10],['Curl de bíceps',12,12]]];
  let k=0;for(let n=54;n>=1;n--){const w=new Date(d(n)+'T12:00').getDay();if(![1,3,5].includes(w))continue;const r=rut[k%3],up=Math.floor(k/3)*2.5;k++;
   workouts.push({id:id('e',n),date:d(n),type:'gym',sport:'gym',dur:55,rpe:7,exercises:r.map(([name,kg,reps])=>({name,sets:[0,1,2].map(i=>({kg:kg?kg+up:0,reps:reps-(i===2?1:0)}))}))})}
  const days=[[['desayuno','08:10',[food('Yogur griego',200,146,20,8,4),food('Avena',50,190,7,30,3.5),food('Arándano',80,46,.6,11,.3)]],['comida','14:05',[food('Pechuga de pollo',180,297,56,0,6.5),food('Arroz',200,260,5,56,.6),food('Brócoli',150,51,4,10,.6),food('Aceite de oliva',10,90,0,0,10)]],['merienda','17:30',[food('Plátano',120,107,1.3,27,.4),food('Nueces',25,164,3.8,3.5,16)]]],
