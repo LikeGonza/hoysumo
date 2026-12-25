@@ -1,31 +1,40 @@
+import {mealSchema} from './meal.ts';
 export const provider=(v?:string)=>v==='anthropic'?'anthropic':'gemini';
 export const modelFor=(p:string,g:string)=>p==='anthropic'?'claude-haiku-5-5':g;
 export function reserveTokens(out:any){
   // Reserve UTF-8 bytes, schema overhead, output and image before starting concurrent requests.
   let image=false;
   const json=JSON.stringify(out,(k,v)=>{if(k==='inline_data'){image=true;return null}return v});
-  return new TextEncoder().encode(json).length+2048+(image?4096:0)+Math.ceil(out.generationConfig.maxOutputTokens)
+  return new TextEncoder().encode(json).length+2048+(image?4096:0)+Math.max(Math.ceil(out.generationConfig.maxOutputTokens),image?2000:0)
 }
 export function schema(o:any):any{
  if(Array.isArray(o))return o.map(schema);
  if(!o||typeof o!=='object')return o;
  return Object.fromEntries(Object.entries(o).map(([k,v])=>[k,k==='type'&&typeof v==='string'?v.toLowerCase():schema(v)]))
 }
+// Los formatos JSON exigen cerrar cada objeto a propiedades desconocidas.
+const closed=(o:any):any=>Array.isArray(o)?o.map(closed):!o||typeof o!=='object'?o:
+ {...Object.fromEntries(Object.entries(o).map(([k,v])=>[k,closed(v)])),...(o.type==='object'?{additionalProperties:false}:{})};
 export function messages(out:any,stream:boolean){
  const messages=out.contents.map((c:any)=>({role:c.role==='model'?'assistant':'user',content:c.parts.map((p:any)=>p.inline_data?
  {type:'image',source:{type:'base64',media_type:'image/jpeg',data:p.inline_data.data}}:{type:'text',text:p.text})}));
  if(messages.at(-1)?.role!=='user')throw Error('peticion');
  const tools=out.tools?.[0]?.functionDeclarations?.map((t:any)=>({name:t.name,description:t.description,input_schema:schema(t.parameters||{type:'object',properties:{}})}));
- const system=(out.systemInstruction?.parts||[]).map((p:any)=>p.text).join('\n')+
- (out.generationConfig.responseSchema?'\nReturn only JSON matching '+JSON.stringify(out.generationConfig.responseSchema):'');
- return {model:modelFor('anthropic',''),stream,system,messages,...(tools?.length?{tools}:{}),...(stream || !out.contents.some((c:any)=>c.parts.some((p:any)=>p.inline_data))
-   ? {thinking:{type:'disabled'}} : {}),
-   max_tokens:stream?700:Math.ceil(out.generationConfig.maxOutputTokens)}
+ const system=(out.systemInstruction?.parts||[]).map((p:any)=>p.text).join('\n');
+ const g=out.generationConfig,image=out.contents.some((c:any)=>c.parts.some((p:any)=>p.inline_data));
+ const format=!stream&&g.responseMimeType==='application/json'?{type:'json_schema',schema:closed(schema(g.responseSchema||mealSchema))}:null;
+ const max=Math.ceil(g.maxOutputTokens);
+ // Foto: razona poco y con margen. Una rutina semanal no cabe en 700 tokens, así que el chat con funciones llega a 1500.
+ return {model:modelFor('anthropic',''),stream,...(system?{system}:{}),messages,...(tools?.length?{tools}:{}),
+  ...(image&&!stream?{thinking:{type:'adaptive'}}:{thinking:{type:'disabled'}}),
+  ...(format||image?{output_config:{...(image?{effort:'low'}:{}),...(format?{format}:{})}}:{}),
+  max_tokens:stream?(tools?.length?Math.min(max,1500):700):image?Math.max(max,2000):max}
 }
 const envelope=(parts:any[],u?:any)=>({candidates:[{content:{parts}}],...(u?{usageMetadata:{
  promptTokenCount:u.input_tokens,candidatesTokenCount:u.output_tokens,thoughtsTokenCount:0,
  totalTokenCount:u.input_tokens+u.output_tokens}}:{})});
 const refusal='No puedo ayudar con esa petición. Podemos hablar de hábitos generales.';
+const cut='No me ha cabido la respuesta. Pídemelo en dos partes.';
 function events(body:ReadableStream<Uint8Array>){
  let pending='',usage:any={},tool:any=null,done=false;
  const enc=new TextEncoder();
@@ -42,7 +51,9 @@ function events(body:ReadableStream<Uint8Array>){
    if(e.delta?.type==='input_json_delta'&&tool)tool.raw+=e.delta.partial_json;
    if(e.delta?.type==='text_delta')emit([{text:e.delta.text}]);
    if(e.type==='content_block_stop'&&tool){
-    emit([{functionCall:{name:tool.name,args:JSON.parse(tool.raw||'{}')}}]);tool=null
+    // Una acción cortada por el límite no se ejecuta a medias.
+    try{emit([{functionCall:{name:tool.name,args:JSON.parse(tool.raw||'{}')}}])}catch{emit([{text:cut}])}
+    tool=null
    }
    if(e.type==='message_delta'){
     usage={...usage,...e.usage};

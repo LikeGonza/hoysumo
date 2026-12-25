@@ -6,6 +6,14 @@ Por defecto Gemini. No activar Anthropic sin revisión profesional y actualizaci
 
 Aplicar supabase/ai-budget.sql antes de actualizar la función. AI_DAILY_TOKENS por defecto 200000 por usuario UTC, presupuesto de ingeniería equivalente a 40 consultas de 5000 tokens, no una tarifa. Comparar con el perfil de 30 días del estudio. Reserva conservadora antes de llamar, compartida entre foto, texto y chat. Puede rechazar antes del límite y retiene la reserva en interrupciones. No es un límite monetario garantizado. ai_hit cuenta también intentos rechazados por tokens. ai_token_daily sigue agrupando por modelo.
 
+## Cómo encenderlo
+
+1. En `ai-policy.js`, `WM_PROVIDER = 'Anthropic (Claude Haiku)'`. Regenerar la web con `node web/build.cjs`: el aviso de privacidad cambia solo.
+2. En Supabase, secretos `ANTHROPIC_API_KEY` y `AI_PROVIDER=anthropic`, con un límite de gasto mensual puesto en la cuenta de Anthropic.
+3. Desplegar `coach-ai`. Si el paso 1 y el 2 no coinciden, la función responde «no disponible» y no envía nada.
+4. Quien ya usaba el Coach tiene que aceptar otra vez, porque cambia quién recibe sus datos.
+5. Actualizar las respuestas de privacidad de las tiendas (`tienda/fichas/RESPUESTAS.md`).
+
 ## Foto y límite de salida
 
-La foto no solicita un máximo explícito en la app. El saneamiento de coach-ai fija 1.000 tokens por defecto, 300 más que el techo del chat. En fotos se mantiene el razonamiento predeterminado. Comparte ese presupuesto con el JSON y puede dejar una lista incompleta o truncada. Este margen no garantiza una respuesta íntegra. Antes de activar Haiku, medir con imágenes sintéticas de platos con varios ingredientes, comprobar el motivo de parada y validar que se obtiene JSON completo. Si se agota el presupuesto, revisar el límite y el coste antes de cambiarlo.
+Con Haiku, la foto razona con esfuerzo bajo, tiene 2.000 tokens de margen y exige el formato JSON. «Descríbelo» exige también su formato. El chat con funciones llega a 1.500 para que quepa una rutina semanal; si una acción se corta, avisa y no se ejecuta. Comprobado solo con respuestas simuladas: falta probarlo con una clave real.

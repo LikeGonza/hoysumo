@@ -11,6 +11,12 @@ Use the description language for names. Up to 12 items. Values for the full port
   }};
 }
 
+// Formato que se exige a Haiku. Gemini sigue recibiendo solo las instrucciones.
+const n={type:'number'};
+export const mealSchema={type:'object',required:['items'],properties:{items:{type:'array',items:{type:'object',
+  required:['name','unit','qty','kcal','p','c','f'],
+  properties:{name:{type:'string'},unit:{type:'string',enum:['g','ml','unit']},qty:n,kcal:n,p:n,c:n,f:n,min:n,max:n}}}}};
+
 export function validMeal(data: any){
   if(!Array.isArray(data?.items))return [];
   const inRange=(n: unknown,max: number)=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=max;
