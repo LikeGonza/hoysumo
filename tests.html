@@ -115,7 +115,7 @@ t('Frase: tarjeta por defecto, aviso opcional, hora y apagado conjunto',E(`(()=>
    window.confirm=()=>{asked=true;return false};guidedFood();tap(4);tap(0);size();tap('add');
    if(!asked||fd.items.length!==count)return false;
    window.confirm=()=>true;tap('add');return fd.items.length===count+1&&S.food.length===0
-  }finally{S=prev.S;fd=prev.fd;window.confirm=prev.confirm;render=prev.render;document.querySelectorAll('dialog.guided').forEach(x=>x.remove())}
+  }finally{S=prev.S;fd=prev.fd;window.confirm=prev.confirm;render=prev.render;document.querySelectorAll('dialog.guided,#mealCart').forEach(x=>x.remove())}
  })()`));
  t('Guiado: más de 120 opciones con base nutricional y tamaños',E(`(()=>{const rows=guidedGroups().flatMap(g=>g[2]);return new Set(rows.map(x=>x.key)).size>=120&&rows.every(x=>(x.sizes||(x.parts?dishSizes(x):portionSizes(x.key))).every(s=>guidedEntries(x,s.g,s.factor).every(e=>isFinite(e.kcal)&&e.g>0)))})()`));
  t('Guiado: referencia de bebidas y kcal de la porción normal',E(`(()=>{
@@ -442,7 +442,7 @@ t('Frase: tarjeta por defecto, aviso opcional, hora y apagado conjunto',E(`(()=>
  t('Compartir: nivel y reto tienen imagen propia y la semana lleva sus 7 días',E(`(()=>{const old=S;try{S=norm({workouts:[{id:'a',date:today(),type:'gym',sport:'gym',name:'Torso',dur:40,exercises:[]}]});const r=retoAdd('train',1,14);return [shareModel('level'),shareModel('reto',r),shareModel('week')].every((m,k)=>{if(!m||k===2&&m.viz.length!==7)return false;for(let i=0;i<6;i++)shareDraw(document.createElement('canvas'),m,{tpl:i,font:0,color:0,name:false,icon:null,photo:null});return true})}finally{S=old}})()`));
  t('Ejercicios: cada uno dice qué trabaja y la polea de tríceps tiene su propia figura',E(`EXG.length>=82&&EXG.every(x=>EXMU[x.id])&&exFind('pushdown').id==='pushd'&&exFind('Tríceps en polea').id==='pushd'&&exFind('Plancha lateral').id==='side'&&exFind('Goblet squat').id==='goblet'`));
  t('Buscador de comida: encuentra lo de cada día, tolera erratas y no mezcla palabras',E(`(()=>{const all=[...catalogDishes(catalogFoods()),...catalogFoods(),...quickFoods()],f=q=>catFind(all,q).map(x=>x.key);return f('caña')[0]==='Cerveza'&&!f('caña').some(x=>x.includes('pecanas'))&&f('agua')[0]==='Agua del grifo'&&f('cola cao')[0]==='Cacao soluble'&&f('coca cola')[0].startsWith('Refresco')&&['vino','jamón serrano','croquetas','galletas','magdalena','turrón','chorizo','filete'].every(q=>f(q).length)&&f('pan con tomate').includes('Tostada con aceite y tomate')&&f('tortila').includes('Tortilla de patata')&&!f('xyzzy').length})()`));
- {const r=await E(`(async()=>{const old=S,of=fd,ot=tab,oft=fTab,os=offSearch,o0=ob;let calls=0;try{ob=null;S=norm({});tab='comida';fTab='registro';fd=newFD();render();offSearch=async q=>{calls++;return[{name:'Refresco Test <b>',code:'',kcal:40,p:0,c:10,f:0}]};foodCatalog();const d=document.querySelector('dialog.catalog'),i=d.querySelector('input');i.value='test';i.dispatchEvent(new Event('input',{bubbles:true}));const quiet=calls===0,b=d.querySelector('.cat-off'),shown=!b.hidden;b.click();await new Promise(r=>setTimeout(r,60));const row=d.querySelector('.cat-item'),safe=!!row&&!row.querySelector('bdi b');row?.click();return quiet&&shown&&safe&&calls===1&&fd.items.length===1&&fd.items[0].kcal===40&&!document.querySelector('dialog.catalog[open]')}finally{document.querySelectorAll('dialog.catalog').forEach(x=>x.close());offSearch=os;S=old;fd=of;tab=ot;fTab=oft;ob=o0;render()}})()`);t('Buscador único: los productos de marca se piden al tocar el botón y se añaden a la comida',r)}
+ {const r=await E(`(async()=>{const old=S,of=fd,ot=tab,oft=fTab,os=offSearch,o0=ob;let calls=0;try{ob=null;S=norm({});tab='comida';fTab='registro';fd=newFD();render();offSearch=async q=>{calls++;return[{name:'Refresco Test <b>',code:'',kcal:40,p:0,c:10,f:0}]};foodCatalog();const d=document.querySelector('dialog.catalog'),i=d.querySelector('input');i.value='test';i.dispatchEvent(new Event('input',{bubbles:true}));const quiet=calls===0,b=d.querySelector('.cat-off'),shown=!b.hidden;b.click();await new Promise(r=>setTimeout(r,60));const row=d.querySelector('.cat-item'),safe=!!row&&!row.querySelector('bdi b');row?.click();const closed=!document.querySelector('dialog.catalog[open]');document.querySelector('#qtySheet [data-more]').click();return quiet&&shown&&safe&&calls===1&&fd.items.length===1&&fd.items[0].kcal===40&&closed}finally{document.querySelectorAll('.wmSheet').forEach(x=>x.remove());document.querySelectorAll('dialog.catalog').forEach(x=>x.close());offSearch=os;S=old;fd=of;tab=ot;fTab=oft;ob=o0;render()}})()`);t('Buscador único: los productos de marca se piden al tocar el botón y se añaden a la comida',r)}
  t('Platos: conservan su nombre al guardar, en Frecuentes y al repetir; la ficha por ingrediente desaparece',E(`(()=>{const old=S,of=fd,ot=tab,oft=fTab,od=foodDate,or=recents;try{S=norm({});tab='comida';fTab='registro';foodDate=today();fd=newFD();addDish(catalogDishes(catalogFoods())[0],250);const d=V.comida0();const a=d.includes('Tortilla de patata')&&!d.includes('class="ass')&&d.includes('data-act="fdeld"');A.fsave();const n=S.food[0].items.length;S=norm(JSON.parse(JSON.stringify(S)));const v=V.comida0();A.recent({dataset:{i:'0'}});return a&&n>2&&S.food[0].items.every(i=>i.dish==='Tortilla de patata')&&!v.includes('Cebolla')&&recents[0].name==='Tortilla de patata'&&fd.items.length===n}finally{S=old;fd=of;tab=ot;fTab=oft;foodDate=od;recents=or;render()}})()`));
  t('Comida a mano: el total y el botón siguen lo que se escribe',E(`(()=>{const old=S,of=fd,ot=tab,oft=fTab,o0=ob;try{ob=null;S=norm({});tab='comida';fTab='registro';fd=newFD();fd.items.push({name:'Turrón',g:'',kcal:0,p:0,c:0,f:0});render();const i=document.querySelector('#app [data-fp="items.0.kcal"]');i.value='200';i.dispatchEvent(new Event('input',{bubbles:true}));return [...document.querySelectorAll('#app [data-fdt="kcal"]')].length===2&&[...document.querySelectorAll('#app [data-fdt="kcal"]')].every(e=>e.textContent==='200')}finally{S=old;fd=of;tab=ot;fTab=oft;ob=o0;render()}})()`));
  t('Números que no se contradicen: un solo ritmo de peso, suplemento nuevo sin castigo, día de entreno y proteína del menú',E(`(()=>{const old=S;try{const D=i=>addDays(today(),-i);S=norm({profile:{goal:'lose',birthYear:1990,daysWeek:1,trainDays:[diaHoy()]},goals:{kcal:1790,protein:175},plan:{at:today(),seed:2},weights:Array.from({length:21},(_,i)=>({date:D(i),kg:80+i*.07})),food:[0,1,2].map(i=>({id:'f'+i,date:D(i),meal:'comida',items:[{name:'A',kcal:900,p:1,c:1,f:1,g:100}]})),supps:[{id:'x',name:'Creatina',slot:'manana',added:today()}]});const p=weightPace().wk;return Math.abs(p+.49)<.02&&weightVerdict().includes('-0,5')&&weekCard().includes('-0,5')&&Math.abs(fcWeight().week-p)<1e-9&&suppAdherence(7)===null&&nowCard().includes('Hoy te toca entrenar')&&planProtein()===''&&(S.allergies=['lacteos','huevo','pescado'],planProtein().includes('175'))}finally{S=old}})()`));
@@ -625,7 +625,7 @@ t('Frase: tarjeta por defecto, aviso opcional, hora y apagado conjunto',E(`(()=>
   try{
     S=norm({});S.chat=[{role:'assistant',content:''}];chatBusy=true;
     const chat=V.coach();S.ai.vp=S.ai.verified='gemini';S.ai.gKey='test';fMode='foto';aiState='loading';
-    const photo=V.comida0();
+    const photo=foodArea();
     return chat.includes('El Coach está escribiendo…')&&photo.includes('Analizando la foto…')&&[chat,photo].every(x=>x.includes('class="spin"'))&&Array.from(document.styleSheets).some(sheet=>!sheet.href&&Array.from(sheet.cssRules).some(rule=>rule.conditionText?.includes('prefers-reduced-motion')&&Array.from(rule.cssRules||[]).some(r=>r.selectorText?.includes('.spin')&&r.style.animationName==='none')))
   }finally{S=prev.S;chatBusy=prev.chatBusy;fMode=prev.fMode;aiState=prev.aiState}
  })()`));
@@ -1490,7 +1490,7 @@ zh|含有|白面包,小麦粉,意大利面,啤酒,燕麦片|牛奶,酸奶,奶酪
      A.fpick=()=>{result.photo=$('#ffile')?.accept==='image/*'};tile('foto').click();
      tile('describe').click();result.text=!!$('#mealText')&&!!$('[data-act="estimateMeal"]');
      $('[data-act="foodCatalog"]').click();const dc=$('dialog.catalog');result.search=!!dc.querySelector('input[type=search]')&&!!dc.querySelector('.cat-scan')&&dc.querySelector('.cat-off').hidden;dc.close();
-     tile('manual').click();result.manual=fd.items.length===1&&!!$('[data-fp="items.0.name"]')&&!!$('[data-act="fsave"]');
+     tile('manual').click();const ms=$('#manualSheet'),put=(k,v)=>ms.querySelector('[data-m='+k+']').value=v;put('name','Pan');ms.querySelector('[data-save]').click();const no=!S.food.length&&ms.open;put('kcal','1.200');ms.querySelector('[data-save]').click();result.manual=no&&S.food[0]?.items[0].kcal===1200&&!fd.items.length&&!$('#manualSheet[open]');
      return result
     }finally{S=old.S;tab=old.tab;fTab=old.fTab;fMode=old.fMode;fd=old.fd;estimate=old.estimate;aiState=old.aiState;A.fpick=old.pick;render()}
    })()`);
@@ -1599,16 +1599,30 @@ zh|含有|白面包,小麦粉,意大利面,啤酒,燕麦片|牛奶,酸奶,奶酪
     const tech=div.querySelector('details');if(!tech.textContent.includes('NOVA'))return false;
     tech.remove();return !div.textContent.includes('NOVA')&&div.textContent.includes('A tener en cuenta')&&div.querySelectorAll('.scan-summary li').length>0
   })());
+  t('Cantidad: tamaño del envase y peso del cazo se leen de la ficha',E(`(()=>{const j=x=>JSON.stringify(packSize(x)),u=(servText,serv)=>JSON.stringify(servUnit({servText,serv}));
+   return packSize('2,5 kg').total===2500&&packSize('6 x 125 g').each===125&&packSize('1.000 g').total===1000&&packSize('1,5 L').liquid&&packSize('33 cl').total===330&&j('')==='null'&&j('12 uds')==='null'&&
+    u('3 scoops (150 g)',150)==='["cazo",50]'&&u('1 cookie (25 g)',25)==='["unidad",25]'&&u('100 g',100)==='null'&&u('2 cacitos',60)==='["cazo",30]'})()`));
+  t('Cantidad: tras escanear se eligen cazos, se guarda de un toque y se recuerda',E(`(()=>{const old={S,fd,tab,fTab,fMode,foodDate};const $q=s=>document.querySelector('#qtySheet '+s);
+   try{S=norm({});tab='comida';fTab='registro';fMode='';fd=newFD();foodDate=today();render();
+    const p=offProduct({product_name:'Gainer',quantity:'2 kg',nutriments:{'energy-kcal_100g':400,proteins_100g:20,carbohydrates_100g:70,fat_100g:4}},'8410000810004');cacheProduct(p);addOffMeal(p);
+    $q('[data-u=unidad]').click();$q('[data-save]').click();const blocked=!S.food.length;
+    $q('[data-u=cazo]').click();$q('[data-n="2"]').click();const w=$q('[data-w]');w.value='50';w.dispatchEvent(new Event('input'));
+    const live=$q('.mtot b').textContent==='400 kcal';$q('[data-mk=cena]').click();$q('[data-save]').click();
+    const m=norm(JSON.parse(JSON.stringify(S))).food[0],i=m.items[0],shown=V.comida0().includes('Cazo × 2');
+    addOffMeal(S.prod['8410000810004']);const again=$q('[data-u=cazo].on')&&$q('[data-qty]').value==='2'&&$q('[data-w]').value==='50';document.querySelector('#qtySheet').remove();
+    fd={...newFD(),items:m.items.map(x=>({...x}))};qtyEdit(0);$q('[data-u=g]').click();const conv=$q('[data-qty]').value==='100';$q('[data-n="50"]').click();$q('[data-ok]').click();
+    return blocked&&live&&m.meal==='cena'&&i.g===100&&i.kcal===400&&i.p===20&&i.por.u==='cazo'&&i.por.n===2&&shown&&!!again&&conv&&fd.items[0].g===50&&fd.items[0].kcal===200&&!fd.items[0].por
+   }finally{document.querySelectorAll('.wmSheet').forEach(x=>x.remove());({S,fd,tab,fTab,fMode,foodDate}=old);render()}})()`));
   t('Registro: sin ficha, confirmación por alergia y sin historial de Plan',await E(`(async()=>{
    const state={confirm:window.confirm,S,fd,fetch,offRes,offBusy,lastQ,fMode,tab,fTab};let calls=0;
    try{
     S=norm({});tab='comida';fTab='registro';fd=newFD();const code='8410000810004';
     window.fetch=async url=>{calls++;if(!url.includes('fields=')||!url.includes('User-Agent='))throw Error('OFF');return {ok:true,json:async()=>({status:1,product:{product_name:'Prueba',ingredients_text:'leche',nutriments:{'energy-kcal_100g':120}}})}};
     S.allergies=['lacteos'];let warnings=0;window.confirm=()=>{warnings++;return false};
-    await handleCode(code);if(fd.items.length||warnings!==1)return false;
-    window.confirm=()=>true;await handleCode(code);
+    await handleCode(code);if(fd.items.length||warnings!==1||document.querySelector('#qtySheet'))return false;
+    window.confirm=()=>true;await handleCode(code);const alb=!!document.querySelector('#qtySheet .natural-warning,#qtySheet .alb');if(fd.items.length||!alb)return false;document.querySelector('#qtySheet [data-more]').click();
     return fd.items.length===1&&fd.items[0].g===100&&fd.items[0].kcal===120&&!document.querySelector('.natural,[data-act=product]')&&!!document.querySelector('[data-food-alert] .alb')&&calls===1&&!S.scanHistory.length
-   }finally{window.confirm=state.confirm;window.fetch=state.fetch;S=state.S;fd=state.fd;offRes=state.offRes;offBusy=state.offBusy;lastQ=state.lastQ;fMode=state.fMode;tab=state.tab;fTab=state.fTab;render()}
+   }finally{document.querySelectorAll('.wmSheet').forEach(x=>x.remove());window.confirm=state.confirm;window.fetch=state.fetch;S=state.S;fd=state.fd;offRes=state.offRes;offBusy=state.offBusy;lastQ=state.lastQ;fMode=state.fMode;tab=state.tab;fTab=state.fTab;render()}
   })()`));
  }
  t('Plan y compra: una sola pestaña con el menú y la lista de la compra',E(`(()=>{S=norm({});tab='comida';const s=segComida('plan');const n=s.split('<button').length-1;fTab='compra';const h=V.comida();planTab='plan';fTab='plan';const h2=V.comida();fTab='registro';tab='hoy';return n===3&&!s.includes('data-v="compra"')&&h.includes('id="grp-compra"')&&h.includes('Lista de la compra')&&!h2.includes('id="grp-compra"')&&h2.includes('id="plan-body"')&&/aria-pressed="true" class="on" data-act="ftab" data-v="plan"/.test(segComida('plan'))})()`));
