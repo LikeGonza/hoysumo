@@ -1,0 +1,2 @@
+# IA avanzada
+La política común ai-policy.js debe incluirse en el paquete de coach-ai. Sigue apagada. No subir la bandera hasta implementar la consulta de suscripciones en servidor y el estado de plan del cliente, revisar el paquete de despliegue y probar el rechazo 403 con sesión. Sin esa consulta se deniega todo uso del servidor al encenderla. El proveedor propio se llama directamente, sin pasar por coach-ai. Las opciones de planes son informativas y sin precios ni cobros.
