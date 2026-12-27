@@ -1,7 +1,9 @@
 (() => {
   const key = 'wm_web_theme'
   let dark = false
-  try { dark = localStorage.getItem(key) === 'dark' } catch {}
+  // Sin elección guardada, sigue al móvil
+  const system = matchMedia('(prefers-color-scheme: dark)').matches
+  try { const saved = localStorage.getItem(key); dark = saved ? saved === 'dark' : system } catch { dark = system }
   const root = document.documentElement
   root.dataset.theme = dark ? 'dark' : 'light'
   root.classList.add('js')
@@ -51,9 +53,12 @@
       $('.stage').addEventListener('focusin', stop)
       show(0)
     }
-    all('[data-purchase]:enabled').forEach(b => {
-      b.onclick = () => window.alert($('#plans [role=status]').textContent)
-    })
+    // Lista de idiomas: se cierra al tocar fuera o con Escape
+    const langs = $('.langs')
+    if (langs) {
+      document.addEventListener('click', e => { if (!langs.contains(e.target)) langs.open = false })
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && langs.open) { langs.open = false; langs.firstElementChild.focus() } })
+    }
     // Botón fijo en el móvil: solo cuando el de la portada ya no se ve
     const dock = $('.dock'), start = $('.lead .cta'), end = $('.closing')
     if (dock && start && end) {

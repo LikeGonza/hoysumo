@@ -140,9 +140,9 @@ t('Frase: tarjeta por defecto, aviso opcional, hora y apagado conjunto',E(`(()=>
   const cfg=await (await fetch('web/planes.json')).json();
   const build=(app,data=cfg)=>{const box=document.createElement('div');box.innerHTML=W.planCards(data,'es',x=>x,app);return box};
   const page=new DOMParser().parseFromString(await (await fetch('web/index.html')).text(),'text/html');
-  const summary=box=>[...box.querySelectorAll('[data-plan]')].map(x=>x.dataset.plan).sort().map(id=>{const e=box.querySelector('[data-plan='+id+']');return [e.querySelector('h3').textContent,e.querySelector('.price').textContent.replace(/^0,00/,'0'),(e.textContent.match(/Ahorras \d+/)||[''])[0]].join(' ').replace(/\s/g,'')}).join('|');
-  t('Planes: web publicada y app coinciden con el JSON',summary(page)===summary(build(true)));
-  t('Planes: pronto, sin renovación ni cobro',!W.AI_PAID_ONLY&&page.querySelectorAll('[data-purchase]').length===0&&!/\d,\d\d\s*€/.test(page.body.textContent.replace(/0,00\s*€/g,''))&&!build(true).querySelector('[data-purchase],input')&&!!build(true).querySelector('[data-stay]')&&[page,build(true)].every(b=>!b.querySelector('[data-renew]')));
+  
+  t('Planes: la web no enseña planes ni precios mientras todo es gratis',!page.querySelector('[data-plan],#plans')&&!page.body.textContent.includes('€'));
+  t('Planes: pronto, sin renovación ni cobro',!W.AI_PAID_ONLY&&page.querySelectorAll('[data-purchase]').length===0&&!/\d,\d\d\s*€/.test(page.body.textContent.replace(/0,00\s*€/g,''))&&!build(true).querySelector('[data-purchase],input')&&!!build(true).querySelector('[data-stay]')&&!build(true).querySelector('[data-renew]'));
   const other=JSON.parse(JSON.stringify(cfg));other.plans.monthly.cents=100;other.plans.quarterly.cents=240;other.plans.annual.cents=840;other.limits.paid.chat=567;other.limits.today.chat=567;
   t('Planes: cambiar precio y límite cambia app y web', [true,false].every(app=>{const b=build(app,other);return b.querySelector('[data-plan=quarterly] small').textContent.includes('20 %')&&b.querySelector('[data-plan=annual] small').textContent.includes('30 %')&&b.textContent.includes('567')&&b.textContent.includes('2,40')}));
   other.limits.free.chat=7;other.limits.paid.chat=321;other.status='live';
@@ -365,7 +365,7 @@ t('Frase: tarjeta por defecto, aviso opcional, hora y apagado conjunto',E(`(()=>
    delete W.testDictionary;
    t('IA propia sin términos técnicos · '+lang,!technical.test(panel)&&panel.includes('googleKey'))
   }
-  for(const path of ['web/index.html','web/en/index.html','web/privacidad.html','web/en/privacy.html']){
+  for(const path of ['web/index.html','web/privacidad.html',...['en','fr','de','it','pt','no','ru','zh','ar'].flatMap(l=>['web/'+l+'/index.html','web/'+l+'/privacy.html'])]){
    const r=await fetch(path),html=await r.text();
    t('Web sin configuración interna · '+path,r.ok&&!technical.test(html))
   }
@@ -1468,9 +1468,9 @@ zh|含有|白面包,小麦粉,意大利面,啤酒,燕麦片|牛奶,酸奶,奶酪
   try{const h=box.querySelector('h1');h.textContent='Условия и конфиденциальность';return getComputedStyle(h).overflowWrap==='anywhere'&&box.scrollWidth<=340}finally{box.remove()}
  })()`));
  t('Web: la política de IA copiada es la misma que la de la app',await (await fetch('web/ai-policy.js')).text()===await (await fetch('ai-policy.js')).text());
- for(const path of ['web/index.html','web/en/index.html','web/soporte.html','web/en/support.html','web/privacidad.html','web/en/privacy.html']){
+ for(const path of ['web/index.html','web/soporte.html','web/privacidad.html',...['en','fr','de','it','pt','no','ru','zh','ar'].flatMap(l=>['index','support','privacy'].map(p=>'web/'+l+'/'+p+'.html'))]){
   const html=await (await fetch(path)).text(),page=new DOMParser().parseFromString(html,'text/html');
-  t(path+' responsable, correo y dominio propio',html.includes('Natural Refresh LLC')&&!!page.querySelector('a[href="mailto:info@wellmaxxing.app"]')&&page.querySelector('link[rel=canonical]').href.startsWith('https://wellmaxxing.app/')&&!html.includes('hoysumo/web'));
+  t(path+' responsable, correo y dominio propio',html.includes('Natural Refresh LLC')&&!!page.querySelector('a[href="mailto:info@wellmaxxing.app"]')&&page.querySelector('link[rel=canonical]').href.startsWith('https://wellmaxxing.app/')&&!html.includes('hoysumo/web')&&page.querySelectorAll('.langs div a').length===10&&page.querySelectorAll('link[hreflang]').length===11&&(path.split('/').length===2?'es':path.split('/')[1])===page.documentElement.lang&&(page.documentElement.dir==='rtl')===(page.documentElement.lang==='ar'));
  }
  for(const path of ['web/index.html','web/en/index.html']){
   const page=new DOMParser().parseFromString(await (await fetch(path)).text(),'text/html'),en=path.includes('/en/');

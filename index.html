@@ -1646,6 +1646,8 @@ const appUrl=()=>globalThis.WM_APP_URL||location.href.split(/[?#]/)[0];
 const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent),isStandalone=()=>!!(navigator.standalone||matchMedia('(display-mode: standalone)').matches);
 let pushOn=false,pushTimer=0;
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+// Da de baja los avisos de este móvil, también en el servidor.
+async function pushStop(){try{const r=await navigator.serviceWorker?.getRegistration(),s=await r?.pushManager?.getSubscription();if(s){await pushPost(s,'unsubscribe').catch(()=>{});await s.unsubscribe()}}catch(_){}pushOn=false;pushSave({want:false})}
 async function pushPost(sub,action){const k=sub.toJSON().keys||{};const body=action==='unsubscribe'?{action,endpoint:sub.endpoint}:{action,endpoint:sub.endpoint,p256dh:k.p256dh,auth:k.auth,tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Madrid',reminders:pushReminders(S,remTimes(),true,pushCfg())};if(action==='test'){delete body.reminders;body.title='WellMaxxing AI';body.body=trStr('Tus avisos funcionan. Te avisaremos a la hora que elijas.')}
   const r=await fetch(PUSH_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:true,signal:tmo(15000)});if(!r.ok)throw new Error('push '+r.status);if(action==='subscribe'){pushSave({sync:today(),want:true});try{localStorage.setItem('hoysumo_push_who',ACT)}catch(_){}}}
 // Redibujar mientras se elige una hora o se escribe cerraría la ruleta o el teclado.
@@ -8056,7 +8058,7 @@ const A={retoWin:e=>shareOpen('reto',S.retos.find(r=>r.id===e.dataset.id)),lvOpe
  pushon:async()=>{if(!pushSupported())return toast(isIOS()&&!isStandalone()?'Primero añade la app a la pantalla de inicio':'Este navegador no admite avisos');
    try{const perm=await Notification.requestPermission();if(perm!=='granted')return toast(isIOS()?'Sin permiso no podemos avisarte. Actívalo en Ajustes del iPhone':'Sin permiso no podemos avisarte. Actívalo en los ajustes del móvil');
      await pushPost(await pushFresh(),'subscribe');pushOn=true;toast('Avisos activados 🔔');render()}catch(e){toast('No se pudieron activar los avisos. Inténtalo otra vez')}},
- pushoff:async()=>{try{const s=await(await navigator.serviceWorker.ready).pushManager.getSubscription();if(s){await pushPost(s,'unsubscribe').catch(()=>{});await s.unsubscribe()}}catch(_){}pushOn=false;pushSave({want:false});toast('Avisos desactivados');render()},
+ pushoff:async()=>{await pushStop();toast('Avisos desactivados');render()},
  pushlater:()=>{pushSave({want:false});render()},
  pushtest:async e=>{e.disabled=true;try{
      try{await pushPost(await pushFresh(),'test')}
@@ -8209,7 +8211,7 @@ Object.assign(A,{
  cllogout:async()=>{if(!confirm('¿Cerrar sesión? Tus datos siguen en este móvil y la copia sigue en la nube.'))return;try{const tok=await cToken();await cApi('/auth/v1/logout?scope=local',{method:'POST',token:tok})}catch(_){}cloudOut();render()},
  cldel:async()=>{if(!confirm('Se borrará tu copia de la nube. Tus datos de este móvil no se tocan. ¿Seguro?'))return;try{const c=cloudLoad(),tok=await cToken();await cApi('/rest/v1/backups?user_id=eq.'+c.uid,{method:'DELETE',token:tok});cloudSet({dek:'',iv:null,sent:[],vault:null,rev:null,last:0,conflict:false,stage:'setup'});cl.step='setup';cl.rk='';toast('Copia de la nube borrada')}catch(e){toast(cErr(e,'No pudimos borrarla'))}render()},
  cldelacct:async()=>{if(!/^(ELIMINAR|DELETE|SLETT|УДАЛИТЬ|LÖSCHEN|EXCLUIR)$/.test((prompt(wm(photoWarn)+' '+(S.habits.length?ht('También se borrarán tus hábitos de este móvil.')+' ':'')+trStr('Se eliminará tu cuenta y tu copia de la nube para siempre. Se borrará el historial de escaneos de este móvil. Escribe ELIMINAR para confirmar.'))||'').trim().toUpperCase()))return;
-   try{const tok=await cToken();await cApi('/functions/v1/account-delete',{method:'POST',token:tok,body:{}});S.rank=null;cloudOut();clearScans(true);save();if(await photoClear())toast('Cuenta eliminada');render()}catch(e){toast(cErr(e,'No pudimos eliminar la cuenta'))}},
+   try{const tok=await cToken();await cApi('/functions/v1/account-delete',{method:'POST',token:tok,body:{}});S.rank=null;await pushStop();cloudOut();clearScans(true);save();if(await photoClear())toast('Cuenta eliminada');render()}catch(e){toast(cErr(e,'No pudimos eliminar la cuenta'))}},
  togcycle:()=>{S.cycle.on=!S.cycle.on;save();render()},
  cystart:el=>cyStart((el&&el.dataset&&el.dataset.d)||val('cyd')||today()),
  cyend:el=>cyEnd((el&&el.dataset&&el.dataset.d)||val('cye')||today()),
