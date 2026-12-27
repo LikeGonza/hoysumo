@@ -9,9 +9,9 @@ Basadas en lo que hace la app hoy (25-12-2026). Si cambia qué se envía, se cam
 | Precio | Gratis, sin compras | Gratis, sin compras |
 | Anuncios | No | No |
 | Público | 18 años o más | 18 años o más |
-| Privacidad | `https://likegonza.github.io/hoysumo/web/privacidad.html` | igual |
-| Soporte | `https://likegonza.github.io/hoysumo/web/soporte.html` | igual |
-| Borrar cuenta | Ajustes → Cuenta | `https://likegonza.github.io/hoysumo/web/soporte.html#borrar` |
+| Privacidad | `https://wellmaxxing.app/privacidad` | igual |
+| Soporte | `https://wellmaxxing.app/soporte` | igual |
+| Borrar cuenta | Ajustes → Cuenta | `https://wellmaxxing.app/soporte#borrar` |
 | Cifrado (Apple) | Solo el del propio sistema: exenta (ya marcado en el proyecto) | — |
 
 ## Datos que salen del móvil
