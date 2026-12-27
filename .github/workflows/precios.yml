@@ -1,0 +1,52 @@
+# Actualiza cada día los precios de los supermercados (ver precios/LEEME.md).
+# No toca main: deja el archivo en la rama "precios", siempre con un solo commit.
+# Si los datos no pasan los controles, falla y la app sigue con los últimos buenos.
+# Ojo: GitHub desactiva los trabajos programados tras 60 días sin cambios en el repositorio.
+name: Actualizar precios
+
+on:
+  schedule:
+    - cron: '43 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: precios
+
+jobs:
+  precios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Descargar los últimos precios de OpenCesta
+        run: |
+          mkdir -p "$RUNNER_TEMP/oc/x"
+          cd "$RUNNER_TEMP/oc"
+          for f in prices.tar.gz equivalences.jsonl catalog-mercadona.parquet; do
+            curl -fsSL --retry 3 --max-time 120 --max-filesize 50000000 -o "$f" "https://github.com/ruvelro/opencesta/releases/latest/download/$f"
+          done
+          tar -xzf prices.tar.gz --no-same-owner -C x
+          mv equivalences.jsonl catalog-mercadona.parquet x/
+          test -d x/data
+      - name: Crear y comprobar el archivo
+        run: |
+          python3 -m venv "$RUNNER_TEMP/v"
+          "$RUNNER_TEMP/v/bin/pip" install -q --only-binary :all: duckdb==2.0.1
+          mkdir -p "$RUNNER_TEMP/out"
+          "$RUNNER_TEMP/v/bin/python" precios/generar.py "$RUNNER_TEMP/oc/x/data" "$RUNNER_TEMP/out/precios.json"
+          curl -fsSL --max-time 60 -o "$RUNNER_TEMP/antes.json" "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/precios/precios.json" || cp precios/precios.json "$RUNNER_TEMP/antes.json"
+          "$RUNNER_TEMP/v/bin/python" precios/comprobar.py "$RUNNER_TEMP/out/precios.json" "$RUNNER_TEMP/antes.json"
+      - name: Guardar en la rama precios
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/out"
+          echo "Datos de OpenCesta (https://github.com/ruvelro/opencesta), licencia ODbL 1.0. Se generan solos cada día." > LEEME.md
+          git init -q -b precios
+          git add precios.json LEEME.md
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Precios de $(date -u +%F)"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -q --force "https://github.com/$GITHUB_REPOSITORY.git" precios
