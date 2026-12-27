@@ -1467,6 +1467,11 @@ zh|含有|白面包,小麦粉,意大利面,啤酒,燕麦片|牛奶,酸奶,奶酪
   const box=document.createElement('div');box.style.cssText='position:absolute;width:340px;visibility:hidden';box.innerHTML=V.legal();document.body.append(box);
   try{const h=box.querySelector('h1');h.textContent='Условия и конфиденциальность';return getComputedStyle(h).overflowWrap==='anywhere'&&box.scrollWidth<=340}finally{box.remove()}
  })()`));
+ t('Web: la política de IA copiada es la misma que la de la app',await (await fetch('web/ai-policy.js')).text()===await (await fetch('ai-policy.js')).text());
+ for(const path of ['web/index.html','web/en/index.html','web/soporte.html','web/en/support.html','web/privacidad.html','web/en/privacy.html']){
+  const html=await (await fetch(path)).text(),page=new DOMParser().parseFromString(html,'text/html');
+  t(path+' responsable, correo y dominio propio',html.includes('Natural Refresh LLC')&&!!page.querySelector('a[href="mailto:info@wellmaxxing.app"]')&&page.querySelector('link[rel=canonical]').href.startsWith('https://wellmaxxing.app/')&&!html.includes('hoysumo/web'));
+ }
  for(const path of ['web/index.html','web/en/index.html']){
   const page=new DOMParser().parseFromString(await (await fetch(path)).text(),'text/html'),en=path.includes('/en/');
   const app='https://likegonza.github.io/hoysumo/';

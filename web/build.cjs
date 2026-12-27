@@ -1,7 +1,13 @@
 // Regenerar desde la raíz con node web/build.cjs. Publicar también los HTML resultantes.
 const fs=require('node:fs')
 const app='https://likegonza.github.io/hoysumo/'
-const site=app+'web/'
+// La web vive en su dominio (Cloudflare Pages sirve esta carpeta como raíz). La app sigue en `app`.
+const site='https://wellmaxxing.app/'
+const empresa='Natural Refresh LLC',correo='info@wellmaxxing.app'
+// Cloudflare quita «.html» de las direcciones: las canónicas van ya sin él.
+const limpia=file=>file.replace(/\.html$/,'').replace(/index$/,'')
+// La carpeta tiene que valerse sola: copia lo que usa de la raíz.
+for(const file of ['logo-wellmaxxing.svg','icon-180.png','icon-192.png','ai-policy.js'])fs.copyFileSync(file,'web/'+file)
 const plans=require('./planes.json')
 // El aviso de privacidad de la web sigue al proveedor activo en ai-policy.js.
 const claude=/WM_PROVIDER\s*=\s*'Anthropic/.test(fs.readFileSync('ai-policy.js','utf8'))
@@ -11,7 +17,7 @@ qr.addData(app);qr.make()
 write('media/app-qr.svg',qr.createSvgTag({cellSize:4,margin:16,scalable:true}))
 const pages=[]
 const render=(en)=>{
-const t=(a,b)=>en?b:a,lang=t('es','en'),root=t('../','../../'),w=t('','../'),url=site+t('','en/'),legal=t('privacidad.html','privacy.html');
+const t=(a,b)=>en?b:a,lang=t('es','en'),w=t('','../'),root=w,url=site+t('','en/'),legal=t('privacidad.html','privacy.html');
 const title=t('WellMaxxing AI: comida, entreno y sueño en una sola app','WellMaxxing AI: food, workouts and sleep in one app'),desc=t('Apunta lo que comes, entrena, vigila tu sueño y ve cómo evoluciona tu peso. Gratis, sin anuncios y sin cuenta para empezar.','Log your meals, train, track your sleep and see how your weight changes. Free, with no ads and no account needed to start.')
 const logo='<svg class="logo" role="img" aria-label="WellMaxxing AI" viewBox="0 0 980 240"><use href="'+root+'logo-wellmaxxing.svg#marca"/></svg>';
 const theme=`<button class="theme" type="button" aria-label="${t('Modo noche','Dark mode')}" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path class="moon" d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></g></svg></button>`;
@@ -71,7 +77,8 @@ const social=`<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffffff">`
 
 const foot=`<footer class="wrap"><a href="./">${logo}</a>${login}<a href="${guide}">${t('Instalación','Install')}</a><a href="${support}">${t('Soporte','Support')}</a>
-<a href="${legal}#privacy">${t('Privacidad','Privacy')}</a><a href="${legal}#terms">${t('Términos','Terms')}</a></footer>`
+<a href="${legal}#privacy">${t('Privacidad','Privacy')}</a><a href="${legal}#terms">${t('Términos','Terms')}</a>
+<small><span>© 2026 ${empresa}</span><a href="mailto:${correo}">${correo}</a></small></footer>`
 const header=(other,home='')=>`<header class="wrap top">
  <a href="./">${logo}</a>
  <nav id="menu"><a href="${home}#features">${t('Funciones','Features')}</a><a href="${home}#privacidad">${t('Tus datos','Your data')}</a><a href="${home}#plans">${plan.title}</a><a href="${home}#faq">${t('Preguntas','FAQ')}</a>${login}</nav>
@@ -147,7 +154,7 @@ for(const en of [false,true]){
   [t('No me llegan los avisos','I don’t get reminders'),t('En el iPhone, la app tiene que estar en la pantalla de inicio. Ábrela desde ahí, ve a Ajustes, activa los avisos y envía uno de prueba.','On iPhone, the app must be on your home screen. Open it from there, go to Settings, turn on reminders and send a test one.')],
   [t('El escáner no lee el código','The scanner won’t read the barcode'),t('Acerca el código, busca buena luz y mantén el móvil quieto. También puedes escribir los números o buscar el producto por su nombre.','Move closer, find good light and hold your phone still. You can also type the numbers or search for the product by name.')],
   [t('Quiero borrar mi cuenta','I want to delete my account'),t('Entra en la app o en su versión web con tu correo y tu contraseña. Abre Ajustes, ve a tu cuenta y elige «Eliminar mi cuenta y todo lo de la nube». Se borran al momento tu correo, tu copia, tus puntos del ranking y los precios que compartiste. Lo que hay en tu móvil se queda: bórralo en Ajustes con «Borrar todo».','Sign in to the app or its web version with your email and password. Open Settings, go to your account and choose “Delete my account and everything in the cloud”. Your email, backup, ranking points and shared prices are deleted right away. What is on your phone stays there: remove it in Settings with “Delete everything”.'),'borrar']
- ].map(([q,a,id])=>`<div class="c"${id?` id="${id}"`:''}><h2>${q}</h2><p>${a}</p></div>`).join('')+`<div class="c"><h2>${t('Escríbenos','Write to us')}</h2><p>${t('Abre la app y ve a Ajustes, Sugerencias. Cuéntanos qué ha pasado y en qué móvil.','Open the app and go to Settings, Suggestions. Tell us what happened and which phone you use.')}</p><a class="guide" href="${guide}">${t('Cómo se instala','How to install')}</a></div>`],
+ ].map(([q,a,id])=>`<div class="c"${id?` id="${id}"`:''}><h2>${q}</h2><p>${a}</p></div>`).join('')+`<div class="c"><h2>${t('Escríbenos','Write to us')}</h2><p>${t('Cuéntanos qué ha pasado y en qué móvil.','Tell us what happened and which phone you use.')}</p><p><a href="mailto:${correo}">${correo}</a></p><a class="guide" href="${guide}">${t('Cómo se instala','How to install')}</a></div>`],
  ['instalacion.html','install.html',t('Guía de instalación','Installation guide'),`<p class="sub">${t('Tarda menos de un minuto. Después se abre como cualquier otra app.','It takes less than a minute. After that it opens like any other app.')}</p>`+['iPhone','Android'].map((device,i)=>`<section class="install"><div><h2>${device}</h2><ol>
  <li>${i?t('<a href="https://likegonza.github.io/hoysumo/">Abre la app</a> en Chrome.','<a href="https://likegonza.github.io/hoysumo/">Open the app</a> in Chrome.'):t('<a href="https://likegonza.github.io/hoysumo/">Abre la app</a> en Safari.','<a href="https://likegonza.github.io/hoysumo/">Open the app</a> in Safari.')}</li>
  <li>${i?t('Toca el menú de tres puntos, arriba a la derecha.','Tap the three-dot menu at the top right.'):t('Toca Compartir, el cuadrado con la flecha hacia arriba.','Tap Share, the square with an arrow pointing up.')}</li>
@@ -163,13 +170,13 @@ for(const en of [false,true]){
  write(file,`<!doctype html><html lang="${lang}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title} · WellMaxxing AI</title><meta name="description" content="${description}">
-<link rel="canonical" href="${site+file}">
-<link rel="alternate" hreflang="es" href="${site+es}">
-<link rel="alternate" hreflang="en" href="${site}en/${eng}">
-<meta property="og:url" content="${site+file}"><meta property="og:title" content="${title} · WellMaxxing AI"><meta property="og:image" content="${site}media/og-${lang}.png">
+<link rel="canonical" href="${site+limpia(file)}">
+<link rel="alternate" hreflang="es" href="${site+limpia(es)}">
+<link rel="alternate" hreflang="en" href="${site}en/${limpia(eng)}">
+<meta property="og:url" content="${site+limpia(file)}"><meta property="og:title" content="${title} · WellMaxxing AI"><meta property="og:image" content="${site}media/og-${lang}.png">
 ${social}
-<link rel="icon" href="${w}../icon-192.png"><link rel="apple-touch-icon" href="${w}../icon-180.png">
-${head}${body===null?`<script src="${w}../ai-policy.js"></script><script defer src="${w}proveedor.js"></script>`:''}</head><body>
+<link rel="icon" href="${w}icon-192.png"><link rel="apple-touch-icon" href="${w}icon-180.png">
+${head}${body===null?`<script src="${w}ai-policy.js"></script><script defer src="${w}proveedor.js"></script>`:''}</head><body>
 <a href="#main" class="skip">${t('Ir al contenido','Skip to content')}</a>
 ${header(t('en/'+eng,'../'+es),'./')}
 ${main}
@@ -177,15 +184,15 @@ ${foot}</body></html>`)
  }
 }
 write('404.html',`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>404 · WellMaxxing AI</title>
-<link rel="stylesheet" href="${site}estilo.css"><script src="${site}tema.js"></script><link rel="icon" href="${app}icon-192.png"><link rel="apple-touch-icon" href="${app}icon-180.png"></head>
+<link rel="stylesheet" href="${site}estilo.css"><script src="${site}tema.js"></script><link rel="icon" href="${site}icon-192.png"><link rel="apple-touch-icon" href="${site}icon-180.png"></head>
 <body><main class="wrap doc"><h1>Página no encontrada</h1><a class="guide" href="${site}">Volver a inicio</a><div lang="en"><h2>Page not found</h2><a class="guide" href="${site}en/">Back home</a></div></main></body></html>`)
 write('robots.txt','User-agent: *\nAllow: /\nSitemap: '+site+'sitemap.xml')
 const lastmod=new Date().toISOString().slice(0,10)
 const sources=pages.slice(0,pages.length/2)
 const entries=pages.map((page,i)=>{
  const j=i%sources.length
- const links=['es','en'].map((lang,k)=>`<xhtml:link rel="alternate" hreflang="${lang}" href="${site+pages[j+k*sources.length]}"/>`).join('')
- return `<url><loc>${site+page}</loc><lastmod>${lastmod}</lastmod>${links}</url>`
+ const links=['es','en'].map((lang,k)=>`<xhtml:link rel="alternate" hreflang="${lang}" href="${site+limpia(pages[j+k*sources.length])}"/>`).join('')
+ return `<url><loc>${site+limpia(page)}</loc><lastmod>${lastmod}</lastmod>${links}</url>`
 })
 write('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
