@@ -1,0 +1,174 @@
+# alimento(s) | empieza por | no contiene | cantidad de referencia (kg, l o u) | k = se vende al peso
+Manzana,Manzanas,Fruta|manzanas?|zumo|1|k
+Plátano,Plátanos|(plátanos?|platanos?|bananas?)|macho|1|k
+Pera,Peras|peras?|zumo|1|k
+Naranja,Naranjas|naranjas?|zumo|1|k
+Mandarina,Mandarinas,Clementina|(mandarinas?|clementinas?)|zumo|1|k
+Limón,Limones|limon(es)?|zumo|1|k
+Lima|limas?|uñas|1|k
+Kiwi|kiwis?||1|k
+Uva|uvas?|pasas|1|k
+Mango|mangos?|zumo|1|k
+Papaya|papayas?||1|k
+Granada|granadas?||1|k
+Caqui|(caquis?|kakis?)||1|k
+Pomelo rosa|pomelos?|zumo|1|k
+Piña|piñas?|jugo|1.5|k
+Melón|mel[oó]n(es)?||2|k
+Sandía|sand[ií]as?||3|k
+Aguacate,Aguacates|aguacates?|aceite|0.5|k
+Fresa,Fresas|fres(a|as|ón|ones)|yogur|0.5|k
+Arándano,Arándanos|ar[aá]ndanos?|rojo|0.125|k
+Frambuesa|frambuesas?||0.125|k
+Mora|moras?||0.125|k
+Tomate,Tomates|tomates? (ensalada|rama|de ensalada|pera|en rama|canario)|frito|1|k
+Lechuga,Lechuga iceberg|lechuga iceberg||0.4|u
+Lechuga romana|lechuga (romana|hoja)||0.4|u
+Ensalada|(ensalada|mezclum) .*(mezcla|cuatro|4|brotes|variada|gourmet|estaciones|florette)|pasta|0.2|
+Espinacas|(espinacas?|brotes de espinaca)|congel|0.3|
+Rúcula|r[uú]cula||0.1|
+Canónigos|can[oó]nigos||0.1|
+Zanahoria,Zanahorias|zanahorias?|rallad|1|k
+Cebolla,Cebollas|cebollas?|frita|1|k
+Ajo,Ajos|ajos?|polvo,granulado|0.25|k
+Pimiento,Pimientos,Pimiento rojo|pimientos? rojos?|asado|1|k
+Pimiento verde|pimientos? verdes?||1|k
+Calabacín,Calabacines|calabac[ií]n(es)?||1|k
+Berenjena|berenjenas?||1|k
+Pepino|pepinos?||1|k
+Calabaza|calabazas?|crema|1|k
+Puerro|puerros?||0.5|k
+Brócoli|br[oó]coli|congel|0.5|k
+Coliflor|coliflor|congel|1|k
+Judías verdes|jud[ií]as? verdes?|congel,bote,tarro|0.5|k
+Champiñones|champiñ[oó]n(es)?|lata,tarro,bote|0.25|k
+Espárragos|esp[aá]rragos? (verdes?|trigueros?)|congel|0.25|k
+Boniato|(boniatos?|batatas?)|chips|1|k
+Patata,Patatas|patatas?|fritas,chips,congel,gajo,bravas,microondas,cocidas|2|k
+Jengibre|jengibre|polvo|0.25|k
+Remolacha|remolacha||0.5|k
+Verduras|(menestra|salteado de verduras|verduras? (para )?saltea)|pollo|0.5|
+Pechuga de pollo,Pechuga|(filetes?( de)? pechugas?( de)? pollo|pechugas?( enteras?| fileteadas?)?( de)? pollo|pechuga pollo)|jam[oó]n,horno,loncha|0.6|k
+Muslo de pollo con piel|(muslos?|jamoncitos|traseros?)|pavo|1|k
+Alitas de pollo|alitas|barbacoa,asad|0.6|k
+Pollo|pollo entero||1.5|k
+Pechuga de pavo,Pavo|(filetes? .*pavo|pechugas? .*pavo|pavo filete)|alacena,mini,grasa,contramuslo,loncha,fiambre,cocid,braseada,horno,finas|0.5|k
+Pavo en lonchas|(pechuga de pavo|pavo|fiambre de pechuga de pavo)|filete,picad|0.2|
+Cerdo,Solomillo de cerdo magro|(solomillo (de )?cerdo|solomillos? de cerdo|lomo (de )?cerdo|filetes? (de )?lomo|cinta de lomo)|ib[eé]rico,adobad,ajillo,sal,embuch|0.5|k
+Ternera,Ternera magra|(filetes? .*(vacuno|ternera|añojo)|bistec .*(vacuno|ternera|añojo)|ternera filetes?)|picad,empanad,h[ií]gado,cocid|0.4|k
+Ternera picada,Carne picada,Vacuno picado 10%|(carne picada|preparado de carne picada|burger meat|picada) .*(vacuno|ternera|añojo)|cerdo,mixta|0.4|k
+Conejo|conejo||1|k
+Cordero|(chuletas?|pierna|paletilla) .*cordero||0.5|k
+Jamón serrano|jam[oó]n (serrano|curado|reserva)|pieza,taco,pat|0.1|
+Jamón cocido,Jamón york|jam[oó]n cocido|pieza|0.2|
+Chorizo|chorizo|dulce de|0.2|
+Salchichas|salchichas?|frescas,queso|0.35|
+Beicon|b(eic|ac)on||0.2|
+Salmón,Salmón de cría|(salm[oó]n|filetes? (de )?salm[oó]n|lomos? (de )?salm[oó]n|rodajas? (de )?salm[oó]n)|ahumado,marinado,patas,hamburg|0.4|k
+Merluza|(merluza|filetes? (de )?merluza|lomos? (de )?merluza|rodajas? (de )?merluza)|empanad,figur,romana,varita|0.4|k
+Bacalao|(bacalao|lomos? (de )?bacalao|filetes? (de )?bacalao)|salado,ahumado|0.4|k
+Gambas|(gambas?|langostinos?|gambones?)|salsa,gabardina|0.4|k
+Mejillones|mejill[oó]n(es)?|escabeche,lata|1|k
+Calamar|(calamar(es)?|anillas)|romana,tinta|0.4|k
+Lubina|lubinas?||0.4|k
+Dorada|doradas?||0.4|k
+Atún en aceite,Atún|at[uú]n .*(girasol|aceite|oliva)|ensalada|0.24|
+Atún al natural|at[uú]n .*natural|ensalada|0.24|
+Sardinas en aceite|sardin(as|illas).* aceite||0.09|
+Huevos,Huevo|huevos?|codorniz,kinder,chocolate,cocid,liquid,hilado,sorpresa|12|u
+Clara de huevo,Claras de huevo|claras? (de )?huevo||0.5|
+Leche,Leche semidesnatada,Leche 2%|leche semidesnatada|lactosa,polvo,cabra,calcio|1|
+Leche entera|leche entera|lactosa,polvo,cabra,calcio|1|
+Leche desnatada|leche desnatada|lactosa,polvo,cabra,calcio|1|
+Bebida de avena|bebida de avena|chocolate|1|
+Bebida de soja|bebida de soja|chocolate,vainilla|1|
+Mantequilla,Mantequilla con sal|mantequilla||0.25|
+Queso|queso .*(lonchas|tierno|semicurado|gouda)|untar|0.25|
+Queso fresco|queso fresco|batido,untar|0.25|
+Queso fresco batido 0 %|queso fresco batido|sabor,fresa,vainilla|0.5|
+Queso cottage|(queso )?(cottage|granulado)||0.2|
+Queso crema|queso (crema|untar|de untar|blanco)||0.2|
+Queso feta|(queso )?feta||0.2|
+Mozzarella|(queso )?mozzarella|rallad|0.125|
+Yogur natural,Yogur,Yogures,Yogur natural entero|yogur natural|cabra,oveja,griego,desnatado,edulc,azucarad|0.75|
+Yogur natural desnatado|yogur natural .*(desnatado|0%)||0.5|
+Yogur griego,Yogur griego 0%|yogur griego|fresa,stracc,lim[oó]n,sabor,az[uú]car,mango,coco,vainilla|0.6|
+Kéfir|k[eé]fir|fresa,mango|0.5|
+Skyr|skyr|fresa,vainilla,ar[aá]ndano|0.4|
+Nata para montar|nata (para )?montar||0.6|
+Garbanzos|garbanzos?|cocid|1|
+Garbanzos cocidos|garbanzos?( .*)? cocidos?|espinaca|0.4|
+Lentejas|lentejas?|cocid,chorizo,riojana,verdura|1|
+Lentejas cocidas|lentejas?( .*)? cocidas?|chorizo|0.4|
+Alubias,Alubias blancas|(alubias?|jud[ií]as?) blancas?|cocid,verdura|1|
+Alubias cocidas|(alubias?|jud[ií]as?)( .*)? cocidas?|chorizo|0.4|
+Tofu,Tofu extra firme|tofu|ahumado|0.25|
+Hummus|hummus||0.24|
+Soja texturizada|soja texturizada||0.3|
+Pan,Pan francés|(barra|baguette)|chocolate,cereal|0.25|
+Pan de molde,Pan blanco|pan (de )?molde|integral,leche|0.45|
+Pan integral|pan (de )?molde .*integral|sin corteza|0.45|
+Tortillas integrales|(tortillas?|wraps?) .*integral(es)?|patata|0.32|
+Tortitas de arroz|tortitas? (de )?arroz|chocolate,yogur|0.13|
+Pasta,Macarrones|(macarr[oó]n(es)?|pasta macarr[oó]n)|integral,gluten,huevo|1|
+Espaguetis|(espaguetis?|spaghettis?|pasta espagueti)|integral,gluten|1|
+Pasta integral|((macarr[oó]n|espagueti|spaghetti|h[eé]lice|pasta|fusilli|penne|spirali|plumas)\S* .*integral)|gluten|0.5|
+Arroz,Arroz blanco largo|arroz (largo|redondo)|integral,vapor|1|
+Arroz integral largo|arroz .*integral|microondas,vasito,cocid|1|
+Quinoa|quinoa|cocid,vasito,verdura|0.5|
+Cuscús|c[uo]us?\s?c[uo]us||0.5|
+Avena,Copos de avena|(copos( suaves| finos| integrales)*( de)? avena|avena copos)|chocolate|0.5|
+Muesli|muesli|chocolate|0.5|
+Harina de trigo,Harina|harina( de)? trigo|integral|1|
+Almendras|almendras?|bebida,turr|0.2|
+Nueces|nue(z|ces)|moscada,macadamia,pecan|0.2|
+Avellanas|avellanas?|crema|0.2|
+Cacahuetes|cacahuetes?|crema,chocolate|0.2|
+Anacardos|anacardos?||0.2|
+Pistachos|pistachos?|chocolate|0.2|
+Frutos secos|(c[oó]ctel|mix|mezcla) .*(frutos secos|nueces|natural)|chocolate|0.2|
+Crema de cacahuete,Crema de cacahuete con sal|(crema|mantequilla) (de )?cacahuetes?|chocolate|0.35|
+Semillas de chía|(semillas? (de )?ch[ií]a|ch[ií]a)||0.2|
+Miel|miel (de )?(flores|mil flores|milflores)||0.5|
+Azúcar|az[uú]car (blanco|blanquilla)|sobre|1|
+Mermelada|mermelada|cero,sin az|0.35|
+Galletas|galletas? (mar[ií]a|tostada)|gluten,choco|0.8|
+Cereales|(copos|cereales) .*(ma[ií]z|corn)|chocolate,miel|0.5|
+Cacao en polvo|cacao soluble|puro|0.5|
+Cacao puro en polvo|cacao puro||0.25|
+Chocolate negro 70–85%|chocolate negro (7|8)\d|relleno,almendra,naranja,edulc|0.1|
+Agua,Agua mineral|agua mineral|gas,sabor|1.5|
+Zumo de naranja|zumo (de )?naranja||1|
+Café|caf[eé] molido|c[aá]psula,descaf|0.25|
+Cerveza|cerveza( .*)?|sin,0,0|0.33|
+Aceite de oliva|aceite (de )?oliva virgen extra|spray|1|
+Aceite de girasol|aceite (de )?girasol|alto|1|
+Vinagre|vinagre (de )?vino|jerez,m[oó]dena|1|
+Vinagre balsámico|vinagre bals[aá]mico||0.25|
+Sal,Sal de mesa|sal (fina|marina|de mesa|yodada)|gorda|1|
+Mayonesa|mayonesa|ligera|0.45|
+Kétchup|k[eé]tchup||0.5|
+Tomate frito,Salsa de tomate|tomate frito|casero|0.4|
+Tomate triturado|tomate (natural )?triturado||0.4|
+Aceitunas,Aceitunas verdes|aceitunas? (verdes?|manzanilla|sin hueso|rellenas?)|negra|0.2|
+Aceitunas negras|aceitunas? negras?||0.2|
+Maíz dulce|ma[ií]z dulce||0.3|
+Patatas fritas de bolsa|patatas? fritas?|congel,horno|0.15|
+Guisantes,Guisantes · congelado|guisantes?|lata,tarro,bote,cocid|0.5|
+Espinacas · congelado|espinacas? (en porciones|cortadas|troceadas|congeladas)|crema,lavada|0.45|
+Pizza,Pizza congelada|pizza|masa,base,mini|0.4|
+Helado,Helado de vainilla|helado .*vainilla|barra,cono,sandwich|0.5|
+Croquetas|croquetas?||0.5|
+Canela,Canela molida|canela molida||0.05|
+Orégano seco|or[eé]gano|fresco|0.02|
+Pimentón|piment[oó]n dulce||0.075|
+Pimienta negra|pimienta negra||0.05|
+Proteína en polvo|(prote[ií]na (en polvo|whey|de suero)|whey|batido en polvo prote[ií]na)|barrita|0.5|
+Papel higiénico|papel higi[eé]nico|h[uú]medo|12|u
+Papel de cocina|(papel (de )?cocina|rollo (de )?cocina)|aluminio|2|u
+Detergente para ropa|detergente|lavavajillas,vajilla,mano,c[aá]psula|50|
+Lavavajillas líquido|lavavajillas (a )?mano||0.9|
+Bolsas de basura|bolsas? (de )?basura||15|u
+Lejía|lej[ií]a|gel|2|
+Champú|champ[uú]|perro,seco,infantil|0.4|
+Pasta de dientes|(pasta de dientes|dent[ií]frico|crema dental)|infantil,junior|0.075|
