@@ -4844,7 +4844,7 @@ V.datos=()=>{
   <div class="lab" style="margin-top:14px">Funciones extra</div>
   ${extraRow('togphrase','💬','Frase del día','',S.showPhrase)}
   ${extraRow('toghaptics','📳','Vibración y destellos','',S.haptics!==false)}
-  ${extraRow('togwater','💧','Contador de agua','',S.showWater)}
+  ${extraRow('togwater','💧','Contador de agua','',S.showWater)}${globalThis.WM_PASOS?extraRow('togsteps','👟',wm('Pasos'),'',stepsIs()!=='0').replace('<label','<label data-notr'):''}
   ${extraRow('togcycle','🌸','Seguimiento del ciclo','',S.cycle.on)}
   ${extraRow('togburn','🔥','Comer más los días que entreno','',S.burnAdd)}
   <details id="burn-help"><summary>¿Cómo se calcula?</summary>
@@ -7659,20 +7659,23 @@ const waterCard=()=>{const t=today(),ml=S.water[t]||0,g=waterGoal(),pc=Math.min(
   <div style="height:8px;border-radius:4px;background:var(--card2);margin:8px 0 10px"><i style="display:block;height:100%;width:${pc}%;border-radius:4px;background:var(--acf)"></i></div>
   <div class="row"><button class="sm" data-act="water" data-d="250">+ Vaso (250 ml)</button><button class="sm" data-act="water" data-d="500">+ Botella (500 ml)</button><button class="sm ghost" data-act="water" data-d="-250" aria-label="Quitar un vaso">−</button></div></div>${histLaunch('water')}`};
 // Pasos: solo en las apps de tienda. Se leen del móvil cada vez y no se guardan ni se envían.
-const STEPK='wm_pasos'+PSFX,STEP_REF=7000;let stepDays=null,stepAt=0,stepBusy=false;
-const stepsOn=()=>{try{return localStorage.getItem(STEPK)==='1'}catch(_){return false}};
+const STEPK='wm_pasos'+PSFX,STEP_REF=7000;let stepDays=null,stepAt=0,stepBusy=false,stepErr=false;
+// «1» contando, «0» oculta, nada: todavía sin decidir.
+const stepsIs=()=>{try{return localStorage.getItem(STEPK)}catch(_){return null}},stepsOn=()=>stepsIs()==='1';
 async function stepsRead(force){const P=globalThis.WM_PASOS;if(!P||!stepsOn()||stepBusy||!force&&Date.now()-stepAt<6e4)return;stepBusy=true;
-  try{const x=await P.read(7);if(x===null){localStorage.removeItem(STEPK);stepDays=null}else stepDays=x}catch(_){stepDays??={}}finally{stepBusy=false;stepAt=Date.now()}
+  try{const x=await Promise.race([P.read(7),new Promise((_,no)=>setTimeout(()=>no(Error('tarda')),1e4))]);stepErr=false;if(x===null){if(stepsOn())localStorage.removeItem(STEPK);stepDays=null}else stepDays=x}catch(_){stepErr=!stepDays}finally{stepBusy=false;stepAt=Date.now()}
   const c=document.getElementById('stepsCard');if(c)c.outerHTML=stepsCard()}
-function stepsCard(){if(!globalThis.WM_PASOS)return'';const ios=globalThis.WM_NATIVE==='ios',head=`<div class="card" id="stepsCard" data-notr><h2>👟 ${wm('Pasos')}</h2>`;
+function stepsCard(){if(!globalThis.WM_PASOS||stepsIs()==='0')return'';const ios=globalThis.WM_NATIVE==='ios',head=`<div class="card" id="stepsCard" data-notr><h2>👟 ${wm('Pasos')}</h2>`;
   if(!stepsOn())return head+`<div class="sub" style="margin:0 0 10px">${wm('Los lee de tu móvil y no salen de él.')}</div><button class="full" data-act="stepson">${wm('Contar mis pasos')}</button></div>`;
   setTimeout(stepsRead,0);
+  const again=`<button class="full" data-act="stepson">${wm('Probar otra vez')}</button>`;
+  if(stepErr)return head+`<div class="sub" style="margin:0 0 10px">${wm('No hemos podido leer tus pasos.')}</div>${again}</div>`;
   const days=Array.from({length:7},(_,i)=>addDays(today(),i-6)),v=days.map(d=>stepDays?.[d]||0),n=v[6],top=Math.max(STEP_REF,...v),past=v.slice(0,6).filter(Boolean);
-  if(stepDays&&!v.some(Boolean))return head+`<div class="sub" style="margin:0 0 10px">${wm(ios?'Aún no llegan pasos. Mira en Salud → Compartir → Apps → WellMaxxing AI que «Pasos» esté activado.':'Aún no llegan pasos. Conecta tu app de pasos con Health Connect.')}</div>${ios?'':`<button class="full" data-act="stepsset">${wm('Abrir Health Connect')}</button>`}</div>`;
+  if(stepDays&&!v.some(Boolean))return head+`<div class="sub" style="margin:0 0 10px">${wm(ios?'Aún no llegan pasos. Mira en Salud → Compartir → Apps → WellMaxxing AI que «Pasos» esté activado.':'Aún no llegan pasos. Conecta tu app de pasos con Health Connect.')}</div>${ios?again:`<button class="full" data-act="stepsset">${wm('Abrir Health Connect')}</button>`}</div>`;
   return head+`<div class="row" style="align-items:baseline"><b style="font-size:24px"><bdi>${stepDays?fcN(n):'…'}</bdi></b>${past.length?`<small style="color:var(--mut)">${fcF('Media: {n}',{n:fcN(Math.round(avg(past)))})}</small>`:''}</div>
-  <div class="stpb" role="img" aria-label="${esc(days.map((d,i)=>histDate(d)+': '+fcN(v[i])).join(', '))}"><u style="bottom:${STEP_REF/top*100}%"></u>${v.map((x,i)=>`<i class="${x>=STEP_REF?'ok':''}" style="height:${x?Math.max(4,x/top*100):2}%"></i>`).join('')}</div>
+  <div class="stpb" ${stepDays?`role="img" aria-label="${esc(days.map((d,i)=>histDate(d)+': '+fcN(v[i])).join(', '))}"`:'aria-hidden="true"'}><u style="bottom:${STEP_REF/top*100}%"></u>${v.map((x,i)=>`<i class="${x>=STEP_REF?'ok':''}" style="height:${x?Math.max(4,x/top*100):2}%"></i>`).join('')}</div>
   <div class="stpd" aria-hidden="true">${days.map(d=>`<span>${new Date(d+'T12:00:00').toLocaleDateString(LOC(),{weekday:'narrow'})}</span>`).join('')}</div>
-  <div class="sub" style="margin:6px 0 0">${fcF('La línea marca {n}: a partir de ahí ya se nota en la salud.',{n:fcN(STEP_REF)})}</div></div>`}
+  <div class="sub" style="margin:6px 0 0">${fcF('La línea marca {n}, un buen objetivo diario. Menos también cuenta.',{n:fcN(STEP_REF)})}</div></div>`}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)stepsRead(true)});
 // Días con algo apuntado, sea lo que sea. La misma cuenta para la racha, el nivel y el ranking.
 function recordedDays(){
@@ -8668,7 +8671,8 @@ cysum:async()=>{const a=cycAnalysis(),s=a.s,c=S.cycle,T=trStr,D=' '+T('días'),U
  napother:()=>{napOther=!napOther;render();$('#napm')?.focus()},
  nap:e=>{const d=addDays(today(),-napDay),v=+e.dataset.v;napOther=false;if(!v&&!napMins(d))return render();if(!v||napMins(d)===v){delete S.naps[d];save();render();toast(wmt('Siesta quitada'));return}S.naps[d]=v;save();hap('tic');render();toast(wmt('Siesta guardada ✓'))},
  napsave:()=>{const v=Math.round(num($('#napm').value));if(!(v>=5&&v<=240))return toast(wmt('Pon entre 5 y 240 minutos'));napOther=false;S.naps[addDays(today(),-napDay)]=v;save();render();toast(wmt('Siesta guardada ✓'))},
- stepson:async()=>{let r;try{r=await WM_PASOS.ask()}catch(_){r='no'}if(r==='falta'){toast(wmt('Tu móvil necesita la app Health Connect'));return WM_PASOS.settings().catch(()=>{})}if(r!=='ok')return toast(wmt('Sin permiso no podemos contar tus pasos'));try{localStorage.setItem(STEPK,'1')}catch(_){return toast(wmt('No queda espacio en este aparato'))}stepDays=null;await stepsRead(true);render()},
+ stepson:async()=>{let r;try{r=await WM_PASOS.ask()}catch(_){r='no'}if(r==='falta'){toast(wmt('Tu móvil necesita la app Health Connect'));return WM_PASOS.settings().catch(()=>{})}if(r!=='ok'){toast(wmt('Sin permiso no podemos contar tus pasos'));return globalThis.WM_NATIVE==='ios'?0:WM_PASOS.settings().catch(()=>{})}try{localStorage.setItem(STEPK,'1')}catch(_){return toast(wmt('No queda espacio en este aparato'))}stepDays=null;stepErr=false;await stepsRead(true);render()},
+ togsteps:()=>{try{stepsIs()==='0'?localStorage.removeItem(STEPK):localStorage.setItem(STEPK,'0')}catch(_){}stepDays=null;stepErr=false;render()},
  stepsset:()=>WM_PASOS.settings().catch(()=>{}),
  togwater:()=>{S.showWater=!S.showWater;save();render()},
  burnsettings:()=>{

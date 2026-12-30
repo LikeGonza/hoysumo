@@ -82,12 +82,15 @@ window.WM_PASOS={
   ask:async()=>{if(!(await Health.isAvailable()).available)return'falta';const r=await Health.requestAuthorization(STEPS);return window.WM_NATIVE==='ios'||r.readAuthorized?.includes('steps')?'ok':'no'},
   // Pasos por día {AAAA-MM-DD: n}, sin contar dos veces móvil y reloj. null si ya no hay permiso.
   read:async(n=7)=>{if(window.WM_NATIVE!=='ios'&&!(await Health.checkAuthorization(STEPS)).readAuthorized?.includes('steps'))return null;
-    const a=new Date();a.setHours(0,0,0,0);a.setDate(a.getDate()-n+1);const o={};
-    for(const s of(await Health.queryAggregated({dataType:'steps',startDate:a.toISOString(),endDate:new Date().toISOString(),bucket:'day',aggregation:'sum'})).samples||[]){
-      // Unas horas de margen: con el cambio de hora un día puede empezar a las 23:00.
-      const d=new Date(Date.parse(s.startDate)+6*36e5),k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(s.value>0)o[k]=(o[k]||0)+Math.round(s.value)}
+    // Android corta por bloques de 24 h, no por días: se piden por horas y se suman por fecha.
+    const ios=window.WM_NATIVE==='ios',a=new Date();a.setHours(0,0,0,0);a.setDate(a.getDate()-n+1);const o={};
+    for(const s of(await Health.queryAggregated({dataType:'steps',startDate:a.toISOString(),endDate:new Date().toISOString(),bucket:ios?'day':'hour',aggregation:'sum'})).samples||[]){
+      const d=new Date(s.startDate),k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(s.value>0)o[k]=(o[k]||0)+Math.round(s.value)}
     return o},
-  settings:()=>Health.openHealthConnectSettings()};
+  // Sin Health Connect no hay ajustes que abrir: se va a su ficha de Google Play.
+  settings:async()=>{try{if(!(await Health.isAvailable()).available)throw 0;await Health.openHealthConnectSettings()}catch(_){window.open('https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata','_blank')}}};
+// Los iPad antiguos no tienen Salud: ahí no se ofrecen los pasos.
+if(window.WM_NATIVE==='ios')Health.isAvailable().then(r=>{if(!r.available){delete window.WM_PASOS;document.getElementById('stepsCard')?.remove()}}).catch(()=>{});
 
 /* Botón Atrás de Android: cierra lo que esté abierto, vuelve a Hoy y, si ya está en Hoy, sale. */
 App.addListener('backButton',()=>{
