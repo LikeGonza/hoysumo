@@ -842,7 +842,7 @@ const fmtDate=s=>new Date(s+'T12:00:00').toLocaleDateString(LOC(),{weekday:'shor
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const sd=a=>{if(a.length<2)return null;const m=avg(a);return Math.sqrt(avg(a.map(x=>(x-m)**2)))};
 const r1=n=>n==null?'–':(Math.round(n*10)/10).toString().replace('.',DECS());
-const numM=v=>{let s=String(v).trim().replace(/\s/g,'');if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s))s=s.replace(/,/g,'');else s=s.replace(',','.');const n=parseFloat(s);return isFinite(n)?n:null};
+const numM=v=>{let s=String(v).trim().replace(/\s/g,'');if(/^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(s))s=s.replace(/\./g,'').replace(',','.');else if(/^[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(s))s=s.replace(/,/g,'');else s=s.replace(',','.');const n=parseFloat(s);return isFinite(n)?n:null};
 const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:null};
 const hm=m=>{m=Math.round(m);return`${Math.floor(m/60)}h ${pad(m%60)}m`};
 const toMin=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};
@@ -870,7 +870,7 @@ function normPick(x){if(!x||typeof x!=='object'||Array.isArray(x))return null;co
 // Gustos del menú y platos que has dejado fijos.
 function normPlan(p){if(!p||typeof p!=='object'||!DATE_RE.test(p.at)||!isFinite(+p.seed))return null;
   const o={at:p.at,seed:Math.max(1,Math.min(100000,Math.round(+p.seed)))},f=p.pf,x=p.fx;
-  if(f&&typeof f==='object')o.pf={bud:[30,45,60].includes(+f.bud)?+f.bud:0,t:[10,20,30].includes(+f.t)?+f.t:0,diet:['pes','veg','vgn'].includes(f.diet)?f.diet:'',no:(Array.isArray(f.no)?f.no:[]).filter(k=>typeof k==='string'&&/^[a-z]{3,9}$/.test(k)).slice(0,12)};
+  if(f&&typeof f==='object')o.pf={bud:[30,45,60].includes(+f.bud)?+f.bud:0,t:[10,20,30].includes(+f.t)?+f.t:0,diet:['pes','veg','vgn'].includes(f.diet)?f.diet:'',no:[...new Set((Array.isArray(f.no)?f.no:[]).filter(k=>typeof k==='string'&&/^[a-z]{3,9}$/.test(k)))].slice(0,30)};
   if(x&&typeof x==='object'&&!Array.isArray(x)){const e=Object.entries(x).filter(([k,v])=>/^\d{4}-\d\d-\d\d\|(desayuno|comida|merienda|cena)$/.test(k)&&typeof v==='string').sort().slice(-60).map(([k,v])=>[k,v.slice(0,60)]);if(e.length)o.fx=Object.fromEntries(e)}
   return o}
 function normShop(x){const o=x&&typeof x==='object'&&!Array.isArray(x)?x:{};const st=Array.isArray(o.stores)?o.stores.filter(s=>typeof s==='string'&&s.trim()).map(s=>s.slice(0,30)).slice(0,20):[];const stores=st.length?[...new Set(st)]:['Mercadona','Carrefour','Lidl','Dia','Alcampo','Otro'];
@@ -1301,7 +1301,7 @@ const napMins=d=>S.naps?.[d]||0,restMins=s=>sleepMins(s)+napMins(s.date),napT=m=
 const bedNorm=s=>{let b=toMin(s.bed);return b<720?b+1440:b}; // minutos tras mediodía, para variabilidad
 const setsOf=w=>(w.exercises||[]).flatMap(e=>e.sets);
 const volume=w=>setsOf(w).reduce((a,s)=>a+(s.kg||0)*(s.reps||0),0);
-const within=(arr,days,key='date')=>{const lim=addDays(today(),-days+1);return arr.filter(x=>x[key]>=lim)};
+const within=(arr,days,key='date')=>{const t=today(),lim=addDays(t,-days+1);return arr.filter(x=>x[key]>=lim&&x[key]<=t)};
 const sortD=a=>[...a].sort((x,y)=>x.date<y.date?-1:1);
 // Espacio: los datos viven en localStorage (en iPhone caben unos 5 millones de caracteres). Si se llena, la app deja de guardar.
 const STORE_MAX=4500000;
@@ -2031,7 +2031,7 @@ function openHistory(trigger){
     if(h==='wdel'){
       if(!confirm(trStr('¿Borrar este entreno?')))return;
       const at=S.workouts.findIndex(w=>w.id===b.dataset.id);if(at<0)return;
-      const [gone]=S.workouts.splice(at,1);
+      const [gone]=S.workouts.splice(at,1);if(draft.edit===gone.id){draft=newDraft();noKeep.add('distField');extraOpen=false}
       undo=()=>S.workouts.splice(at,0,gone);clearTimeout(timer);timer=setTimeout(()=>{undo=null;dialog.querySelector('[data-h=undo]')?.remove()},7000);
       return commit()
     }
@@ -3129,7 +3129,7 @@ function pvSignals(){
   if(fd.known<.6)miss.push('No reconocemos parte de tu comida. Elígela de la lista para afinar.');
   else if(fd.plant<300)add('plants','🥦',1,'Poca fruta, verdura y legumbre',fcF('Unos {n} g al día. Lo recomendado son 400 g.',{n:Math.round(fd.plant/10)*10}),'Comer poca durante años se asocia a más diabetes, infarto, ictus y algunos cánceres.','Añade una ración en la comida y otra en la cena.','','OMS');
   else if(fd.plant>=400)good.push('Fruta y verdura');
-  if(fd.meat>=25)add('meat','🥓',1,'Mucha carne procesada',fcF('Unos {n} g al día entre embutido, bacon y salchichas.',{n:Math.round(fd.meat/5)*5}),'Cada 50 g al día aumentan un 18 % el riesgo de cáncer de colon.','Cámbiala dos días por huevo, atún, hummus o pollo.','','OMS · IARC');else if(fd.known>=.6)good.push('Poca carne procesada');
+  if(fd.meat>=25)add('meat','🥓',1,'Mucha carne procesada',fcF('Unos {n} g al día entre embutido, bacon y salchichas.',{n:Math.round(fd.meat/5)*5}),'Cada 50 g al día aumentan un 18 % el riesgo de cáncer de colon.',(({ok,hummus})=>ok.huevo&&ok.pescado&&hummus&&ok.ave?'Cámbiala dos días por huevo, atún, hummus o pollo.':wmt('Cámbiala dos días por otra cosa.')+(protList(ok)?' '+fcF('Te ayudará añadir: {x}.',{x:protList(ok)}):''))(protIdeas()),'','OMS · IARC');else if(fd.known>=.6)good.push('Poca carne procesada');
   if(!thin&&fd.up/fd.n>=.5)add('up','🍩',1,'Muchos dulces y ultraprocesados',fcF('Aparecen en {a} de {b} días.',{...v,a:fd.up}),'Demasiado azúcar favorece subir de peso, y con ello la diabetes y los problemas de corazón.','Empieza por la bebida: agua en lugar de refrescos.','','OMS');else if(fd.known>=.6&&fd.up/fd.n<.25)good.push('Pocos dulces');
   if(fd.alc/fd.n>=.25)add('alc','🍷',fd.alc/fd.n>=.7?2:1,'Alcohol a menudo',fcF('Aparece en {a} de {b} días.',{...v,a:fd.alc}),'Aumenta el riesgo de varios cánceres y sube la tensión. No hay una cantidad segura.','Pon días sin alcohol cada semana.','Si bebes a diario o te cuesta parar, hazlo con ayuda de tu médico. No lo cortes de golpe.','OMS')
  }else miss.push('Apunta tu comida 10 días para analizar tu alimentación.');
@@ -3350,6 +3350,7 @@ function pvPutWaist(box,v){
  if(g('#pvh')&&!(h>=100&&h<=230))return bad('#pvh','Revisa tu altura');
  if(g('#pvk')&&!(k>=20&&k<=400))return bad('#pvk','Revisa tu peso');
  const w=num(box.querySelector('#pvw').value);if(!(w>=40&&w<=250)){toast(wmt('Escribe tu cintura en centímetros'));return false}
+  if(y&&!ask18(y))return false;
  v.waist=w;v.at=today();if(y||h)S.profile={...(S.profile||{}),...(y?{birthYear:y}:{}),...(h?{height:h}:{})};if(k)upsert(S.weights,{id:uid(),date:today(),kg:k,waist:w});return true
 }
 function pvPutBp(box){
@@ -3366,12 +3367,12 @@ function pvMiss(box,v){
 const pvBind={
  dia(box,draw){pvDia()?pvGo(box,draw):pvBind.diaq(box,draw)},
  diaq(box,draw){
-  const v=pvChips(box);box.querySelector('.pri').onclick=()=>{if(!pvPutWaist(box,v)||pvMiss(box,v))return;const was=S.dia;S.dia=v;if(!pvDia()){S.dia=was;return toast(wmt('Responde a todas las preguntas'))}save();render();draw('dia')}},
+  const v=pvChips(box);box.querySelector('.pri').onclick=()=>{if(pvMiss(box,v)||!pvPutWaist(box,v))return;const was=S.dia;S.dia=v;if(!pvDia()){S.dia=was;return toast(wmt('Responde a todas las preguntas'))}save();render();draw('dia')}},
  bp(box,draw){if(!pvBp())return pvBind.bpq(box,draw);pvGo(box,draw);
   box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{S.bp=S.bp.filter(x=>x.at!==b.dataset.del);save();render();draw('bp')})},
  bpq(box,draw){pvGo(box,draw);
   box.querySelector('[data-save]').onclick=()=>{if(pvPutBp(box))draw('bp')}},
- c1(box,draw){const v=pvChips(box);pvGo(box,draw);pvNextBtn(box,()=>{if(!pvPutWaist(box,v)||pvMiss(box,v))return;S.dia=v;save();render();draw(pvOn()?'c2':'')})},
+ c1(box,draw){const v=pvChips(box);pvGo(box,draw);pvNextBtn(box,()=>{if(pvMiss(box,v)||!pvPutWaist(box,v))return;S.dia=v;save();render();draw(pvOn()?'c2':'')})},
  c2(box,draw){const v=pvChips(box);pvGo(box,draw);pvNextBtn(box,()=>{if(pvMiss(box,v))return;S.dia=v;save();render();draw('c3')})},
  c3(box,draw){pvGo(box,draw);pvNextBtn(box,()=>{if(pvPutBp(box))draw('c4')})},
  c4(box,draw){
@@ -3384,18 +3385,18 @@ for(const k in PV_AREA)pvBind[k]=(box,draw)=>{if(k==='waist')pvNextBtn(box,()=>{
 // ---- Suplementos: solo si algo de lo apuntado lo justifica, y siempre después de la comida.
 function supSuggest(){
  const p=S.profile||{},age=new Date().getFullYear()-p.birthYear;if(!(age>=18))return[];
- const t=today(),from=addDays(t,-14),out=[],al=myAlerg(),days=new Map(),fish=new Set();
+ const t=today(),from=addDays(t,-14),out=[],days=new Map(),fish=new Set();
  S.food.filter(m=>m.date>=from&&m.date<t).forEach(m=>{const x=tot(m.items),d=days.get(m.date)||{kcal:0,p:0};d.kcal+=x.kcal;d.p+=x.p;days.set(m.date,d);if(m.items.some(i=>ALG_KW.pescado.some(k=>(' '+algNorm(i.name)+' ').includes(' '+k))))fish.add(m.id)});
  const full=[...days.values()].filter(d=>d.kcal>=800),n=full.length;
  const has=id=>{const c=algNorm(SUPCAT.find(x=>x.id===id).n).split(' ')[0];return S.supps.some(s=>algNorm(s.name).includes(c)||id==='proteina'&&/whey|suero/.test(algNorm(s.name)))};
  const add=(id,txt)=>{const c=SUPCAT.find(x=>x.id===id),no=S.supNo?.[id];if(!has(id)&&!(no&&no>addDays(t,-90)))out.push({id,e:c.e,n:c.n,txt})};
- const goal=S.goals?.protein,pm=n?avg(full.map(d=>d.p)):0;
- if(n>=7&&goal&&pm<goal*.8)add('proteina',fcF('Te faltan unos {n} g de proteína al día. Primero con comida: huevos, legumbres, carne o yogur. Si no llegas, un batido lo pone fácil.',{n:r0(goal-pm)})+(al.includes('lacteos')?' '+wmt('Elige una vegetal, sin lácteos.'):''));
+ const goal=S.goals?.protein,pm=n?avg(full.map(d=>d.p)):0,{ok}=protIdeas();
+ if(n>=7&&goal&&pm<goal*.8)add('proteina',(ok.huevo&&ok.legumbre&&ok.ave&&ok.ternera&&ok.lacteos?fcF('Te faltan unos {n} g de proteína al día. Primero con comida: huevos, legumbres, carne o yogur. Si no llegas, un batido lo pone fácil.',{n:r0(goal-pm)}):fcF('Te faltan unos {n} g de proteína al día.',{n:r0(goal-pm)})+(protList(ok)?' '+fcF('Te ayudará añadir: {x}.',{x:protList(ok)}):''))+(!ok.lacteos?' '+wmt('Elige una vegetal, sin lácteos.'):''));
  if(p.diet==='vegan')add('b12',wmt('Una dieta vegana no aporta suficiente B12. Hace falta un suplemento o alimentos enriquecidos.'));
  else if(p.diet==='veg')add('b12',wmt('Con dieta vegetariana la B12 puede quedarse corta. Una analítica te lo aclara.'));
  const gym=S.workouts.filter(w=>w.date>=addDays(t,-27)&&w.date<=t&&(w.exercises||[]).some(e=>(e.sets||[]).some(s=>s.kg>0)));
  if(new Set(gym.map(w=>w.date)).size>=8)add('creatina',wmt('Entrenas fuerza a menudo. Es el suplemento con más pruebas para ganar fuerza y músculo.'));
- if(n>=10&&fish.size<=1)add('omega3',wmt('Casi no comes pescado. Lo primero es probar con dos raciones por semana; si no te gusta, valora omega-3.')+(al.includes('pescado')||['veg','vegan'].includes(p.diet)?' '+wmt('Elige el de algas.'):''));
+ if(n>=10&&fish.size<=1)add('omega3',ok.pescado?wmt('Casi no comes pescado. Lo primero es probar con dos raciones por semana; si no te gusta, valora omega-3.'):wmt('Si no comes pescado, valora un omega-3 de algas.'));
  if(S.workouts.filter(w=>w.date>=addDays(t,-27)&&w.dur>=90).length>=3)add('electro',wmt('Haces sesiones de más de 90 minutos. Si sudas mucho, ayudan a reponer sales.'));
  return out.slice(0,3)
 }
@@ -3514,6 +3515,9 @@ function pdfBytes(pages,W,H){
  const x=n,N=3+pages.length*3;put(`xref\n0 ${N}\n0000000000 65535 f \n`);for(let i=1;i<N;i++)put(String(off[i]).padStart(10,'0')+' 00000 n \n');
  put(`trailer<</Size ${N}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);return new Blob(parts,{type:'application/pdf'})
 }
+// Del chequeo, solo lo apuntado dentro del periodo elegido.
+function pvPeriod(from,days){const a=pvAll(),w=sortD(S.weights.filter(x=>x.waist>0&&x.date>=from)).length||S.dia?.at>=from;
+  return days?{...a,dia:S.dia?.at>=from?a.dia:null,bp:a.bp&&a.bp.last.at.slice(0,10)>=from?a.bp:null,sym:S.sym?.at>=from?a.sym:[],out:a.out.filter(q=>q.id==='loss'?days>=180:q.id==='waist'?w:true)}:a}
 function pdfData(days){
  const t=today(),dates=[...S.weights,...S.sleep,...S.workouts,...S.food,...S.checkins].map(x=>x.date).filter(d=>d<=t).sort(),from=days?addDays(t,1-days):dates[0]||t,ok=x=>x.date>=from&&x.date<=t;
  const ws=sortD(S.weights.filter(ok)),sl=S.sleep.filter(x=>ok(x)&&timedNight(x)),wk=sortD(S.workouts.filter(ok)),ck=S.checkins.filter(ok),food=new Map();
@@ -3533,16 +3537,16 @@ async function pdfMake(days){
  const head=async s=>{await need(150);y+=26;await text(s,{z:33,b:1,col:ac,gap:6})};
  const table=async(cols,rows)=>{const w=(W-2*M)/(cols.length+.6),at=i=>M+(i?w*(i+.6):0),line=async(r,b)=>{await need(46);font(22,b);x.fillStyle=b?mut:ink;x.textAlign='start';r.forEach((v,i)=>x.fillText(rtl&&/^\d+[.,]?\d* ?[a-z]/.test(v)?'\u2066'+v+'\u2069':String(v),X(at(i)),y+28,w*(i?1:1.6)-14));y+=44;x.fillStyle='#e3e9ef';x.fillRect(M,y-4,W-2*M,2)};await line(cols,1);for(const r of rows){if(y+46>H-100){await flush();await line(cols,1)}await line(r)}y+=14};
  start();
- const p=S.profile||{},nm=userName(),yr=new Date().getFullYear()-p.birthYear,last=sortD(S.weights).at(-1);
- await text(wmt('Mi historial de salud'),{z:52,b:1,gap:4});await text((nm?nm+' · ':'')+dt(D.from)+' – '+dt(D.t),{col:mut,gap:18});
+ const p=S.profile||{},nm=userName(),yr=new Date().getFullYear()-p.birthYear,last=D.ws.at(-1);
+  await text(wmt('Mi historial de salud'),{z:52,b:1,gap:4});await text((nm?nm+' · ':'')+dt(D.from)+' – '+dt(D.t),{col:mut,gap:18});
  const prof=[yr>0&&yr<120?wmt('Edad')+': '+yr:'',p.height?trStr('Altura')+': '+(uH()==='ft'?Math.floor(Math.round(p.height/2.54)/12)+'′'+Math.round(p.height/2.54)%12+'″':r0(p.height)+' cm'):'',last?trStr('Peso')+': '+wT(last.kg)+' '+uW():'',p.targetKg?wmt('Peso objetivo')+': '+wT(p.targetKg)+' '+uW():''].filter(Boolean);
  if(prof.length)await text(prof.join('   ·   '));
- const al=myAlerg();if(al.length)await text(wmt('Alergias e intolerancias')+': '+al.map(a=>trStr(ALERG.find(z=>z[0]===a)?.[2]||a)).join(', '));
+ const al=[...myAlerg().map(a=>trStr(ALERG.find(z=>z[0]===a)?.[2]||a)),...cleanExtras(S.extraAllergies)];if(al.length)await text(wmt('Alergias e intolerancias')+': '+al.join(', '));
  const e=(v,f)=>v==null?'–':f(v),kc=mean(D.fd,z=>z.kcal),pr=mean(D.fd,z=>z.p),sm=mean(D.sl,sleepMins);
  await head(wmt('Resumen'));
  for(const [a,b] of [[trStr('Peso'),D.ws.length?wT(D.ws[0].kg)+' → '+wT(D.ws.at(-1).kg)+' '+uW():'–'],[wmt('Cintura'),(()=>{const q=D.ws.filter(z=>z.waist>0);return q.length?r1(q[0].waist)+' → '+r1(q.at(-1).waist)+' cm':'–'})()],[wmt('Sueño por noche'),e(sm,hm)],[trStr('Entrenos'),D.wk.length],[wmt('Calorías al día'),e(kc,v=>r0(v)+' kcal')],[wmt('Proteína al día'),e(pr,v=>r0(v)+' g')],[trStr('Energía'),e(mean(D.ck,z=>z.energy),v=>r1(v)+' / 5')],[trStr('Estrés'),e(mean(D.ck,z=>z.stress),v=>r1(v)+' / 5')]]){
   if(b==='–')continue;await need(48);font(25);x.fillStyle=mut;x.textAlign='start';x.fillText(a,X(M),y+30,500);font(25,1);x.fillStyle=ink;x.textAlign=rtl?'right':'left';x.direction='ltr';x.fillText(b,X(M+520),y+30);x.direction=rtl?'rtl':'ltr';y+=46}
- if(pvAge()>=18){const a=pvAll(),L=[];
+ if(pvAge()>=18){const a=pvPeriod(D.from,days),L=[];
   if(a.dia)L.push([wmt('Riesgo de diabetes tipo 2')+' (FINDRISC): '+a.dia.n+'/26',fcF('1 de cada {n} personas como tú la tendrá en 10 años',{n:a.dia.odds})]);
   if(a.bp)L.push([wmt('Tensión')+': '+(a.bp.k==='crisis'?a.bp.last.s+'/'+a.bp.last.d:a.bp.s+'/'+a.bp.d)+' · '+wmt(PV_BP[a.bp.k][0]),fcF('Media de {n} medidas: {x}',{n:a.bp.n,x:a.bp.s+'/'+a.bp.d})+' · '+wmt('Última')+': '+a.bp.last.s+'/'+a.bp.last.d+' ('+dt(a.bp.last.at.slice(0,10))+')']);
   for(const q of a.sym)L.push([wmt(q[2]),wmt('Síntoma marcado por ti')+' ('+dt(S.sym.at)+')']);
@@ -3556,7 +3560,7 @@ async function pdfMake(days){
   await head(wmt(D.mon?'Mes a mes':'Semana a semana'));
   await table([wmt(D.mon?'Mes':'Semana'),trStr('Peso'),trStr('Sueño'),trStr('Entrenos'),'kcal',trStr('Proteína'),trStr('Energía')],D.rows.map(([k,g])=>[new Date(k+'T12:00:00').toLocaleDateString(LOC(),D.mon?{month:'short',year:'numeric'}:{day:'numeric',month:'short'}),e(mean(g.ws,z=>z.kg),wT),e(mean(g.sl,sleepMins),hm),g.wk.length||'–',e(mean(g.fd,z=>z.kcal),r0),e(mean(g.fd,z=>z.p),v=>r0(v)+' g'),e(mean(g.ck,z=>z.energy),r1)]))}
  if(S.supps.length){await head(trStr('Suplementos'));for(const s of S.supps)await text('• '+s.name+(s.amt?' · '+s.amt+' '+trStr(s.unit||''):s.dose?' · '+s.dose:''),{gap:2})}
- const rec=recordList();if(rec.length){await head(wmt('Mejores marcas'));for(const r of rec)await text('• '+trStr(r.name)+': '+wT(r.kg)+' '+uW()+' × '+r.reps+'  ('+dt(r.date)+')',{gap:2})}
+ const rec=recordList(D.wk);if(rec.length){await head(wmt('Mejores marcas'));for(const r of rec)await text('• '+trStr(r.name)+': '+wT(r.kg)+' '+uW()+' × '+r.reps+'  ('+dt(r.date)+')',{gap:2})}
  if(D.wk.length){await head(trStr('Entrenos'));for(const w of [...D.wk].reverse()){await need(100);await text(dt(w.date)+' · '+(w.name||trStr(wSport(w).n))+(w.dur?' · '+w.dur+' min':'')+(w.dist>0?' · '+r1(w.dist)+' km':''),{b:1,z:24,gap:0});
   for(const q of w.exercises||[]){const st=(q.sets||[]).filter(s=>s.reps).map(s=>(s.kg?wT(s.kg)+'×':'')+s.reps).join(', ');if(q.name)await text(trStr(q.name)+(st?': '+st:''),{z:21,col:mut,gap:0,left:M+24})}y+=14}}
  y+=20;await text(wmt('Datos apuntados por ti en WellMaxxing AI. No es un informe médico.'),{z:20,col:mut});
@@ -3565,7 +3569,7 @@ async function pdfMake(days){
 let pdfRun=0;
 function pdfOpen(){
  const d=wmSheet('pdfSheet',wm('Tu historial en PDF')),box=d.querySelector('section');let file=null;
- box.innerHTML=`<p style="margin-top:0">${wm('Peso, sueño, entrenos, comida y suplementos. Para ti, tu médico o tu entrenador.')}</p><div class="chips">${[[30,'30 días'],[90,'3 meses'],[0,'Todo']].map(([v,n])=>`<button type="button" class="chip" data-d="${v}">${wm(n)}</button>`).join('')}</div><button type="button" class="pri full" disabled></button><div role="status" class="sub" style="margin:10px 0 0">${wm('Tus fotos, tus sueños y tu ciclo no se incluyen.')}</div>`;
+ box.innerHTML=`<p style="margin-top:0">${wm('Peso, sueño, entrenos, comida y suplementos. Para ti, tu médico o tu entrenador.')}</p><div class="chips">${[[30,'30 días'],[90,'3 meses'],[0,'Todo']].map(([v,n])=>`<button type="button" class="chip" data-d="${v}">${wm(n)}</button>`).join('')}</div><button type="button" class="pri full" disabled></button><div role="status" class="sub" style="margin:10px 0 0">${wm('Incluye tu chequeo de salud de ese periodo, si lo has hecho.')} ${wm('Tus fotos, tus sueños y tu ciclo no se incluyen.')}</div>`;
  const go=box.querySelector('.pri'),st=box.querySelector('[role=status]');
  const make=async v=>{const id=++pdfRun;file=null;go.disabled=true;go.textContent=wmt('Preparando…');box.querySelectorAll('.chip').forEach(b=>{const on=+b.dataset.d===v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   await new Promise(r=>setTimeout(r,30));try{const b=await pdfMake(v);if(id!==pdfRun||!d.open)return;file=new File([b],`wellmaxxing-${today()}.pdf`,{type:'application/pdf'});go.textContent=wmt('Descargar PDF');go.disabled=false}catch{if(id===pdfRun&&d.open){go.textContent=wmt('Descargar PDF');st.textContent=wmt('No se pudo crear el PDF. Prueba con menos tiempo.')}}};
@@ -3820,14 +3824,17 @@ function openDial(target,options={}){
   d.querySelector('.cancel').onclick=()=>d.close();
   d.querySelector('.apply').onclick=()=>{
     if(!target.isConnected){d.close();return}
-    const raw=field.value.trim(),n=num(raw);
+    const raw=field.value.trim(),fp=target.dataset.fp,big=/\.(g|kcal)$/.test(fp);
+    // Sin tocar nada no se vuelve a leer: «12,125» g no son miles.
+    if(big&&raw&&raw===target.value.trim()){d.close();return}
+    const n=big?numM(raw):num(raw);
     const supplement=target.id==='samt'||target.id.startsWith('osa-');
     if(raw&&(!/^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(raw)||n==null||n<min||n>(supplement?100000:max))){
       if(field.hidden)d.querySelector('.m-write').click();
       field.setCustomValidity(trStr('Valor fuera de rango'));field.reportValidity();return
     }
     if(options.apply){if(!raw)return;d.close();options.apply(n);return}
-    target.value=raw;d.close();
+    target.value=fp&&n!=null?mealDecimal(n):raw;d.close();
     target.dispatchEvent(new Event('input',{bubbles:true}));
     target.dispatchEvent(new Event('change',{bubbles:true}));
   };
@@ -4083,9 +4090,9 @@ V.ciclo=()=>{const c=S.cycle,t=today(),i=cycInfo(c,t),s=cycStats(c),open=c.perio
     +'<label for="cyset-len">Duración del ciclo (días)</label><input id="cyset-len" inputmode="numeric" maxlength="2" placeholder="Automático ('+s.autoLen+')" value="'+(c.set&&c.set.len||'')+'" data-act-change="cyset" data-k="len">'
     +'<label for="cyset-plen">Duración del periodo (días)</label><input id="cyset-plen" inputmode="numeric" maxlength="2" placeholder="Automático ('+s.autoPlen+')" value="'+(c.set&&c.set.plen||'')+'" data-act-change="cyset" data-k="plen"><div class="sub" style="margin-top:6px">Ciclo de 21 a 45 días, periodo de 2 a 10.</div></div>'
     +'<div class="card"><h2>Coach y ciclo</h2><label class="shl" style="margin:6px 0"><input type="checkbox" data-act-change="cycoach"'+(c.coach?' checked':'')+'> <span>Dejar que el Coach vea mi ciclo</span></label><div class="sub">Así te recomienda entreno, comida y descanso según tu fase. Le llega un resumen (fase, medias y síntomas de la última semana), nunca tus notas. Ese resumen se envía con cada pregunta al servicio de IA del Coach.</div></div>'
-    +'<div class="card"><h2>Tus datos del ciclo</h2><div class="sub" style="margin:0 0 8px">Se guardan solo en este móvil y van en tu copia de seguridad.</div><button class="full dng" data-act="cyclear">Borrar todos los datos del ciclo</button></div>'
+    +'<div class="card"><h2>Tus datos del ciclo</h2><div class="sub" style="margin:0 0 8px">'+keepWhere('Se guardan solo en este móvil y van en tu copia de seguridad.')+'</div><button class="full dng" data-act="cyclear">Borrar todos los datos del ciclo</button></div>'
   }
-  return '<h1>Ciclo</h1><div class="sub">Se guarda solo en este móvil. Son estimaciones, no un método anticonceptivo.</div>'+segCuerpo()+'<div class="chips cyt">'+tabs+'</div>'+body};
+  return '<h1>Ciclo</h1><div class="sub">'+keepWhere('Se guarda solo en este móvil. Son estimaciones, no un método anticonceptivo.','Son estimaciones, no un método anticonceptivo.')+'</div>'+segCuerpo()+'<div class="chips cyt">'+tabs+'</div>'+body};
 const minStr=(a,b)=>a<b?a:b;
 function cyStart(d){const t=today(),c=S.cycle;if(!DATE_RE.test(d)||d>t)return invalidEntry('Elige un día que ya haya pasado');
   if(c.periods.some(p=>p.start<=d&&(p.end?d<=p.end:dd(p.start,d)<=14)))return toast('Ese día ya está dentro de un periodo');
@@ -4708,7 +4715,7 @@ V.datos=()=>{
   ${gC()}
   ${rankSetCard()}
   ${gO('datos','💾','Datos y copia')}
-  <div class="local-info" data-notr><span aria-hidden="true">📱</span><span>${esc(trStr('Tus datos se guardan solo en este móvil.'))} <b>${esc(catText(n===1?'1 registro.':'{n} registros.').replace('{n}',n))}</b></span></div>
+  <div class="local-info" data-notr><span aria-hidden="true">📱</span><span>${keepWhere('Tus datos se guardan solo en este móvil.')} <b>${esc(catText(n===1?'1 registro.':'{n} registros.').replace('{n}',n))}</b></span></div>
   <div class="card" data-notr><h2>📄 ${wm('Tu historial en PDF')}</h2><button class="pri full" data-act="pdfOpen">${wm('Descargar PDF')}</button></div>
   <div class="card"><h2>Copia de seguridad</h2><button class="pri full" data-act="exjson">Guardar copia de mis datos</button>
   <button class="full" style="margin-top:8px" data-act="exenc">🔒 Copia protegida con contraseña</button>
@@ -4751,6 +4758,8 @@ const MEALS=[['desayuno','Desayuno'],['comida','Comida'],['merienda','Merienda']
 const guessMeal=()=>{const h=new Date().getHours();return h<11?'desayuno':h<16?'comida':h<19?'merienda':'cena'};
 const newFD=()=>({meal:guessMeal(),items:[],photo:null,src:'manual'});
 // Una comida que se edita puede quedarse vacía para poner otra cosa; al cambiar de día o salir de Comida, la edición termina.
+// Lo que se editaba se borró en otro sitio: guardar no lo recupera sin preguntar.
+const askGone=()=>confirm(wmt('Este registro ya no existe. ¿Guardarlo como nuevo?'));
 const fdEmpty=()=>{if(fd.edit&&!fd.items.length)fd=newFD()};
 let aiTok=0,aiCtl=null;const tmo=ms=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal};
 function validMeal(data){
@@ -4797,7 +4806,9 @@ function waitButton(act,normal,label,busy,full=false){
 const mealDraft=()=>({text:'',busy:false,error:'',items:[],size:1,sauce:false});
 let estimate=mealDraft();
 const mealStep=unit=>unit==='unit' ? .5 : .1;
-const mealDecimal=n=>String(n??'').replace('.',DECS());
+// Un número escrito a mano. Solo gramos y kcal pueden llevar separador de miles; los macros, siempre decimal.
+const numF=(v,big)=>typeof v==='number'?isFinite(v)?v:null:big?numM(v):num(v);
+const mealDecimal=n=>typeof n==='string'&&/^[1-9]\d{0,2}(\.\d{3})+$/.test(n)?n:String(n??'').replace('.',DECS());
 function scaledMeal(it,size,sauce){
   const step=mealStep(it.unit),raw=it.amount*size;
   const qty=Math.min(it.unit==='unit'?125:6250,Math.max(step,it.unit==='unit'?Math.round(raw*2)/2:round1(raw)));
@@ -4818,7 +4829,7 @@ function mealPreview(){
   return form+(m.items.length?`<button class="full" data-act="mealOpen">${trStr('Ver la estimación')}</button>`:'')
 }
 const mealTotal=()=>estimate.items.map(it=>scaledMeal(it,estimate.size,estimate.sauce)).reduce((a,x)=>({kcal:a.kcal+x.kcal,p:a.p+x.p,c:a.c+x.c,f:a.f+x.f}),{kcal:0,p:0,c:0,f:0});
-const algT=n=>alergHit(n).map(k=>algK(k).replace(/⚠️ ([^<]+)/,(x,t)=>'⚠️ '+trStr(t))).join('');
+const algT=(n,tags)=>alergHit(n,tags).map(k=>algK(k).replace(/⚠️ ([^<]+)/,(x,t)=>'⚠️ '+trStr(t))).join('');
 const mealBump=u=>u==='unit'?.5:10;
 function mealSheet(){
   document.getElementById('mealSheet')?.close();
@@ -4939,7 +4950,7 @@ document.addEventListener('input',e=>{
 const dishOpen=new WeakSet();
 document.addEventListener('toggle',e=>{const n=e.target.dataset?.dish,i=n!=null&&fd.items[+n];if(i)dishOpen[e.target.open?'add':'delete'](i)},true);
 let foodDate=today(),fMode='',fd=newFD(),aiState='',offRes=[],offBusy=false,lastQ='',recents=[];
-const tot=items=>items.reduce((a,i)=>({kcal:a.kcal+(num(i.kcal)||0),p:a.p+(num(i.p)||0),c:a.c+(num(i.c)||0),f:a.f+(num(i.f)||0)}),{kcal:0,p:0,c:0,f:0});
+const tot=items=>items.reduce((a,i)=>({kcal:a.kcal+(numF(i.kcal,1)||0),p:a.p+(num(i.p)||0),c:a.c+(num(i.c)||0),f:a.f+(num(i.f)||0)}),{kcal:0,p:0,c:0,f:0});
 const dayFood=d=>S.food.filter(x=>x.date===d);
 const dayTot=d=>tot(dayFood(d).flatMap(m=>m.items));
 const r0=n=>Math.round(n||0);
@@ -4980,6 +4991,8 @@ function cloudPayload(state){
   const {ai,scanHistory,prod,live,sm,sv,sa,...rest}=state;
   return {...rest,prod:Object.fromEntries(Object.entries(prod).filter(([,p])=>!p.scanLocal))}
 }
+// Con la copia de la cuenta encendida, los datos no están «solo» en el móvil.
+const keepWhere=(solo,more='')=>{const c=cloudLoad();return c.at&&c.dek?wm('Tus datos se guardan en este móvil y en tu copia cifrada de la nube.')+(more?' '+wm(more):''):esc(trStr(solo))};
 function rememberScan(p,code){
   const brand=prodText(p.meta?.brand);
   const name=brand&&p.name.endsWith(' · '+brand)?p.name.slice(0,-brand.length-3):p.name;
@@ -5226,7 +5239,7 @@ V.progreso=()=>{const r=runStats(),dates=recordedDays(),run=streak(dates),weight
 V.comida=()=>{const g=segComida(fTab==='compra'?'plan':fTab);return(fTab==='compra'||fTab==='plan'?planSections():V.comida0()).replace('</h1>',()=>'</h1>'+g)};
 V.comida0=()=>{
   const T=dayTot(foodDate),G={...S.goals,kcal:kcalGoal(foodDate)},pct=Math.min(100,G.kcal?T.kcal/G.kcal*100:0),left=G.kcal-T.kcal,dt=tot(fd.items);
-  const cnt=Object.create(null);S.food.filter(m=>m.date>=addDays(today(),-60)).forEach(m=>mealParts(m.items).forEach(x=>{const k=x.name.toLowerCase();cnt[k]=cnt[k]||{d:new Set(),i:x};cnt[k].d.add(m.date);cnt[k].i=x}));
+  const cnt=Object.create(null);S.food.filter(m=>m.date>=addDays(today(),-60)&&m.date<=today()).forEach(m=>mealParts(m.items).forEach(x=>{const k=x.name.toLowerCase();cnt[k]=cnt[k]||{d:new Set(),i:x};cnt[k].d.add(m.date);cnt[k].i=x}));
   recents=Object.values(cnt).filter(x=>x.d.size>1).sort((a,b)=>b.d.size-a.d.size).slice(0,6).map(x=>x.i);
   const shortcuts=[['foto','📷','Foto del plato'],...(mealEnabled()?[['describe','✍️','Descríbelo']]:[]),['manual','✏️','Escribir yo']].map(([k,icon,label])=>
     `<button type="button" data-act="fmode" data-v="${k}" ${k==='foto'&&aiState==='loading'?'disabled aria-busy="true"':''}><span class="food-icon" aria-hidden="true">${icon}</span><span>${esc(catText(label))}</span></button>`).join('');
@@ -5265,7 +5278,7 @@ V.comida0=()=>{
 /* ============ análisis por periodos ============ */
 function slope(pts){if(pts.length<2)return null;const mx=avg(pts.map(p=>p.x)),my=avg(pts.map(p=>p.y));let n=0,d=0;pts.forEach(p=>{n+=(p.x-mx)*(p.y-my);d+=(p.x-mx)**2});return d?n/d:null}
 function periodStats(days){
-  const lo=addDays(today(),-days+1),inR=a=>a.filter(x=>x.date>=lo);
+  const hi=today(),lo=addDays(hi,-days+1),inR=a=>a.filter(x=>x.date>=lo&&x.date<=hi);
   const w=inR(S.weights),wk=inR(S.workouts),sl=inR(S.sleep).filter(timedNight),ck=inR(S.checkins);
   const ft=[...new Set(inR(S.food).map(x=>x.date))].map(dayTot).filter(t=>t.kcal>=800);
   const sp=w.length>=3&&new Set(w.map(x=>x.date)).size>=3?slope(w.map(x=>({x:dayNum(x.date),y:x.kg}))):null;
@@ -5285,8 +5298,8 @@ function analysisCard(){
   return tdee}
 
 /* ============ récords de fuerza ============ */
-function records(){const m={};S.workouts.forEach(w=>(w.exercises||[]).forEach(e=>e.sets.forEach(s=>{if(!s.kg||!s.reps||s.reps>12)return;const k=e.name.trim().toLowerCase(),v=s.reps===1?s.kg:s.kg*(1+s.reps/30);if(!m[k]||v>m[k].e1)m[k]={name:e.name.trim(),e1:v,kg:s.kg,reps:s.reps,date:w.date}})));return Object.values(m)}
-const recordList=()=>records().sort((a,b)=>a.date<b.date?1:-1).slice(0,8);
+function records(list=S.workouts){const m={};list.forEach(w=>(w.exercises||[]).forEach(e=>e.sets.forEach(s=>{if(!s.kg||!s.reps||s.reps>12)return;const k=e.name.trim().toLowerCase(),v=s.reps===1?s.kg:s.kg*(1+s.reps/30);if(!m[k]||v>m[k].e1)m[k]={name:e.name.trim(),e1:v,kg:s.kg,reps:s.reps,date:w.date}})));return Object.values(m)}
+const recordList=list=>records(list).sort((a,b)=>a.date<b.date?1:-1).slice(0,8);
 const recordsCard=()=>{const r=recordList();
   return r.length?`<div class="card"><h2>Tus mejores marcas</h2>${r.map((x,i)=>`<div class="item"><div class="t"><b>${esc(x.name)}</b><br><small>${r1(x.kg)} kg × ${x.reps} · ${fmtDate(x.date)}</small></div><div><b>≈ ${r0(x.e1)}</b> <small>kg</small> <button type="button" class="ghost sm" data-act="shareRecord" data-i="${i}" aria-label="${wm('Compartir')}">↗</button></div></div>`).join('')}<div class="sub" style="margin:8px 0 0;font-size:13px">Es tu máximo estimado a una sola repetición, según tus series de hasta 12.</div></div>`:''};
 
@@ -5566,7 +5579,7 @@ function mealFootOn(d,make){
 }
 function qtySheet(p,at=null,done){
   const old=at==null?null:fd.items[at],mem=prodCode(p.code)&&S.prod[p.code]||{},src={...p,u:mem.u,serv:p.serv??mem.serv,servText:p.servText||mem.servText,meta:p.meta||mem.meta};
-  const {base,out,first}=qtyUnits(src),ok=o=>o?.u===base&&o.n>0&&o.n<=20000?{u:base,n:o.n}:porClean(o),was=ok(old?porClean(old.por)||{u:base,n:num(old.g)}:mem.last||porClean(p.por0)||p.g0&&{u:base,n:p.g0});
+  const {base,out,first}=qtyUnits(src),ok=o=>o?.u===base&&o.n>0&&o.n<=20000?{u:base,n:o.n}:porClean(o),was=ok(old?porClean(old.por)||{u:base,n:numF(old.g,1)}:mem.last||porClean(p.por0)||p.g0&&{u:base,n:p.g0});
   let u=out.find(x=>x.k===was?.u)||out.find(x=>x.k===first)||out[0],n=was&&was.u===u.k?was.n:u.k===base?100:1;
   {const g=num(old?.g)||(mem.last?0:p.g0);if(g>0&&u.k!==base&&was?.u===u.k)u.w=round1(g/n)}
   const d=wmSheet('qtySheet',wm('¿Cuánto has tomado?')),box=d.querySelector('section'),q=x=>box.querySelector(x),name=k=>k==='g'?wm('Gramos'):k==='ml'?'ml':wm(POR_U[k]);
@@ -5577,7 +5590,7 @@ function qtySheet(p,at=null,done){
     q('.mtot small').textContent=(u.k===base?'':mealDecimal(g)+' '+base+' · ')+trStr('Proteína')+' '+r0(val('p'))+' g · '+trStr('Carbohidratos')+' '+r0(val('c'))+' g · '+trStr('Grasa')+' '+r0(val('f'))+' g';
     if(document.activeElement!==q('[data-qty]'))q('[data-qty]').value=mealDecimal(n);
     box.querySelectorAll('[data-n]').forEach(b=>{const on=+b.dataset.n===n;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})};
-  box.innerHTML=`<div class="qname"><bdi>${esc(p.name)}</bdi></div><div>${p.off?mealWarnings({name:p.name,n100:p.n100||nutOf(p),offWarnings:p.offWarnings}):algT(p.name)}</div><div class="mtot" aria-live="polite"><b></b><small></small></div>
+  box.innerHTML=`<div class="qname"><bdi>${esc(p.name)}</bdi></div><div>${p.off?mealWarnings({name:p.name,n100:p.n100||nutOf(p),offWarnings:p.offWarnings}):algT(p.name,p.n100?.alg||p.alg)}</div><div class="mtot" aria-live="polite"><b></b><small></small></div>
     <div class="chips qunits" role="group" aria-label="${esc(trStr('Cantidad'))}">${out.map(x=>`<button type="button" class="chip" data-u="${x.k}">${name(x.k)}</button>`).join('')}</div><div data-body></div>${old?'':mealSeg()}${old?`<div class="mfoot"><button type="button" class="pri full" data-ok>${wm('Listo')}</button></div>`:mealFoot()}`;
   const draw=()=>{
     box.querySelectorAll('[data-u]').forEach(b=>{const on=b.dataset.u===u.k;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
@@ -5603,8 +5616,8 @@ function qtySheet(p,at=null,done){
 }
 // Reabre la cantidad de algo ya puesto. El valor por 100 g sale del producto o de lo escrito.
 function qtyEdit(i,done){
-  const it=fd.items[i],g=num(it?.g);if(!(g>0))return;
-  const b=it.base?.g>0?it.base:{g,kcal:num(it.kcal)||0,p:num(it.p)||0,c:num(it.c)||0,f:num(it.f)||0},k=100/b.g;
+  const it=fd.items[i],g=numF(it?.g??'',1);if(!(g>0))return;
+  const b=it.base?.g>0?it.base:{g,kcal:numF(it.kcal,1)||0,p:num(it.p)||0,c:num(it.c)||0,f:num(it.f)||0},k=100/b.g;
   qtySheet({name:it.name,code:it.code,kcal:b.kcal*k,p:b.p*k,c:b.c*k,f:b.f*k,off:it.off,offWarnings:it.offWarnings,n100:it.n100,alg:it.alg},i,done)
 }
 // «Esta comida» en su ventana: lo que llevas, dónde va y guardar.
@@ -5631,7 +5644,7 @@ function manualSheet(){
   box.innerHTML=`<label class="mname"><span>${esc(trStr('Nombre'))}</span><input data-m="name" maxlength="80" dir="auto" autocomplete="off"></label><div data-alert></div>
     <div class="mgrid">${f('kcal','kcal')}${f('g',esc(trStr('Cantidad'))+' (g)')}</div><div class="mgrid three">${f('p',esc(trStr('Proteína'))+' (g)')}${f('c',esc(trStr('Carbohidratos'))+' (g)')}${f('f',esc(trStr('Grasa'))+' (g)')}</div>${mealSeg()}${mealFoot()}`;
   q('name').oninput=()=>{box.querySelector('[data-alert]').innerHTML=algT(q('name').value)};
-  mealSegOn(box);mealFootOn(d,()=>{const v=k=>Math.max(0,numM(q(k).value)||0),name=q('name').value.trim();
+  mealSegOn(box);mealFootOn(d,()=>{const v=k=>Math.max(0,numF(q(k).value,k==='g'||k==='kcal')||0),name=q('name').value.trim();
     if(!name&&!v('kcal')){invalidEntry('Escribe el nombre o las calorías');q('name').focus();return}
     if(!v('kcal')){invalidEntry(wmt('Pon las calorías'));q('kcal').focus();return}
     if(['kcal','g'].some(k=>v(k)>20000)||['p','c','f'].some(k=>v(k)>2000)){invalidEntry('Valor fuera de rango');return}
@@ -5961,6 +5974,8 @@ function obGo(dir){if(dir>0)obSyncPick();const q=OBSEQ();ob.step=Math.max(0,Math
 
   clearInterval(ob.ci);ob.ci=0;if(id==='calc'){const at=ob.step;ob.t=setTimeout(()=>{if(ob&&ob.step===at&&obId()==='calc')obGo(1)},4300)}
   render();window.scrollTo(0,0);document.querySelector('.qs h1')?.focus({preventScroll:true})}
+// Solo se pide el año: quien cumple 18 este año dice si ya los tiene.
+const ask18=y=>new Date().getFullYear()-num(y)!==18||confirm(wmt('¿Ya has cumplido 18 años?'))||(toast('Debes tener al menos 18 años'),false);
 function obValid(id){const d=ob.d,Y=new Date().getFullYear();id=id||obId();
   if(id==='goal'&&!d.goal)return'Elige un objetivo';
   if(id==='sex'&&!d.sex)return'Elige una opción de sexo';
@@ -6093,9 +6108,12 @@ const profileCard=()=>{const p=S.profile;
 /* ============ análisis de productos: ¿es saludable, me conviene y cuánto? ============ */
 const DOT={g:'🟢',y:'🟡',r:'🔴'},LEVEL_TXT={g:'Buena opción',y:'Con moderación',r:'Mejor ocasional'};
 function foodTags(tags){return Array.isArray(tags)?tags.filter(t=>typeof t==='string'&&t.length<=100).slice(0,40):[]}
-const nutOf=r=>({alg:foodTags(r.alg),kcal:r.kcal,p:r.p,c:r.c,f:r.f,sugar:r.sugar,satf:r.satf,fiber:r.fiber,salt:r.salt,nutri:r.nutri,nova:r.nova,serv:r.serv});
-function itemN(it){if(it.n100&&it.n100.kcal!=null)return it.n100;const g=num(it.g)||0;if(g<=0)return null;const k=100/g;
-  return{kcal:(num(it.kcal)||0)*k,p:(num(it.p)||0)*k,c:(num(it.c)||0)*k,f:(num(it.f)||0)*k}}
+// Lo que delatan los ingredientes viaja con el alimento como una etiqueta más: sirve al guardarlo y si cambian las alergias.
+const ALG_TAG={gluten:'gluten',lacteos:'milk',huevo:'eggs',frutos_secos:'nuts',cacahuete:'peanuts',pescado:'fish',marisco:'crustaceans',soja:'soybeans',sesamo:'sesame-seeds'};
+function prodTags(p){const tx=p.meta?.ingredients,a=Array.isArray(p.alg)?p.alg:[];return foodTags(typeof tx==='string'&&tx?[...new Set([...algFind(Object.keys(ALG_TAG),tx).map(k=>'en:'+ALG_TAG[k]),...extraHits(tx),...a])]:a)}
+const nutOf=r=>({alg:prodTags(r),kcal:r.kcal,p:r.p,c:r.c,f:r.f,sugar:r.sugar,satf:r.satf,fiber:r.fiber,salt:r.salt,nutri:r.nutri,nova:r.nova,serv:r.serv});
+function itemN(it){if(it.n100&&it.n100.kcal!=null)return it.n100;const g=numF(it.g,1)||0;if(g<=0)return null;const k=100/g;
+  return{kcal:(numF(it.kcal,1)||0)*k,p:(num(it.p)||0)*k,c:(num(it.c)||0)*k,f:(num(it.f)||0)*k}}
 function assess(n){
   const G=S.goals,T=dayTot(foodDate),goal=S.profile&&S.profile.goal||'maintain',R=[];let pts=0;
   const add=(ok,t,w)=>{R.push({ok,t});pts+=ok?w:-w},info=t=>R.push({ok:null,t});
@@ -6125,8 +6143,8 @@ function assess(n){
   const freq=concentrated?'Consulta la ración indicada en el envase.':{g:'Puedes tomarlo a diario.',y:'Mejor algunas veces por semana.',r:'Mejor de forma ocasional (1-2 veces por semana).'}[level];
   return{level,R,fit,fitOk,grams,freq,rem,kcalAt:grams?grams*n.kcal/100:null,serv:n.serv}}
 function assessHtml(it,i){
-  if(!String(it.name||'').trim()||!((num(it.kcal)||0)>0))return'';const n=itemN(it);if(!n||!(n.kcal>10))return'';const a=assess(n);
-  const partial=n.sugar==null&&n.salt==null&&n.satf==null,cur=num(it.g)||0;
+  if(!String(it.name||'').trim()||!((numF(it.kcal,1)||0)>0))return'';const n=itemN(it);if(!n||!(n.kcal>10))return'';const a=assess(n);
+  const partial=n.sugar==null&&n.salt==null&&n.satf==null,cur=numF(it.g,1)||0;
   const qty=a.rem<=0?'Hoy ya has llegado a tu objetivo de calorías: mejor dejarlo para otro día o tomar muy poco.':a.grams?`Cantidad recomendada: <b>~${a.grams} g</b> (≈ ${r0(a.kcalAt)} kcal)${a.serv?` · unas ${r1(a.grams/a.serv)} raciones de ${r0(a.serv)} g`:''}.`:'Con tus objetivos de hoy, mejor una cantidad muy pequeña o dejarlo.';
   return`<div class="ass ${a.level}"><div><b>${DOT[a.level]} ${LEVEL_TXT[a.level]}</b></div>
    ${a.fit?`<div style="margin-top:6px;font-size:14px">${a.fitOk===false?'⚠️':a.fitOk?'✅':'ℹ️'} ${esc(a.fit)}</div>`:''}
@@ -6135,7 +6153,7 @@ function assessHtml(it,i){
    ${partial?'<div class="sub" style="font-size:12px;margin:6px 0 0">Análisis incompleto: el producto no indica azúcar, sal o grasas.</div>':''}
    <div class="row" style="margin-top:8px;gap:6px">${a.grams&&a.grams!==cur&&a.rem>0?`<button class="sm" data-act="useg" data-i="${i}" data-g="${a.grams}">Usar ${a.grams} g</button>`:''}<button class="sm" data-act="askcoach" data-i="${i}">Preguntar al Coach</button></div>
    <div class="sub" style="font-size:11px;margin:8px 0 0">Orientación general según los datos del envase y tus objetivos. No es consejo médico.</div></div>`}
-function setItemGrams(it,ng){delete it.por;if(!it.base){const og=num(it.g)||0;if(og>0)it.base={g:og,kcal:num(it.kcal)||0,p:num(it.p)||0,c:num(it.c)||0,f:num(it.f)||0}}
+function setItemGrams(it,ng){delete it.por;if(!it.base){const og=numF(it.g,1)||0;if(og>0)it.base={g:og,kcal:numF(it.kcal,1)||0,p:num(it.p)||0,c:num(it.c)||0,f:num(it.f)||0}}
   if(it.base&&ng>0){const k=ng/it.base.g;['kcal','p','c','f'].forEach(x=>it[x]=round1(it.base[x]*k))}it.g=ng}
 function coachProductPrompt(it){const n=itemN(it),T=dayTot(foodDate),G=S.goals,f=(l,v)=>v!=null&&isFinite(v)?`${l} ${r1(v)}`:'';
   const facts=[f('kcal',n.kcal),f('proteína g',n.p),f('hidratos g',n.c),f('grasa g',n.f),f('azúcares g',n.sugar),f('saturadas g',n.satf),f('fibra g',n.fiber),f('sal g',n.salt),n.nutri?'Nutri-Score '+n.nutri.toUpperCase():'',n.nova?'NOVA '+n.nova:''].filter(Boolean).join(', ');
@@ -7402,15 +7420,15 @@ const waterCard=()=>{const t=today(),ml=S.water[t]||0,g=waterGoal(),pc=Math.min(
   <div style="height:8px;border-radius:4px;background:var(--card2);margin:8px 0 10px"><i style="display:block;height:100%;width:${pc}%;border-radius:4px;background:var(--acf)"></i></div>
   <div class="row"><button class="sm" data-act="water" data-d="250">+ Vaso (250 ml)</button><button class="sm" data-act="water" data-d="500">+ Botella (500 ml)</button><button class="sm ghost" data-act="water" data-d="-250" aria-label="Quitar un vaso">−</button></div></div>${histLaunch('water')}`};
 function recordedDays(){
-  const dates=new Set();
-  for(const rows of [S.weights,S.workouts,S.food,S.sleep])for(const x of rows)dates.add(x.date);
+  const dates=new Set(),t=today();
+  for(const rows of [S.weights,S.workouts,S.food,S.sleep])for(const x of rows)if(x.date<=t)dates.add(x.date);
   return dates
 }
 function streak(dates=recordedDays()){const has=d=>dates.has(d)||Object.values(S.suppLog[d]||{}).some(Boolean)||(S.water[d]||0)>0||napMins(d)>0;
   let d=today(),n=0;if(!has(d))d=addDays(d,-1);while(n<400&&has(d)){n++;d=addDays(d,-1)}return n}
 function weekCard(){
   const P=periodStats(7),WP=weightPace(),lo=addDays(today(),-6),days=Array.from({length:7},(_,i)=>addDays(today(),-i));
-  const n=S.workouts.filter(w=>w.date>=lo).length+S.food.filter(m=>m.date>=lo).length+S.sleep.filter(x=>x.date>=lo).length;if(n<3)return'';
+  const n=[S.workouts,S.food,S.sleep].reduce((a,l)=>a+within(l,7).length,0);if(n<3)return'';
   const rs=runStats(),W=rs.weeks.get(mondayOf(rs.now))||0,goalD=S.profile?.daysWeek===0?0:rs.goal;
   const sa=suppAdherence(7),ss=sa==null?null:Math.round(sa*100);
   const sl=within(S.sleep,7).filter(timedNight),sm=sl.length?avg(sl.map(restMins)):null;
@@ -7570,13 +7588,19 @@ function algKeywordText(k,n){
     default:return n
   }
 }
-function alergHit(name,tags){const mine=myAlerg(),extra=extraHits(name,tags);if(!mine.length)return extra;let n=algNorm(name).replace(/[ـ\u064b-\u065f\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/\s+/g,' ');const tg=algFromTags(tags);if(!n&&!tg.length)return extra;
+// «Sin gluten» solo quita lo que tiene al lado; un cereal con gluten nombrado aparte sigue avisando.
+const GRAIN=/(?:^|[^a-zøæ])(?:trigo|cebada|centeno|espelta|wheat|barley|rye|spelt|ble|orge|seigle|epeautre|weizen\w*|gerste\w*|roggen\w*|dinkel\w*|frumento|orzo|segale|farro|cevada|centeio|hvete\w*|bygg\w*|rug\w*)(?![a-zøæ])/;
+function gluLeft(p){
+  const x=algKeywordText('gluten',p).replace(/ble noir|(?:sin|sans|senza|sem|ohne) (?:trigo|ble|frumento|weizen)(?: (?:ni|et|y|e|o|ou|und|oder) \S+)?|(?:wheat|weizen)[- ]?fr(?:ee|ei)\w*/g,' ').replace(/(?:\S+ )?(?:sin gluten|sans gluten|senza glutine|sem gluten)/g,' ').replace(/(?:\S+ ){0,2}(?:gluten[- ]free|glutenfrei\w*)\s*$/,' ').replace(/(?:gluten[- ]free|glutenfrei\w*)(?: \S+){0,2}/g,' ');
+  return GRAIN.test(x)?x.match(GRAIN)[0]:''}
+function alergHit(name,tags){return algFind(myAlerg(),name,tags).concat(extraHits(name,tags))}
+function algFind(mine,name,tags){if(!mine.length)return[];let n=algNorm(name).replace(/[ـ\u064b-\u065f\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/\s+/g,' ');const tg=algFromTags(tags);if(!n&&!tg.length)return[];
   n=n.replace(/(noix|noz|nuez|nueces|noce|nuts?) (de|di|of) (coco|cocco|coconut)/g,' ');
   // Una mención «sin gluten» solo califica a su ingrediente.
-  const glutenText=NOGLU.test(n)?n.split(/[,;+\n、，؛،]|\s+(?:y|and|et|und|e|og|и)\s+/).filter(part=>!NOGLU.test(part)).join(' '):n;
+  const glutenText=NOGLU.test(n)?n.split(/[,;+\n、，؛،]|\s+(?:y|and|et|und|e|og|и)\s+/).map(part=>NOGLU.test(part)?gluLeft(part):part).join(' '):n;
   return mine.filter(k=>{if(tg.includes(k))return true;
     const text=algKeywordText(k,k==='gluten'?glutenText:n);
-    return algMatch(k,text)}).concat(extra)}
+    return algMatch(k,text)})}
 const algK=k=>`<span class="alb" style="white-space:normal;overflow-wrap:anywhere" title="Revisa siempre la etiqueta">⚠️ ${esc((ALERG.find(x=>x[0]===k)||[0,0,k])[2])}</span>`,algB=(name,tags)=>alergHit(name,tags).map(algK).join('');
 const alergTxt=a=>(a||myAlerg()).map(k=>(ALERG.find(x=>x[0]===k)||[0,0,k])[2]).join(', ');
 const alergHtml=()=>myAlerg().map(k=>`<span>${(ALERG.find(x=>x[0]===k)||[0,0,k])[2]}</span>`).join(', ');
@@ -7660,12 +7684,20 @@ function planSwap(r,f){const w=RDET[r[0]].w.map(x=>x*f),up=r[3].findIndex(x=>RUP
   return{w,d,gain:d.reduce((a,g,i)=>a+g*(RPR[r[3][i]]||0)/100,0)}}
 // Las calorías y la proteína del menú mandan; el resto se reparte según los ingredientes.
 function planMacros(m,f){const w0=RDET[m.n]?.w||[],w=m.w?m.w.map(x=>x/f):w0,c=m.ing.reduce((a,x,i)=>a+(w[i]||0)*(RCF[x]?.[0]||0)/100,0),g=m.ing.reduce((a,x,i)=>a+(w[i]||0)*(RCF[x]?.[1]||0)/100,0),e=4*c+9*g,k=e>0?Math.max(0,m.kcal-4*m.p)/e:0;return{g:Math.round(w.reduce((a,x)=>a+x,0)*f)||0,c:r0(c*k),f:r0(g*k)}}
+// Fuentes de proteína que se pueden aconsejar: ni dieta, ni gustos, ni alergias, ni lo escrito a mano.
+function protIdeas(){const pf=S.plan?.pf||{},al=myAlerg(),no=new Set([...(PFOOD[planDiet()]||[]),...(PFOOD[pf.diet]||[]),...(pf.no||[]),...al]);if(al.includes('sesamo'))no.add('hummus');
+  const free=k=>{const x=PNO.find(y=>y[0]===k);return !no.has(k)&&!extraHits(x[2]).length&&!extraHits(wmt(x[2])).length&&!x[3].some(ingHits)};
+  return{ok:Object.fromEntries(['ave','ternera','pescado','huevo','lacteos','legumbre','soja'].map(k=>[k,free(k)])),hummus:!no.has('hummus')&&free('legumbre')&&!ingHits('Hummus')}}
+const protList=(ok,ks=['ave','pescado','huevo','lacteos','legumbre','soja'])=>ks.filter(k=>ok[k]).map(k=>wmt(PNO.find(x=>x[0]===k)[2])).join(', ');
 // El menú cambia gramos y platos para llegar a la proteína; si aun así no llega, se dice y se explica cómo.
-function planProtein(){const d=planDays(),G=S.goals.protein;if(!d.length||!G)return'';const p=Math.round(d.reduce((a,x)=>a+x.meals.reduce((b,m)=>b+m.p,0),0)/d.length);return p>=G*.92?'':`<div class="ins w" data-notr style="margin-bottom:12px">${esc(fcF('Tu objetivo es {g} g de proteína y este menú da {p} g. Pon menos arroz, pasta o pan y más pollo, pescado, huevo o yogur.',{g:G,p}))}</div>`}
+function planProtein(){const d=planDays(),G=S.goals.protein;if(!d.length||!G)return'';const p=Math.round(d.reduce((a,x)=>a+x.meals.reduce((b,m)=>b+m.p,0),0)/d.length);return p>=G*.92?'':`<div class="ins w" data-notr style="margin-bottom:12px">${esc((({ok})=>{const x=protList(ok);return ok.ave&&ok.pescado&&ok.huevo&&ok.lacteos?fcF('Tu objetivo es {g} g de proteína y este menú da {p} g. Pon menos arroz, pasta o pan y más pollo, pescado, huevo o yogur.',{g:G,p}):fcF('Tu objetivo es {g} g de proteína y este menú da {p} g.',{g:G,p})+(x?' '+fcF('Te ayudará añadir: {x}.',{x}):'')})(protIdeas()))}</div>`}
 // Recetas que puedes comer: alergias siempre; gustos y tiempo si quedan bastantes.
 const planDiet=()=>({pesc:'pes',veg:'veg',vegan:'vgn'})[S.profile?.diet]||'';
+// Cada ingrediente del menú en todos los idiomas: lo que excluyes vale igual aunque cambies de idioma.
+const ING_X={"Aguacate":"avocado|أفوكادو|avokado|авокадо|牛油果|avocat|abacate|palta","Alubias cocidas":"cooked beans|فاصوليا مطبوخة|kokte bønner|варёная фасоль|熟白豆|haricots cuits|gekochte bohnen|fagioli cotti|feijão cozido","Arroz":"rice|أرز|ris|рис|米饭|riz|reis|riso","Atún al natural":"tuna in water|تونة بالماء|tunfisk i vann|тунец в собственном соку|水浸金枪鱼|thon au naturel|thunfisch naturell|tonno al naturale|atum ao natural","Avena":"oats|شوفان|havre|овсянка|燕麦|flocons d'avoine|haferflocken|aveia","Bacalao":"cod|سمك القد|torsk|треска|鳕鱼|cabillaud|kabeljau|merluzzo|bacalhau","Bebida de soja":"soy drink|مشروب الصويا|soyadrikk|соевый напиток|豆奶|boisson au soja|sojadrink|bevanda di soia","Boniato":"sweet potato|بطاطا حلوة|søtpotet|батат|红薯|patate douce|süßkartoffel|patata dolce|batata-doce|camote|batata","Brócoli":"broccoli|بروكلي|brokkoli|брокколи|西兰花|brocoli|brócolos","Calabacín":"zucchini|كوسا|squash|кабачок|西葫芦|courgette|zucchina|curgete","Canela":"cinnamon|القرفة|kanel|корица|肉桂|cannelle|zimt|cannella","Cerdo":"pork|لحم خنزير|svin|свинина|猪肉|porc|schweinefleisch|maiale|porco","Champiñones":"mushrooms|فطر|sjampinjong|шампиньоны|蘑菇|champignons|funghi|cogumelos|mushroom|sopp|гриб|грибы|setas|cogumelo","Claras de huevo":"egg whites|بياض البيض|eggehviter|яичные белки|蛋清|blancs d'œufs|eiklar|albumi|claras de ovo","Crema de cacahuete":"peanut butter|زبدة الفول السوداني|peanøttsmør|арахисовая паста|花生酱|beurre de cacahuète|erdnussbutter|burro di arachidi|manteiga de amendoim","Cuscús":"couscous|كسكس|кускус|库斯库斯|cuscus|cuscuz","Ensalada":"salad|سلطة|salat|салат|沙拉|salade|insalata|salada","Espaguetis":"spaghetti|سباغيتي|спагетти|意大利细面|spaghettis|esparguete","Espinacas":"spinach|سبانخ|spinat|шпинат|菠菜|épinards|spinaci|espinafres","Fresas":"strawberries|فراولة|jordbær|клубника|草莓|fraises|erdbeeren|fragole|morangos","Fruta":"fruit|فاكهة|frukt|фрукты|水果|fruits|obst|frutta","Frutos secos":"nuts|مكسرات|nøtter|орехи|坚果|fruits secs|nüsse|frutta secca|castanhas","Gambas":"shrimp|روبيان|reker|креветки|虾|crevettes|garnelen|gamberi|camarão|prawn|prawns|reke","Garbanzos cocidos":"cooked chickpeas|حمص مطبوخ|kokte kikerter|варёный нут|煮熟的鹰嘴豆|pois chiches cuits|kichererbsen, gekocht|ceci cotti|grão-de-bico cozido","Huevos":"eggs|بيض|egg|яйца|鸡蛋|œufs|eier|uova|ovos|ei|яйцо|oeuf|uovo","Hummus":"حمص بالطحينة|хумус|鹰嘴豆泥|houmous|húmus","Leche":"milk|حليب|melk|молоко|牛奶|lait|milch|latte|leite","Lechuga":"lettuce|خس|salat|салат-латук|生菜|laitue|kopfsalat|lattuga|alface","Lentejas":"lentils|عدس|linser|чечевица|扁豆|lentilles|linsen|lenticchie|lentilhas","Lentejas cocidas":"cooked lentils|عدس مطبوخ|kokte linser|варёная чечевица|熟扁豆|lentilles cuites|gekochte linsen|lenticchie cotte|lentilhas cozidas","Manzanas":"apples|تفاح|epler|яблоки|苹果|pommes|äpfel|mele|maçãs|eple|яблоко|apfel|pomme|mela","Merluza":"hake|سمك الحدوق|hyse|хек|鳕鱼|colin|seehecht|nasello|pescada","Nueces":"walnuts|جوز|valnøtter|грецкие орехи|核桃|noix|walnüsse|noci|nozes","Pan integral":"whole-wheat bread|خبز أسمر|grovbrød|цельнозерновой хлеб|全麦面包|pain complet|vollkornbrot|pane integrale|pão integral","Pasta":"معكرونة|макароны|意大利面|pâtes|nudeln|massa","Pasta integral":"whole-wheat pasta|معكرونة قمح كامل|grov pasta|цельнозерновая паста|全麦意面|pâtes complètes|vollkornnudeln|pasta integrale|macarrão integral","Patatas":"potatoes|بطاطس|poteter|картофель|土豆|pommes de terre|kartoffeln|patate|batatas|potet|картошка","Pavo en lonchas":"sliced turkey|ديك رومي شرائح|kalkunskiver|индейка нарезкой|火鸡肉片|dinde en tranches|putenaufschnitt|tacchino a fette|peito de peru fatiado","Pechuga de pavo":"turkey breast|صدر ديك رومي|kalkunbryst|грудка индейки|火鸡胸肉|blanc de dinde|putenbrust|petto di tacchino|peito de peru","Pechuga de pollo":"chicken breast|صدر دجاج|kyllingbryst|куриная грудка|鸡胸肉|blanc de poulet|hähnchenbrust|petto di pollo|peito de frango","Pimiento":"bell pepper|فلفل|paprika|болгарский перец|彩椒|poivron|peperone|pimentão","Plátanos":"bananas|موز|bananer|бананы|香蕉|bananes|bananen|banane|banan|банан","Proteína en polvo":"protein powder|مسحوق البروتين|proteinpulver|протеин|蛋白粉|protéine en poudre|proteine in polvere|proteína em pó","Queso feta":"feta cheese|جبن فيتا|fetaost|фета|菲达奶酪|feta|queijo feta","Queso fresco":"fresh cheese|جبن طازج|ferskost|мягкий сыр|鲜奶酪|fromage frais|frischkäse|formaggio fresco|queijo fresco","Queso fresco batido 0 %":"fat-free quark 0 %|جبنة طرية مخفوقة 0 %|kvarg 0 %|мягкий творожный сыр 0 %|0脂奶渣|fromage blanc battu 0 %|magerquark 0 %|quark 0 %|queijo fresco batido 0 %","Quinoa":"كينوا|киноа|藜麦","Salmón":"salmon|سلمون|laks|лосось|三文鱼|saumon|lachs|salmone|salmão","Soja texturizada":"textured soy|صويا مفرومة|soyagranulat|соевый фарш|大豆组织蛋白|soja texturé|sojagranulat|soia disidratata","Ternera magra":"lean beef|لحم بقري قليل الدهن|mager storfekjøtt|постная говядина|瘦牛肉|bœuf maigre|mageres rindfleisch|manzo magro|carne magra","Ternera picada":"ground veal|عجل مفروم|kalvekjøttdeig|телячий фарш|小牛肉末|veau haché|kalbshack|vitello macinato|vitela picada","Tofu":"توفو|тофу|豆腐","Tomate":"tomato|طماطم|tomat|помидор|番茄|pomodoro|томат|помидоры","Tomate frito":"tomato sauce|صلصة طماطم|tomatsaus|томатный соус|番茄酱汁|sauce tomate|tomatensoße|salsa di pomodoro|molho de tomate|tomat|tomato|tomate|pomodoro|томат|помидоры|番茄|طماطم","Tomate triturado":"crushed tomatoes|طماطم مهروسة|hakkede tomater|протёртые томаты|番茄碎|tomate concassée|passierte tomaten|passata di pomodoro|tomat|tomato|томат|помидоры","Tortillas integrales":"whole-wheat tortillas|خبز تورتيلا قمح كامل|grove tortillaer|цельнозерновые лепёшки|全麦饼皮|wraps complets|vollkorn-wraps|piadine integrali|tortilhas integrais","Tortitas de arroz":"rice cakes|كعك الأرز|riskaker|рисовые хлебцы|米饼|galettes de riz|reiswaffeln|gallette di riso|bolachas de arroz","Verduras":"vegetables|خضار|grønnsaker|овощи|蔬菜|légumes|gemüse|verdure|legumes","Yogur griego":"greek yogurt|زبادي يوناني|gresk yoghurt|греческий йогурт|希腊酸奶|yaourt grec|griechischer joghurt|yogurt greco|iogurte grego","Yogur natural":"plain yogurt|زبادي طبيعي|naturell yoghurt|натуральный йогурт|原味酸奶|yaourt nature|naturjoghurt|yogurt bianco|iogurte natural","Zanahorias":"carrots|جزر|gulrøtter|морковь|胡萝卜|carottes|karotten|carote|cenouras|gulrot"};
+const ingHits=n=>extraHits(n,ING_X[n]?.split('|')).length>0||extraHits(trStr(n)).length>0;
 function planPool(){const al=myAlerg(),pf=S.plan?.pf||{},out=new Set([...(PFOOD[pf.diet??planDiet()]||[]),...(pf.no||[])].flatMap(k=>PNO.find(x=>x[0]===k)?.[3]||[]));
-  const ok=r=>![r[0],...r[3]].some(n=>extraHits(n).length||extraHits(trStr(n)).length)&&!(r[4]||[]).some(a=>al.includes(a))&&!r[3].some(x=>out.has(x)),pool={};let slow=false;
+  const ok=r=>![r[0],...r[3]].some(ingHits)&&!(r[4]||[]).some(a=>al.includes(a))&&!r[3].some(x=>out.has(x)),pool={};let slow=false;
   for(const [k,min] of [['b',2],['m',4],['s',2]]){const all=RECIPES[k].filter(ok);let l=pf.t?all.filter(r=>RDET[r[0]].t<=pf.t):all;if(l.length<Math.min(min,all.length)){slow=true;l=[...all].sort((a,b)=>RDET[a[0]].t-RDET[b[0]].t).slice(0,min)}pool[k]=l}
   return{...pool,slow}}
 const planMix=(l,sd)=>l.map((x,i)=>[((i+1)*7919*(sd%997+3)+sd*31)%10007,x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
@@ -7878,7 +7910,7 @@ const ahCard=()=>{if(!AH)return'';
   if(AH.err)return`<div class="card"><h2>Apple Salud</h2><div class="ins w">${esc(AH.err)}</div><button class="full" style="margin-top:10px" data-act="ahno">Cerrar</button></div>`;
   if(AH.done){const d=AH.done;return`<div class="card"><h2>Apple Salud</h2><div class="sub">Listo ✅</div>${row(d.aw,'registros de peso añadidos')}${row(d.as,'noches de sueño añadidas')}${row(d.ak,'entrenos añadidos')}${d.dw+d.ds+d.dk?`<div class="sub">${d.dw+d.ds+d.dk} <span>ya estaban y no los hemos tocado.</span></div>`:''}<button class="full" style="margin-top:10px" data-act="ahno">Cerrar</button></div>`}
   const r=AH.res,n=r.weights.length+r.sleep.length+r.workouts.length;
-  return`<div class="card"><h2>Apple Salud</h2>${n?`<div class="sub">Esto es lo que hemos encontrado de los últimos 12 meses:</div>${row(r.weights.length,'registros de peso')}${row(r.sleep.length,'noches de sueño')}${row(r.workouts.length,'entrenos')}<div class="sub">Lo que ya tienes no se cambia. Todo se queda en tu móvil.</div><div class="row" style="margin-top:10px"><button class="pri" data-act="ahdo">Importar</button><button data-act="ahno">Cancelar</button></div>`:`<div class="ins w">No hemos encontrado peso, sueño ni entrenos en ese archivo.</div><button class="full" style="margin-top:10px" data-act="ahno">Cerrar</button>`}</div>`};
+  return`<div class="card"><h2>Apple Salud</h2>${n?`<div class="sub">Esto es lo que hemos encontrado de los últimos 12 meses:</div>${row(r.weights.length,'registros de peso')}${row(r.sleep.length,'noches de sueño')}${row(r.workouts.length,'entrenos')}<div class="sub">${keepWhere('Lo que ya tienes no se cambia. Todo se queda en tu móvil.','Lo que ya tienes no se cambia.')}</div><div class="row" style="margin-top:10px"><button class="pri" data-act="ahdo">Importar</button><button data-act="ahno">Cancelar</button></div>`:`<div class="ins w">No hemos encontrado peso, sueño ni entrenos en ese archivo.</div><button class="full" style="margin-top:10px" data-act="ahno">Cerrar</button>`}</div>`};
 async function ahStart(file){
   AH={busy:true,pct:0};render();
   try{AH.res=await ahRead(file,p=>{AH.pct=p;const b=document.getElementById('ahbar'),l=document.getElementById('ahpct');if(b)b.style.width=p+'%';if(l)l.textContent=p+' %'});AH.busy=false}
@@ -8029,7 +8061,8 @@ const A={retoWin:e=>shareOpen('reto',S.retos.find(r=>r.id===e.dataset.id)),lvOpe
    if(ty==='gym'&&d.exercises.some(e=>e.name.trim()&&appliedLift(e,e.sets)))w.progressApplied=true;
    {const i=d.edit?S.workouts.findIndex(x=>x.id===d.edit):-1;if(i>=0){const o=S.workouts[i],same=w.dist!=null&&o.dist&&distUnit()&&String(r1(distShow(o.dist,distUnit())))===String(d.dist);S.workouts[i]={...o,...w,id:o.id,...(same?{dist:o.dist,distUnit:o.distUnit}:{})};if(!w.sessionType)delete S.workouts[i].sessionType;if(ty!=='gym')delete S.workouts[i].exercises;
      wnOther=false;extraOpen=false;saveFeedback();noKeep.add('distField');draft=newDraft();toast('Cambios guardados');return render()}}
-   {const rt=(S.routine||[]).find(r=>r.day===diaHoy()),pend=rt&&!(S.skips||[]).includes(today())&&!S.workouts.some(x=>x.date===today()&&x.name===rt.name);if(S.live&&ty==='gym'&&!pend){if(!w.dur)w.dur=Math.min(240,Math.max(1,Math.round((Date.now()-S.live.start)/60000)));S.live=null;liveFree()}}
+   if(d.edit&&!askGone())return;
+    {const rt=(S.routine||[]).find(r=>r.day===diaHoy()),pend=rt&&!(S.skips||[]).includes(today())&&!S.workouts.some(x=>x.date===today()&&x.name===rt.name);if(S.live&&ty==='gym'&&!pend){if(!w.dur)w.dur=Math.min(240,Math.max(1,Math.round((Date.now()-S.live.start)/60000)));S.live=null;liveFree()}}
    wnOther=extraOpen=false;commitWorkout(w);noKeep.add('distField');draft=newDraft();render()},
  editw:e=>{const w=S.workouts.find(x=>x.id===e.dataset.id);if(!w)return;const v=x=>x==null?'':String(x),sp=wSport(w),u=distUnit();
    draft={...newDraft(),edit:w.id,sport:sp.id,date:w.date,name:v(w.name),dur:v(w.dur),rpe:v(w.rpe),notes:v(w.notes),hr:v(w.hr),dist:w.dist?v(r1(distShow(w.dist,u))):'',sessionType:w.sessionType,mma:{...newDraft().mma,rounds:v(w.mma?.rounds)}};
@@ -8147,7 +8180,7 @@ Object.assign(A,{
  // Se guardan los suplementos; lo que falte o no valga se deja sin cantidad.
  obsport:e=>{hap('tic');const a=ob.d.sports,i=a.indexOf(e.dataset.id);i>=0?a.splice(i,1):a.push(e.dataset.id);render()},
  obback:()=>{if(cl.busy)return;if(obId()==='acct'&&cl.flow){cl.flow=null;cl.step='';cl.problem=false}if(ob.login&&obId()==='acct'){ob.login=false;ob.step=0;ob.anim=-1;render();window.scrollTo(0,0);return}if(ob.step>0)obGo(-1);else if(ob.redo){ob=null;tab='datos';render();window.scrollTo(0,0)}},
- obnext:()=>{obSyncPick();const m=obValid();if(m)return toast(m);obGo(1)},
+ obnext:()=>{obSyncPick();const m=obValid();if(m)return toast(m);if(obId()==='born'&&!ask18(ob.d.birthYear))return;obGo(1)},
  obpick:e=>{hap('tic');const k=e.dataset.k;ob.d[k]=e.dataset.v;if(k==='goal'&&!ob.d.pace)ob.d.pace='normal';const at=ob.step;render();clearTimeout(ob.pt);ob.pt=setTimeout(()=>{if(ob&&ob.step===at)obGo(1)},320)},
  oblang:()=>{ob.langOpen=!ob.langOpen;render()},
  oblogin:()=>{ob.login=true;const i=OBSEQ().indexOf('acct');if(i>0){ob.step=i-1;obGo(1)}},
@@ -8334,16 +8367,17 @@ cysum:async()=>{const a=cycAnalysis(),s=a.s,c=S.cycle,T=trStr,D=' '+T('días'),U
  product:e=>openScan(e.dataset.code),
  offadd:async e=>{const r=offRes[+e.dataset.i];if(!r)return;cacheProduct(r);addOffMeal(r)},
  recent:e=>{const x=recents[+e.dataset.i],i=x.items[0];if(!x.dish&&x.items.length===1&&num(i.g)>0){const k=100/i.g;return qtySheet({name:i.name,code:i.code,kcal:i.kcal*k,p:i.p*k,c:i.c*k,f:i.f*k,alg:i.alg,g0:i.g,por0:i.por})}x.items.forEach(i=>fd.items.push({...i}));render();mealCart()},
- fsave:()=>{if(fd.items.some(i=>!String(i.name||'').trim()&&!(numM(i.kcal)>0)))return invalidEntry('Escribe el nombre o las calorías');if(fd.items.some(i=>!(numM(i.kcal)>0)&&!(numM(i.g)>0)&&!i.qty))return invalidEntry('Faltan las calorías. Búscalo en «Buscar o escanear» y se ponen solas.');const items=fd.items.map(i=>({name:String(i.name||'').trim()||'Sin nombre',g:numM(i.g)||0,...(i.qty&&['ml','unit'].includes(i.unit)?{qty:num(i.qty),unit:i.unit}:{}),kcal:numM(i.kcal)||0,p:numM(i.p)||0,c:numM(i.c)||0,f:numM(i.f)||0,alg:foodTags(i.n100?.alg||i.alg),...(i.dish?{dish:i.dish}:{}),...(prodCode(i.code)?{code:prodCode(i.code)}:{}),...(porClean(i.por)?{por:porClean(i.por)}:{})}));
+ fsave:()=>{if(fd.items.some(i=>!String(i.name||'').trim()&&!(numF(i.kcal,1)>0)))return invalidEntry('Escribe el nombre o las calorías');if(fd.items.some(i=>!(numF(i.kcal,1)>0)&&!(numF(i.g,1)>0)&&!i.qty))return invalidEntry('Faltan las calorías. Búscalo en «Buscar o escanear» y se ponen solas.');const items=fd.items.map(i=>({name:String(i.name||'').trim()||'Sin nombre',g:numF(i.g,1)||0,...(i.qty&&['ml','unit'].includes(i.unit)?{qty:num(i.qty),unit:i.unit}:{}),kcal:numF(i.kcal,1)||0,p:numF(i.p)||0,c:numF(i.c)||0,f:numF(i.f)||0,alg:foodTags(i.n100?.alg||i.alg),...(i.dish?{dish:i.dish}:{}),...(prodCode(i.code)?{code:prodCode(i.code)}:{}),...(porClean(i.por)?{por:porClean(i.por)}:{})}));
    if(!items.length)return invalidEntry('Añade algún alimento');const n=new Date();
    {const o=fd.edit&&S.food.find(x=>x.id===fd.edit);if(o){const was={...o};Object.assign(o,{meal:fd.meal,items,photo:fd.photo});saveFeedback();if(save.ok===false){Object.assign(o,was);return render()}aiTok++;aiCtl&&aiCtl.abort();fd=newFD();aiState='';toast('Cambios guardados');return render()}}
-   S.food.push({id:uid(),date:foodDate,time:foodDate===today()?pad(n.getHours())+':'+pad(n.getMinutes()):'',meal:fd.meal,items,photo:fd.photo,src:fd.src});saveFeedback();if(save.ok===false){S.food.pop();return render()}aiTok++;aiCtl&&aiCtl.abort();fd=newFD();aiState='';{const sp=tot(items).p,dp=dayTot(foodDate).p,meta=dp>=S.goals.protein&&dp-sp<S.goals.protein;felicita(meta?'🎯 ¡Proteína del día conseguida! ✓':'Comida guardada ✓',meta)}render()},
+   if(fd.edit&&!askGone())return;
+    S.food.push({id:uid(),date:foodDate,time:foodDate===today()?pad(n.getHours())+':'+pad(n.getMinutes()):'',meal:fd.meal,items,photo:fd.photo,src:fd.src});saveFeedback();if(save.ok===false){S.food.pop();return render()}aiTok++;aiCtl&&aiCtl.abort();fd=newFD();aiState='';{const sp=tot(items).p,dp=dayTot(foodDate).p,meta=dp>=S.goals.protein&&dp-sp<S.goals.protein;felicita(meta?'🎯 ¡Proteína del día conseguida! ✓':'Comida guardada ✓',meta)}render()},
  fedit:e=>{const m=S.food.find(x=>x.id===e.dataset.id);if(!m)return;if(fd.items.length)return invalidEntry('Guarda o descarta antes lo que tienes a medias');aiTok++;aiCtl&&aiCtl.abort();aiState='';fd={meal:m.meal,items:m.items.map(i=>({...i})),photo:m.photo||null,src:m.src,edit:m.id};render();mealCart()},
  frep:e=>{const m=S.food.find(x=>x.id===e.dataset.id);if(!m)return;const n=new Date();S.food.push({...m,id:uid(),date:today(),time:pad(n.getHours())+':'+pad(n.getMinutes()),items:m.items.map(i=>({...i})),photo:null});saveFeedback();foodDate=today();toast('Comida guardada ✓');render()},
- fdelm:e=>{if(confirm('¿Borrar esta comida?')){S.food=S.food.filter(x=>x.id!==e.dataset.id);save();render()}},
+ fdelm:e=>{if(confirm('¿Borrar esta comida?')){if(fd.edit===e.dataset.id){aiTok++;aiCtl&&aiCtl.abort();aiState='';fd=newFD()}S.food=S.food.filter(x=>x.id!==e.dataset.id);save();render()}},
 
 });
-document.addEventListener('input',e=>{const t=e.target,p=t.dataset?.fp;if(p&&!t.dataset.sc){setPath(fd,p,t.value);if(p.endsWith('.name')){const a=t.closest('.ingr,.sub-card')?.querySelector('[data-food-alert]');if(a){const item=fd.items[+p.split('.')[1]];a.innerHTML=item?.off?mealWarnings(item):algB(t.value,item?.n100?.alg)}}const m=p.match(/^items\.(\d+)\.(kcal|p|c|f)$/);if(m&&fd.items[+m[1]])delete fd.items[+m[1]].base;if(m)fdTotals()}});
+document.addEventListener('input',e=>{const t=e.target,p=t.dataset?.fp;if(p&&!t.dataset.sc){setPath(fd,p,t.value);if(p.endsWith('.name')){const a=t.closest('.ingr,.sub-card')?.querySelector('[data-food-alert]');if(a){const item=fd.items[+p.split('.')[1]];a.innerHTML=item?.off?mealWarnings(item):algB(t.value,item?.n100?.alg||item?.alg)}}const m=p.match(/^items\.(\d+)\.(kcal|p|c|f)$/);if(m&&fd.items[+m[1]])delete fd.items[+m[1]].base;if(m)fdTotals()}});
 // El total y el botón siguen lo que se escribe, sin repintar.
 function fdTotals(){const x=tot(fd.items),v={kcal:r0(x.kcal),p:r0(x.p),cf:r0(x.c)+' / '+r0(x.f)};document.querySelectorAll('#app [data-fdt]').forEach(e=>{e.textContent=v[e.dataset.fdt]});for(const g of mealParts(fd.items)){const e=g.dish&&document.querySelector('#app [data-dt="'+g.at+'"]');if(e)e.textContent=r0(tot(g.items).kcal)+' kcal'}}
 document.addEventListener('change',async e=>{const t=e.target,p=t.dataset?.fp;
@@ -8357,8 +8391,8 @@ document.addEventListener('change',async e=>{const t=e.target,p=t.dataset?.fp;
     render();return
   }
 
-  if(p){if(t.dataset.sc){const i=+p.split('.')[1],it=fd.items[i],ng=num(t.value)||0;
-    if(!it.base){const og=num(it.g)||0;if(og>0)it.base={g:og,kcal:num(it.kcal)||0,p:num(it.p)||0,c:num(it.c)||0,f:num(it.f)||0}}
+  if(p){if(t.dataset.sc){const i=+p.split('.')[1],it=fd.items[i],ng=numM(t.value)||0;
+    if(!it.base){const og=numF(it.g,1)||0;if(og>0)it.base={g:og,kcal:numF(it.kcal,1)||0,p:num(it.p)||0,c:num(it.c)||0,f:num(it.f)||0}}
     if(it.base&&ng>0){const k=ng/it.base.g;['kcal','p','c','f'].forEach(x=>it[x]=round1(it.base[x]*k))}
     it.g=ng;delete it.por;render()}else{setPath(fd,p,t.value)}return}
   if(t.id==='ffile'&&t.files[0]){const f=t.files[0];t.value='';const tok=++aiTok,mine=fd;
