@@ -1632,7 +1632,7 @@ function ownDialog(el){
  const i=+el.dataset.i,owner=S,was=S.ownAlerts[i],r=was||{id:'u-'+uid(),title:el.dataset.title||'',t:'09:00',days:el.dataset.day?[+el.dataset.day]:[1,2,3,4,5,6,0],on:true};
  const d=wmSheet('ownSheet',catText('Aviso personalizado')),box=d.querySelector('section');d.classList.add('own');
  const hours=[r.t,...(r.more||[])];
- box.innerHTML='<form><label for="ownMsg">'+wm('¿Qué te recordamos?')+'</label><input id="ownMsg" name="msg" required maxlength="40" autocomplete="off" placeholder="'+wm('Ej.: estirar 10 minutos')+'" value="'+esc(alertTitle(r))+'"><p class="sub">'+wm('El texto pasa por nuestro servidor: no pongas datos de salud.')+'</p><div class="lab">'+catText('Hora')+'</div><div class="avt three" data-hours></div><div class="lab">'+wm('Días')+'</div><div class="own-days">'+[1,2,3,4,5,6,0].map(n=>'<label><input type="checkbox" name="day" value="'+n+'" '+(r.days.includes(n)?'checked':'')+'><span>'+ownDay(n).replace('.','')+'</span></label>').join('')+'</div><label class="swr"><span class="swt"><b>'+catText('Activo')+'</b></span><input class="sw" type="checkbox" role="switch" name="enabled" '+(r.on?'checked':'')+'></label><p role="alert"></p><button class="pri full">'+trStr('Guardar')+'</button>'+(was?'<button type="button" class="ghost full dng" data-remove style="margin-top:8px">'+trStr('Borrar')+'</button>':'')+'</form>';
+ box.innerHTML='<form><label for="ownMsg">'+wm('¿Qué te recordamos?')+'</label><input id="ownMsg" name="msg" required maxlength="40" autocomplete="off" placeholder="'+wm('Ej.: estirar 10 minutos')+'" value="'+esc(alertTitle(r))+'"><p class="sub">'+pushWhere(wm('El texto pasa por nuestro servidor: no pongas datos de salud.'))+'</p><div class="lab">'+catText('Hora')+'</div><div class="avt three" data-hours></div><div class="lab">'+wm('Días')+'</div><div class="own-days">'+[1,2,3,4,5,6,0].map(n=>'<label><input type="checkbox" name="day" value="'+n+'" '+(r.days.includes(n)?'checked':'')+'><span>'+ownDay(n).replace('.','')+'</span></label>').join('')+'</div><label class="swr"><span class="swt"><b>'+catText('Activo')+'</b></span><input class="sw" type="checkbox" role="switch" name="enabled" '+(r.on?'checked':'')+'></label><p role="alert"></p><button class="pri full">'+trStr('Guardar')+'</button>'+(was?'<button type="button" class="ghost full dng" data-remove style="margin-top:8px">'+trStr('Borrar')+'</button>':'')+'</form>';
  const slot=box.querySelector('[data-hours]');
  const draw=()=>{
    slot.innerHTML=hours.map((h,j)=>'<div class="tmx"><label class="tmi"><input type="time" required value="'+h+'" aria-label="'+catText('Hora')+' '+(j+1)+'"></label>'+(j?'<button type="button" data-x="'+j+'" aria-label="'+wm('Quitar esta hora')+'">✕</button>':'')+'</div>').join('')+(hours.length<3?'<button type="button" class="tma" data-more aria-label="'+wm('Añadir otra hora')+'">＋</button>':'');
@@ -1688,6 +1688,8 @@ function pushReminders(st,T,hab,cfg){
  if(hab&&st.showPhrase!==false&&cfg.frase===true)r.push({id:'frase',kind:'frase',t:validTime(T?.frase)?T.frase:'09:00',name:phraseName(st.userName||st.profile?.name),lang:LANG});
  return r;
 }
+// En las apps de tienda los avisos los pone el propio móvil: nada pasa por el servidor.
+const pushWhere=other=>globalThis.WM_NATIVE?wm('Los avisos se guardan solo en este móvil y no pasan por nuestro servidor.'):other;
 const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 // Dentro de las apps de tienda la dirección es interna: los enlaces llevan a la pública.
 const appUrl=()=>globalThis.WM_APP_URL||location.href.split(/[?#]/)[0];
@@ -1736,7 +1738,7 @@ let pushKnown=false;
 function pushNotice(){if(!pushKnown||pushOn||!pushSupported()||pushDenied())return'';const c=pushCfg();
   if(c.want===false||!(c.want||c.sync||c.frase||Object.keys(S.remind||{}).length||S.ownAlerts.some(x=>x.on)||S.habits.some(h=>h.alert)))return'';
   return'<div class="card" role="status"><p style="margin:0 0 10px">🔕 <span>Los avisos están apagados en este móvil. Actívalos para que te lleguen.</span></p><button class="pri full" data-act="pushon">Activar avisos</button><button class="ghost full" style="margin-top:8px" data-act="pushlater">Ahora no</button></div>'}
-async function pushCheck(){if(!langReady||!pushSupported()||!location.protocol.startsWith('http'))return;
+async function pushCheck(){if(!langReady||!pushSupported()||!/^(https?|capacitor):$/.test(location.protocol))return;
   try{let s=await pushSub();const ok=Notification.permission==='granted';if(!s&&ok&&pushCfg().want===true)s=await pushFresh().catch(()=>null);
     const was=pushOn+'|'+pushKnown;pushOn=!!s&&ok&&pushCfg().want!==false;pushKnown=true;
     const c=pushCfg(),who=localStorage.getItem('hoysumo_push_who');if(c.want===false&&c.bye){if(who==null||who===ACT)await pushBye(s?.endpoint===c.bye?s:null);else pushSave({bye:''})}
@@ -2181,7 +2183,7 @@ function habitEdit(){
  d.querySelector('section').outerHTML='<form>'+Object.entries(habitList()).map(([id,[icon,name,def,cat]])=>{
  const h=S.habits.find(x=>x.id===id),at=h?.at||def;
  return '<section><label><input type="checkbox" name="'+id+'" '+(h?'checked':'')+'> '+icon+' '+ht(name)+'</label><div '+(h?'':'hidden')+'>'+(def?'<input type="time" aria-label="'+ht(name)+'" value="'+at+'">':'')+'<label><input type="checkbox" '+(h?.alert?'checked':'')+'> 🔔 '+ht('Aviso')+'</label><input aria-label="'+ht('Aviso')+'" type="time" value="'+(h?.alert||(id==='dinner'?habitBefore(at):'09:00'))+'">'+(!pushOn||pushCfg().off.includes(cat)?'<small>'+ht('Activa los avisos en Ajustes')+'</small>':'')+'</div></section>'
- }).join('')+'<small>'+catText('El texto y los días del aviso se guardan en el servidor al activar los avisos.')+'</small><button class="pri full">'+trStr('Guardar')+'</button></form>';
+ }).join('')+'<small>'+pushWhere(catText('El texto y los días del aviso se guardan en el servidor al activar los avisos.'))+'</small><button class="pri full">'+trStr('Guardar')+'</button></form>';
  const boxes=[...d.querySelectorAll('[name]')];
  for(const box of boxes){
   const area=box.closest('section').querySelector('div'),alert=area.querySelector('[type=checkbox]'),time=area.querySelector(':scope>input[type=time]:last-of-type');
@@ -4042,7 +4044,7 @@ V.supl=()=>{
   <div class="card"><label class="swr"><span class="swt"><b>🔔 Avisos de suplementos</b></span><input type="checkbox" class="sw" role="switch" data-act-change="pushopt" data-k="sup"${pushCfg().sup!==false?' checked':''} aria-label="Avisos de suplementos"></label>${pushCfg().sup===false?'':`
   ${SLOTS.map(([k,n])=>`<div class="item"><div class="t"><span id="sup-time-${k}">${n}</span><br><small>${S.supps.filter(x=>x.slot===k).map(x=>esc(supLabel(x))).join(', ')||'Sin suplementos'}</small></div><input type="time" style="width:120px;flex:none" aria-labelledby="sup-time-${k}" data-act-change="rtime" data-k="${k}" value="${remTimes()[k]}"></div>`).join('')}
   ${pushBtn()}
-  <div class="sub" style="margin-top:8px;font-size:13px">Si cambias horas o suplementos, los avisos se actualizan solos. El aviso dice lo que toca tomar («Creatina 5 g»), así que el servidor guarda esos nombres solo para escribirlo. Tu historial y el resto de datos no salen del móvil.</div>`}</div>`};
+  <div class="sub" style="margin-top:8px;font-size:13px"${globalThis.WM_NATIVE?' data-notr':''}>${pushWhere('Si cambias horas o suplementos, los avisos se actualizan solos. El aviso dice lo que toca tomar («Creatina 5 g»), así que el servidor guarda esos nombres solo para escribirlo. Tu historial y el resto de datos no salen del móvil.')}</div>`}</div>`};
 
 let cyM=today().slice(0,7),cyDay=today();
 const cyShort=d=>new Date(d+'T12:00:00').toLocaleDateString(LOC(),{day:'numeric',month:'short'});
@@ -4201,6 +4203,7 @@ async function cEnc(txt,dek){let data=new TextEncoder().encode(txt),z=false;
   if(typeof CompressionStream!=='undefined'){try{data=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());z=true}catch(_){}}
   const iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await cDekKey(dek),data);return{iv:cb64(iv),ct:cb64(ct),z}}
 async function cDec(row,dek){let data=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:cunb64(row.iv)},await cDekKey(dek),cunb64(row.ct)));
+  if(row.z&&typeof DecompressionStream==='undefined')accountFail('old');
   if(row.z)data=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());return new TextDecoder().decode(data)}
 async function cApi(path,o={}){const h={apikey:CLOUD.key,'Content-Type':'application/json'};if(o.token)h.Authorization='Bearer '+o.token;if(o.prefer)h.Prefer=o.prefer;
   const r=await fetch(CLOUD.url+path,{method:o.method||'GET',headers:h,body:o.body===undefined?undefined:JSON.stringify(o.body),signal:tmo(25000)});
@@ -4222,7 +4225,7 @@ async function cRenew(c){const same=()=>{const n=cloudLoad();return n.at&&n.rt==
    late=e=>{const n=cloudLoad();if(n.at&&n.uid===c.uid&&n.exp-Date.now()>60000)return n.at;throw e||new Error('Sin sesión')};
   try{const j=await cApi('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:c.rt}});if(!same())return late();cloudSet({at:j.access_token,rt:j.refresh_token,exp:Date.now()+j.expires_in*1000});return j.access_token}
   catch(e){if(!same())return late(e);if([400,401,403].includes(e.status)){cloudSet({at:'',rt:''});cl.step=''}throw e}}
-const cErr=(e,fb)=>{const m=String(e&&e.message||e);if(/Failed to fetch|NetworkError|Load failed|aborted/i.test(m))return'Sin conexión. Inténtalo de nuevo con internet.';if(e&&e.status===429)return'Demasiados intentos. Espera un poco y vuelve a probar.';return fb};
+const cErr=(e,fb)=>{const m=String(e&&e.message||e);if(e?.issue==='old')return wmt(accountErrors.old);if(/Failed to fetch|NetworkError|Load failed|aborted/i.test(m))return'Sin conexión. Inténtalo de nuevo con internet.';if(e&&e.status===429)return'Demasiados intentos. Espera un poco y vuelve a probar.';return fb};
 const cloudFetch=async tok=>{const r=await cApi('/rest/v1/backups?select=*',{token:tok});return Array.isArray(r)&&r[0]||null};
 async function cloudPut(tok,c,enc,vault,baseRev){const now=new Date().toISOString();
   if(baseRev==null){const r=await cApi('/rest/v1/backups',{method:'POST',token:tok,prefer:'return=representation',body:{user_id:c.uid,vault,iv:enc.iv,ct:enc.ct,z:enc.z,rev:1,updated_at:now}});return r&&r[0]||null}
@@ -4236,7 +4239,7 @@ function cloudSchedule(){const has=cloudHasRecords(),had=cHad===S;cHad=has?S:nul
 // Sube la copia cifrada. Si otro aparato guardó antes, no pisa nada: junta los dos y sube el resultado.
 // c.iv: contenido que este móvil conoce. c.sent: envíos cuya respuesta puede haberse perdido.
 const cloudKnown=(c,srv)=>c.iv||c.sent?.length?srv.iv===c.iv||!!c.sent?.includes(srv.iv):srv.rev===c.rev;
-const cloudOpens=async(row,dek)=>{try{await cDec(row,cunb64(dek));return true}catch(_){return false}};
+const cloudOpens=async(row,dek)=>{try{await cDec(row,cunb64(dek));return true}catch(e){if(e.issue==='old')throw e;return false}};
 // Una clave de recuperación sin confirmar solo vale si de verdad abre esta copia.
 async function keyFrom(c,row,raw){for(const k of [c.tryKey,c.pendingKey])if(k)try{await cUnwrap(row.vault.rk,cNormRK(await cDec(k,raw)));return k}catch(_){}}
 async function cloudUpload(){const c=cloudLoad();
@@ -4444,7 +4447,7 @@ function syncJoin(d,row,{union=false,extra={},own}={}){
 // true/false: junto (y si falta subir). null: ahora no se puede; se reintenta solo.
 async function syncRow(row,c){
   const raw=cunb64(c.dek);let d;
-  try{d=await syncRead(row,raw)}catch(_){cloudSet({conflict:true,badIv:row.iv,srvRev:row.rev});return null}
+  try{d=await syncRead(row,raw)}catch(e){if(e.issue==='old')cl.err=wmt(accountErrors.old);else cloudSet({conflict:true,badIv:row.iv,srvRev:row.rev});return null}
   const now=cloudLoad(),extra=await cVault(now,row,raw),same=cloudLoad();
   if(same.uid!==c.uid||same.dek!==c.dek||same.gone||cloudHold(same)||syncBusy())return null;
   return syncJoin(d,row,{extra})
@@ -4619,6 +4622,7 @@ const accountErrors={
  email:'Escribe un correo válido',short:'La contraseña necesita al menos 8 caracteres',
  login:'Correo o contraseña incorrectos.',verify:'Código incorrecto o caducado',
  key:'Clave de recuperación incorrecta.',offline:'Sin conexión. Inténtalo de nuevo con internet.',
+ old:'Para abrir tu copia, actualiza el móvil (iPhone: iOS 16.4 o más)',
  limit:'Demasiados intentos. Espera un poco y vuelve a probar.'
 };
 function accountProblem(e){
@@ -6235,7 +6239,7 @@ V.legal=()=>`<div class="legal"><button class="ghost" data-act="legalback">‹ V
     <li><b>En tu cuenta</b><br>Tu correo electrónico, para que puedas entrar.</li>
     <li data-notr><b>${wm('Con cuenta guardamos automáticamente tu copia cifrada en la nube.')}</b><br>${wm('Enviamos tu correo y una credencial derivada a Supabase. La contraseña y la clave de cifrado no salen de tu móvil. No podemos leer tu copia.')} ${wm('Si olvidas la contraseña y pierdes esta clave, tus datos no se pueden recuperar.')}</li>
     <li><b>Coach de IA (opcional)</b><br><span data-ai-disclosure>Al activarlo, cada pregunta envía a Google (Gemini), a través de nuestro servidor, un resumen de tus datos de salud y de tu perfil, y las fotos de comida que analices. No enviamos tu correo. En el servicio gratuito de Google, esos datos pueden usarse para mejorar sus productos. Guardamos solo un contador de usos diarios para aplicar límites.</span></li>
-    <li><b>Avisos en el móvil (opcional)</b><br>Guardamos la dirección de aviso de tu dispositivo, la hora y el texto del aviso (por ejemplo, el nombre de un suplemento). <span>Si activas el aviso de la frase del día, se guardan en el servidor tu nombre de pila y tu idioma.</span> <span data-notr>${catText('El texto y los días del aviso se guardan en el servidor al activar los avisos.')}</span> <span data-notr>${catText('Si eliges tu propia IA, el proveedor recibe el resumen de salud que envíes bajo sus condiciones.')}</span></li>
+    <li><b>Avisos en el móvil (opcional)</b><br>${globalThis.WM_NATIVE?`<span data-notr>${pushWhere('')}</span>`:`Guardamos la dirección de aviso de tu dispositivo, la hora y el texto del aviso (por ejemplo, el nombre de un suplemento). <span>Si activas el aviso de la frase del día, se guardan en el servidor tu nombre de pila y tu idioma.</span> <span data-notr>${catText('El texto y los días del aviso se guardan en el servidor al activar los avisos.')}</span>`} <span data-notr>${catText('Si eliges tu propia IA, el proveedor recibe el resumen de salud que envíes bajo sus condiciones.')}</span></li>
     <li><b>Precios compartidos (opcional)</b><br>Si activas «Compartir mis precios», guardamos el producto, la tienda y el precio que apuntas. Tu identificador de cuenta se guarda solo para poner límites y para borrarlo todo si eliminas tu cuenta. Los demás ven la mediana por tienda, sin saber quién la aportó.</li>
     <li data-notr><b>${wm('Ranking del mes (opcional)')}</b><br>${wm('Si participas, guardamos en Supabase tu apodo y tus puntos del mes, unidos a tu cuenta. Las demás personas con cuenta solo ven el apodo y los puntos. Al salir del ranking o borrar tu cuenta, se eliminan.')}</li>
     <li><b>Compartir y sugerencias</b><br>Al compartir el enlace, contamos la acción sin datos de salud. Registramos el dispositivo, la vía utilizada y, si has iniciado sesión, tu identificador de cuenta. Guardamos tus sugerencias con el nombre que quieras añadir. <span data-notr>${esc(catText('Al buscar un producto enviamos el nombre o código de barras a Open Food Facts. Las consultas de precios envían el código a Open Prices.'))}</span></li></ul></div>
@@ -6354,7 +6358,7 @@ const PR_URL='https://raw.githubusercontent.com/LikeGonza/hoysumo/precios/precio
 // Se vuelven a pedir cada día, y antes si solo teníamos la copia de la app por falta de internet.
 function loadPrices(){if(PR&&Date.now()-PR.at<(PR.old?6e5:864e5)||prBusy||Date.now()-prFail<60000)return;prBusy=true;const had=PR;
   // Los de hoy están en la rama «precios» (se actualiza sola); si no se puede, los que trae la app.
-  const get=u=>fetch(u,{signal:AbortSignal.timeout(12000)}).then(r=>r.ok?r.json():Promise.reject(0)).then(prUse);
+  const get=u=>fetch(u,{signal:tmo(12000)}).then(r=>r.ok?r.json():Promise.reject(0)).then(prUse);
   get(PR_URL).catch(e=>{if(had)throw e;return get('precios/precios.json').then(x=>({...x,old:true}))}).then(x=>{if(had&&x.d<had.d){had.at=Date.now();return}PR=x;if(tab==='comida'&&(fTab==='plan'||fTab==='compra')&&!document.querySelector('dialog[open]')&&!document.activeElement?.matches?.('input'))render()}).catch(()=>{prFail=Date.now()}).finally(()=>{prBusy=false})}
 const prCh=st=>PR?PR.s.indexOf(st):-1;
 function prGen(name){if(!prMap||prLang!==LANG){prMap=new Map();prLang=LANG;prHit=new Map();for(const [k,v] of Object.entries(PR.g))for(const n of [k,catText(k),trStr(k)]){const q=offKey(n);if(q&&!prMap.has(q))prMap.set(q,v)}}return prMap.get(offKey(name))||null}
@@ -8192,6 +8196,18 @@ function restoreLocal(next){
     S=old;if(c.dek)cloudSet({conflict:!!conflict,recovery:!!recovery});return false
   }finally{cNoSched=scheduled}
 }
+// Guardar un archivo no avisa si falla: los datos antiguos solo se quitan cuando la persona confirma que lo tiene.
+function archiveCheck(cut){
+  const owner=S,d=wmSheet('archSheet',wm('¿Tienes ya el archivo?')),box=d.querySelector('section');
+  box.innerHTML='<p>'+wm('Ábrelo donde lo hayas guardado. Si está, quitamos de la app los datos antiguos.')+'</p><button type="button" class="pri full" data-ok>'+wm('Sí, quitar los datos antiguos')+'</button><button type="button" class="ghost full" data-no style="margin-top:8px">'+wm('Todavía no')+'</button>';
+  box.querySelector('[data-no]').onclick=()=>d.close();
+  box.querySelector('[data-ok]').onclick=()=>{
+    d.close();if(owner!==S)return;
+    const old={food:S.food,checkins:S.checkins,water:S.water,suppLog:S.suppLog},keep=o=>Object.fromEntries(Object.entries(o).filter(([k])=>k>=cut));
+    Object.assign(S,{food:S.food.filter(x=>x.date>=cut),checkins:S.checkins.filter(x=>x.date>=cut),water:keep(S.water),suppLog:keep(S.suppLog)});
+    if(!save()){Object.assign(S,old);return}
+    toast(wmt('Datos antiguos quitados ✓'));render()}
+}
 // El archivo de «quitar datos antiguos»: vuelve solo lo que falta, sin tocar lo demás ni repetir nada.
 function archiveAdd(d){
   const x=norm({food:d.food,checkins:d.checkins,water:d.water,suppLog:d.suppLog}),key=m=>syTxt({...m,id:0}),ids=new Set(S.food.map(m=>m.id)),same=new Set(S.food.map(key)),days=new Set(S.checkins.map(c=>c.date)),miss=(a,b)=>Object.fromEntries(Object.entries(a).filter(([k])=>!(k in b)));
@@ -8378,9 +8394,8 @@ const A={retoWin:e=>shareOpen('reto',S.retos.find(r=>r.id===e.dataset.id)),lvOpe
    if(!confirm(trStr('Vamos a guardar en un archivo tus comidas, chequeos, agua y suplementos de hace más de un año, y los quitaremos de la app para liberar espacio. Tus pesos, entrenos y sueño no se tocan. Guarda bien el archivo. ¿Continuar?')))return;
    const txt=JSON.stringify({archivo:'WellMaxxing AI',hasta:cut,...old},null,1),name=`wellmaxxing-archivo-hasta-${cut}.json`;let ok=false;
    try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Archivo de WellMaxxing AI'});ok=true}}catch(e){if(e&&e.name==='AbortError')return}
-   if(!ok)download(name,txt);
-   S.food=S.food.filter(x=>x.date>=cut);S.checkins=S.checkins.filter(x=>x.date>=cut);for(const d of Object.keys(S.water))if(d<cut)delete S.water[d];for(const d of Object.keys(S.suppLog))if(d<cut)delete S.suppLog[d];
-   save();toast(ok?'Archivo listo: elige «Guardar en Archivos». Datos antiguos quitados.':'Archivo descargado. Datos antiguos quitados.');render()},
+   if(!ok&&globalThis.WM_NATIVE)return toast(wmt('No se pudo guardar el archivo. No hemos quitado nada.'));
+   if(!ok)download(name,txt);archiveCheck(cut)},
  imjson:()=>$('#imf').click(),
  figFilter:e=>{figFilter=e.dataset.v;for(const b of document.querySelectorAll('.figchips button'))b.setAttribute('aria-pressed',String(b===e));$('.figlist').innerHTML=figList()},
  exhelp:e=>{EXV=e.dataset.id;render()},
