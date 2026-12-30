@@ -622,6 +622,7 @@ dialog.own strong{display:block;color:var(--tx);font-size:18px;margin-block-end:
 :root[data-theme=dark]{--tick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23081426' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 14.5l3.8 3.8 7.4-8'/%3E%3C/svg%3E");--ring:rgba(245,249,250,.36)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--tick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23081426' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 14.5l3.8 3.8 7.4-8'/%3E%3C/svg%3E");--ring:rgba(245,249,250,.36)}}
 button.ck,.daily-h .hcheck,.daily-h .hcheck.auto{display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:0;background:none;font-size:0}
+.stpb{position:relative;display:flex;align-items:flex-end;gap:8px;height:72px;margin:10px 0 4px}.stpb i{flex:1;background:var(--ring);border-radius:4px 4px 0 0}.stpb i.ok{background:var(--acf)}.stpb u{position:absolute;left:0;right:0;border-top:1.5px dashed var(--mut)}.stpd{display:flex;gap:8px;color:var(--mut);font-size:12px}.stpd span{flex:1;text-align:center}
 button.ck.on,.daily-h .hcheck.on{background:none}
 button.ck::before,.daily-h .hcheck::before,.chk .box{content:"";box-sizing:border-box;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--ring);background:center/100% no-repeat;font-size:0;transition:background-color .18s,border-color .18s}
 button.ck.on::before,.daily-h .hcheck.on::before,.chk.done .box{border-color:var(--acf);background-color:var(--acf);background-image:var(--tick);background-origin:border-box}
@@ -2724,7 +2725,7 @@ V.hoy=()=>{
   ${nowCard()}${fresh?'':pvLaunch(true)}
   ${supHtml?`<div class="card"><h2>Suplementos</h2>${supHtml}</div>`:''}
   ${fresh&&!S.habits.length?'':habitCard()}
-  ${S.showWater?waterCard():''}${S.cycle.on?cycleCard():''}
+  ${stepsCard()}${S.showWater?waterCard():''}${S.cycle.on?cycleCard():''}
   <details class="grp" id="grp-qw" ${grpOpen.qw?'open':''}><summary><span>⚖️ <span>Peso de hoy</span>${S.weights.some(x=>x.date===t)?' ✓':''}</span></summary><div class="card">
   ${measurePicker('qw',`Peso (${uW()})`,20,400,w?.kg||num(S.profile?.weight),uW(),{optional:false})}
   <button class="full pri" data-act="qweight">Guardar</button></div></details>
@@ -4843,7 +4844,7 @@ V.datos=()=>{
   <div class="lab" style="margin-top:14px">Funciones extra</div>
   ${extraRow('togphrase','💬','Frase del día','',S.showPhrase)}
   ${extraRow('toghaptics','📳','Vibración y destellos','',S.haptics!==false)}
-  ${extraRow('togwater','💧','Contador de agua','',S.showWater)}
+  ${extraRow('togwater','💧','Contador de agua','',S.showWater)}${globalThis.WM_PASOS?extraRow('togsteps','👟',wm('Pasos'),'',stepsIs()!=='0').replace('<label','<label data-notr'):''}
   ${extraRow('togcycle','🌸','Seguimiento del ciclo','',S.cycle.on)}
   ${extraRow('togburn','🔥','Comer más los días que entreno','',S.burnAdd)}
   <details id="burn-help"><summary>¿Cómo se calcula?</summary>
@@ -6276,6 +6277,7 @@ V.legal=()=>`<div class="legal"><button class="ghost" data-act="legalback">‹ V
     <li data-notr><b>${wm('Con cuenta guardamos automáticamente tu copia cifrada en la nube.')}</b><br>${wm('Enviamos tu correo y una credencial derivada a Supabase. La contraseña y la clave de cifrado no salen de tu móvil. No podemos leer tu copia.')} ${wm('Si olvidas la contraseña y pierdes esta clave, tus datos no se pueden recuperar.')}</li>
     <li><b>Coach de IA (opcional)</b><br><span data-ai-disclosure>Al activarlo, cada pregunta envía a Google (Gemini), a través de nuestro servidor, un resumen de tus datos de salud y de tu perfil, y las fotos de comida que analices. No enviamos tu correo. En el servicio gratuito de Google, esos datos pueden usarse para mejorar sus productos. Guardamos un contador de usos diarios para aplicar límites y, unos 30 días, datos técnicos de cada consulta (modelo, tamaño y resultado) sin tu cuenta ni su contenido.</span></li>
     <li><b>Avisos en el móvil (opcional)</b><br>${globalThis.WM_NATIVE?`<span data-notr>${pushWhere('')}</span>`:`Guardamos la dirección de aviso de tu dispositivo, la hora y el texto del aviso (por ejemplo, el nombre de un suplemento). <span>Si activas el aviso de la frase del día, se guardan en el servidor tu nombre de pila y tu idioma.</span> <span data-notr>${catText('El texto y los días del aviso se guardan en el servidor al activar los avisos.')}</span>`} <span data-notr>${catText('Si eliges tu propia IA, el proveedor recibe el resumen de salud que envíes bajo sus condiciones.')}</span></li>
+    ${globalThis.WM_PASOS?`<li data-notr><b>${wm('Pasos (opcional)')}</b><br>${wm('Leemos tus pasos de Salud o Health Connect para enseñártelos. No los guardamos, no salen de tu móvil y no van a la nube ni al Coach.')}</li>`:''}
     <li><b>Precios compartidos (opcional)</b><br>Si activas «Compartir mis precios», guardamos el producto, la tienda y el precio que apuntas. Tu identificador de cuenta se guarda solo para poner límites y para borrarlo todo si eliminas tu cuenta. Los demás ven la mediana por tienda, sin saber quién la aportó.</li>
     <li data-notr><b>${wm('Ranking del mes (opcional)')}</b><br>${wm('Si participas, guardamos en Supabase tu apodo y tus puntos del mes, unidos a tu cuenta. Las demás personas con cuenta solo ven el apodo y los puntos. Al salir del ranking o borrar tu cuenta, se eliminan.')}</li>
     <li><b>Compartir y sugerencias</b><br>Al compartir el enlace, contamos la acción sin datos de salud. Registramos el dispositivo, la vía utilizada y, si has iniciado sesión, tu identificador de cuenta. Guardamos tus sugerencias con el nombre que quieras añadir. <span data-notr>${esc(catText('Al buscar un producto enviamos el nombre o código de barras a Open Food Facts. Las consultas de precios envían el código a Open Prices.'))}</span></li></ul></div>
@@ -7656,6 +7658,25 @@ const waterCard=()=>{const t=today(),ml=S.water[t]||0,g=waterGoal(),pc=Math.min(
   return`<div class="card"><h2>Agua</h2><div class="row" style="align-items:baseline"><b style="font-size:24px">${r1(ml/1000)} L</b><small style="color:var(--mut)" data-notr>${wm('de {n} L recomendados').replace('{n}',`<bdi>${fcN(r1(g/1000))}</bdi>`)}</small></div>
   <div style="height:8px;border-radius:4px;background:var(--card2);margin:8px 0 10px"><i style="display:block;height:100%;width:${pc}%;border-radius:4px;background:var(--acf)"></i></div>
   <div class="row"><button class="sm" data-act="water" data-d="250">+ Vaso (250 ml)</button><button class="sm" data-act="water" data-d="500">+ Botella (500 ml)</button><button class="sm ghost" data-act="water" data-d="-250" aria-label="Quitar un vaso">−</button></div></div>${histLaunch('water')}`};
+// Pasos: solo en las apps de tienda. Se leen del móvil cada vez y no se guardan ni se envían.
+const STEPK='wm_pasos'+PSFX,STEP_REF=7000;let stepDays=null,stepAt=0,stepBusy=false,stepErr=false;
+// «1» contando, «0» oculta, nada: todavía sin decidir.
+const stepsIs=()=>{try{return localStorage.getItem(STEPK)}catch(_){return null}},stepsOn=()=>stepsIs()==='1';
+async function stepsRead(force){const P=globalThis.WM_PASOS;if(!P||!stepsOn()||stepBusy||!force&&Date.now()-stepAt<6e4)return;stepBusy=true;
+  try{const x=await Promise.race([P.read(7),new Promise((_,no)=>setTimeout(()=>no(Error('tarda')),1e4))]);stepErr=false;if(x===null){if(stepsOn())localStorage.removeItem(STEPK);stepDays=null}else stepDays=x}catch(_){stepErr=!stepDays}finally{stepBusy=false;stepAt=Date.now()}
+  const c=document.getElementById('stepsCard');if(c)c.outerHTML=stepsCard()}
+function stepsCard(){if(!globalThis.WM_PASOS||stepsIs()==='0')return'';const ios=globalThis.WM_NATIVE==='ios',head=`<div class="card" id="stepsCard" data-notr><h2>👟 ${wm('Pasos')}</h2>`;
+  if(!stepsOn())return head+`<div class="sub" style="margin:0 0 10px">${wm('Los lee de tu móvil y no salen de él.')}</div><button class="full" data-act="stepson">${wm('Contar mis pasos')}</button></div>`;
+  setTimeout(stepsRead,0);
+  const again=`<button class="full" data-act="stepson">${wm('Probar otra vez')}</button>`;
+  if(stepErr)return head+`<div class="sub" style="margin:0 0 10px">${wm('No hemos podido leer tus pasos.')}</div>${again}</div>`;
+  const days=Array.from({length:7},(_,i)=>addDays(today(),i-6)),v=days.map(d=>stepDays?.[d]||0),n=v[6],top=Math.max(STEP_REF,...v),past=v.slice(0,6).filter(Boolean);
+  if(stepDays&&!v.some(Boolean))return head+`<div class="sub" style="margin:0 0 10px">${wm(ios?'Aún no llegan pasos. Mira en Salud → Compartir → Apps → WellMaxxing AI que «Pasos» esté activado.':'Aún no llegan pasos. Conecta tu app de pasos con Health Connect.')}</div>${ios?again:`<button class="full" data-act="stepsset">${wm('Abrir Health Connect')}</button>`}</div>`;
+  return head+`<div class="row" style="align-items:baseline"><b style="font-size:24px"><bdi>${stepDays?fcN(n):'…'}</bdi></b>${past.length?`<small style="color:var(--mut)">${fcF('Media: {n}',{n:fcN(Math.round(avg(past)))})}</small>`:''}</div>
+  <div class="stpb" ${stepDays?`role="img" aria-label="${esc(days.map((d,i)=>histDate(d)+': '+fcN(v[i])).join(', '))}"`:'aria-hidden="true"'}><u style="bottom:${STEP_REF/top*100}%"></u>${v.map((x,i)=>`<i class="${x>=STEP_REF?'ok':''}" style="height:${x?Math.max(4,x/top*100):2}%"></i>`).join('')}</div>
+  <div class="stpd" aria-hidden="true">${days.map(d=>`<span>${new Date(d+'T12:00:00').toLocaleDateString(LOC(),{weekday:'narrow'})}</span>`).join('')}</div>
+  <div class="sub" style="margin:6px 0 0">${fcF('La línea marca {n}, un buen objetivo diario. Menos también cuenta.',{n:fcN(STEP_REF)})}</div></div>`}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)stepsRead(true)});
 // Días con algo apuntado, sea lo que sea. La misma cuenta para la racha, el nivel y el ranking.
 function recordedDays(){
   const dates=new Set(),t=today();
@@ -8491,7 +8512,7 @@ const A={retoWin:e=>shareOpen('reto',S.retos.find(r=>r.id===e.dataset.id)),lvOpe
    const cs=cloudLoad();
   Object.assign(cl,{flow:null,pending:null,step:'',rk:'',problem:false});cloudSet({pendingKey:undefined});
   localStorage.removeItem(CK+'_d');
-  try{[PV,BK,...rescueKeys()].forEach(k=>localStorage.removeItem(k));sessionStorage.removeItem(FDK);localStorage.removeItem(WKK)}catch(_){}
+  try{[PV,BK,...rescueKeys()].forEach(k=>localStorage.removeItem(k));sessionStorage.removeItem(FDK);localStorage.removeItem(WKK);localStorage.removeItem(STEPK);stepDays=null}catch(_){}
   wkClear();
   clearTimeout(cTimer);syncForget();noKeep.add('googleKey');aiStop();fd=newFD();cNoSched=true;S=blank();save();cNoSched=false;if(pushOn){pushSave({sync:''});pushFlush()}
   if(conNube){if(borraNube){cloudSet({conflict:true,recovery:true,srvRev:cs.rev});try{const tok=await cToken();await cApi('/rest/v1/backups?user_id=eq.'+cs.uid,{method:'DELETE',token:tok});cloudNone();cl.step='setup'}catch(e){cloudSet({conflict:true,recovery:true,srvRev:cs.rev});toast('No pudimos borrar la nube; sigue guardada')}}
@@ -8567,7 +8588,7 @@ Object.assign(A,{
  tpldel:e=>{if(!confirm('¿Borrar esta rutina?'))return;S.tpl=S.tpl.filter(x=>x.id!==e.dataset.id);save();render()},
  profadd:()=>{const n=($('#pfn').value||'').trim().slice(0,24);if(!n)return invalidEntry('Escribe un nombre');const id=Math.random().toString(36).slice(2,10);try{localStorage.setItem('vitalis_profiles',JSON.stringify([...PROF,{id,name:n}]));localStorage.setItem('vitalis_active',id)}catch(_){return toast('No se pudo crear')}location.reload()},
  profsw:e=>{try{localStorage.setItem('vitalis_active',e.dataset.id||'')}catch(_){return}location.reload()},
- profdel:async e=>{const id=e.dataset.id,p=PROF.find(x=>x.id===id);if(!p||id===ACT)return;if(!confirm(wm('¿Borrar el perfil de {name} y todos sus datos? No se puede deshacer.').replace('{name}',()=>p.name)+'\n'+wm(photoWarn))||!await photoClear(id))return;await pushForget(id);try{['vitalis_p_','hoysumo_cloud_','hoysumo_push_','vitalis_prev_','vitalis_bk_','hoysumo_wk_'].forEach(k=>localStorage.removeItem(k+id));['_d','_m'].forEach(x=>localStorage.removeItem('hoysumo_cloud_'+id+x));localStorage.setItem('vitalis_profiles',JSON.stringify(PROF.filter(x=>x.id!==id)));rescueKeys(id).filter(k=>k.endsWith('_'+id)).forEach(k=>localStorage.removeItem(k))}catch(_){}location.reload()},
+ profdel:async e=>{const id=e.dataset.id,p=PROF.find(x=>x.id===id);if(!p||id===ACT)return;if(!confirm(wm('¿Borrar el perfil de {name} y todos sus datos? No se puede deshacer.').replace('{name}',()=>p.name)+'\n'+wm(photoWarn))||!await photoClear(id))return;await pushForget(id);try{['vitalis_p_','hoysumo_cloud_','hoysumo_push_','vitalis_prev_','vitalis_bk_','hoysumo_wk_','wm_pasos_'].forEach(k=>localStorage.removeItem(k+id));['_d','_m'].forEach(x=>localStorage.removeItem('hoysumo_cloud_'+id+x));localStorage.setItem('vitalis_profiles',JSON.stringify(PROF.filter(x=>x.id!==id)));rescueKeys(id).filter(k=>k.endsWith('_'+id)).forEach(k=>localStorage.removeItem(k))}catch(_){}location.reload()},
  noinst:()=>{try{localStorage.setItem('vitalis_noinst','1')}catch(_){}render()},
  shareapp:async()=>{const url=appUrl(),text='WellMaxxing AI: entrenos, peso, sueño, comida y coach de salud, gratis y privado.';try{if(navigator.share){await navigator.share({title:'WellMaxxing AI',text,url});logShare('hoja');return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(url);toast('Enlace copiado ✓');logShare('copiado')}catch(_){prompt('Copia este enlace:',url);logShare('enlace')}},
  aclogin:()=>accountRun('login'),acsignup:()=>accountRun('signup'),aclegacy:()=>accountRun('legacy'),acrecover:()=>accountRun('recover'),
@@ -8650,6 +8671,9 @@ cysum:async()=>{const a=cycAnalysis(),s=a.s,c=S.cycle,T=trStr,D=' '+T('días'),U
  napother:()=>{napOther=!napOther;render();$('#napm')?.focus()},
  nap:e=>{const d=addDays(today(),-napDay),v=+e.dataset.v;napOther=false;if(!v&&!napMins(d))return render();if(!v||napMins(d)===v){delete S.naps[d];save();render();toast(wmt('Siesta quitada'));return}S.naps[d]=v;save();hap('tic');render();toast(wmt('Siesta guardada ✓'))},
  napsave:()=>{const v=Math.round(num($('#napm').value));if(!(v>=5&&v<=240))return toast(wmt('Pon entre 5 y 240 minutos'));napOther=false;S.naps[addDays(today(),-napDay)]=v;save();render();toast(wmt('Siesta guardada ✓'))},
+ stepson:async()=>{let r;try{r=await WM_PASOS.ask()}catch(_){r='no'}if(r==='falta'){toast(wmt('Tu móvil necesita la app Health Connect'));return WM_PASOS.settings().catch(()=>{})}if(r!=='ok'){toast(wmt('Sin permiso no podemos contar tus pasos'));return globalThis.WM_NATIVE==='ios'?0:WM_PASOS.settings().catch(()=>{})}try{localStorage.setItem(STEPK,'1')}catch(_){return toast(wmt('No queda espacio en este aparato'))}stepDays=null;stepErr=false;await stepsRead(true);render()},
+ togsteps:()=>{try{stepsIs()==='0'?localStorage.removeItem(STEPK):localStorage.setItem(STEPK,'0')}catch(_){}stepDays=null;stepErr=false;render()},
+ stepsset:()=>WM_PASOS.settings().catch(()=>{}),
  togwater:()=>{S.showWater=!S.showWater;save();render()},
  burnsettings:()=>{
    tab='datos';grpOpen.perfil=true;render();

@@ -39,6 +39,10 @@
 	<string>Para elegir fotos de tus comidas y de tu progreso.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Para guardar en tu galería las imágenes que compartes.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Para enseñarte tus pasos de cada día. No salen de tu iPhone.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>La app no escribe nada en Salud.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>

@@ -28,18 +28,22 @@ Todo sirve para que la app funcione. Nada para publicidad ni para seguir a nadie
 | Apodo y puntos | Al entrar en el ranking | Otro contenido, vinculado | Recogido, opcional |
 | Precios | Al compartirlos | Otro contenido, vinculado | Recogido, opcional |
 
+- **Pasos:** se leen en el móvil para enseñarlos. No se guardan ni se envían: no cuentan como dato recogido.
 - **Copia en la nube:** va cifrada desde el móvil y nadie más puede leerla. Google no pide declararla.
 - **Fotos de progreso, ciclo y avisos:** no salen del móvil en estas apps. El Coach recibe el ciclo solo si se activa.
 - **Se envía cifrado:** sí. **Se puede pedir el borrado:** sí.
 
 ## Declaración de salud de Google
-Marcar: Actividad y ejercicio · Nutrición y control de peso · Seguimiento del periodo · Sueño. No es un producto sanitario.
+Marcar: Actividad y ejercicio · Nutrición y control de peso · Seguimiento del periodo · Sueño. **Health Connect:** solo `READ_STEPS`, para enseñar los pasos del día y de la semana; hay que explicarlo en el formulario de permisos de salud. No es un producto sanitario.
+
+## Salud de Apple (HealthKit)
+Solo lectura de pasos. No se escribe nada, no se usa para publicidad ni se manda a la nube o al Coach. Al firmar hay que activar «HealthKit» en el identificador `ai.wellmaxxing.app`.
 
 ## Edad (cuestionarios)
 Sin violencia, sexo, apuestas ni chat entre personas. Sí: información de salud y bienestar. El ranking enseña apodos: contarlo como contenido de usuarios.
 
 ## Nota para el revisor (en inglés)
-> The app works fully without an account. To review the optional features (encrypted backup, monthly ranking, AI coach) please use the demo account provided in App Store Connect. The AI coach gives general wellness guidance, shows a medical disclaimer, and does not diagnose or prescribe. Health data is never used for advertising.
+> The app works fully without an account. To review the optional features (encrypted backup, monthly ranking, AI coach) please use the demo account provided in App Store Connect. The AI coach gives general wellness guidance, shows a medical disclaimer, and does not diagnose or prescribe. Steps are read from HealthKit (read only) and shown on the Today screen; they are never stored or sent. Health data is never used for advertising.
 
 Falta crear la cuenta de demostración.
 
