@@ -4461,7 +4461,7 @@ async function cloudSync(){const c=cloudLoad();
   if(c.rev==null){if(c.conflict)return false;await cloudUpload();return!cloudLoad().create&&!cl.err}
   cBusy=true;let ok=false;
   try{
-    const tok=await cToken(),l=await cApi('/rest/v1/backups?select=iv,rev',{token:tok}),q=l?.[0];
+    const tok=await cToken(),l=await cApi('/rest/v1/backups?select=iv,rev',{token:tok}),q=l?.[0];if(q?.iv!==cOldIv)cOldIv='';
     if(Array.isArray(l)&&!q&&cloudLoad().uid===c.uid&&cloudLoad().iv===c.iv){cloudGone();if(['hoy','datos'].includes(tab)&&!syncBusy())render();return false}
     if(q&&(q.iv!==c.iv||c.conflict||!syncLoad())&&!(c.conflict&&q.iv===c.badIv)&&q.iv!==cOldIv){
       const row=await cloudFetch(tok);ok=!!row&&await syncRow(row,c)!==null
@@ -4486,7 +4486,7 @@ function clApply(d,row,dekB64){toast(wm(photoKeep));const previous=S;clearTimeou
   if(cloudHasData())try{localStorage.setItem(PV,JSON.stringify(S))}catch(_){return toast('No se pudo guardar')}const a=S.ai;cNoSched=true;S=norm({...d,prod:{...d.prod,...Object.fromEntries(Object.entries(S.prod).filter(x=>x[1].scanLocal))},scanHistory:S.scanHistory,live:S.live});S.ai=a;const ok=save();cNoSched=false;
   if(!ok){S=previous;toast('No se pudo guardar');render();return}
   try{localStorage.removeItem('hoysumo_hold');localStorage.removeItem(CK+'_d')}catch(_){}
-  cloudSet({create:false,emptied:false,initial:!cloudHasRecords(),recovery:false,dek:dekB64,vault:row.vault,rev:row.rev,iv:row.iv,sent:[],last:Date.now(),stage:'',conflict:false,gone:false,badIv:undefined});syncBase(d,row.iv);cl.step='';cl.pending=null;cl.srv=null;if(ob){ob=null;tab='hoy'}pushResync();toast('Copia restaurada ✓');render()}
+  cOldIv='';cloudSet({create:false,emptied:false,initial:!cloudHasRecords(),recovery:false,dek:dekB64,vault:row.vault,rev:row.rev,iv:row.iv,sent:[],last:Date.now(),stage:'',conflict:false,gone:false,badIv:undefined});syncBase(d,row.iv);cl.step='';cl.pending=null;cl.srv=null;if(ob){ob=null;tab='hoy'}pushResync();toast('Copia restaurada ✓');render()}
 const cloudWhen=ts=>ts?new Date(ts).toLocaleString(LOC(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
 const clSummary=d=>[[d.workouts,'🏋️'],[d.food,'🍽️'],[d.weights,'⚖️'],[d.sleep,'😴']].filter(x=>Array.isArray(x[0])&&x[0].length).map(x=>x[1]+' '+x[0].length).join(' · ')||trStr('sin registros');
 // Cuenta v2. La credencial de Auth y el secreto local se derivan en dominios distintos.
@@ -8531,12 +8531,12 @@ Object.assign(A,{
    cl.step='';cl.pending=null;cl.srv=null;if(ob){ob=null;tab='hoy'}toast(wmt('Datos juntados ✓'));render();cloudUpload().catch(()=>{})},
  clkeep:()=>{const p=cl.pending;if(!p||!cloudHasRecords())return;if(!confirm('La copia de la nube se reemplazará por los datos de este móvil. ¿Seguro?'))return;try{localStorage.removeItem('hoysumo_hold')}catch(_){}cloudSet({recovery:false,conflict:false,gone:false,dek:p.dek,vault:p.row.vault,rev:p.row.rev,iv:p.row.iv,sent:[],stage:''});syncBase(p.d,p.row.iv);cloudDue();cl.step='';cl.pending=null;cl.srv=null;if(ob){ob=null;tab='hoy'}render();cloudUpload().catch(()=>{})},
  clnow:async()=>{syTouch=0;clearTimeout(cTimer);if(syncMark()?.dirty)cloudDue();const ok=await cloudSync();toast(cl.err?cl.err:ok&&!localStorage.getItem(CK+'_d')?wmt('Todo al día ✓'):navigator.onLine?'No se pudo guardar':'Sin conexión');render()},
- clreup:async()=>{try{localStorage.removeItem('hoysumo_hold')}catch(_){}try{cloudSet({conflict:false,gone:false,recovery:false,create:true,last:0,rev:null,iv:null,sent:[]});cloudDue();await cloudUpload()}catch(e){toast(cErr(e,'No pudimos guardar'))}render()},
+ clreup:async()=>{try{localStorage.removeItem('hoysumo_hold')}catch(_){}try{cOldIv='';cloudSet({conflict:false,gone:false,recovery:false,create:true,last:0,rev:null,iv:null,sent:[]});cloudDue();await cloudUpload()}catch(e){toast(cErr(e,'No pudimos guardar'))}render()},
  clforce:async(_,sure)=>{if(!cloudHasRecords())return;try{const tok=await cToken(),srv=await cloudFetch(tok),c=cloudLoad();let was='',d=null;
    if(srv){if(!await cloudOpens(srv,c.dek)){otherKey();return render()}was='\n\n☁️ '+clSummary(d=await syncRead(srv,cunb64(c.dek)))}
    if(sure!==true&&!confirm('La copia de la nube se reemplazará por los datos de este móvil. ¿Seguro?'+was))return;
    try{localStorage.removeItem('hoysumo_hold')}catch(_){}
-   cloudSet({conflict:false,gone:false,recovery:false,sent:[],rev:srv?srv.rev:null,iv:srv?srv.iv:null,vault:srv?srv.vault:c.vault,badIv:undefined,...(srv?{}:{create:true,last:0})});if(srv)syncBase(d,srv.iv);cloudDue();await cloudUpload()}
+   cOldIv='';cloudSet({conflict:false,gone:false,recovery:false,sent:[],rev:srv?srv.rev:null,iv:srv?srv.iv:null,vault:srv?srv.vault:c.vault,badIv:undefined,...(srv?{}:{create:true,last:0})});if(srv)syncBase(d,srv.iv);cloudDue();await cloudUpload()}
    catch(e){toast(cErr(e,'No pudimos guardar'))}render()},
  cloudfix:()=>{tab='datos';grpOpen.cuenta=true;render();document.getElementById('grp-cuenta')?.scrollIntoView({block:'start'})},
  cllogout:async()=>{if(!confirm('¿Cerrar sesión? Tus datos siguen en este móvil y la copia sigue en la nube.'))return;try{const tok=await cToken();await cApi('/auth/v1/logout?scope=local',{method:'POST',token:tok})}catch(_){}cloudOut();save();render()},

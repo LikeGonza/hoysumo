@@ -56,9 +56,9 @@ async function plan(list,max=MAX){const now=new Date(),rep=[],late=[],iso=d=>d.g
     const base={title:r.title,body:r.body||''},days=Array.isArray(r.days)&&r.days.length<7?r.days:null;
     if(r.until||r.from&&r.from>iso(now))dated(r,on,()=>base,4);
     else many.push({r,on,base,when:days?days.map(d=>({weekday:d+1,...on})):[on]})}
-  // Primero los que gastan menos. A cada uno que no quepa se le guardan 3 fechas, y una a cada cita.
+  // Primero los que gastan menos. A cada uno que no quepa se le guardan 3 fechas (o 1 si son muchísimos), y una a cada cita.
   many.sort((a,b)=>a.when.length-b.when.length);
-  const need=x=>Math.min(3,x.when.length);let hold=late.filter(x=>!x.k).length+many.reduce((a,x)=>a+need(x),0);
+  const apart=late.filter(x=>!x.k).length,sum=n=>apart+many.reduce((a,x)=>a+Math.min(n,x.when.length),0),per=sum(3)>max?1:3,need=x=>Math.min(per,x.when.length);let hold=sum(per);
   for(const x of many){
     if(rep.length+hold-need(x)+x.when.length<=max){hold-=need(x);for(const on of x.when)rep.push({...x.base,schedule:{on,allowWhileIdle:true}})}
     else dated(x.r,x.on,()=>x.base)}
