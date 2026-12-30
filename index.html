@@ -6209,12 +6209,21 @@ const prWords=n=>catSearch(catClean(n)).replace(/\b(hacendado|deliplus|bosque ve
 function prSearch(text,ci=-1,max=40){if(!PR)return[];const w=prWords(text);if(!w.length)return[];const res=w.map(x=>new RegExp('(^|[^\\p{L}])'+escRe(x),'u')),out=[];
   for(const x of PR.P){if(ci>=0&&x.c!==ci)continue;const q=x.q||(x.q=catSearch(x.n));if(res.every(e=>e.test(q)))out.push([(q.startsWith(w[0])?0:4)+Math.min(9,prWords(x.n).length-w.length),x])}
   return out.sort((a,b)=>a[0]-b[0]||(a[1].k||a[1].p*2)-(b[1].k||b[1].p*2)).slice(0,max).map(x=>x[1])}
+// Productos que llevan un alérgeno sin nombrarlo.
+const PR_ALG={gluten:/\b(muesli|barquillos?|nuggets?|magdalenas?|bizcochos?|sobaos?|empanad\w*|rebozad\w*|kitkat|kit kat)\b/,lacteos:/\b(nutella|nocilla|actimel|natillas?|flan(es)?|cuajadas?|kinder|ferrero|kit ?kat|pesto)\b/,huevo:/\b(magdalenas?|bizcochos?|sobaos?|flan(es)?|natillas?|alioli|mayonesas?|merengues?)\b/,frutos_secos:/\b(nutella|nocilla|ferrero|pesto|turron(es)?|mazapan(es)?|pralin\w*|gianduja)\b/,cacahuete:/\b(conguitos|snickers|m ?& ?m s?)\b/,pescado:/\b(surimi|bonito|sushi|gulas?|anguriñas?|boquerones?|ventresca)\b/,marisco:/\b(surimi|bogavantes?|chipiron(es)?|sushi|paella|langosta|navajas?|zamburiñas?)\b/};
+// Todas tus alergias en un texto de la compra. «Calabaza cacahuete» o «galletas maría dorada» no las llevan.
+const prHas=t=>{const n=String(t).replace(/calabaza cacahuete|norway seafood|mar[ií]as? doradas?|(pimienta[^,]*) grano/gi,'$1 ').replace(/\bs\/\s?(?=gluten|lactosa)/gi,'sin '),q=algNorm(n);
+  return[...new Set([...alergHit(n),...myAlerg().filter(k=>PR_ALG[k]?.test(q)&&!new RegExp('sin ([a-z]+ (ni|y) )?'+({gluten:'gluten',lacteos:'(lactosa|leche|lacteos)',huevo:'huevos?'}[k]||'#')).test(q))])]};
+// Las que hay que enseñar además de las que ya salen por el nombre que has apuntado.
+const prAlg=(x,name='')=>{const own=name?alergHit(name):[];return[...new Set([...(x?prHas(x.n):[]),...(name?prHas(name):[])])].filter(k=>!own.includes(k))};
+// Elegido sin preguntar: empieza igual o lleva las palabras en el mismo orden, y nunca añade una alergia tuya.
+function prAuto(name,ci){const w=prWords(name),mine=prHas(name);return prSearch(name,ci,40).find(x=>{if(prHas(x.n).some(k=>!mine.includes(k)))return false;if(x.q.startsWith(w[0]))return true;let at=0;return w.every(k=>{const i=x.q.indexOf(k,at);at=i+k.length;return i>=0})})||null}
 // Qué producto real corresponde a lo que has apuntado en ese supermercado. t: kilos si se vende al peso.
 function prItem(it,ci){if(!PR||ci<0)return null;const g=prGen(it.name),pk=it.pk||{},mine=PR.sku.get(ci+':'+pk[PR.s[ci]]),t=x=>g&&g[0]&&x.u==='kg'?g[0]:0;if(mine)return{x:mine,t:t(mine)};
   if(g){const x=PR.P[g[1][ci]];return x?{x,t:g[0]}:null}
   for(const [st,k] of Object.entries(pk)){const o=PR.sku.get(prCh(st)+':'+k),e=o&&PR.eq.get(o.i);if(e!=null&&PR.P[e].c===ci)return{x:PR.P[e],t:0}}
   if(it.code){const o=PR.P.find(x=>x.e===it.code);if(o){if(o.c===ci)return{x:o,t:0};const e=PR.eq.get(o.i);if(e!=null&&PR.P[e].c===ci)return{x:PR.P[e],t:0}}}
-  const key=ci+'|'+pKey(it.name);if(!prHit.has(key))prHit.set(key,prSearch(it.name,ci,1)[0]||null);const x=prHit.get(key);return x?{x,t:0}:null}
+  const key=ci+'|'+pKey(it.name)+'|'+myAlerg()+'|'+S.extraAllergies;if(!prHit.has(key))prHit.set(key,prAuto(it.name,ci));const x=prHit.get(key);return x?{x,t:0}:null}
 const prCost=h=>h.t?h.x.k*h.t:h.x.p;
 const prKg=n=>n<1?Math.round(n*1000)+' g':r1(n)+' kg';
 function prSize(h){if(h.t)return prKg(h.t);const x=h.x;if(!x.k||x.u==='u')return'';const a=x.p/x.k;return x.u==='kg'?prKg(Math.round(a*200)/200):a<1?Math.round(a*1000)+' ml':r1(a)+' L'}
@@ -7362,7 +7371,7 @@ function shopHtml(inner){
   const sh=S.shop,st=sh.store,open=sh.items.filter(i=>!i.done),done=sh.items.filter(i=>i.done),real=shopReal(),has=sh.items.length>0;
   const tot=real.map(s=>[s,shopEstimate(s)]).sort((a,b)=>has?a[1].t-b[1].t:0),low=has&&tot.length>1&&tot.at(-1)[1].t-tot[0][1].t>.01?tot[0]:null,cur=shopEstimate(st),rest=[...new Set([...sh.stores,'Carrefour','Lidl','Alcampo'])].filter(s=>!real.includes(s)&&(s!=='Otro'||s===st));
   const row=i=>{const v=shopPrice(i,st),q=i.qty||1,dot=i.n100?DOT[assess(i.n100).level]+' ':'',sub=v?.src==='real'?`<bdi>${esc(v.h.x.n)}</bdi>${v.h.t||!/\d\s?(g|kg|ml|cl|l)\b/i.test(v.h.x.n)?(z=>z?` · <bdi>${z}</bdi>`:'')(prSize(v.h)):''}`:v?.src==='own'?wm('Precio puesto por ti'):v?wm('Precio medio')+(v.lab?` · <bdi>${v.lab}</bdi>`:''):wm('Sin precio');
-    return`<div class="spi${i.done?' dn':''}" data-notr><input type="checkbox" ${i.done?'checked':''} data-act="shdone" data-id="${i.id}" aria-label="${ingT(i.name)}"><button type="button" class="spn" data-act="shpick" data-id="${i.id}" aria-haspopup="dialog"><b>${dot}${ingT(i.name)}</b><small>${sub}</small></button><b class="spp"><bdi>${v?(v.src==='avg'?'≈ ':'')+eur(v.p*q):'—'}</bdi></b>${algB(i.name,i.n100?.alg)}
+    return`<div class="spi${i.done?' dn':''}" data-notr><input type="checkbox" ${i.done?'checked':''} data-act="shdone" data-id="${i.id}" aria-label="${ingT(i.name)}"><button type="button" class="spn" data-act="shpick" data-id="${i.id}" aria-haspopup="dialog"><b>${dot}${ingT(i.name)}</b><small>${sub}</small></button><b class="spp"><bdi>${v?(v.src==='avg'?'≈ ':'')+eur(v.p*q):'—'}</bdi></b>${algB(i.name,i.n100?.alg)}${prAlg(v?.src==='real'?v.h.x:i.pk?.[st]?prItem(i,prCh(st))?.x:null,i.name).map(algK).join('')}
      <div class="spa"><button class="sm" data-act="shqty" data-id="${i.id}" data-d="-1" aria-label="${wm('Menos')}">−</button><b>${q}</b><button class="sm" data-act="shqty" data-id="${i.id}" data-d="1" aria-label="${wm('Más')}">+</button><button class="sm" data-act="shpick" data-id="${i.id}">${wm('Cambiar')}</button>${productLink(i.code)}<button class="sm ghost dng" data-act="shdel" data-id="${i.id}" aria-label="${esc(trStr('Quitar'))}">✕</button></div></div>`};
   return`${inner?'':'<h1>Lista de la compra</h1>'}
   <div class="card" data-notr><h2>🏪 ${wm('¿Dónde compras?')}</h2>
@@ -7375,7 +7384,7 @@ function shopHtml(inner){
   <div class="card" data-notr><button class="full pri" data-act="shopCatalog" aria-haspopup="dialog">🛒 ${wm('Añadir productos')}</button><div class="row" style="margin-top:8px"><button style="flex:1" data-act="prFind" aria-haspopup="dialog">🔎 ${wm('Por marca')}</button><button style="flex:1" data-act="shscan" ${shopBusy?'disabled aria-busy="true"':''}>📷 ${wm('Escanear')}</button></div>${shopBusy?waitBlock('shop','Buscando producto…'):''}</div>
   <div class="card"><h2>Por comprar (${open.length})</h2>${open.map(row).join('')||'<div class="sub">Nada pendiente.</div>'}
    ${done.length?`<h2 style="margin-top:14px">En el carro (${done.length})</h2>${done.map(row).join('')}<button class="full" data-act="shclear">Quitar lo marcado</button>`:''}</div>`}
-const prRow=(x,o='')=>`<button type="button" class="spr" ${o}><span><b><bdi>${esc(x.n)}</bdi></b><small>${(z=>z&&!/\d\s?(g|gr|kg|ml|cl|l)\b/i.test(x.n)?`<bdi>${z}</bdi> · `:'')(prSize({x,t:0}))}${x.k?`<bdi>${eur(x.k)} / ${x.u==='l'?'L':x.u==='u'?wm('ud.'):'kg'}</bdi>`:''}</small></span><b><bdi>${eur(x.p)}</bdi></b></button>`;
+const prRow=(x,o='')=>`<button type="button" class="spr" ${o}><span><b><bdi>${esc(x.n)}</bdi></b><small>${(z=>z&&!/\d\s?(g|gr|kg|ml|cl|l)\b/i.test(x.n)?`<bdi>${z}</bdi> · `:'')(prSize({x,t:0}))}${x.k?`<bdi>${eur(x.k)} / ${x.u==='l'?'L':x.u==='u'?wm('ud.'):'kg'}</bdi>`:''}</small>${prAlg(x).map(algK).join('')}</span><b><bdi>${eur(x.p)}</bdi></b></button>`;
 // Elegir qué producto compras en ese súper, viendo lo que cuesta en los demás.
 function shopPick(id){
   const i=S.shop.items.find(x=>x.id===id);if(!i)return;const st=S.shop.store,ci=prCh(st),d=wmSheet('prPick',ingT(i.name)),box=d.querySelector('section');
@@ -7738,6 +7747,8 @@ const planCart=days=>[...planNeed(days)].reduce((a,[x,kg])=>a+packN(x,kg)*packOf
 let planMemo={};
 function planDays(){const {items:_,...sh}=S.shop,key=JSON.stringify([S.plan,S.goals,S.allergies,S.extraAllergies,S.profile,sh,today(),document.documentElement.lang]);if(planMemo.key!==key||planMemo.pr!==PR)planMemo={key,pr:PR,days:planMake()};return planMemo.days}
 function planMake(){const bud=S.plan?.pf?.bud,P0=planPool();if(!P0.b.length||!P0.m.length||!P0.s.length)return[];
+  // Con presupuesto, lo que no tiene precio no puede contar como gratis.
+  if(bud&&PR)for(const [k,n] of [['b',2],['m',4],['s',2]]){const l=P0[k].filter(r=>r[3].every(x=>packOf(x).p>0));if(l.length>=n)P0[k]=l}
   let pool=P0,days=planBuild(pool),best=days,low=bud?planCart(days):0;
   // Con presupuesto se va quitando el plato que obliga a comprar más cosas solo para él.
   if(bud)for(let n=0;n<45&&low>bud;n++){const use={};for(const k of ['b','m','s'])for(const r of pool[k])for(const x of r[3])use[x]=(use[x]||0)+1;
