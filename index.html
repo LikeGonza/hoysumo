@@ -5921,7 +5921,7 @@ const kcalGoal=d=>(S.goals.kcal||0)+burnAdd(d);
 // Cuánto puedes pasarte sin que sea un problema, según tu objetivo: en volumen, comer algo más es parte del plan.
 const kcalTop=()=>({lose:1.05,gain:1.15}[S.profile?.goal]||1.1);
 const kcalOk=(v,g)=>g>0&&v<=Math.max(Math.round(g*kcalTop()),g+50);
-// Día en meta: cerca de tus calorías, con el mismo margen.
+// Día en meta: cerca de tus calorías, un 10 % como poco para no quitar días que ya contaban.
 const kcalHit=(v,g)=>g>0&&v>=g*.9&&v<=Math.max(g*1.1,Math.round(g*kcalTop()));
 const mySports=()=>S.profile&&Array.isArray(S.profile.sports)&&S.profile.sports.length?S.profile.sports:['gym','combat','cardio'];
 draft=newDraft();
@@ -8599,8 +8599,8 @@ function wkBack(){let x;try{const w=JSON.parse(localStorage.getItem(WKK)||'null'
 const wkClear=()=>{draft=newDraft();RD=null;wkLast='';Object.assign(SES,{key:'',rows:[],dur:'',rpe:0});extraOpen=false};
 // Otra pestaña guardó el entreno o cambió de unidad: esta se pone igual si no tiene nada propio a medias.
 window.addEventListener('storage',e=>{if(ob)return;
-  if(e.key===WKK&&wkNow()===wkLast){wkClear();if(e.newValue)wkBack();if(!fieldBusy())render()}
-  if(e.key==='hoysumo_units'){let o='kg';try{o=JSON.parse(e.oldValue||'{}').w==='lb'?'lb':'kg'}catch(_){}weightUnit(uW(),o);if(!fieldBusy())render()}});
+  if(e.key===WKK&&wkNow()===wkLast){wkClear();if(e.newValue)wkBack();render()}
+  if(e.key==='hoysumo_units'){let o='kg';try{o=JSON.parse(e.oldValue||'{}').w==='lb'?'lb':'kg'}catch(_){}const U=/^\{"u":".."/,clean=wkNow().replace(U,'')===wkLast.replace(U,'');weightUnit(uW(),o);if(clean)wkLast=wkNow();if(!fieldBusy())render()}});
 {let t;document.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(wkKeep,300)})}
 document.addEventListener('click',()=>setTimeout(wkKeep,0));addEventListener('pagehide',wkKeep);document.addEventListener('visibilitychange',()=>{if(document.hidden)wkKeep()});
 addEventListener('pagehide',fdKeep);document.addEventListener('visibilitychange',()=>{if(document.hidden)fdKeep()});
