@@ -63,6 +63,7 @@ f.onload=async()=>{const W=f.contentWindow,E=s=>{const d=f.contentDocument,run=a
  if(!E('langReady')){out.textContent='1 fallo al iniciar el idioma de las pruebas';return}
  await E("loadLang('es')");
  E("LANG='es';applyDir();render()");
+ t('Legal: servicios, bases, conservación y derechos',E(`['world.openfoodfacts.org','GitHub Pages','sin borrar los registros anteriores','Base jurídica','www.aepd.es'].every(x=>V.legal().includes(x))`));
  t('Idioma de pruebas: español con coma decimal y sin diccionario externo',E("LANG==='es'&&document.documentElement.lang==='es'&&DECS()===','&&!DICT"));
 t('Avisos: un suplemento crea su aviso a la hora elegida',E(`(()=>{const r=pushReminders({supps:[{slot:'manana',name:'Creatina'}]},{manana:'08:30',tarde:'15:00',noche:'22:00'},false);return r.length===1&&r[0].id==='s-manana'&&r[0].t==='08:30'})()`));
  t('Avisos: sin suplementos ni hábitos no hay avisos',E(`pushReminders({supps:[]},{manana:'08:00',tarde:'15:00',noche:'22:00'},false).length===0`));
