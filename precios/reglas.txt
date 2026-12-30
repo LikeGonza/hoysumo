@@ -1,4 +1,4 @@
-# alimento(s) | empieza por | no contiene | cantidad de referencia (kg, l o u) | k = se vende al peso
+# alimento(s) | empieza por | no contiene | cantidad de referencia (kg, l o u) | k = se vende al peso, g = si no hay ese envase, vale otro más grande o más pequeño
 Manzana,Manzanas,Fruta|manzanas?|zumo|1|k
 Plátano,Plátanos|(plátanos?|platanos?|bananas?)|macho|1|k
 Pera,Peras|peras?|zumo|1|k
@@ -76,7 +76,7 @@ Atún en aceite,Atún|at[uú]n .*(girasol|aceite|oliva)|ensalada|0.24|
 Atún al natural|at[uú]n .*natural|ensalada|0.24|
 Sardinas en aceite|sardin(as|illas).* aceite||0.09|
 Huevos,Huevo|huevos?|codorniz,kinder,chocolate,cocid,liquid,hilado,sorpresa|12|u
-Clara de huevo,Claras de huevo|claras? (de )?huevo||0.5|
+Clara de huevo,Claras de huevo|claras? (de )?huevo||0.5|g
 Leche,Leche semidesnatada,Leche 2%|leche semidesnatada|lactosa,polvo,cabra,calcio|1|
 Leche entera|leche entera|lactosa,polvo,cabra,calcio|1|
 Leche desnatada|leche desnatada|lactosa,polvo,cabra,calcio|1|
@@ -121,7 +121,7 @@ Avena,Copos de avena|(copos( suaves| finos| integrales)*( de)? avena|avena copos
 Muesli|muesli|chocolate|0.5|
 Harina de trigo,Harina|harina( de)? trigo|integral|1|
 Almendras|almendras?|bebida,turr|0.2|
-Nueces|nue(z|ces)|moscada,macadamia,pecan|0.2|
+Nueces|nue(z|ces)|moscada,macadamia,pecan,pecán,brasil|0.2|
 Avellanas|avellanas?|crema|0.2|
 Cacahuetes|cacahuetes?|crema,chocolate|0.2|
 Anacardos|anacardos?||0.2|

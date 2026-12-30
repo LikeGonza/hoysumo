@@ -77,6 +77,8 @@ for line in (pathlib.Path(__file__).parent / 'reglas.txt').read_text(encoding='u
     val = [v if v and v[3] <= low * 2.6 else None for v in val]
     for ci in range(len(CHAINS)):
         if val[ci] is None: val[ci] = min((x for x in todo[ci] if low * .5 <= x[3] <= low * 2.6 and size * .7 <= x[1] <= size * 1.4), key=lambda x: x[2] / x[1], default=None)
+    # Hay alimentos con envases muy distintos en cada tienda: mejor el suyo que ninguno.
+    if mode == 'g': val = [v or min((x for x in todo[ci] if low * .5 <= x[3] <= low * 2.6), key=lambda x: x[3], default=None) for ci, v in enumerate(val)]
     e = [round(target, 3) if mode == 'k' else 0, [v[0] if v else -1 for v in val]]
     for n in names.split(','): g[n] = e
 # Mismo producto en Mercadona y Dia, ya emparejado por OpenCesta.
