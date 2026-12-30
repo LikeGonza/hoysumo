@@ -1310,7 +1310,7 @@ const lN=kg=>uW()==='lb'?kg*KG2LB:+kg,lS=kg=>uW()==='lb'?wShow(kg):+kg;
 const decV=x=>String(x??'').replace(/^(-?\d*)\.(\d*)$/,(_,a,b)=>a+DECS()+b);
 const kgIn=v=>{v=num(v);return v==null?null:uW()==='lb'?Math.round(v/KG2LB*100)/100:v};
 const toU=kg=>kg==null?{kg:''}:uW()==='lb'?{kg:String(lS(kg)),k:+kg}:{kg:String(kg)};
-const kgOf=(x,u)=>u==='lb'?Number.isFinite(x.k)&&String(Math.round(x.k*KG2LB*10)/10)===String(x.kg).trim()?x.k:Math.round(num(x.kg)/KG2LB*100)/100:num(x.kg);
+const kgOf=(x,u)=>u==='lb'?Number.isFinite(x.k)&&String(Math.round(x.k*KG2LB*10)/10)===String(x.kg).trim().replace(',','.')?x.k:Math.round(num(x.kg)/KG2LB*100)/100:num(x.kg);
 const setKg=x=>num(x.kg)==null?null:kgOf(x,uW());
 // Al cambiar de unidad, lo que está a medio escribir cambia también, con su «Deshacer».
 function weightUnit(u,from=uW()){if(u===from)return;
@@ -2705,7 +2705,7 @@ function goalBurst(msg){
  requestAnimationFrame(tick)
 }
 function appliedLift(e,sets){
- const x=liftUndo.get(e);return !!x&&sets.length>0&&sets.every(s=>+s.kg===x.kg&&+s.reps===x.reps)
+ const x=liftUndo.get(e);return !!x&&sets.length>0&&sets.every(s=>num(s.kg)===x.kg&&+s.reps===x.reps)
 }
 V.hoy=()=>{
   const trainingRun=runStats();
@@ -2960,7 +2960,7 @@ const rutinaCard=()=>{const R=S.routine||[];
   if(!spStrength(hoy.sport))return`<div class="card"><h2 data-notr>${wm('Hoy toca:')} ${esc(hoy.name)}</h2><div class="sub" style="margin:0 0 10px">${sp.e} ${sp.n}</div>${easyCard(false)}<button class="pri full" data-act="sesother">Apuntar este entreno</button><button class="full" data-act="sesskip" style="margin-top:10px">😌 Hoy no entreno</button>${sem}</div>`;
   sesInit(hoy);const hechos=SES.rows.filter(r=>r.done).length;
   const soft=easyOn(),wait=!soft&&S.easy?.date!==today()&&!!restBad(),rows=hoy.exercises.map((e,i)=>{const r=SES.rows[i]||{done:false,kg:''},lx=lastEx(e.name),old=lx&&lx.sets.length?Math.max(...lx.sets.map(s=>+s.kg||0)):0,top=soft&&old?easyKg(old):old;
-    return`<div class="sesr${r.done?' done':''}" data-i="${i}"><button class="ck${r.done?' on':''}" data-act="sesck" data-i="${i}" aria-pressed="${r.done}" aria-label="Hecho: ${esc(e.name)}">${r.done?'✓':''}</button><div class="sest"><b>${esc(e.name)}</b><small>${soft?easySets(e.sets):e.sets} × ${r.reps||e.reps}${old?` · última vez ${lS(old)} ${uW()}`:''}</small></div><input class="kgi" inputmode="decimal" placeholder="${top?lS(top):uW()}" data-ses="${i}" aria-label="${uW()==='lb'?trStr('Peso')+' (lb) · ':'Kilos de '}${esc(e.name)}" value="${esc(r.kg)}"></div>${soft||wait?'':liftHint(e,i,true)}`}).join('');
+    return`<div class="sesr${r.done?' done':''}" data-i="${i}"><button class="ck${r.done?' on':''}" data-act="sesck" data-i="${i}" aria-pressed="${r.done}" aria-label="Hecho: ${esc(e.name)}">${r.done?'✓':''}</button><div class="sest"><b>${esc(e.name)}</b><small>${soft?easySets(e.sets):e.sets} × ${r.reps||e.reps}${old?` · última vez ${decV(lS(old))} ${uW()}`:''}</small></div><input class="kgi" inputmode="decimal" placeholder="${top?decV(lS(top)):uW()}" data-ses="${i}" aria-label="${uW()==='lb'?trStr('Peso')+' (lb) · ':'Kilos de '}${esc(e.name)}" value="${esc(decV(r.kg))}"></div>${soft||wait?'':liftHint(e,i,true)}`}).join('');
   return`<div class="card"><h2 data-notr>${wm('Hoy toca:')} ${esc(hoy.name)}</h2><div class="sub" style="margin:0 0 8px">${sp.e} ${sp.n} · <span id="sesn">${hechos}/${hoy.exercises.length}</span> hechos. Marca cada ejercicio y apunta el peso; si no cambias el peso, ${soft?'se apunta el que ves':'se apunta el de la última vez'}.</div>${easyCard()}${liveBlock()}${rows}
   <label>Duración</label><select data-ses="dur" aria-label="Duración del entreno">${durOpts(SES.dur)}</select>
   <label>¿Cómo de duro fue?</label><div class="rpe"><div class="rpev"><b id="srpev">${SES.rpe>0?Math.round(SES.rpe):'–'}</b><span id="srpet">${rpeText(SES.rpe)}</span></div><input type="range" min="0" max="10" step="1" aria-label="Esfuerzo del entreno de 0 a 10" value="${Math.min(10,Math.max(0,Math.round(SES.rpe)||0))}" data-ses="rpe"><div class="rpel"><small>Muy suave</small><small>Máximo</small></div></div>
@@ -8087,7 +8087,7 @@ function importOwnCSV(rows,H,dt){
     if(lift){const kg=num(g(r,'kg'))||0,reps=num(g(r,'reps'))||0,ex=g(r,'ejercicio').slice(0,60);if(kg<0||kg>1000||reps<0||reps>10000){bad++;continue}if(!ex)continue;
       let e=last.exercises.find(x=>x.name===ex);if(!e)last.exercises.push(e={name:ex,sets:[]});e.sets.push({kg,reps})}}
   const sets=w=>{const m=new Map();for(const e of w.exercises||[])for(const t of e.sets){const k=String(e.name||'').trim().slice(0,60);if(k)m.set(k,[...(m.get(k)||[]),[Math.round(t.kg*100)/100||0,+t.reps||0]])}return[...m]};
-  const sig=w=>JSON.stringify([w.date,wSport(w).id,String(w.name||'').trim().slice(0,40),+w.dur||0,Math.round(w.dist*100)/100||0,sets(w)]),had=new Map();
+  const sig=w=>JSON.stringify([w.date,wSport(w).id,String(w.name||'').trim().slice(0,40),Math.round(w.dur*100)/100||0,Math.round(w.dist*100)/100||0,sets(w)]),had=new Map();
   for(const w of S.workouts)had.set(sig(w),(had.get(sig(w))||0)+1);
   let add=0,dup=0;for(const w of out){const s=sig(w);if(had.get(s)>0){had.set(s,had.get(s)-1);dup++}else{S.workouts.push(w);add++}}
   save();return{add,dup,skipped,bad}}
@@ -8471,7 +8471,7 @@ const A={retoWin:e=>shareOpen('reto',S.retos.find(r=>r.id===e.dataset.id)),lvOpe
   // Se cambian las dos copias o ninguna.
   try{localStorage.removeItem(PV);const raw=JSON.stringify(n);localStorage.setItem(KEY,raw);localStorage.setItem(PV,JSON.stringify(S));lastRaw=raw}
   catch(_){try{localStorage.removeItem(PV);if(was[0]!=null)localStorage.setItem(KEY,was[0]);localStorage.setItem(PV,was[1])}catch(_){}hap('aviso');return toast(wmt('No queda espacio en este aparato'))}
-  S=savedS=n;cNoSched=true;save();cNoSched=false;pushResync();{const c=cloudLoad();if(c.dek)cloudSet({conflict:true,recovery:true,gone:false,srvRev:c.rev})}toast('Deshecho ✓');render()},
+  S=savedS=n;cNoSched=true;save();cNoSched=false;pushResync();{const c=cloudLoad();if(c.dek)cloudSet({conflict:true,recovery:true,gone:false,srvRev:c.rev})}toast('Deshecho ✓');if(!ob&&!cloudHasData())obStart();else render()},
  imcsv:()=>$('#imc').click(),
  ahpick:()=>$('#ahf').click(),
  ahno:()=>{AH=null;render()},
@@ -8775,7 +8775,7 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset?.p){setPath(draft,t.dataset.p,t.value);if(t.dataset.rr)render()}
   if(t.id==='imf'&&t.files[0]){const f=t.files[0];t.value='';try{let d=await readBackupFile(f);if(d&&d.vitalisEnc){const pw=prompt('Esta copia está cifrada. Escribe su contraseña:');if(!pw)return;try{d=JSON.parse(await decryptObj(d,pw))}catch(_){return toast('Contraseña incorrecta o archivo dañado')}}
       if(d?.archivo&&!d.weights&&Array.isArray(d.food)){archiveAdd(d);return}
-      if(confirmBackup(d)){{const cs=cloudLoad(),conNube=!!(cs.at&&cs.dek);if(conNube){if(confirm('Tienes una copia en la nube. ¿Quieres que esta copia restaurada la reemplace?\n\nAceptar: reemplazar la nube.\nCancelar: dejar la nube como está.'))A.clforce(null,true)}}if(ob&&S.profile){ob=null;tab='hoy'}toast('Restaurado ✓');render()}}catch(_){toast('Archivo no válido')}}});
+      if(confirmBackup(d)){{const cs=cloudLoad(),conNube=!!(cs.at&&cs.dek);if(conNube){if(confirm('Tienes una copia en la nube. ¿Quieres que esta copia restaurada la reemplace?\n\nAceptar: reemplazar la nube.\nCancelar: dejar la nube como está.'))A.clforce(null,true)}}if(ob&&cloudHasData()){ob=null;tab='hoy'}toast('Restaurado ✓');render()}}catch(_){toast('Archivo no válido')}}});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(_){}
 // Al abrir, al volver y cada pocos segundos mientras se usa, se mira si otro aparato ha guardado algo.
 const syncNow=()=>{if(document.hidden)return;cloudSync().catch(()=>{})};
