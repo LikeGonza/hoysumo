@@ -49,8 +49,8 @@ for(const [tz,day] of [["Europe/Madrid","2026-03-29"],["Europe/Madrid","2026-10-
   assert.equal(out.filter(d=>d===day).length,out.includes(day)?1:0,tz+day+t);assert.equal(new Set(out).size,out.length,tz+day+t);assert.ok(out.includes(day),tz+" "+day+" "+t);
 }
 // Muchos suplementos no echan a los hábitos.
-const many=cleanReminders([...Array.from({length:30},(_,i)=>({id:"s-manana-"+i,t:"08:00",title:"S"})),...["peso","agua1","comida"].map(k=>({id:"h-"+k,t:"09:00",title:"H"}))]);
-assert.equal(many.length,15);
+const many=cleanReminders([...Array.from({length:40},(_,i)=>({id:"s-manana-"+i,t:"08:00",title:"S"})),...["peso","agua1","comida"].map(k=>({id:"h-"+k,t:"09:00",title:"H"}))]);
+assert.equal(many.length,27);
 assert.equal(cleanReminders([{...r,until:"2027-01-25"}])[0].until,"2027-01-25");
 assert.ok(!("until" in cleanReminders([{...r,until:"x"}])[0]));
 console.log("Calendario y límites OK");

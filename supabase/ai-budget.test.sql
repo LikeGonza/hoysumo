@@ -19,6 +19,9 @@ begin
   update public.ai_usage set day = h - 1; update public.ai_ops set day = h - 1 where id = a;
   assert public.ai_take(u, 'chat', 2, 9, 30, 100)->>'r' = 'ok', 'el día nuevo empieza vacío';
   assert public.ai_settle(a, null, true), 'devolución'; assert (select n = 0 and tokens = 0 from public.ai_usage where day = h - 1) and (select n = 1 and tokens = 30 from public.ai_usage where day = h), 'devolución';
+  delete from public.ai_usage; delete from public.ai_ops;
+  for i in 1..25 loop perform public.ai_settle((public.ai_take(u, 'chat', 99, 99, 5, 100)->>'id')::uuid, null, true); end loop;
+  assert (select n = 5 and tokens = 0 from public.ai_usage), 'tope de devoluciones';
   assert not has_function_privilege('authenticated', 'public.ai_take(uuid,text,int,int,bigint,bigint)', 'execute') and not has_function_privilege('anon', 'public.ai_settle(uuid,bigint,boolean)', 'execute'), 'permisos';
 end $$;
 rollback;

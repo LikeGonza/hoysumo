@@ -5461,7 +5461,7 @@ function aiWho(){if(S.ai.srv&&globalThis.WM_PROVIDER&&S.ai.who!==globalThis.WM_P
 function aiEnable(){
   if(!cloudLoad().at){tab='datos';grpOpen.cuenta=true;render();toast('Primero crea tu cuenta gratis');return}
   S.ai.srv=true;S.ai.cp='srv';S.ai.vp='srv';try{localStorage.setItem('hoysumo_coach_ok',new Date().toISOString().slice(0,10))}catch(_){}aiWhoSave();save();render();toast('Coach activado ✓')}
-// La IA se satura a ratos: se insiste antes de molestar. Cada intento gasta cupo, por eso con fotos solo uno más.
+// La IA se satura a ratos: se insiste antes de molestar. Con fotos, solo una vez más.
 // Al apagar la IA, salir o borrar todo se corta lo que esté en marcha y no sale ningún envío más.
 let aiGen=0,mealCtl=null;
 function aiStop(){aiGen++;aiTok++;aiCtl&&aiCtl.abort();mealCtl&&mealCtl.abort();aiState='';if(estimate.busy)estimate={...mealDraft(),text:estimate.text};chatStop()}

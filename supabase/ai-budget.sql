@@ -7,7 +7,8 @@ create table if not exists public.ai_ops (
   day date not null,
   kind text not null check (kind in ('chat','vision')),
   reserved bigint not null check (reserved >= 0),
-  done boolean not null default false
+  done boolean not null default false,
+  refunded boolean not null default false
 );
 create index if not exists ai_ops_day on public.ai_ops (day);
 create index if not exists ai_ops_user on public.ai_ops (user_id);
@@ -21,6 +22,7 @@ declare d date; op uuid;
 begin
   -- De una en una: dos personas no pueden ocupar a la vez la última plaza.
   perform pg_advisory_xact_lock(hashtextextended('wm_ai', 0));
+  perform 1 from auth.users where id = p_user for key share; -- mismo orden que el borrado de la cuenta
   d := (clock_timestamp() at time zone 'utc')::date;
   delete from public.ai_usage where day < d - 7;
   delete from public.ai_ops where day < d - 7;
@@ -35,16 +37,19 @@ begin
 end $$;
 
 -- Cierra una reserva una sola vez, en el día en que se hizo. Repetirlo no cambia nada.
--- p_refund: no hubo respuesta, se devuelve entera. p_tokens: consumo final comprobado, también si pasó de la reserva.
+-- p_refund: el proveedor estaba saturado, se devuelve entera (20 veces al día por persona; después el uso cuenta). p_tokens: consumo final comprobado, también si pasó de la reserva.
 -- Sin ninguno de los dos, la medición quedó a medias y se conserva la reserva.
 create or replace function public.ai_settle(p_id uuid, p_tokens bigint, p_refund boolean default false)
 returns boolean language plpgsql security definer set search_path = '' as $$
-declare o public.ai_ops;
+declare o public.ai_ops; back boolean;
 begin
+  perform 1 from public.ai_usage u join public.ai_ops p on p.user_id = u.user_id and p.day = u.day and p.kind = u.kind where p.id = p_id for update of u;
   update public.ai_ops set done = true where id = p_id and not done returning * into o;
   if not found then return false; end if;
+  back := coalesce(p_refund, false) and (select count(*) from public.ai_ops where user_id = o.user_id and day = o.day and refunded) < 20;
+  if back then update public.ai_ops set refunded = true where id = p_id; end if;
   update public.ai_usage set
-    n = greatest(0, n - case when p_refund then 1 else 0 end),
+    n = greatest(0, n - case when back then 1 else 0 end),
     tokens = greatest(0, tokens + case when p_refund then -o.reserved when p_tokens >= 0 then p_tokens - o.reserved else 0 end)
   where user_id = o.user_id and day = o.day and kind = o.kind;
   return true;

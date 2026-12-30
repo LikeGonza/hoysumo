@@ -144,12 +144,12 @@ Deno.serve(async (req) => {
   if (hold.data.r !== 'ok') return json(req, { error: hold.data.r === 'global' ? 'limite_global' : 'limite_usuario' }, 429);
 
   // Solo datos técnicos. Un fallo de telemetría no altera la respuesta del Coach.
-  const save = (row: Usage) => {
+  const save = (row: Usage, refund = false) => {
     const work = (async () => {
       try {
-        // Sin respuesta se devuelve el uso; con la cifra final se ajusta; si quedó a medias se conserva la reserva.
-        const end = await admin.rpc('ai_settle', { p_id: hold.data.id, p_refund: row.outcome === 'upstream_error',
-          p_tokens: row.outcome === 'reported' ? row.total_tokens ?? null : null });
+        // Saturado: se devuelve el uso. Petición rechazada: cuenta el uso, sin tokens. Con la cifra final se ajusta. Sin cifra se conserva la reserva.
+        const end = await admin.rpc('ai_settle', { p_id: hold.data.id, p_refund: refund,
+          p_tokens: row.outcome === 'reported' || row.outcome === 'upstream_error' ? row.total_tokens ?? null : null });
         if (end.error) console.warn('ai_settle: failed');
         const result = await admin.from('ai_token_usage').insert({ model: MODEL, kind, ...row })
           .abortSignal(AbortSignal.timeout(3000));
@@ -166,7 +166,7 @@ Deno.serve(async (req) => {
     up=await callProvider({p:P,key,model:MODEL,out,stream:kind==='chat'&&!meal});
   // «final»: aquí ya se ha insistido lo suficiente; la app no debe repetir.
   } catch { save({ outcome: 'upstream_error' }); return json(req, { error: 'no_disponible', final: true }, 502); }
-  if (!up.ok) { save({ outcome: 'upstream_error' }); await up.body?.cancel(); return json(req, { error: up.status === 429 ? 'limite_global' : 'no_disponible', final: true }, up.status === 429 ? 429 : 502); }
+  if (!up.ok) { save({ outcome: 'upstream_error', total_tokens: 0 }, up.status !== 502); await up.body?.cancel(); return json(req, { error: up.status === 429 ? 'limite_global' : 'no_disponible', final: true }, up.status === 429 ? 429 : 502); }
   if (meal) {
     // Same chat quota and token row. Only the transport is non-streaming.
     const items = await mealResult(metered(up.body, 'json', save));

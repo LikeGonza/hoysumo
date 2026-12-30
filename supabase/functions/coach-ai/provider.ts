@@ -81,10 +81,10 @@ export async function callProvider(a:Call,send=fetch){
  const up=await send(q.url,{method:'POST',redirect:'error',headers:{...q.headers,'Content-Type':'application/json'},body:JSON.stringify(q.body),signal});
  if(!up.ok){
   await up.body?.cancel();
-  const busy=[429,529].includes(up.status);
+  const busy=[429,529].includes(up.status),down=[500,503].includes(up.status);
   // Saturado: se reintenta aquí, sin gastar otro uso de la persona.
-  if((busy||[500,503].includes(up.status))&&i<WAITS.length){await new Promise(r=>setTimeout(r,WAITS[i]));continue}
-  return new Response(null,{status:busy?429:502})
+  if((busy||down)&&i<WAITS.length){await new Promise(r=>setTimeout(r,WAITS[i]));continue}
+  return new Response(null,{status:busy?429:down?503:502})
  }
  if(a.p!=='anthropic')return up;
  if(a.stream)return new Response(events(up.body!));
