@@ -16,6 +16,8 @@ create or replace function public.ai_hit(p_user uuid, p_kind text, p_user_limit 
 returns text language plpgsql security definer set search_path = public as $$
 declare d date := (now() at time zone 'utc')::date; g int; u int;
 begin
+  perform pg_advisory_xact_lock(hashtextextended('wm_ai', 0)); -- de uno en uno: nadie se cuela en la última plaza
+  d := (clock_timestamp() at time zone 'utc')::date;
   delete from public.ai_usage where day < d - 7;
   select coalesce(sum(n), 0) into g from public.ai_usage where day = d;
   if g >= p_global_limit then return 'global'; end if;

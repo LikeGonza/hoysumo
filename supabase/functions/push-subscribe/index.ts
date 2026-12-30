@@ -36,7 +36,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json(req, { error: "método no permitido" }, 405);
   if (!ORIGINS.includes(req.headers.get("origin") ?? "")) return json(req, { error: "origen no permitido" }, 403);
   let b: any;
-  try { const t = await req.text(); if (t.length > 8000) return json(req, { error: "demasiado grande" }, 413); b = JSON.parse(t); } catch { return json(req, { error: "json no válido" }, 400); }
+  try { const t = await req.text(); if (t.length > 20000) return json(req, { error: "demasiado grande" }, 413); b = JSON.parse(t); } catch { return json(req, { error: "json no válido" }, 400); }
 
   const endpoint = String(b?.endpoint ?? "");
   let host = "";
@@ -46,16 +46,16 @@ Deno.serve(async (req) => {
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 
   if (b.action === "unsubscribe") {
-    await db.from("push_subs").delete().eq("endpoint", endpoint);
-    return json(req, { ok: true });
+    const { error } = await db.from("push_subs").delete().eq("endpoint", endpoint);
+    return error ? json(req, { error: "no se pudo borrar" }, 503) : json(req, { ok: true });
   }
   // Aviso de prueba: solo al propio móvil (hace falta su clave) y uno cada 20 segundos.
   if (b.action === "test") {
-    const { data: s } = await db.from("push_subs").select("endpoint,p256dh,auth,last_sent").eq("endpoint", endpoint).maybeSingle();
+    const { data: s } = await db.from("push_subs").select("endpoint,p256dh,auth").eq("endpoint", endpoint).maybeSingle();
     if (!s || s.auth !== String(b.auth ?? "")) return json(req, { error: "sin alta" }, 404);
-    const last = Date.parse(String(s.last_sent?.test ?? "")) || 0;
-    if (Date.now() - last < 20_000) return json(req, { error: "espera" }, 429);
-    await db.from("push_subs").update({ last_sent: { ...(s.last_sent ?? {}), test: new Date().toISOString() } }).eq("endpoint", endpoint);
+    const turno = await db.rpc("push_test", { p_endpoint: endpoint });
+    if (turno.error) return json(req, { error: "no disponible" }, 503);
+    if (!turno.data) return json(req, { error: "espera" }, 429);
     const text = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u001f<>]/g, "").slice(0, n);
     try {
       webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT")!, Deno.env.get("VAPID_PUBLIC_KEY")!, Deno.env.get("VAPID_PRIVATE_KEY")!);
@@ -77,8 +77,8 @@ Deno.serve(async (req) => {
   const reminders = cleanReminders(b.reminders);
   // Sin avisos que mandar no se guarda nada (y se borra lo que hubiera).
   if (!reminders.length) {
-    await db.from("push_subs").delete().eq("endpoint", endpoint).eq("auth", auth);
-    return json(req, { ok: true, avisos: 0 });
+    const { error } = await db.from("push_subs").delete().eq("endpoint", endpoint).eq("auth", auth);
+    return error ? json(req, { error: "no se pudo borrar" }, 503) : json(req, { ok: true, avisos: 0 });
   }
   // Tope de filas: no se aceptan suscripciones nuevas si la tabla ya es enorme (las existentes se pueden actualizar).
   const { data: ya } = await db.from("push_subs").select("endpoint").eq("endpoint", endpoint).maybeSingle();

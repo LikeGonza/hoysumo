@@ -33,7 +33,8 @@ create index if not exists shares_at on public.shares (at);
 create or replace function public.shares_limit() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  new.at := now();
+  perform pg_advisory_xact_lock(hashtextextended('wm_shares', 0)); -- de uno en uno: nadie se cuela en la última plaza
+  new.at := clock_timestamp();
   if (select count(*) from public.shares s where s.at > now() - interval '1 hour') >= 500
      or (select count(*) from public.shares s where s.at > now() - interval '1 day' and s.device = new.device) >= 20
   then return null; end if;
