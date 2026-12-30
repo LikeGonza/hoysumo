@@ -4171,7 +4171,7 @@ async function cloudPut(tok,c,enc,vault,baseRev){const now=new Date().toISOStrin
   // El iv identifica el contenido: rev puede repetirse si la copia se borró y se creó otra.
   const r=await cApi('/rest/v1/backups?user_id=eq.'+c.uid+(c.iv?'&iv=eq.'+encodeURIComponent(c.iv):'')+'&rev=eq.'+baseRev,{method:'PATCH',token:tok,prefer:'return=representation',body:{iv:enc.iv,ct:enc.ct,z:enc.z,rev:baseRev+1,updated_at:now}});return r&&r[0]||null}
 // Queda algo por subir, aunque se cierre la app antes de conseguirlo.
-const cloudDue=()=>{try{localStorage.setItem(CK+'_d','1')}catch(_){}};
+const cloudDue=()=>{cChanges++;try{localStorage.setItem(CK+'_d','1')}catch(_){}};
 function cloudHold(c){if(c.recovery)return true;try{const h=localStorage.getItem('hoysumo_hold');return (h===KEY||(h==='1'&&!ACT))&&c.rev!=null}catch(_){return false}}
 // Borrar tú el último registro también es un cambio que se sube; un arranque en blanco, no.
 function cloudSchedule(){const has=cloudHasRecords(),had=cHad===S;cHad=has?S:null;if(cNoSched)return;let c=cloudLoad();if(!c.dek)return;if(has&&c.emptied||had&&!has){cloudSet({emptied:!has});c=cloudLoad()}if(!cloudHasData()&&!c.emptied)return;cChanges++;try{localStorage.setItem(CK+'_d','1')}catch(_){}if(!c.at||c.conflict||cloudHold(c))return;clearTimeout(cTimer);cTimer=setTimeout(()=>cloudUpload().catch(()=>{}),1500)}
@@ -4344,7 +4344,7 @@ function syncPick(L,R,mine){const full=o=>Object.fromEntries(Object.entries(o).f
 function mergeSheet(l,done){
  const d=wmSheet('mergeSheet',wm('¿Con cuál te quedas?')),box=d.querySelector('section'),mine=new Set(l.map(c=>c.key)),
   txt=(c,x)=>c.key.startsWith('weights|')?[wT(x.kg)+' '+uW(),x.waist?hTxt(x.waist):'',x.bf!=null?hn(x.bf)+' %':''].filter(Boolean).join(' · '):x.bed+'–'+x.wake;
- box.innerHTML='<p>'+wm('Estos días tienes dos datos distintos. Toca el que vale.')+'</p><p class="sub">📱 '+wm('Este aparato')+' · ☁️ '+wm('Nube')+'</p>'+l.map((c,i)=>'<div class="lab">'+(c.key.startsWith('weights|')?'⚖️ ':'😴 ')+esc(fmtDate(c.l.date))+'</div><div class="chips" data-i="'+i+'">'+[['l','📱','Este aparato'],['r','☁️','Nube']].map(([k,e,n])=>'<button type="button" class="chip'+(k==='l'?' on':'')+'" aria-pressed="'+(k==='l')+'" data-x="'+k+'" aria-label="'+wm(n)+': '+esc(txt(c,c[k]))+'">'+e+' <bdi>'+esc(txt(c,c[k]))+'</bdi></button>').join('')+'</div>').join('')+'<button type="button" class="pri full" style="margin-top:14px" data-ok>'+wm('Juntar los dos')+'</button>';
+ box.innerHTML='<p>'+wm('Estos días tienes dos datos distintos. Toca el que vale.')+'</p><p class="sub">📱 '+wm('Este aparato')+' · ☁️ '+wm('Nube')+'</p>'+l.map((c,i)=>'<div class="lab">'+(c.key.startsWith('weights|')?'⚖️ ':'😴 ')+esc(fmtDate(c.l.date)+(c.l.date.slice(0,4)===today().slice(0,4)?'':' '+c.l.date.slice(0,4)))+'</div><div class="chips" data-i="'+i+'">'+[['l','📱','Este aparato'],['r','☁️','Nube']].map(([k,e,n])=>'<button type="button" class="chip'+(k==='l'?' on':'')+'" aria-pressed="'+(k==='l')+'" data-x="'+k+'" aria-label="'+wm(n)+': '+esc(txt(c,c[k]))+'">'+e+' <bdi>'+esc(txt(c,c[k]))+'</bdi></button>').join('')+'</div>').join('')+'<button type="button" class="pri full" style="margin-top:14px" data-ok>'+wm('Juntar los dos')+'</button>';
  box.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const k=l[+b.parentNode.dataset.i].key;b.dataset.x==='l'?mine.add(k):mine.delete(k);for(const y of b.parentNode.children){y.classList.toggle('on',y===b);y.setAttribute('aria-pressed',y===b)}});
  box.querySelector('[data-ok]').onclick=()=>{d.close();done(mine)}
 }
@@ -4367,6 +4367,7 @@ function syncJoin(d,row,{union=false,extra={},own}={}){
     for(const k in S)delete S[k];Object.assign(S,next)
   }
   cloudSet({...extra,create:false,rev:row.rev,vault:row.vault,iv:row.iv,sent:[],conflict:false,gone:false,badIv:undefined,initial:!cloudHasRecords(),last:Date.now()});
+  if(cloudHasRecords())cHad=S;
   syncSave({iv:row.iv,b:rs,t:m?.t||{},...x,p:[]});
   const push=syncMark().dirty;
   try{push?localStorage.setItem(CK+'_d','1'):localStorage.removeItem(CK+'_d')}catch(_){}
@@ -4417,7 +4418,7 @@ function clApply(d,row,dekB64){toast(wm(photoKeep));const previous=S;clearTimeou
   if(cloudHasData())try{localStorage.setItem(PV,JSON.stringify(S))}catch(_){return toast('No se pudo guardar')}const a=S.ai;cNoSched=true;S=norm({...d,prod:{...d.prod,...Object.fromEntries(Object.entries(S.prod).filter(x=>x[1].scanLocal))},scanHistory:S.scanHistory,live:S.live});S.ai=a;const ok=save();cNoSched=false;
   if(!ok){S=previous;toast('No se pudo guardar');render();return}
   try{localStorage.removeItem('hoysumo_hold');localStorage.removeItem(CK+'_d')}catch(_){}
-  cloudSet({initial:!cloudHasRecords(),recovery:false,dek:dekB64,vault:row.vault,rev:row.rev,iv:row.iv,sent:[],last:Date.now(),stage:'',conflict:false,gone:false,badIv:undefined});syncBase(d,row.iv);cl.step='';cl.pending=null;cl.srv=null;if(ob){ob=null;tab='hoy'}pushResync();toast('Copia restaurada ✓');render()}
+  cloudSet({create:false,emptied:false,initial:!cloudHasRecords(),recovery:false,dek:dekB64,vault:row.vault,rev:row.rev,iv:row.iv,sent:[],last:Date.now(),stage:'',conflict:false,gone:false,badIv:undefined});syncBase(d,row.iv);cl.step='';cl.pending=null;cl.srv=null;if(ob){ob=null;tab='hoy'}pushResync();toast('Copia restaurada ✓');render()}
 const cloudWhen=ts=>ts?new Date(ts).toLocaleString(LOC(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
 const clSummary=d=>[[d.workouts,'🏋️'],[d.food,'🍽️'],[d.weights,'⚖️'],[d.sleep,'😴']].filter(x=>Array.isArray(x[0])&&x[0].length).map(x=>x[1]+' '+x[0].length).join(' · ')||trStr('sin registros');
 // Cuenta v2. La credencial de Auth y el secreto local se derivan en dominios distintos.
@@ -4496,9 +4497,9 @@ async function accountEnter(c,keys,row,raw){
  accountBind({...c,stage:'login',...(pendingKey?{pendingKey}:{})});
  const equal=(()=>{const g=syncMerge(syncUnits(S),syncUnits(norm(d)),null);return !g.push&&!g.news})();
  if(!cloudHasData()||equal)clApply(d,row,dek);
- else if(cloudHasRecords()&&prev.dek===dek&&!prev.conflict&&!cloudHold(prev)&&cloudKnown(prev,row)){
+ else if((cloudHasRecords()||prev.emptied)&&prev.dek===dek&&!prev.conflict&&!cloudHold(prev)&&cloudKnown(prev,row)){
   // Mismo móvil con la sesión caducada: la nube es su propia copia, se sigue guardando.
-  cloudSet({dek,vault:row.vault,rev:row.rev,iv:row.iv,sent:[],last:prev.last,initial:false,stage:''});
+  cloudSet({dek,vault:row.vault,rev:row.rev,iv:row.iv,sent:[],last:prev.last,initial:false,emptied:!!prev.emptied&&!cloudHasRecords(),stage:''});
   if(ob){ob=null;tab='hoy'}toast('Sesión iniciada ✓');cloudSchedule()
  }else if(cloudHasRecords()&&prev.dek===dek&&!syncPaused(prev)&&!prev.conflict&&prev.iv&&syM0?.iv===prev.iv){
   // Mismo móvil y otro aparato guardó mientras tanto: se juntan solos.
@@ -4690,7 +4691,7 @@ function accountFields(st,go){
 
 function cloudCard(){const c=cloudLoad(),st=cl.step||(c.at?(c.dek?'active':(c.stage||'unlock')):'email'),dis=cl.busy?' disabled':'',go=(txt,act,cls)=>'<button class="'+(cls||'pri')+' full" style="margin-top:8px" data-act="'+act+'"'+dis+'>'+(cl.busy&&cls!=='ghost'?'Un momento…':txt)+'</button>';let b='';
   const note='<div class="sub" style="margin-top:8px">Se cifra en tu móvil antes de subirse: ni WellMaxxing AI ni nadie más puede leerla.</div>';
-  if(st==='setup'&&c.at)b='<p>☁️ <b>No hay copia en la nube</b> · '+esc(c.email||'')+'</p>'+go(wm('Crear copia'),'acshowlogin')+'<button class="full" style="margin-top:8px" data-act="cllogout">Cerrar sesión en este móvil</button><details style="margin-top:8px"><summary>Más opciones</summary><button class="full dng" style="margin-top:8px" data-act="cldelacct">Eliminar mi cuenta y todo lo de la nube</button></details>';
+  if(st==='setup'&&c.at)b='<p style="overflow-wrap:anywhere">☁️ <b>No hay copia en la nube</b> · '+esc(c.email||'')+'</p>'+go(wm('Crear copia'),'acshowlogin')+'<button class="full" style="margin-top:8px" data-act="cllogout">Cerrar sesión en este móvil</button><details style="margin-top:8px"><summary>Más opciones</summary><button class="full dng" style="margin-top:8px" data-act="cldelacct">Eliminar mi cuenta y todo lo de la nube</button></details>';
   else if(!['rk','restore','active'].includes(st))b=(!c.at&&c.dek&&!cl.step?'<p>'+wm('Tu sesión ha caducado. Entra otra vez para seguir guardando tu copia.')+'</p>':'')+accountFields(st,go);
 
 
@@ -8026,7 +8027,7 @@ function restoreLocal(next){
     alert(trStr('⚠ No se pudo guardar: la app se ha quedado sin espacio. Ve a Ajustes → Datos y copia: guarda una copia y archiva los datos antiguos.'));return false
   }
   // Se apunta antes de tocar nada: la nube no se cambia hasta que elijas, aunque ahora no haya sesión.
-  const c=cloudLoad(),{conflict,recovery}=c;if(c.dek)cloudSet({conflict:true,recovery:true,srvRev:c.rev});
+  const c=cloudLoad(),{conflict,recovery}=c;if(c.dek){cloudSet({conflict:true,recovery:true,srvRev:c.rev});if(!cloudLoad().recovery){toast('No se pudo guardar');return false}}
   try{
     cNoSched=true;S=next;
     if(save()){pushResync();return true}
@@ -8244,7 +8245,7 @@ const A={retoWin:e=>shareOpen('reto',S.retos.find(r=>r.id===e.dataset.id)),lvOpe
   localStorage.removeItem(CK+'_d');
   try{[PV,BK,...rescueKeys()].forEach(k=>localStorage.removeItem(k));sessionStorage.removeItem(FDK)}catch(_){}
   clearTimeout(cTimer);syncForget();noKeep.add('googleKey');aiTok++;aiCtl&&aiCtl.abort();aiState='';fd=newFD();cNoSched=true;S=blank();save();cNoSched=false;if(pushOn){pushSave({sync:''});pushFlush()}
-  if(conNube){if(borraNube){try{const tok=await cToken();await cApi('/rest/v1/backups?user_id=eq.'+cs.uid,{method:'DELETE',token:tok});cloudNone();cl.step='setup'}catch(e){cloudSet({conflict:true,recovery:true,srvRev:cs.rev});toast('No pudimos borrar la nube; sigue guardada')}}
+  if(conNube){if(borraNube){cloudSet({conflict:true,recovery:true,srvRev:cs.rev});try{const tok=await cToken();await cApi('/rest/v1/backups?user_id=eq.'+cs.uid,{method:'DELETE',token:tok});cloudNone();cl.step='setup'}catch(e){cloudSet({conflict:true,recovery:true,srvRev:cs.rev});toast('No pudimos borrar la nube; sigue guardada')}}
     else cloudSet({conflict:true,recovery:true,srvRev:cs.rev})}
   else if(cs.dek)cloudSet({conflict:true,recovery:true,srvRev:cs.rev});
   render()}
