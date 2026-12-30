@@ -27,10 +27,15 @@
     }
     apply()
     // Menú del móvil
-    const burger = $('.burger'), menu = $('#menu')
+    const burger = $('.burger'), menu = $('#nav')
     if (burger && menu) {
       const expand = open => { menu.classList.toggle('open', open); burger.setAttribute('aria-expanded', String(open)) }
-      burger.onclick = () => expand(!menu.classList.contains('open'))
+      burger.onclick = () => {
+        const open = !menu.classList.contains('open')
+        expand(open)
+        // El menú va antes que el botón: sin esto, con teclado se saltaría
+        if (open) menu.querySelector('a').focus({ preventScroll: true })
+      }
       menu.onclick = e => { if (e.target.closest('a')) expand(false) }
       document.addEventListener('keydown', e => {
         if (e.key === 'Escape' && menu.classList.contains('open')) { expand(false); burger.focus() }
