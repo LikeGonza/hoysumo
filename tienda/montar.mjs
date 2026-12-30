@@ -3,8 +3,9 @@ import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} fro
 const here=path.dirname(fileURLToPath(import.meta.url)),root=path.join(here,'..'),www=path.join(here,'www');
 fs.rmSync(www,{recursive:true,force:true});fs.mkdirSync(www,{recursive:true});
 // La lista sale del service worker: lo que la app necesita sin conexión es lo que va dentro.
-const files=[...new Set(JSON.parse(fs.readFileSync(path.join(root,'sw.js'),'utf8').match(/FILES=(\[.*?\])/)[1].replaceAll("'",'"')))].map(f=>f.replace(/^\.\//,'')).filter(Boolean);
-for(const f of [...files,'lang','scan-samples.js']){const a=path.join(root,f);if(!fs.existsSync(a))continue;fs.mkdirSync(path.dirname(path.join(www,f)),{recursive:true});fs.cpSync(a,path.join(www,f),{recursive:true})}
+const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8'),lista=k=>JSON.parse(sw.match(new RegExp('const '+k+'=(\\[.*?\\])'))[1].replaceAll("'",'"'));
+const files=[...new Set([...lista('CORE'),...lista('FILES')])].map(f=>f.replace(/^\.\//,'')).filter(Boolean);
+for(const f of [...files,'lang','scan-samples.js','precios/precios.json']){const a=path.join(root,f);if(!fs.existsSync(a))throw Error('Falta '+f);fs.mkdirSync(path.dirname(path.join(www,f)),{recursive:true});fs.cpSync(a,path.join(www,f),{recursive:true})}
 fs.copyFileSync(path.join(here,'node_modules/@capacitor/core/dist/capacitor.js'),path.join(www,'capacitor.js'));
 fs.copyFileSync(path.join(here,'nativo.js'),path.join(www,'nativo.js'));
 const {notificationText}=await import('../supabase/functions/push-send/frases.ts');
