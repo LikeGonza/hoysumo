@@ -39,31 +39,34 @@ let quotes;const hhmm=t=>{const m=/^(\d\d):(\d\d)$/.exec(t);return m&&{hour:+m[1
 const phrase=(r,at)=>{const q=quotes[r.lang]||quotes.es,name=r.name||'',day=Date.UTC(at.getFullYear(),at.getMonth(),at.getDate())/864e5;let h=0;for(const c of name)h+=c.codePointAt(0);
   const t=q.list[(day*7+h)%q.list.length],x=name?t.replace('{n}',name):t.replace(/^\{n\}[,،，]\s*|[,،，]\s*\{n\}/gu,'').trim();return{title:'💬 '+q.title,body:x.charAt(0).toLocaleUpperCase(r.lang)+x.slice(1)}};
 // iOS guarda como mucho 64 avisos: los que se repiten van primero (gastan uno por hora, o uno por día de la semana).
-// Los que no caben, los que empiezan otro día y las frases van con fecha, por turnos: antes el próximo de cada uno que el segundo de otro.
+// Los que no caben y los que empiezan otro día van con fecha, por turnos: antes el próximo de cada uno que el segundo de otro. Las frases ceden el sitio.
 // Los de fecha se renuevan cada día que se abre la app.
+// Sin esto, Android abriría sus ajustes de «Alarmas y recordatorios» cada vez que se programan. Pueden llegar unos minutos tarde.
+const EXACT={isExactNotification:false};
 const MAX=window.WM_NATIVE==='ios'?60:200,DATED=14;
 async function plan(list,max=MAX){const now=new Date(),rep=[],late=[],iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-  const dated=(r,on,make,n=DATED)=>{const at=new Date(now);let k=0;
+  const dated=(r,on,make,n=DATED,turn=0)=>{const at=new Date(now);let k=0;
     if(r.from&&r.from>iso(at)){const [y,m,d]=r.from.split('-');at.setFullYear(+y,m-1,+d)}
     for(let i=0;i<(n>7?n:n*7)&&k<n;i++,at.setDate(at.getDate()+1)){const x=new Date(at);x.setHours(on.hour,on.minute,0,0);
       if(r.until&&iso(x)>r.until)break;if(x<=now||r.days&&!r.days.includes(x.getDay()))continue;
-      late.push({k:k++,n:{...make(x),schedule:{at:x,allowWhileIdle:true}}})}};
+      late.push({k:turn+k++,n:{...make(x),schedule:{at:x,allowWhileIdle:true}}})}};
   const many=[];
   for(const r of list||[]){const on=hhmm(r.t);if(!on)continue;
-    if(r.kind==='frase'){quotes??=await(await fetch('frases.json')).json();dated(r,on,x=>phrase(r,x));continue}
+    if(r.kind==='frase'){quotes??=await(await fetch('frases.json')).json();dated(r,on,x=>phrase(r,x),DATED,DATED);continue}
     const base={title:r.title,body:r.body||''},days=Array.isArray(r.days)&&r.days.length<7?r.days:null;
     if(r.until||r.from&&r.from>iso(now))dated(r,on,()=>base,4);
     else many.push({r,on,base,when:days?days.map(d=>({weekday:d+1,...on})):[on]})}
-  // Con sitio para todos, todos se repiten. Si no, primero los que gastan menos y se guarda un tercio para los de fecha.
-  const total=many.reduce((n,x)=>n+x.when.length,0),room=total+late.filter(x=>!x.k).length<=max?max:Math.floor(max*2/3);
-  for(const x of [...many].sort((a,b)=>a.when.length-b.when.length)){
-    if(rep.length+x.when.length<=room)for(const on of x.when)rep.push({...x.base,schedule:{on,allowWhileIdle:true}});
+  // Primero los que gastan menos. A cada uno que no quepa se le guardan 3 fechas, y una a cada cita.
+  many.sort((a,b)=>a.when.length-b.when.length);
+  const need=x=>Math.min(3,x.when.length);let hold=late.filter(x=>!x.k).length+many.reduce((a,x)=>a+need(x),0);
+  for(const x of many){
+    if(rep.length+hold-need(x)+x.when.length<=max){hold-=need(x);for(const on of x.when)rep.push({...x.base,schedule:{on,allowWhileIdle:true}})}
     else dated(x.r,x.on,()=>x.base)}
   late.sort((a,b)=>a.k-b.k||a.n.schedule.at-b.n.schedule.at);
-  return[...rep,...late.map(x=>x.n)].slice(0,max).map((n,i)=>({id:i+1,...n}))}
+  return[...rep,...late.map(x=>x.n)].slice(0,max).map((n,i)=>({id:i+1,...EXACT,...n}))}
 let queue=Promise.resolve();
 const act=async b=>{if(b.action==='unsubscribe')return clear();
-  if(b.action==='test')return LN.schedule({notifications:[{id:9001,title:b.title,body:b.body,schedule:{at:new Date(Date.now()+3000),allowWhileIdle:true}}]});
+  if(b.action==='test')return LN.schedule({notifications:[{id:9001,...EXACT,title:b.title,body:b.body,schedule:{at:new Date(Date.now()+3000),allowWhileIdle:true}}]});
   // Los nuevos sustituyen a los viejos por número y después se quitan los que sobran: si algo falla, nunca te quedas sin avisos.
   const n=await plan(b.reminders);if(n.length)await LN.schedule({notifications:n});await clear(n.length)};
 const net=window.fetch.bind(window);
