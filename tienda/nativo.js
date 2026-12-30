@@ -2,7 +2,7 @@
 // Se carga antes que la app y le ofrece las mismas funciones del navegador, así index.html no cambia.
 (()=>{
 const C=window.capacitorExports,P=n=>C.registerPlugin(n);
-const LN=P('LocalNotifications'),Share=P('Share'),FS=P('Filesystem'),Haptics=P('Haptics'),App=P('App');
+const LN=P('LocalNotifications'),Share=P('Share'),FS=P('Filesystem'),Haptics=P('Haptics'),App=P('App'),Health=P('Health');
 const def=(o,k,v)=>{try{Object.defineProperty(o,k,{value:v,configurable:true,writable:true})}catch(_){}};
 window.WM_NATIVE=C.Capacitor.getPlatform();
 window.WM_APP_URL='https://likegonza.github.io/hoysumo/';
@@ -73,6 +73,21 @@ const net=window.fetch.bind(window);
 window.fetch=(u,o)=>{if(!/\/functions\/v1\/push-subscribe$/.test(typeof u==='string'?u:u?.url||''))return net(u,o);
   const b=JSON.parse(o.body);queue=queue.catch(()=>{}).then(()=>act(b));return queue.then(()=>new Response('{"ok":true}',{status:200}))};
 window.WM_NATIVO={plan,phrase};
+
+/* Pasos: los cuenta el móvil (Salud en iPhone, Health Connect en Android). Solo se leen; no se guardan ni se envían. */
+const STEPS={read:['steps'],write:[]};
+window.WM_PASOS={
+  // «ok», «no» si no das permiso, o «falta» si el móvil no tiene Health Connect.
+  // iPhone no dice si lo has denegado: ahí siempre es «ok» y, sin permiso, no llegan pasos.
+  ask:async()=>{if(!(await Health.isAvailable()).available)return'falta';const r=await Health.requestAuthorization(STEPS);return window.WM_NATIVE==='ios'||r.readAuthorized?.includes('steps')?'ok':'no'},
+  // Pasos por día {AAAA-MM-DD: n}, sin contar dos veces móvil y reloj. null si ya no hay permiso.
+  read:async(n=7)=>{if(window.WM_NATIVE!=='ios'&&!(await Health.checkAuthorization(STEPS)).readAuthorized?.includes('steps'))return null;
+    const a=new Date();a.setHours(0,0,0,0);a.setDate(a.getDate()-n+1);const o={};
+    for(const s of(await Health.queryAggregated({dataType:'steps',startDate:a.toISOString(),endDate:new Date().toISOString(),bucket:'day',aggregation:'sum'})).samples||[]){
+      // Unas horas de margen: con el cambio de hora un día puede empezar a las 23:00.
+      const d=new Date(Date.parse(s.startDate)+6*36e5),k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(s.value>0)o[k]=(o[k]||0)+Math.round(s.value)}
+    return o},
+  settings:()=>Health.openHealthConnectSettings()};
 
 /* Botón Atrás de Android: cierra lo que esté abierto, vuelve a Hoy y, si ya está en Hoy, sale. */
 App.addListener('backButton',()=>{
