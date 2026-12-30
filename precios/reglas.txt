@@ -18,7 +18,7 @@ Melón|mel[oó]n(es)?||2|k
 Sandía|sand[ií]as?||3|k
 Aguacate,Aguacates|aguacates?|aceite|0.5|k
 Fresa,Fresas|fres(a|as|ón|ones)|yogur|0.5|k
-Arándano,Arándanos|ar[aá]ndanos?|rojo|0.125|k
+Arándano,Arándanos|ar[aá]ndanos?|rojo,chocolate,recubiert|0.125|k
 Frambuesa|frambuesas?||0.125|k
 Mora|moras?||0.125|k
 Tomate,Tomates|tomates? (ensalada|rama|de ensalada|pera|en rama|canario)|frito|1|k
@@ -45,7 +45,7 @@ Champiñones|champiñ[oó]n(es)?|lata,tarro,bote|0.25|k
 Espárragos|esp[aá]rragos? (verdes?|trigueros?)|congel|0.25|k
 Boniato|(boniatos?|batatas?)|chips|1|k
 Patata,Patatas|patatas?|fritas,chips,congel,gajo,bravas,microondas,cocidas|2|k
-Jengibre|jengibre|polvo|0.25|k
+Jengibre|jengibre|polvo,molid|0.25|k
 Remolacha|remolacha||0.5|k
 Verduras|(menestra|salteado de verduras|verduras? (para )?saltea)|pollo|0.5|
 Pechuga de pollo,Pechuga|(filetes?( de)? pechugas?( de)? pollo|pechugas?( enteras?| fileteadas?)?( de)? pollo|pechuga pollo)|jam[oó]n,horno,loncha|0.6|k

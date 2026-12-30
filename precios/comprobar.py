@@ -15,6 +15,16 @@ for c, name in enumerate(new['s']):
     was = {p[1]: p[3] for p in old['p'] if p[0] == c}
     r = [p[3] / was[p[1]] for p in new['p'] if p[0] == c and was.get(p[1])]
     check(len(r) > 100 and .85 < statistics.median(r) < 1.15, f'{name}: precios muy distintos a los de antes')
+# Los enlaces entre alimentos y productos tienen que llevar a un producto de ese supermercado.
+P, S = new['p'], len(new['s'])
+to = lambda i, c: isinstance(i, int) and 0 <= i < len(P) and P[i][0] == c
+rotos = [n for n, v in new['g'].items() if len(v[1]) != S or any(i != -1 and not to(i, c) for c, i in enumerate(v[1]))]
+check(not rotos, f'{len(rotos)} alimentos llevan a un producto que no es: {rotos[:3]}')
+malas = [x for x in new['e'] if not (len(x) == 2 and to(x[0], 0) and to(x[1], 1))]
+check(not malas, f'{len(malas)} parejas de productos rotas: {malas[:3]}')
+check(len(new['e']) >= len(old['e']) * .7, f"{len(new['e'])} parejas de productos, antes {len(old['e'])}")
+for name, d in zip(new['s'], new.get('f', [])):
+    if d < new['d']: print(f'Aviso: {name} tiene precios del {d}, los demás del', new['d'])
 check(all(0 < p[3] < 3000 and p[4] >= 0 and p[5] in ('kg', 'l', 'u', '') for p in new['p']), 'hay precios o unidades imposibles')
 if bad: sys.exit('NO SE PUBLICA:\n- ' + '\n- '.join(bad))
 print('Correcto:', new['d'], len(new['p']), 'productos', len(new['g']), 'alimentos')
