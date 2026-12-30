@@ -879,6 +879,7 @@ function normPlan(p){if(!p||typeof p!=='object'||!DATE_RE.test(p.at)||!isFinite(
   if(f&&typeof f==='object')o.pf={bud:[30,45,60].includes(+f.bud)?+f.bud:0,t:[10,20,30].includes(+f.t)?+f.t:0,diet:['pes','veg','vgn'].includes(f.diet)?f.diet:'',no:[...new Set((Array.isArray(f.no)?f.no:[]).filter(k=>typeof k==='string'&&/^[a-z]{3,9}$/.test(k)))].slice(0,30)};
   // fx: lo que fijas tú. wk: la semana tal como estaba al cambiar un plato, para que no se muevan los demás.
   for(const [n,x] of [['fx',p.fx],['wk',p.wk]])if(x&&typeof x==='object'&&!Array.isArray(x)){const e=Object.entries(x).filter(([k,v])=>/^\d{4}-\d\d-\d\d\|(desayuno|comida|merienda|cena)$/.test(k)&&typeof v==='string').sort().slice(-60).map(([k,v])=>[k,v.slice(0,60)]);if(e.length)o[n]=Object.fromEntries(e)}
+  if(o.wk&&typeof p.wg==='string')o.wg=p.wg.slice(0,20);
   return o}
 function normShop(x){const o=x&&typeof x==='object'&&!Array.isArray(x)?x:{};const st=Array.isArray(o.stores)?o.stores.filter(s=>typeof s==='string'&&s.trim()).map(s=>s.slice(0,30)).slice(0,20):[];const stores=st.length?[...new Set(st)]:['Mercadona','Carrefour','Lidl','Dia','Alcampo','Otro'];
   const pr={};if(o.prices&&typeof o.prices==='object')for(const [k,v] of Object.entries(o.prices)){if(!v||typeof v!=='object')continue;const m={};for(const [s,e] of Object.entries(v))if(e&&+e.p>0)m[s]={p:+e.p,d:typeof e.d==='string'?e.d:'',...(typeof e.c==='string'&&e.c?{c:e.c.slice(0,20)}:{})};pr[k]=m}
@@ -3667,8 +3668,8 @@ function pdfOpen(){
  make(90)
 }
 // Pide el PDF si dice qué hacer con él o si solo escribe «pdf». Preguntar cómo se lee uno va al Coach.
-const PDF_DO=/descarg|baj[ao]|export|dame|pasame|mandame|envia|quiero|necesito|saca|genera|crea|haz(me)?\s|imprim|download|give|get |send|want|need|make|create|print|telecharg|donne|veux|envoi|genere|herunterlad|gib|mochte|will |brauche|druck|schick|erstell|scaric|dammi|voglio|manda|stampa|baixa|quero|preciso|last ned|gi meg|vil ha|skriv ut|скача|даи|хочу|сдела|нужен|распечат|تحميل|تنزيل|نزل|حمل|ريد|عطني|طباعة|下载|导出|给我|想要|需要|打印|生成/;
-const wantsPdf=t=>{const s=t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(/(^|\s)(no|nao|not|don'?t|sin|without|nicht|kein\w*|pas|non|ikke|не|нет|لا)(\s|$)|不要|不想|别/.test(LANG==='pt'?s.replace(/(^|\s)no(?=\s)/g,' '):s))return false;return /pdf/.test(s)&&(PDF_DO.test(s)||s.trim().split(/\s+/).length<4&&!/[?？؟]/.test(s))||/(descarg|baj|export|dame|pasame|quiero|saca|imprim)\S*\s.{0,20}(historial|informe)/.test(s)};
+const PDF_DO=/descarg|baj[ao]|export|dame|me das|pasame|mandame|envia|quiero|necesito|saca|genera|crea |crear|haz(me)?\s|imprim|download|give|get |send|want|need|make|create|print|telecharg|donne|veux|envoi|genere|herunterlad|gib|mochte|will |brauche|druck|schick|erstell|scaric|dammi|voglio|manda(me|mi)?(?=\s|$)|stampa|baixa|quero|preciso|last ned|gi meg|vil ha|skriv ut|скача|даи|хочу|сдела|нужен|распечат|تحميل|تنزيل|نزل|حمل|ريد|عطني|طباعة|下载|导出|给我|想要|需要|打印|生成/;
+const wantsPdf=t=>{const s=t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(/(^|\s)(no|nao|not|don'?t|nicht|kein\w*|pas|non|ikke|не|нет|لا)(\s|$)|不要|不想|别/.test(LANG==='pt'?s.replace(/(^|\s)no(?=\s)/g,' '):s))return false;return /pdf/.test(s)&&(PDF_DO.test(s)||/^\W*pdf\W*$/.test(s)||s.trim().split(/\s+/).length<4&&!/[?？؟]/.test(s))||/(descarg|baj|export|dame|pasame|quiero|saca|imprim)\S*\s.{0,20}(historial|informe)/.test(s)};
 // ---- Lo de siempre: la comida que más se repite en ese momento del día.
 function usualMeal(k=guessMeal()){
  const t=today(),g=new Map();if(S.food.some(m=>m.date===t&&m.meal===k))return null;
@@ -5169,7 +5170,7 @@ function cacheProduct(p){
   if(!prodCode(p.code))return p;
   // Lo que escribió la persona manda sobre internet, y sus medidas («1 unidad = 75 g») no se pierden.
   const o=S.prod[p.code];if(o&&o.ownProduct&&!p.ownProduct)return o;
-  S.prod[p.code]=p={...p,...(o?.u?{u:o.u}:{}),...(o?.last?{last:o.last}:{}),at:Date.now(),...(p.ownProduct?{}:{got:Date.now()})};
+  S.prod[p.code]=p={...p,...(o?.u?{u:o.u}:{}),...(o?.last?{last:o.last}:{}),at:Date.now()};
   S.prod=Object.fromEntries(prodTrim(Object.entries(S.prod)));
   save();return p
 }
@@ -5177,7 +5178,7 @@ function offProduct(p,code){
   const n=p.nutriments||{},v=k=>prodNumber(n[k+'_100g']),tags=k=>Array.isArray(p[k])?p[k]:[];
   const energy=prodNumber(n.energy_100g,4200),sodium=v('sodium'),brand=prodText(p.brands);
   const ingredients=prodText(p.ingredients_text,2000);
-  return {name:[prodText(p.product_name),brand].filter(Boolean).join(' · ')||trStr('Producto'),code:prodCode(code||p.code),
+  return {got:Date.now(),name:[prodText(p.product_name),brand].filter(Boolean).join(' · ')||trStr('Producto'),code:prodCode(code||p.code),
     kcal:prodNumber(n['energy-kcal_100g'],1000)??(energy==null?null:Math.round(energy/4.184)),
     p:v('proteins'),c:v('carbohydrates'),f:v('fat'),sugar:v('sugars'),satf:v('saturated-fat'),fiber:v('fiber'),
     salt:v('salt')??(sodium!=null?prodNumber(sodium*2.5):null),
@@ -7956,7 +7957,9 @@ function planMake(){const bud=S.plan?.pf?.bud,P0=planPool();if(!P0.b.length||!P0
 // Reparte las calorías y la proteína del día entre sus cuatro platos.
 function planMk(L){const G=S.goals.kcal||2000,P=S.goals.protein||0,base=L.reduce((a,x)=>a+x[1],0),f=Math.max(.6,Math.min(1.7,G/base)),sw=L.map(x=>planSwap(x,f)),p=L.reduce((a,x)=>a+x[2]*f,0),gain=sw.reduce((a,x)=>a+x.gain,0),t=gain>0?Math.max(0,Math.min(1,(P-p)/gain)):0;return{L,f,base,sw,t,p:p+gain*t}}
 function planMeal(o,j){const r=o.L[j],w=o.sw[j].w.map((x,i)=>x+o.sw[j].d[i]*o.t);return{n:r[0],kcal:Math.round(r[1]*o.f),p:Math.round(r[2]*o.f+o.sw[j].gain*o.t),ing:r[3],w,t:RDET[r[0]].t,e:RDET[r[0]].e,cost:mealCost(r[3],w)}}
-function planBuild(pool){const sd=S.plan?.seed||1,G=S.goals.kcal||2000,P=S.goals.protein||0,fx=S.plan?.fx||{},wk=S.plan?.wk||{},all=planPool(),off=S.plan?.at?Math.max(0,Math.min(300,Math.round((new Date(today()+'T12:00:00')-new Date(S.plan.at+'T12:00:00'))/864e5))):0;
+// Si cambian tus metas, la semana guardada ya no sirve: se vuelve a calcular (menos lo que fijaste tú).
+const planGoal=()=>(S.goals.kcal||0)+'|'+(S.goals.protein||0);
+function planBuild(pool){const sd=S.plan?.seed||1,G=S.goals.kcal||2000,P=S.goals.protein||0,fx=S.plan?.fx||{},wk=S.plan?.wg===planGoal()&&S.plan.wk||{},all=planPool(),off=S.plan?.at?Math.max(0,Math.min(300,Math.round((new Date(today()+'T12:00:00')-new Date(S.plan.at+'T12:00:00'))/864e5))):0;
   const B=planMix(pool.b,sd),M=planMix(pool.m,sd+1),X=planMix(pool.s,sd+2),rich=R=>[...R].sort((a,b)=>b[2]/b[1]-a[2]/a[1]),rB=rich(B),rM=rich(M).slice(0,Math.max(3,Math.ceil(M.length/3))),rX=rich(X);
   return Array.from({length:7},(_,i0)=>{const i=i0+off,date=addDays(today(),i0),cur=[B[i%B.length],M[2*i%M.length],X[i%X.length],M[(2*i+1)%M.length]],get=o=>PSLOT.map(([k],j)=>{const r=RALL.get(o[date+'|'+k]);return r&&(RECIPES[PSLOT[j][1]].includes(r)&&all[PSLOT[j][1]].concat(S.plan.pf?.t?planFree(PSLOT[j][1]):[]).includes(r))?r:null}),fix=get(fx),pin=get(wk).map((r,j)=>fix[j]||r);
     pin.forEach((r,j)=>{if(r)cur[j]=r});
@@ -8020,7 +8023,7 @@ function planAsk(){
   const end=()=>{const old=S.plan;S.plan=normPlan({at:old?.at||today(),seed:old?.seed||1+Math.floor(Math.random()*997),fx:old?.fx,pf:{bud:v.bud,t:v.t,diet:v.diet,no:v.no}});if(!S.shop.stores.includes(v.st)&&S.shop.stores.length<20)S.shop.stores.push(v.st);if(S.shop.stores.includes(v.st))S.shop.store=v.st;planDay=0;saveFeedback();d.close();render();toast(wmt(had?'Menú actualizado ✓':'Tu plan está listo ✓'))};
   draw()
 }
-const planFix=(d,k,n)=>{const f={...S.plan.fx};for(const x in f)if(x.slice(0,10)<today())delete f[x];if(n)f[d.date+'|'+k]=n;else delete f[d.date+'|'+k];const wk={};for(const x of planDays())for(const m of x.meals)wk[x.date+'|'+m.k]=x.date===d.date&&m.k===k&&n?n:m.n;S.plan.fx=f;S.plan.wk=wk;save()};
+const planFix=(d,k,n)=>{const f={...S.plan.fx};for(const x in f)if(x.slice(0,10)<today())delete f[x];if(n)f[d.date+'|'+k]=n;else delete f[d.date+'|'+k];const wk={};for(const x of planDays())for(const m of x.meals)wk[x.date+'|'+m.k]=x.date===d.date&&m.k===k&&n?n:m.n;S.plan.fx=f;S.plan.wk=wk;S.plan.wg=planGoal();save()};
 // Cambiar un plato y dejar el resto como está.
 function planSwapSheet(di,j){
   const days=planDays(),d=days[di],m=d?.meals[j];if(!m)return;const s=wmSheet('planSwap',wm('Cambiar plato')),box=s.querySelector('section'),K=PSLOT[j][1],used=new Set(d.meals.map(x=>x.n)),pool=planMix(planPool()[K],S.plan.seed+di+j);
@@ -8068,8 +8071,9 @@ function parseCSV(t){t=t.replace(/^\uFEFF/,'');const first=t.split(/\r?\n/)[0]||
 function importOwnCSV(rows,H,dt){
   const g=(r,k)=>String(r[H.indexOf(k)]??'').replace(/^'(?=[=+\-@])/,'').trim(),n=(r,k,max)=>{const v=num(g(r,k));return v>0&&v<=max?v:null},out=[];let bad=0,skipped=0,last=null,key='';
   for(const r of rows){const date=dt(g(r,'fecha'));if(!date){skipped++;continue}if(date>today()){bad++;continue}
-    const sp=SPORTS.find(s=>s.n===g(r,'deporte'))||sportOf('other'),name=g(r,'nombre').slice(0,40),k=[date,sp.id,name].join('|'),dur=n(r,'duracion_min',1440),rpe=n(r,'rpe',10),lift=g(r,'serie')!=='';
-    if(!lift||k!==key||dur!=null||!last){
+    const sp=SPORTS.find(s=>s.n===g(r,'deporte'))||sportOf('other'),name=g(r,'nombre').slice(0,40),nr=H.includes('entreno')?g(r,'entreno'):'',k=[date,sp.id,name,nr].join('|'),dur=n(r,'duracion_min',1440),rpe=n(r,'rpe',10),lift=g(r,'serie')!=='';
+    // Sin número de entreno (archivos de antes), la serie 1 de un ejercicio que ya salió abre otro.
+    if(!lift||k!==key||dur!=null||!last||!nr&&g(r,'serie')==='1'&&last.exercises?.some(e=>e.name===g(r,'ejercicio').slice(0,60))){
       last={id:uid(),date,type:lift||sp.k==='strength'?'gym':sp.k==='combat'?'mma':'cardio',sport:sp.id,name,dur,rpe};out.push(last);key=lift?k:'';
       if(lift)last.exercises=[];
       else{const dist=n(r,'distancia_km',1000),hr=n(r,'pulsaciones',250),rounds=n(r,'reps',100);if(dist)last.dist=dist;if(hr)last.hr=hr;if(last.type==='mma')last.mma={rounds:rounds||'',focus:g(r,'ejercicio').slice(0,30),sparring:false}}}
@@ -8212,7 +8216,8 @@ function backupState(d,losses=[]){
     for(const k of badTimes)delete next.remind[k]
   }
   for(const [key,label] of Object.entries(backupSections)){
-    const count=(d[key]?.length||0)-next[key].length;
+    // Un «Cómo estás» sin ninguna respuesta no es una pérdida.
+    const had=key==='checkins'?(d[key]||[]).filter(x=>['energy','mood','stress','soreness'].some(k=>x?.[k]!=null)):d[key]||[],count=had.length-next[key].length;
     if(count>0)losses.push({label,count})
   }
   // El resto de secciones: lo que traía el archivo frente a lo que se ha podido leer.
@@ -8466,7 +8471,7 @@ const A={retoWin:e=>shareOpen('reto',S.retos.find(r=>r.id===e.dataset.id)),lvOpe
  excsv:e=>{const k=e.dataset.v;let rows;
    if(k==='weights')rows=[['fecha','kg','cintura_cm','grasa_pct'],...sortD(S.weights).map(w=>[w.date,w.kg,w.waist,w.bf])];
    if(k==='sleep')rows=[['fecha','acostarse','levantarse','horas','calidad','despertares','siesta_min'],...sortD([...S.sleep,...napOnly()]).map(s=>[s.date,s.bed,s.wake,timedNight(s)?(sleepMins(s)/60).toFixed(2):'',s.q,s.wk==null?'':s.wk,napMins(s.date)||''])];
-   if(k==='workouts'){rows=[['fecha','deporte','nombre','duracion_min','rpe','ejercicio','serie','kg','reps','distancia_km','pulsaciones']];sortD(S.workouts).forEach(w=>{if(w.type==='gym'&&(w.exercises||[]).some(e=>e.sets.length)){let dur=w.dur;w.exercises.forEach(e=>e.sets.forEach((s,i)=>{rows.push([w.date,wSport(w).n,w.name,dur,w.rpe,e.name,i+1,s.kg,s.reps,'','']);dur=''}))}else rows.push([w.date,wSport(w).n,w.name,w.dur,w.rpe,w.mma?.focus||'','','',w.mma?.rounds||'',w.dist||'',w.hr||''])})}
+   if(k==='workouts'){rows=[['fecha','deporte','nombre','duracion_min','rpe','ejercicio','serie','kg','reps','distancia_km','pulsaciones','entreno']];sortD(S.workouts).forEach((w,wi)=>{if(w.type==='gym'&&(w.exercises||[]).some(e=>e.sets.length)){let dur=w.dur;w.exercises.forEach(e=>e.sets.forEach((s,i)=>{rows.push([w.date,wSport(w).n,w.name,dur,w.rpe,e.name,i+1,s.kg,s.reps,'','',wi+1]);dur=''}))}else rows.push([w.date,wSport(w).n,w.name,w.dur,w.rpe,w.mma?.focus||'','','',w.mma?.rounds||'',w.dist||'',w.hr||'',wi+1])})}
    download(`wellmaxxing-${k}-${today()}.csv`,csv(rows),'text/csv')},
  exai:async()=>{const lim=addDays(today(),-89);const out={generado:today(),peso:S.weights.filter(x=>x.date>=lim),sueno:[...S.sleep.filter(timedNight),...napOnly()].filter(x=>x.date>=lim).map(s=>({...noDream(s),...(s.bed?{horas:+(sleepMins(s)/60).toFixed(2)}:{}),...(napMins(s.date)?{siesta_min:napMins(s.date)}:{})})),entrenos:S.workouts.filter(x=>x.date>=lim),checkins:S.checkins.filter(x=>x.date>=lim),suplementos:S.supps,cumplimiento_suplementos:Object.fromEntries(Object.entries(S.suppLog).filter(([d])=>d>=lim))};
    const t=JSON.stringify(out,null,1);try{await navigator.clipboard.writeText(t);toast('Resumen copiado ✓')}catch(e){download('wellmaxxing-resumen.json',t)}},
@@ -8796,7 +8801,7 @@ function wkBack(){let x;try{const w=JSON.parse(localStorage.getItem(WKK)||'null'
   const str=v=>v==null?'':String(v),list=a=>(Array.isArray(a)?a:[]).filter(e=>e&&typeof e==='object'),same=x.u===uW(),
     load=y=>{const kg=str(y.kg),n=num(kg);return same||n==null?{kg,...(Number.isFinite(y.k)?{k:y.k}:{})}:toU(kgOf(y,x.u))},
     undo=(to,q)=>{const u=q?.undo;if(same&&u&&typeof u==='object'&&u.before&&Number.isFinite(u.kg)&&Number.isFinite(u.k)&&u.reps>0)liftUndo.set(to,{before:Array.isArray(u.before)?list(u.before):u.before,kg:u.kg,k:u.k,reps:u.reps});return to};
-  try{const q=x.ses;if(q&&str(q.key).startsWith(today()+'|'))Object.assign(SES,{key:q.key,dur:str(q.dur),rpe:Math.min(10,Math.max(0,+q.rpe||0)),rows:list(q.rows).map(r=>undo({done:!!r.done,...load(r),...(r.auto?{auto:true}:{}),...(r.reps>0&&r.reps<=50?{reps:+r.reps}:{})},r))})}catch(_){}
+  try{const q=x.ses;if(q&&str(q.key).startsWith(today()+'|'))Object.assign(SES,{key:q.key,dur:str(q.dur),rpe:Math.min(10,Math.max(0,+q.rpe||0)),rows:list(q.rows).map(r=>undo({done:!!r.done,...load(r),...(r.auto?{auto:true}:{}),...(r.man?{man:true}:{}),...(r.reps>0&&r.reps<=50?{reps:+r.reps}:{})},r))})}catch(_){}
   try{const d=x.draft,n=newDraft();if(d&&typeof d==='object'&&spOk(d.sport)&&DATE_RE.test(d.date)&&d.date<=today()&&!(d.edit&&S.workouts.some(w=>w.id===d.edit&&wkSig(w)!==d.base))){const ex=list(d.exercises).map(e=>undo({name:str(e.name),sets:list(e.sets).map(y=>({...load(y),reps:str(y.reps)}))},e)).filter(e=>e.sets.length);
     for(const k of ['dist','hr','name','dur','rpe','notes'])n[k]=str(d[k]);
     draft={...n,sport:d.sport,date:d.date,...(ex.length?{exercises:ex}:{}),mma:{...n.mma,rounds:str(d.mma?.rounds)},...(typeof d.sessionType==='string'?{sessionType:d.sessionType}:{}),...(typeof d.edit==='string'?{edit:d.edit,base:d.base}:{}),...(['km','mi'].includes(d.distUnit)?{distUnit:d.distUnit}:{})};extraOpen=!!x.open}}catch(_){draft=newDraft()}
