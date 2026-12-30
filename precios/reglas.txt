@@ -18,7 +18,7 @@ Melón|mel[oó]n(es)?||2|k
 Sandía|sand[ií]as?||3|k
 Aguacate,Aguacates|aguacates?|aceite|0.5|k
 Fresa,Fresas|fres(a|as|ón|ones)|yogur|0.5|k
-Arándano,Arándanos|ar[aá]ndanos?|rojo|0.125|k
+Arándano,Arándanos|ar[aá]ndanos?|rojo,chocolate,recubiert|0.125|k
 Frambuesa|frambuesas?||0.125|k
 Mora|moras?||0.125|k
 Tomate,Tomates|tomates? (ensalada|rama|de ensalada|pera|en rama|canario)|frito|1|k
@@ -45,7 +45,7 @@ Champiñones|champiñ[oó]n(es)?|lata,tarro,bote|0.25|k
 Espárragos|esp[aá]rragos? (verdes?|trigueros?)|congel|0.25|k
 Boniato|(boniatos?|batatas?)|chips|1|k
 Patata,Patatas|patatas?|fritas,chips,congel,gajo,bravas,microondas,cocidas|2|k
-Jengibre|jengibre|polvo|0.25|k
+Jengibre|jengibre|polvo,molid|0.25|k
 Remolacha|remolacha||0.5|k
 Verduras|(menestra|salteado de verduras|verduras? (para )?saltea)|pollo|0.5|
 Pechuga de pollo,Pechuga|(filetes?( de)? pechugas?( de)? pollo|pechugas?( enteras?| fileteadas?)?( de)? pollo|pechuga pollo)|jam[oó]n,horno,loncha|0.6|k
@@ -65,7 +65,7 @@ Chorizo|chorizo|dulce de|0.2|
 Salchichas|salchichas?|frescas,queso|0.35|
 Beicon|b(eic|ac)on||0.2|
 Salmón,Salmón de cría|(salm[oó]n|filetes? (de )?salm[oó]n|lomos? (de )?salm[oó]n|rodajas? (de )?salm[oó]n)|ahumado,marinado,patas,hamburg|0.4|k
-Merluza|(merluza|filetes? (de )?merluza|lomos? (de )?merluza|rodajas? (de )?merluza)|empanad,figur,romana,varita|0.4|k
+Merluza|(merluza|filetes? (de )?merluza|lomos? (de )?merluza|rodajas? (de )?merluza)|empanad,figur,romana,varita,abierta|0.4|k
 Bacalao|(bacalao|lomos? (de )?bacalao|filetes? (de )?bacalao)|salado,ahumado|0.4|k
 Gambas|(gambas?|langostinos?|gambones?)|salsa,gabardina|0.4|k
 Mejillones|mejill[oó]n(es)?|escabeche,lata|1|k
@@ -165,7 +165,7 @@ Pimentón|piment[oó]n dulce||0.075|
 Pimienta negra|pimienta negra||0.05|
 Proteína en polvo|(prote[ií]na (en polvo|whey|de suero)|whey|batido en polvo prote[ií]na)|barrita|0.5|
 Papel higiénico|papel higi[eé]nico|h[uú]medo|12|u
-Papel de cocina|(papel (de )?cocina|rollo (de )?cocina)|aluminio|2|u
+Papel de cocina|(papel (de )?cocina|rollo (de )?cocina)|aluminio,jumbo,gigante|2|u
 Detergente para ropa|detergente|lavavajillas,vajilla,mano,c[aá]psula|50|
 Lavavajillas líquido|lavavajillas (a )?mano||0.9|
 Bolsas de basura|bolsas? (de )?basura||15|u
