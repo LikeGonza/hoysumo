@@ -7,6 +7,7 @@ def check(ok, msg):
 check(os.path.getsize(sys.argv[1]) < 4_000_000, 'archivo demasiado grande')
 check(new['s'] == old['s'], 'han cambiado los supermercados')
 check(new['d'] >= old['d'], f"datos más viejos que los que hay ({new['d']} < {old['d']})")
+for name, d, e in zip(new['s'], new.get('f', []), old.get('f', [])): check(d >= e, f'{name}: precios del {d}, y ya hay del {e}')
 for c, name in enumerate(new['s']):
     a, b = (sum(p[0] == c for p in x['p']) for x in (new, old))
     check(a >= b * .7, f'{name}: {a} productos, antes {b}')

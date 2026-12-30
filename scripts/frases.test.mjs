@@ -15,7 +15,7 @@ const fixed={id:'h-peso',t:'07:30',title:'Aviso',body:'Texto'};
 assert.deepEqual(cleanReminders([fixed]),[fixed]);
 assert.deepEqual(notificationText(fixed,'2026-01-01'),{title:fixed.title,body:fixed.body});
 assert.deepEqual(cleanReminders([null,{...base,lang:'constructor'},{...base,lang:'en',t:'24:00'}]),[]);
-assert.equal(cleanReminders([...Array(20).fill(fixed),{...base,lang:'en'},{...base,lang:'en'}]).length,15);
+assert.equal(cleanReminders([...Array(40)].map((_,i)=>({...fixed,id:'h-x'+i}))).length,24);
 assert.equal(cleanReminders([{...base,lang:'es',name:'Ana🌿 Segundo'}])[0].name,'Ana');
 let total=0;
 for(const lang of 'es en fr de it pt no ru ar zh'.split(' ')){

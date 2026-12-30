@@ -38,7 +38,12 @@ jobs:
           "$RUNNER_TEMP/v/bin/pip" install -q --only-binary :all: duckdb==2.0.1
           mkdir -p "$RUNNER_TEMP/out"
           "$RUNNER_TEMP/v/bin/python" precios/generar.py "$RUNNER_TEMP/oc/x/data" "$RUNNER_TEMP/out/precios.json"
-          curl -fsSL --max-time 60 -o "$RUNNER_TEMP/antes.json" "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/precios/precios.json" || cp precios/precios.json "$RUNNER_TEMP/antes.json"
+          # Se compara con lo que hay publicado ahora. Si no se puede leer, se para: nunca se pisa con algo más viejo.
+          git ls-remote "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/precios > "$RUNNER_TEMP/rama"
+          antes=$(cut -f1 "$RUNNER_TEMP/rama")
+          if [ -n "$antes" ]; then curl -fsSL --retry 3 --max-time 60 -o "$RUNNER_TEMP/antes.json" "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$antes/precios.json"
+          else cp precios/precios.json "$RUNNER_TEMP/antes.json"; fi
+          echo "ANTES=$antes" >> "$GITHUB_ENV"
           "$RUNNER_TEMP/v/bin/python" precios/comprobar.py "$RUNNER_TEMP/out/precios.json" "$RUNNER_TEMP/antes.json"
       - name: Guardar en la rama precios
         env:
@@ -49,4 +54,4 @@ jobs:
           git init -q -b precios
           git add precios.json LEEME.md
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Precios de $(date -u +%F)"
-          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -q --force "https://github.com/$GITHUB_REPOSITORY.git" precios
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -q "--force-with-lease=refs/heads/precios:$ANTES" "https://github.com/$GITHUB_REPOSITORY.git" precios:refs/heads/precios
