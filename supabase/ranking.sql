@@ -7,6 +7,8 @@ create table if not exists public.ranking (
   pts int not null check (pts between 0 and 186),
   updated_at timestamptz not null default now()
 );
+-- Versión de los datos de la persona con la que se calcularon los puntos.
+alter table public.ranking add column if not exists rev int not null default 0;
 create unique index if not exists ranking_nick on public.ranking (lower(nick));
 create index if not exists ranking_month on public.ranking (month, pts desc);
 alter table public.ranking enable row level security;
@@ -20,9 +22,11 @@ language sql stable set search_path = '' as $$
     date_trunc('month', (now() at time zone 'utc') + interval '14 hours')::date)
 $$;
 
--- Solo entra quien pulsa Participar (p_join). La app abierta en otro móvil actualiza la fila si existe, pero no la vuelve a crear.
+-- Solo entra o cambia de apodo quien lo pulsa (p_join). La subida automática solo toca los puntos de una fila que ya existe.
+-- Un móvil con datos más antiguos (p_rev menor) no pisa los puntos del día; pasado un día sí, por si la copia se empezó de nuevo.
 drop function if exists public.rank_save(text, date, int);
-create or replace function public.rank_save(p_nick text, p_month date, p_pts int, p_join boolean default false) returns text
+drop function if exists public.rank_save(text, date, int, boolean);
+create or replace function public.rank_save(p_nick text, p_month date, p_pts int, p_join boolean default false, p_rev int default null) returns text
 language plpgsql security definer set search_path = '' as $$
 declare u uuid := auth.uid(); n text := regexp_replace(btrim(coalesce(p_nick, '')), '\s+', ' ', 'g'); top int;
 begin
@@ -33,9 +37,15 @@ begin
   if regexp_replace(regexp_replace(lower(n), '[^[:alpha:]]', '', 'g'), '(maricarmen|maricruz|maricel|computa|disputa|reputa|diputa|imputa|nazir|nazar|shiitake|shitake)', '.', 'g') ~ '(wellmax|admin|soporte|support|puta|puto|mierda|gilipoll|cabron|cabrón|maric|nazi|hitler|fuck|shit|nigg|fagg|cunt|whore|rapist|porn)' then return 'nick'; end if;
   -- Máximo 6 puntos por día transcurrido del mes.
   top := 6 * least(31, greatest(1, ((now() at time zone 'utc') + interval '14 hours')::date - p_month + 1));
-  if not coalesce(p_join, false) and not exists (select 1 from public.ranking where user_id = u) then return 'gone'; end if;
-  insert into public.ranking as r (user_id, nick, month, pts) values (u, n, p_month, least(top, greatest(0, coalesce(p_pts, 0))))
-    on conflict (user_id) do update set nick = excluded.nick, month = excluded.month, pts = excluded.pts, updated_at = now();
+  top := least(top, greatest(0, coalesce(p_pts, 0)));
+  if coalesce(p_join, false) then
+    insert into public.ranking as r (user_id, nick, month, pts, rev) values (u, n, p_month, top, coalesce(p_rev, 0))
+      on conflict (user_id) do update set nick = excluded.nick, month = excluded.month, pts = excluded.pts, rev = excluded.rev, updated_at = now();
+  else
+    update public.ranking set month = p_month, pts = top, rev = coalesce(p_rev, rev), updated_at = now()
+      where user_id = u and (p_rev is null or p_rev >= rev or updated_at < now() - interval '1 day');
+    if not found and not exists (select 1 from public.ranking where user_id = u) then return 'gone'; end if;
+  end if;
   -- Quien deja de usar la app desaparece también de la tabla.
   delete from public.ranking where month < (p_month - interval '2 months')::date;
   return 'ok';
@@ -67,5 +77,6 @@ begin
   delete from public.ranking where user_id = auth.uid();
 end $$;
 
-revoke all on function public.rank_month_ok(date), public.rank_save(text, date, int, boolean), public.rank_top(date), public.rank_leave() from public, anon, authenticated;
-grant execute on function public.rank_save(text, date, int, boolean), public.rank_top(date), public.rank_leave() to authenticated;
+revoke all on function public.rank_month_ok(date), public.rank_save(text, date, int, boolean, int), public.rank_top(date), public.rank_leave() from public, anon, authenticated;
+grant execute on function public.rank_save(text, date, int, boolean, int), public.rank_top(date), public.rank_leave() to authenticated;
+notify pgrst, 'reload schema';

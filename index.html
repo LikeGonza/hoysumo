@@ -1656,24 +1656,26 @@ function ownDialog(el){
 }
 function pushReminders(st,T,hab,cfg){
  cfg=cfg||{};const off=new Set(cfg.off||[]),r=[];
- if(cfg.sup!==false)SLOTS.forEach(([k,n])=>{
-   const prefix=trStr('Toca tomar:')+' ';
-   let body='',part=0;
+ if(cfg.sup!==false)SLOTS.forEach(([k,label])=>{
+   const prefix=trStr('Toca tomar:')+' ',parts=[];
+   let body='',n=0;
    function flush(){
      if(!body)return;
-     r.push({id:'s-'+k+(part?'-'+part:''),t:T&&validTime(T[k])?T[k]:REM_DEF[k],title:trStr('💊 Suplementos · '+n),body:prefix+body});
-     part++;body='';
+     parts.push([prefix+body,n]);body='';n=0;
    }
    for(const x of (st.supps||[]).filter(x=>x.slot===k)){
      const dose=supShown(x),room=140-prefix.length-dose.length-1;
      const name=x.name.length>room?x.name.slice(0,Math.max(1,room-1))+'…':x.name;
      const item=[name,dose].filter(Boolean).join(' ');
      if((prefix+body+', '+item).length>140)flush();
-     body+=(body?', ':'')+item;
+     body+=(body?', ':'')+item;n++;
    }
    flush();
+   // Como mucho 4 mensajes por toma, para no dejar sin sitio a los demás avisos: el último dice cuántos faltan.
+   const rest=parts.splice(4).reduce((a,x)=>a+x[1],0);if(rest){const end=' +'+rest,l=parts[3];l[0]=(l[0].length+end.length>140?l[0].slice(0,139-end.length)+'…':l[0])+end}
+   parts.forEach(([body],i)=>r.push({id:'s-'+k+(i?'-'+i:''),t:T&&validTime(T[k])?T[k]:REM_DEF[k],title:trStr('💊 Suplementos · '+label),body}));
  });
- if(hab)for(const {id,title,days,t,more,on,src,once} of ownClean(st.ownAlerts))if(on&&!(once<today()))[t,...(more||[])].forEach((h,i)=>r.push({kind:"custom",id:id+['','b','c'][i],title:alertTitle({src,title}),days,t:h,body:"",...(once?{from:once}:{})}));
+ if(hab)for(const {id,title,days,t,more,on,src,once} of ownClean(st.ownAlerts))if(on&&!(once<today()))[t,...(more||[])].forEach((h,i)=>r.push({kind:"custom",id:id+['','b','c'][i],title:alertTitle({src,title}),days,t:h,body:"",...(once?{from:once,until:once}:{})}));
  // Chequeo: el servidor espera a la fecha y, desde ese día, avisa cada semana hasta que se hace.
  if(hab&&st.chk?.rem&&!(new Date().getFullYear()-(st.profile?.birthYear||NaN)<18))r.push({kind:'custom',id:'u-chequeo',t:'10:00',from:pvNext(st.chk),days:[new Date(pvNext(st.chk)+'T12:00:00').getDay()],title:wmt('Toca tu chequeo').slice(0,40),body:wmt('Son 2 minutos. Ábrelo en Cuerpo, Salud.')});
  if(hab)for(const h of st.habits||[]){
@@ -1693,11 +1695,24 @@ const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent),isStandalone=()=>!!
 let pushOn=false,pushTimer=0;
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
 // Da de baja los avisos de este móvil, también en el servidor.
-async function pushStop(){try{const r=await navigator.serviceWorker?.getRegistration(),s=await r?.pushManager?.getSubscription();if(s){await pushPost(s,'unsubscribe').catch(()=>{});await s.unsubscribe()}}catch(_){}pushOn=false;pushSave({want:false})}
+// Primero se apunta la decisión; lo que no se pueda borrar ahora queda pendiente («bye») y se repite al abrir la app.
+async function pushStop(){
+ clearTimeout(pushTimer);pushTimer=0;pushOn=false;pushSave({want:false});
+ let s=null;try{s=await (await navigator.serviceWorker?.getRegistration())?.pushManager?.getSubscription()}catch(_){}
+ pushSave({bye:s?.endpoint||pushCfg().bye||''});return pushBye(s)}
+async function pushBye(s){
+ const end=pushCfg().bye;if(!end)return true;
+ const srv=await pushPost({endpoint:end,toJSON:()=>({})},'unsubscribe').then(()=>true,()=>false);
+ if(pushCfg().want!==false)return true;
+ const own=!s||await Promise.resolve(s.unsubscribe()).catch(()=>false)!==false;
+ if(srv&&own)pushSave({bye:''});return srv&&own}
 // Los avisos guardados en el servidor son de un perfil que se borra: se quitan. El perfil que queda pone los suyos al abrir.
 async function pushForget(id){try{if(localStorage.getItem('hoysumo_push_who')!==id)return;const s=await (await navigator.serviceWorker?.getRegistration())?.pushManager?.getSubscription();if(s)await pushPost(s,'unsubscribe').catch(()=>s.unsubscribe());localStorage.removeItem('hoysumo_push_who')}catch(_){}}
 async function pushPost(sub,action){const k=sub.toJSON().keys||{};const body=action==='unsubscribe'?{action,endpoint:sub.endpoint}:{action,endpoint:sub.endpoint,p256dh:k.p256dh,auth:k.auth,tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Madrid',reminders:pushReminders(S,remTimes(),true,pushCfg())};if(action==='test'){delete body.reminders;body.title='WellMaxxing AI';body.body=trStr('Tus avisos funcionan. Te avisaremos a la hora que elijas.')}
-  const r=await fetch(PUSH_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:true,signal:tmo(15000)});if(!r.ok)throw new Error('push '+r.status);if(action==='subscribe'){pushSave({sync:today(),want:true});try{localStorage.setItem('hoysumo_push_who',ACT)}catch(_){}}}
+  const r=await fetch(PUSH_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:true,signal:tmo(15000)});if(!r.ok)throw new Error('push '+r.status);if(action==='subscribe'){
+    // Se desactivaron mientras viajaba: se borra lo que acaba de guardarse.
+    if(pushCfg().want===false){pushSave({bye:sub.endpoint});await pushBye(null);return}
+    pushSave({sync:today(),want:true});try{localStorage.setItem('hoysumo_push_who',ACT)}catch(_){}}}
 // Redibujar mientras se elige una hora o se escribe cerraría la ruleta o el teclado.
 let timeEdit=false;
 const fieldBusy=()=>!!document.activeElement?.matches?.('#app input:not([type=checkbox]):not([type=radio]):not([type=range]),#app select,#app textarea');
@@ -1709,13 +1724,13 @@ async function swReady(){let t;try{const w=navigator.serviceWorker;if(w.getRegis
   return await Promise.race([navigator.serviceWorker.ready,new Promise((_,no)=>{t=setTimeout(()=>no(new Error('sw')),1e4)})])}finally{clearTimeout(t)}}
 const pushSub=async()=>(await swReady()).pushManager.getSubscription();
 async function pushFresh(){const reg=await swReady();return await reg.pushManager.getSubscription()||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(PUSH_KEY)})}
-async function pushFlush(){clearTimeout(pushTimer);pushTimer=0;try{const s=await pushSub();if(s)await pushPost(s,'subscribe')}catch(_){}}
+async function pushFlush(){clearTimeout(pushTimer);pushTimer=0;if(pushCfg().want===false)return;try{const s=await pushSub();if(s)await pushPost(s,'subscribe')}catch(_){}}
 // «sync» se vacía al cambiar algo: si el envío no llega a salir, se repite al volver a abrir la app.
 function pushResync(){clearTimeout(pushTimer);if(!pushOn)return;pushSave({sync:''});pushTimer=setTimeout(pushFlush,1500)}
 const pushDenied=()=>pushSupported()&&Notification.permission==='denied';
 const pushBtn=()=>!pushSupported()?`<div class="sub" style="margin-top:10px">${isIOS()&&!isStandalone()?'Para recibir avisos, primero añade WellMaxxing AI a la pantalla de inicio (Ajustes → Instalar la app) y ábrela desde ahí.':'Este navegador no permite avisos.'}</div>`
   :pushOn?`<div class="sub" style="margin:10px 0 8px">✅ Avisos activados en este móvil.</div><button class="full" data-act="pushtest">Enviar un aviso de prueba</button><button class="full ghost" style="margin-top:8px" data-act="pushoff">Desactivar avisos</button>`
-  :`<div class="ins w" style="margin:10px 0 0" role="status">${pushDenied()?'Los avisos están bloqueados. Actívalos en los ajustes del móvil: Notificaciones → WellMaxxing AI.':'Los avisos están apagados en este móvil. Actívalos para que te lleguen.'}</div>${pushDenied()?'':'<button class="pri full" data-act="pushon" style="margin-top:10px">🔔 Activar avisos en el móvil</button>'}`;
+  :`<div class="ins w" style="margin:10px 0 0" role="status">${pushDenied()?'Los avisos están bloqueados. Actívalos en los ajustes del móvil: Notificaciones → WellMaxxing AI.':'Los avisos están apagados en este móvil. Actívalos para que te lleguen.'}${pushCfg().bye?'<br>'+wm('Falta borrar tus avisos del servidor. Se hará solo cuando haya conexión.'):''}</div>${pushDenied()?'':'<button class="pri full" data-act="pushon" style="margin-top:10px">🔔 Activar avisos en el móvil</button>'}`;
 // Quien ya tenía avisos y cambia de móvil o reinstala la app no los recibe hasta activarlos otra vez: se dice en Hoy.
 let pushKnown=false;
 function pushNotice(){if(!pushKnown||pushOn||!pushSupported()||pushDenied())return'';const c=pushCfg();
@@ -1723,7 +1738,9 @@ function pushNotice(){if(!pushKnown||pushOn||!pushSupported()||pushDenied())retu
   return'<div class="card" role="status"><p style="margin:0 0 10px">🔕 <span>Los avisos están apagados en este móvil. Actívalos para que te lleguen.</span></p><button class="pri full" data-act="pushon">Activar avisos</button><button class="ghost full" style="margin-top:8px" data-act="pushlater">Ahora no</button></div>'}
 async function pushCheck(){if(!langReady||!pushSupported()||!location.protocol.startsWith('http'))return;
   try{let s=await pushSub();const ok=Notification.permission==='granted';if(!s&&ok&&pushCfg().want===true)s=await pushFresh().catch(()=>null);
-    const was=pushOn+'|'+pushKnown;pushOn=!!s&&ok&&pushCfg().want!==false;pushKnown=true;if(pushOn&&(localStorage.getItem(LKEY)||LANG)===LANG&&(pushCfg().sync!==today()||localStorage.getItem('hoysumo_push_who')!==ACT))pushPost(s,'subscribe').catch(()=>{});
+    const was=pushOn+'|'+pushKnown;pushOn=!!s&&ok&&pushCfg().want!==false;pushKnown=true;
+    const c=pushCfg(),who=localStorage.getItem('hoysumo_push_who');if(c.want===false&&c.bye){if(who==null||who===ACT)await pushBye(s?.endpoint===c.bye?s:null);else pushSave({bye:''})}
+    if(pushOn&&(localStorage.getItem(LKEY)||LANG)===LANG&&(pushCfg().sync!==today()||localStorage.getItem('hoysumo_push_who')!==ACT))pushPost(s,'subscribe').catch(()=>{});
     if(was!==pushOn+'|'+pushKnown&&!ob&&!fieldBusy()&&['hoy','supl','salud','datos'].includes(tab))render()}catch(_){}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(pushTimer)pushFlush()}else pushCheck()});
 const curSlot=()=>{const h=new Date().getHours();return h<13?'manana':h<19?'tarde':'noche'};
@@ -3764,7 +3781,7 @@ let rkSent='',rkBusy=false;
 async function rankSync(force){
  const r=S.rank,c=cloudLoad();if(!r?.on||rkBusy||!rankAdult()||!c.at||r.uid&&r.uid!==c.uid||c.conflict||cloudHold(c))return'';
  const p=rankPts().pts,key=[c.uid,r.nick,today(),p].join('|');if(!force&&key===rkSent)return'ok';
- rkBusy=true;try{const x=await cApi('/rest/v1/rpc/rank_save',{method:'POST',token:await cToken(),body:{p_nick:r.nick,p_month:rankMonth(),p_pts:p,p_join:!!force}});if(x==='ok')rkSent=key;
+ rkBusy=true;try{const x=await cApi('/rest/v1/rpc/rank_save',{method:'POST',token:await cToken(),body:{p_nick:r.nick,p_month:rankMonth(),p_pts:p,p_join:!!force,p_rev:+cloudLoad().rev||0}});if(x==='ok')rkSent=key;
   // Otro móvil con la misma cuenta salió del ranking: aquí también se sale.
   if(x==='gone'&&S.rank===r){S.rank={on:false,since:r.since||today()};rkSent='';save();render()}return x}finally{rkBusy=false}
 }
@@ -5454,8 +5471,9 @@ async function srvAi(kind,req,signal,n=0,live){
   if(!live){const gen=aiGen,k=kind==='vision'?'v':'c',was=aiReady(k);live=()=>{if(signal?.aborted||gen!==aiGen||was&&!aiReady(k))throw new DOMException('','AbortError')}}
   const tk=await cToken();live();
   const r=await fetch(CLOUD.url+'/functions/v1/coach-ai',{method:'POST',signal,redirect:'error',headers:{apikey:CLOUD.key,Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify({kind,req})});
-  if(!r.ok){let e='';try{e=(await r.json()).error||''}catch(_){}
-    const wait=e==='no_disponible'&&AI_WAITS[kind]?.[n];
+  if(!r.ok){let e='',fin=false;try{const j=await r.json();e=j.error||'';fin=j.final===true}catch(_){}
+    // «final»: el servidor ya insistió por su cuenta y no hay que repetir.
+    const wait=!fin&&e==='no_disponible'&&AI_WAITS[kind]?.[n];
     if(wait&&!signal?.aborted){await new Promise(r=>setTimeout(r,wait));live();return srvAi(kind,req,signal,n+1,live)}
     if(e==='plan_requerido')planPrompt();
     const m={limite_usuario:'Has llegado al límite de hoy. Mañana tendrás más 🙌',limite_global:'El Coach está muy solicitado ahora mismo. Prueba más tarde.',no_disponible:'El Coach no está disponible ahora mismo. Prueba más tarde.',auth:'Vuelve a iniciar sesión en Ajustes para usar el Coach.'}[e];
@@ -7591,7 +7609,7 @@ const shopActs={
 };
 async function priceCall(action,body){const tk=await cToken();const r=await fetch(CLOUD.url+'/functions/v1/price-share',{method:'POST',redirect:'error',headers:{apikey:CLOUD.key,Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify({action,...body}),signal:tmo(15000)});if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e}return r.json()}
 const sharePrice=(i,p)=>{if(!S.shop.share||!(p>0))return;const no=()=>toast(wmt('Precio guardado en tu móvil, pero no se ha podido compartir.'));if(p>500)return no();priceCall('put',{name:i.name,store:S.shop.store,price:p,code:i.code||undefined}).catch(no)};
-async function communityPrices(i){try{const j=await priceCall('get',{name:i.name,code:i.code||undefined});return(j.prices||[]).slice(0,5).map(o=>({p:+o.price,st:String(o.store||'').slice(0,30),txt:`${o.store} · ${eur(+o.price)} · ${+o.n||1} 👥 · ${String(o.date||'').slice(0,10)}`}))}catch(_){return null}}
+async function communityPrices(i){try{const j=await priceCall('get',{name:i.name,code:i.code||undefined});return(j.prices||[]).slice(0,5).map(o=>({p:+o.price,st:String(o.store||'').slice(0,30),txt:`${o.store} · ${eur(+o.price)} · ${+o.n||1} 👥 · ${String(o.date||'').slice(0,10)}${o.approx?' · '+wmt('orientativo'):''}`}))}catch(_){return null}}
 function setPrice(i,p,st=S.shop.store){const k=prSlot(i,st),sh=S.shop;sh.prices[k]=sh.prices[k]||{};if(p>0)sh.prices[k][st]={p:Math.round(p*100)/100,d:today(),...(i.code?{c:i.code}:{})};else delete sh.prices[k][st];save()}
 const waterGoal=()=>{const w=S.weights.length?sortD(S.weights).at(-1).kg:null;return w?Math.round(Math.min(4000,Math.max(1800,w*35))/100)*100:2500};
 const waterCard=()=>{const t=today(),ml=S.water[t]||0,g=waterGoal(),pc=Math.min(100,ml/g*100);
@@ -8339,8 +8357,8 @@ const A={retoWin:e=>shareOpen('reto',S.retos.find(r=>r.id===e.dataset.id)),lvOpe
  theme:e=>{localStorage.setItem('vitalis_theme',e.dataset.v);applyTheme();render()},
  pushon:async()=>{if(!pushSupported())return toast(isIOS()&&!isStandalone()?'Primero añade la app a la pantalla de inicio':'Este navegador no admite avisos');
    try{const perm=await Notification.requestPermission();if(perm!=='granted')return toast(isIOS()?'Sin permiso no podemos avisarte. Actívalo en Ajustes del iPhone':'Sin permiso no podemos avisarte. Actívalo en los ajustes del móvil');
-     await pushPost(await pushFresh(),'subscribe');pushOn=true;toast('Avisos activados 🔔');render()}catch(e){toast('No se pudieron activar los avisos. Inténtalo otra vez')}},
- pushoff:async()=>{await pushStop();toast('Avisos desactivados');render()},
+     const c=pushCfg();pushSave({want:true,bye:''});try{await pushPost(await pushFresh(),'subscribe')}catch(e){pushSave({want:c.want,bye:c.bye});throw e}pushOn=true;toast('Avisos activados 🔔');render()}catch(e){toast('No se pudieron activar los avisos. Inténtalo otra vez')}},
+ pushoff:async()=>{toast(await pushStop()?'Avisos desactivados':wmt('Avisos desactivados. Falta borrarlos del servidor: se hará solo cuando haya conexión.'));render()},
  pushlater:()=>{pushSave({want:false});render()},
  pushtest:async e=>{e.disabled=true;try{
      try{await pushPost(await pushFresh(),'test')}

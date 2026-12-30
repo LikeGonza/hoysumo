@@ -4,7 +4,8 @@ const clean = (s: unknown, n: number) => String(s ?? "").replace(/[\u0000-\u001f
 export function cleanReminders(input: unknown) {
   const reminders = [];
   let phrase = false;
-  let fixed = 0;
+  const fixed: Record<string, number> = { h: 0, s: 0 };   // hábitos y suplementos tienen sus plazas: unos no echan a los otros
+  const day = (v: unknown) => typeof v === "string" && /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v);
   const custom = new Set<string>();
   for (const r of (Array.isArray(input) ? input : []).slice(0, 100)) {
     if (typeof r?.t !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(r.t)) continue;
@@ -15,18 +16,18 @@ export function cleanReminders(input: unknown) {
           !r.days.every((n: number) => Number.isInteger(n) && n >= 0 && n <= 6)) continue;
       const title = typeof r.title === "string" ? clean(r.title, 40).trim() : "";
       if (!title) continue;
-      if (r.from !== undefined && !(typeof r.from === "string" && /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(r.from))) continue;
+      if (r.from !== undefined && !day(r.from)) continue;
       custom.add(id);
-      reminders.push({ id, t:r.t, title, body:clean(r.body,120), days:[...new Set(r.days)], ...(r.from ? { from:r.from } : {}) });
+      reminders.push({ id, t:r.t, title, body:clean(r.body,120), days:[...new Set(r.days)], ...(r.from ? { from:r.from } : {}), ...(day(r.until) ? { until:r.until } : {}) });
     } else if (r.kind === "frase") {
       if (phrase || id !== "frase" || !validLanguage(r.lang)) continue;
       reminders.push({ id, t: r.t, kind: "frase", name: phraseName(r.name), lang: r.lang });
       phrase = true;
-    } else if (r.kind == null && /^[hs]-[a-z0-9-]+$/i.test(id) && r.id === id && fixed < 24) {
+    } else if (r.kind == null && /^[hs]-[a-z0-9-]+$/i.test(id) && r.id === id && fixed[id[0].toLowerCase()] < 12) {
       const title = clean(r.title, 80);
       if (!title) continue;
       reminders.push({ id, t: r.t, title, body: clean(r.body, 140) });
-      fixed++;
+      fixed[id[0].toLowerCase()]++;
     }
   }
   return reminders;

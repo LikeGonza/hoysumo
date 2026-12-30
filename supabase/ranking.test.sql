@@ -23,6 +23,13 @@ begin
   assert (public.rank_top(m)->'me'->>'s')::int = 20, 'margen';
   assert public.rank_save('Maricarmen', m, 5, true) = 'ok' and public.rank_save('Computadora', m, 5) = 'ok' and public.rank_save('Nazira', m, 5) = 'ok', 'nombres normales';
   assert public.rank_save('Maricon', m, 5) = 'nick' and public.rank_save('La Puta', m, 5) = 'nick' and public.rank_save('Nazi', m, 5) = 'nick', 'insultos';
+  -- Un móvil atrasado no devuelve el apodo ni los puntos de antes; una corrección al día, sí.
+  assert public.rank_save('Mar', m, 6, true, 9) = 'ok' and public.rank_save('Rio', m, 3, false, 7) = 'ok', 'atrasado';
+  assert (select nick = 'Mar' and pts = 6 from public.ranking where user_id = b), 'sigue Mar con 6';
+  assert public.rank_save('Rio', m, 4, false, 9) = 'ok', 'corrección'; assert (select nick = 'Mar' and pts = 4 from public.ranking where user_id = b), 'corrección';
+  assert public.rank_save('Rio', m, 5) = 'ok', 'app anterior'; assert (select nick = 'Mar' and pts = 5 and rev = 9 from public.ranking where user_id = b), 'app anterior';
+  update public.ranking set updated_at = now() - interval '25 hours' where user_id = b;
+  assert public.rank_save('Mar', m, 2, false, 1) = 'ok', 'copia nueva'; assert (select pts = 2 and rev = 1 from public.ranking where user_id = b), 'copia nueva';
   perform public.rank_leave();
   assert public.rank_save('Zorro', m, 5) = 'gone' and not exists(select 1 from public.ranking where user_id = b), 'no vuelve sin pulsar Participar';
   assert not exists(select 1 from public.ranking where user_id = b) and exists(select 1 from public.ranking where user_id = a), 'salir';

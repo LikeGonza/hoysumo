@@ -27,10 +27,9 @@ Deno.serve(async (req) => {
   const plat = ["ios", "android", "otro"].includes(String(b?.plat)) ? String(b.plat) : "otro";
 
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-  // Tope global contra abusos: 40 sugerencias por hora.
-  const { count } = await db.from("feedback").select("id", { count: "exact", head: true }).gte("created_at", new Date(Date.now() - 3600_000).toISOString());
-  if ((count ?? 0) >= 40) return json(req, { error: "demasiadas sugerencias ahora mismo, prueba más tarde" }, 429);
-  const { error } = await db.from("feedback").insert({ msg, plat, name: name || null });
+  // Tope global contra abusos (40 por hora) y guardado, juntos en la base de datos.
+  const { data, error } = await db.rpc("feedback_put", { p_msg: msg, p_plat: plat, p_name: name || null });
   if (error) return json(req, { error: "no se pudo guardar" }, 500);
+  if (data !== "ok") return json(req, { error: "demasiadas sugerencias ahora mismo, prueba más tarde" }, 429);
   return json(req, { ok: true });
 });

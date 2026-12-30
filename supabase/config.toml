@@ -1,7 +1,20 @@
 project_id = "yourqtlqbqklhrtoedru"
 
+# Sin sesión o con la sesión comprobada dentro de la propia función: la pasarela no debe exigir su token.
 [functions.push-subscribe]
 verify_jwt = false
 
 [functions.push-send]
+verify_jwt = false
+
+[functions.feedback-send]
+verify_jwt = false
+
+[functions.coach-ai]
+verify_jwt = false
+
+[functions.price-share]
+verify_jwt = false
+
+[functions.account-delete]
 verify_jwt = false

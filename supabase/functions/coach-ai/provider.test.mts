@@ -29,7 +29,7 @@ test('stream',async()=>assert.match(await stream([{delta:{type:'text_delta',text
 test('tool',async()=>assert.match(await stream([{type:'content_block_start',content_block:{type:'tool_use',name:'log'}},{type:'content_block_stop'}]),/functionCall/));
 test('refusal',async()=>assert.match(await stream([{type:'message_delta',delta:{stop_reason:'refusal'}}]),/No puedo/));
 WAITS.fill(1);
-for(const status of [429,500,503,529])test('retry '+status,async()=>{let n=0;const r=await callProvider(a,async()=>{n++;return new Response('private',{status})});assert.equal(n,4);assert.equal(r.status,[429,529].includes(status)?429:502);assert.equal(await r.text(),'')});
+for(const status of [429,500,503,529])test('retry '+status,async()=>{let n=0;const r=await callProvider(a,async()=>{n++;return new Response('private',{status})});assert.equal(n,5);assert.equal(r.status,[429,529].includes(status)?429:502);assert.equal(await r.text(),'')});
 test('meal',async()=>{const r=await callProvider({...a,stream:false},async()=>Response.json({content:[{type:'text',text:JSON.stringify({items:[{name:'arroz',qty:1,unit:'g',kcal:2,p:0,c:0,f:0}]})}]}));assert.equal((await mealResult(r.body)).length,1)});
 test('image',()=>assert.match(JSON.stringify(messages({...out,contents:[{role:'user',parts:[{inline_data:{data:'fake'}}]}]},false)),/image\/jpeg/));
 test('foto: razona poco, con margen y formato cerrado',()=>{

@@ -138,24 +138,19 @@ Deno.serve(async (req) => {
   const created = Date.parse(String(u.user.created_at ?? ''));
   const isNew = !Number.isFinite(created) || Date.now() - created < NEW_MS;
   const userLimit = isNew ? Math.min(NEW_LIMITS[kind], LIMITS[kind]) : LIMITS[kind];
-  const hit = await admin.rpc('ai_hit', { p_user: u.user.id, p_kind: kind, p_user_limit: userLimit, p_global_limit: GLOBAL });
-  if (hit.error) return json(req, { error: 'no_disponible' }, 503);
-  if (hit.data === 'user') return json(req, { error: 'limite_usuario' }, 429);
-  if (hit.data === 'global') return json(req, { error: 'limite_global' }, 429);
-
-  const day=new Date().toISOString().slice(0,10),reserved=reserveTokens(out);
-  const budget=(delta:number)=>admin.rpc('ai_budget',{p_user:u.user.id,p_kind:kind,p_day:day,p_delta:delta,p_limit:DAILY});
-  const hold=await budget(reserved);
-  if(hold.error)return json(req,{error:'no_disponible'},503);
-  if(!hold.data)return json(req,{error:'limite_usuario'},429);
+  // Límites y reserva en una sola operación (ai-budget.sql). La reserva se cierra una vez, al acabar.
+  const hold = await admin.rpc('ai_take', { p_user: u.user.id, p_kind: kind, p_user_limit: userLimit, p_global_limit: GLOBAL, p_tokens: reserveTokens(out), p_token_limit: DAILY });
+  if (hold.error || !hold.data) return json(req, { error: 'no_disponible' }, 503);
+  if (hold.data.r !== 'ok') return json(req, { error: hold.data.r === 'global' ? 'limite_global' : 'limite_usuario' }, 429);
 
   // Solo datos técnicos. Un fallo de telemetría no altera la respuesta del Coach.
   const save = (row: Usage) => {
     const work = (async () => {
       try {
-        // Mantener la reserva conservadora si se interrumpe el flujo.
-        if(row.total_tokens!=null && row.total_tokens<reserved)await budget(row.total_tokens-reserved);
-        if(row.outcome==='upstream_error')await budget(-reserved);
+        // Sin respuesta se devuelve el uso; con la cifra final se ajusta; si quedó a medias se conserva la reserva.
+        const end = await admin.rpc('ai_settle', { p_id: hold.data.id, p_refund: row.outcome === 'upstream_error',
+          p_tokens: row.outcome === 'reported' ? row.total_tokens ?? null : null });
+        if (end.error) console.warn('ai_settle: failed');
         const result = await admin.from('ai_token_usage').insert({ model: MODEL, kind, ...row })
           .abortSignal(AbortSignal.timeout(3000));
         if (result.error) console.warn('ai_token_usage: insert failed');
@@ -169,8 +164,9 @@ Deno.serve(async (req) => {
   let up: Response;
   try {
     up=await callProvider({p:P,key,model:MODEL,out,stream:kind==='chat'&&!meal});
-  } catch { save({ outcome: 'upstream_error' }); return json(req, { error: 'no_disponible' }, 502); }
-  if (!up.ok) { save({ outcome: 'upstream_error' }); await up.body?.cancel(); return json(req, { error: up.status === 429 ? 'limite_global' : 'no_disponible' }, up.status === 429 ? 429 : 502); }
+  // «final»: aquí ya se ha insistido lo suficiente; la app no debe repetir.
+  } catch { save({ outcome: 'upstream_error' }); return json(req, { error: 'no_disponible', final: true }, 502); }
+  if (!up.ok) { save({ outcome: 'upstream_error' }); await up.body?.cancel(); return json(req, { error: up.status === 429 ? 'limite_global' : 'no_disponible', final: true }, up.status === 429 ? 429 : 502); }
   if (meal) {
     // Same chat quota and token row. Only the transport is non-streaming.
     const items = await mealResult(metered(up.body, 'json', save));

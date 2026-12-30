@@ -1,11 +1,11 @@
-// Se ejecuta cada minuto (pg_cron). Manda los avisos que toquen y no se hayan mandado hoy. Es idempotente.
+// Se ejecuta cada minuto (pg_cron). Manda los avisos que toquen. Cada uno se reserva antes (push-claim.sql), así que no sale dos veces.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { notificationText } from "./frases.ts";
 import webpush from "npm:web-push@3.6.7";
 
 webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT")!, Deno.env.get("VAPID_PUBLIC_KEY")!, Deno.env.get("VAPID_PRIVATE_KEY")!);
 
-import { isDue, localNow, sentMark } from "./calendar.ts";
+import { dueDate, localWindow, sentMark } from "./calendar.ts";
 let cronKey = "";   // clave interna (tabla push_key): solo el cron puede poner en marcha el envío
 let lastRun = 0;   // el cron llama cada minuto: si alguien lo llama más rápido, no se repite el trabajo
 Deno.serve(async (req) => {
@@ -32,28 +32,31 @@ Deno.serve(async (req) => {
   }
   let enviados = 0, borrados = 0, fallos = 0;
 
+  const at = new Date(), wins = new Map<string, ReturnType<typeof localWindow>>();
   const work = async (s: any) => {
-    let now; try { now = localNow(s.tz); } catch { return; }
-    const sent = s.last_sent ?? {};
-    const due = (s.reminders ?? []).filter((r: any) => isDue(r, now, sent));
-    if (!due.length) return;
-    const nuevo = { ...sent };
-    for (const r of due) {
+    let win = wins.get(s.tz);
+    if (!win) { try { wins.set(s.tz, win = localWindow(s.tz, at)); } catch { return; } }
+    for (const r of s.reminders ?? []) {
+      const date = dueDate(r, win, s.last_sent ?? {});
+      if (!date) continue;
+      const own = { p_endpoint: s.endpoint, p_id: r.id, p_mark: sentMark(date, r.t) };
+      // Primero se reserva en la base de datos. Si otro envío ya lo tiene, o no se puede apuntar, no se manda.
+      const claim = await db.rpc("push_claim", { ...own, p_keep: win[win.length - 1].date });
+      if (claim.error) { fallos++; console.error("aviso sin reservar"); continue; }
+      if (!claim.data) continue;
       try {
         await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-          JSON.stringify({ ...notificationText(r, now.date), tag: r.id, url: "./" }), { TTL: 3600, urgency: "high" });
-        nuevo[r.id] = sentMark(now.date, r.t); enviados++;
+          JSON.stringify({ ...notificationText(r, date), tag: r.id, url: "./" }), { TTL: 3600, urgency: "high" });
+        enviados++;
       } catch (e: any) {
         if (e?.statusCode === 404 || e?.statusCode === 410) { await db.from("push_subs").delete().eq("endpoint", s.endpoint); borrados++; return; }
         fallos++;
         console.error("aviso no enviado", e?.statusCode ?? e?.message, String(e?.body ?? "").slice(0, 200));
-        // Fallo pasajero: se reintenta en los minutos que quedan de margen. El resto no se repite.
-        if (e?.statusCode && e.statusCode !== 429 && e.statusCode < 500) nuevo[r.id] = sentMark(now.date, r.t);
+        // Rechazo pasajero y confirmado: se suelta para repetirlo en los minutos de margen.
+        // Sin respuesta no se sabe si llegó: no se repite.
+        if (e?.statusCode === 429 || e?.statusCode >= 500) await db.rpc("push_release", own);
       }
     }
-    // limpiar marcas de días antiguos
-    for (const k of Object.keys(nuevo)) if (!String(nuevo[k]).startsWith(now.date)) delete nuevo[k];
-    await db.from("push_subs").update({ last_sent: nuevo }).eq("endpoint", s.endpoint);
   };
   for (let i = 0; i < subs.length; i += 50) await Promise.all(subs.slice(i, i + 50).map(work));
   return new Response(JSON.stringify({ ok: true, suscripciones: subs?.length ?? 0, enviados, borrados, fallos }), { headers: { "Content-Type": "application/json" } });

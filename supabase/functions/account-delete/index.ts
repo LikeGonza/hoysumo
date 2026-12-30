@@ -22,11 +22,11 @@ Deno.serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data, error } = await admin.auth.getUser(token);
+  // Se repite la petición y la cuenta ya no está: el borrado terminó.
+  if (error?.code === 'user_not_found') return json({ ok: true });
   if (error || !data?.user) return json({ error: 'auth' }, 401);
-  const id = data.user.id;
-  const del = await admin.from('backups').delete().eq('user_id', id);
-  if (del.error) return json({ error: 'backups' }, 500);
-  const res = await admin.auth.admin.deleteUser(id);
+  // Una sola operación: la copia (backups.sql, «on delete cascade») se va con la cuenta. Si falla, siguen las dos.
+  const res = await admin.auth.admin.deleteUser(data.user.id);
   if (res.error) return json({ error: 'user' }, 500);
   return json({ ok: true });
 });
